@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import { useApp } from '../context/AppContext.jsx'
+import { useToast } from './Toast.jsx'
 import { supabase } from '../supabase.js'
 import { renderMarkdown, sanitizeHtml, startOfToday } from '../utils.js'
 import { formatDateKey } from '../locale.js'
@@ -71,7 +72,8 @@ function PlanSkeleton() {
    AIDailyPlan
 ───────────────────────────────────────────── */
 export default function AIDailyPlan() {
-  const { userId, activeWorkspaceId, tasks } = useApp();
+  const { userId, activeWorkspaceId, tasks, setTaskDetail, updateTask } = useApp();
+  const toast = useToast();
 
   const [plan, setPlan] = useState(null);       // string | null
   const [generatedAt, setGeneratedAt] = useState(null);
@@ -90,7 +92,39 @@ export default function AIDailyPlan() {
     });
   }, [plan]);
 
-  const activeTasks = tasks.filter((x) => x.status !== "done");
+  const activeTasks = useMemo(
+    () => tasks.filter((x) => x.status !== "done" && x.status !== "deleted"),
+    [tasks],
+  );
+
+  const mentionedTasks = useMemo(() => {
+    if (!plan) return [];
+    const planLower = plan.toLowerCase();
+    return activeTasks
+      .map((t) => {
+        const titleLower = (t.title || "").trim().toLowerCase();
+        if (titleLower.length < 3) return null;
+        const pos = planLower.indexOf(titleLower);
+        return pos >= 0 ? { task: t, pos } : null;
+      })
+      .filter(Boolean)
+      .sort((a, b) => a.pos - b.pos)
+      .map((item) => item.task)
+      .slice(0, 6);
+  }, [plan, activeTasks]);
+
+  const handleApplyTop3 = useCallback(() => {
+    const top3 = mentionedTasks.slice(0, 3);
+    if (!top3.length) return;
+    const todayKey = formatDateKey(startOfToday());
+    top3.forEach((t) => {
+      updateTask(t.id, {
+        starred: true,
+        ...(!t.dueDate ? { dueDate: todayKey } : {}),
+      });
+    });
+    toast(`Označeno ${top3.length} priorit na dnes ⭐`, "success");
+  }, [mentionedTasks, toast, updateTask]);
 
   // Načti cache při mountu
   useEffect(() => {
@@ -260,10 +294,46 @@ export default function AIDailyPlan() {
 
           {/* Plan content */}
           {plan && !loading && (
-            <div
-              dangerouslySetInnerHTML={{ __html: sanitizeHtml(renderMarkdown(plan)) }}
-              style={{ fontSize: 13.5, lineHeight: 1.75, color: "var(--text)" }}
-            />
+            <>
+              <div
+                dangerouslySetInnerHTML={{ __html: sanitizeHtml(renderMarkdown(plan)) }}
+                style={{ fontSize: 13.5, lineHeight: 1.75, color: "var(--text)" }}
+              />
+              {mentionedTasks.length > 0 && (
+                <div style={{
+                  marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--border-soft)",
+                  display: "flex", flexDirection: "column", gap: 8,
+                }}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+                    <span style={{ fontSize: 11.5, fontWeight: 700, color: "var(--text-3)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                      Úkoly zmíněné v plánu
+                    </span>
+                    <button
+                      type="button"
+                      className="btn primary"
+                      onClick={handleApplyTop3}
+                      style={{ fontSize: 11.5, padding: "4px 10px" }}
+                    >
+                      ⭐ Označit Top {Math.min(3, mentionedTasks.length)} na dnes
+                    </button>
+                  </div>
+                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                    {mentionedTasks.map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        className="btn"
+                        onClick={() => setTaskDetail(t.id)}
+                        title="Otevřít detail úkolu"
+                        style={{ fontSize: 12, padding: "4px 10px", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+                      >
+                        {t.starred ? "⭐ " : ""}{t.title}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
           )}
 
           {/* Empty / CTA */}

@@ -162,6 +162,7 @@ export default function TasksPage() {
   const [tagFilter, setTagFilterRaw] = useState(() => sessionStorage.getItem("tp:tag") || "all");
   const [dateFilter, setDateFilterRaw] = useState(() => sessionStorage.getItem("tp:date") || "all");
   const [sortBy, setSortByRaw] = useState(() => sessionStorage.getItem("tp:sort") || "default");
+  const [staleWaitingOnly, setStaleWaitingOnly] = useState(false);
 
   const setStatusFilter = (v) => { setStatusFilterRaw(v); try { sessionStorage.setItem("tp:status", v); } catch {} };
   const setProjectFilter = (v) => { setProjectFilterRaw(v); try { sessionStorage.setItem("tp:project", v); } catch {} };
@@ -231,7 +232,17 @@ export default function TasksPage() {
 
     if (search) {
       const s = search.toLowerCase();
-      list = list.filter((t) => t.title.toLowerCase().includes(s) || t.desc.toLowerCase().includes(s) || t.tags.join(" ").toLowerCase().includes(s));
+      list = list.filter((t) =>
+        t.title.toLowerCase().includes(s)
+        || t.desc.toLowerCase().includes(s)
+        || t.tags.join(" ").toLowerCase().includes(s)
+        || (t.waitingFor || "").toLowerCase().includes(s)
+        || (t.collaborators || []).join(" ").toLowerCase().includes(s),
+      );
+    }
+
+    if (staleWaitingOnly) {
+      list = list.filter((t) => t.waitingDays >= 3 && t.status !== "done");
     }
 
     if (projectFilter !== "all") {
@@ -260,7 +271,7 @@ export default function TasksPage() {
     }
 
     return list;
-  }, [mappedTasks, search, projectFilter, priorityFilter, tagFilter, dateFilter, todayKey, weekEndKey, soonEndKey]);
+  }, [mappedTasks, search, projectFilter, priorityFilter, tagFilter, dateFilter, staleWaitingOnly, todayKey, weekEndKey, soonEndKey]);
 
   const filtered = useMemo(() => {
     let list = baseFiltered;
@@ -293,7 +304,7 @@ export default function TasksPage() {
     return list;
   }, [baseFiltered, statusFilter, sortBy]);
 
-  const activeFilterCount = [priorityFilter, tagFilter, projectFilter, dateFilter].filter((f) => f !== "all").length + (sortBy !== "default" ? 1 : 0);
+  const activeFilterCount = [priorityFilter, tagFilter, projectFilter, dateFilter].filter((f) => f !== "all").length + (sortBy !== "default" ? 1 : 0) + (staleWaitingOnly ? 1 : 0);
   const hasActiveFilters = activeFilterCount > 0;
   const resetFilters = useCallback(() => {
     setPriorityFilter("all");
@@ -301,6 +312,7 @@ export default function TasksPage() {
     setProjectFilter("all");
     setDateFilter("all");
     setSortBy("default");
+    setStaleWaitingOnly(false);
   }, []);
 
   const doneCount = mappedTasks.filter((t) => t.status === "done").length;
@@ -601,6 +613,28 @@ export default function TasksPage() {
                 <span className="chip-count">{soonCount}</span>
               </span>
             );
+          }
+
+          if (k === "wait") {
+            const staleWaitingCount = mappedTasks.filter((t) => t.waitingDays >= 3 && t.status !== "done").length;
+            if (staleWaitingCount > 0 || staleWaitingOnly) {
+              chipElements.push(
+                <span
+                  key="stale-waiting-quick"
+                  className={`chip ${staleWaitingOnly ? "active" : ""}`}
+                  onClick={() => {
+                    const next = !staleWaitingOnly;
+                    setStaleWaitingOnly(next);
+                    if (next) setStatusFilter("active");
+                  }}
+                  style={staleWaitingOnly ? { background: "rgba(239, 68, 68, 0.14)", color: "#ef4444", borderColor: "#ef4444" } : undefined}
+                >
+                  <span className="chip-dot" style={{ background: "#ef4444" }} />
+                  🔔 Bez reakce 3+ d
+                  <span className="chip-count">{staleWaitingCount}</span>
+                </span>
+              );
+            }
           }
 
           return chipElements;

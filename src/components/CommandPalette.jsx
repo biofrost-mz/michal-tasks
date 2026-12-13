@@ -63,14 +63,15 @@ export default function CommandPalette({ onClose }) {
 
   const taskResults = filteredTasks
     .map((task) => {
-      const score = fuzzy(task.title, query);
+      const searchBlob = `${task.title} ${task.waitingFor || ""} ${(task.collaborators || []).join(" ")}`;
+      const score = fuzzy(searchBlob, query);
       if (score < 0) return null;
       const proj = projects.find((p) => p.id === task.projectId);
       return {
         id: "task-" + task.id,
         icon: "check-square",
         label: task.title,
-        meta: proj?.name,
+        meta: task.waitingFor ? `⏳ ${task.waitingFor}` : proj?.name,
         group: "Úkoly",
         score,
         action: () => { setTaskDetail(task.id); onClose(); },
@@ -79,6 +80,39 @@ export default function CommandPalette({ onClose }) {
     .filter(Boolean)
     .sort((a, b) => b.score - a.score)
     .slice(0, 5);
+
+  const peopleResults = query.trim()
+    ? (() => {
+        const seen = new Map();
+        for (const t of tasks) {
+          if (t.status === "done" || t.status === "deleted") continue;
+          const names = [...(Array.isArray(t.collaborators) ? t.collaborators : [])];
+          if (t.waitingFor) names.push(t.waitingFor);
+          for (const raw of names) {
+            const name = String(raw || "").trim();
+            if (!name) continue;
+            const key = name.toLowerCase();
+            if (!seen.has(key)) seen.set(key, name);
+          }
+        }
+        return [...seen.values()]
+          .map((name) => {
+            const score = fuzzy(name, query);
+            if (score < 0) return null;
+            return {
+              id: "person-" + name,
+              icon: "users",
+              label: `Filtrovat osobu: ${name}`,
+              group: "Lidé",
+              score,
+              action: () => openTasksWithFilter(null, name),
+            };
+          })
+          .filter(Boolean)
+          .sort((a, b) => b.score - a.score)
+          .slice(0, 3);
+      })()
+    : [];
 
   const projectResults = projects
     .filter((p) => p.status === "active")
@@ -170,7 +204,7 @@ export default function CommandPalette({ onClose }) {
     : [];
 
   const items = query.trim()
-    ? [...taskResults, ...projectResults, ...tagResults, ...noteResults, ...priorityFilters, ...dateFilters, ...aiBrainDumpItems]
+    ? [...taskResults, ...peopleResults, ...projectResults, ...tagResults, ...noteResults, ...priorityFilters, ...dateFilters, ...aiBrainDumpItems]
     : quickActions;
 
   const safeCursor = Math.min(cursor, Math.max(0, items.length - 1));
