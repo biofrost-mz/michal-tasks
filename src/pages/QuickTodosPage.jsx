@@ -8,6 +8,7 @@ import EmptyState from '../components/EmptyState.jsx'
 import { triggerConfettiBurst } from '../utils.js'
 import { useConfirm } from '../components/Confirm.jsx'
 import { SectionLabel } from "../components/ui/index.js"
+import { loadPromotedQuickTodoRecord, promoteQuickTodoToTask } from '../services/quickTodoPromoteService.js'
 
 const PRIORITY_CONFIG = {
   low:    { label: "Nízká",   color: "#22c55e", bg: "#22c55e18" },
@@ -29,7 +30,7 @@ function openNativeDatePicker(input) {
 /* ─────────────────────────────────────────────
    QuickTodoCard — Atlas .tcard design with swipe support
 ───────────────────────────────────────────── */
-function QuickTodoCard({ todo, onArchive, onDelete, onPromote, isMobile, canEdit, hintOffset = 0 }) {
+function QuickTodoCard({ todo, onArchive, onDelete, onPromote, isPromoting = false, isPartialPromote = false, isMobile, canEdit, hintOffset = 0 }) {
   const { updateQuickTodo, restoreQuickTodo } = useApp();
   const toast = useToast();
   const [offsetX, setOffsetX] = useState(0);
@@ -418,11 +419,17 @@ function QuickTodoCard({ todo, onArchive, onDelete, onPromote, isMobile, canEdit
             <button
               type="button"
               className="btn"
+              disabled={isPromoting}
               onClick={() => onPromote(todo)}
-              title="Převést na plný úkol"
-              style={{ padding: "4px 9px", fontSize: 11, fontWeight: 600 }}
+              title={isPartialPromote ? "Úkol je vytvořen — kliknutím dokončíš archivaci položky" : "Převést na plný úkol"}
+              style={{
+                padding: "4px 9px",
+                fontSize: 11,
+                fontWeight: 600,
+                ...(isPartialPromote ? { borderColor: "rgba(245, 158, 11, 0.45)", color: "#f59e0b" } : {}),
+              }}
             >
-              → Úkol
+              {isPromoting ? "Převádím…" : isPartialPromote ? "Dokončit archivaci" : "→ Úkol"}
             </button>
           )}
           <div className="stepper">
@@ -494,7 +501,7 @@ const SWIPE_HINT_KEY = "qt:swipe-hint-shown";
 const PRIORITY_ORDER = { high: 0, medium: 1, low: 2, "": 3, null: 3 };
 
 export default function QuickTodosPage() {
-  const { isMobile, quickTodos, addQuickTodo, archiveQuickTodo, restoreQuickTodo, deleteQuickTodo, clearArchivedQuickTodos, addTask, tags, setTaskDetail, canEditContent, loaded } = useApp();
+  const { isMobile, quickTodos, addQuickTodo, archiveQuickTodo, restoreQuickTodo, deleteQuickTodo, clearArchivedQuickTodos, addTask, tags, setTaskDetail, canEditContent, loaded, userId, activeWorkspaceId } = useApp();
   const confirm = useConfirm();
   const toast = useToast();
   const [input, setInput] = useState("");
@@ -509,7 +516,27 @@ export default function QuickTodosPage() {
   const [sortBy, setSortBy] = useState("created");
   const [filterPrio, setFilterPrio] = useState(null);
   const [search, setSearch] = useState("");
+  const [promotingIds, setPromotingIds] = useState(() => new Set());
+  const [partialVersion, setPartialVersion] = useState(0);
   const inputRef = useRef(null);
+  const promoteInFlightRef = useRef(new Set());
+  const scopeTokenRef = useRef(0);
+
+  useEffect(() => {
+    scopeTokenRef.current += 1;
+    promoteInFlightRef.current.clear();
+  }, [userId, activeWorkspaceId]);
+
+  const partialIds = React.useMemo(() => {
+    void partialVersion;
+    const partials = new Set();
+    for (const q of quickTodos) {
+      if (!q.done && loadPromotedQuickTodoRecord(userId, activeWorkspaceId, q.id)) {
+        partials.add(q.id);
+      }
+    }
+    return partials;
+  }, [quickTodos, userId, activeWorkspaceId, partialVersion]);
 
   const prevTodosLenRef = useRef(quickTodos.length);
   const [newestTodoId, setNewestTodoId] = useState(null);
@@ -583,45 +610,68 @@ export default function QuickTodosPage() {
     resetForm();
   };
 
-  const handlePromoteToTask = useCallback((todo) => {
-    if (!canEditContent) return;
-    const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-    const todoTagsNorm = new Set((todo.tags || []).map(norm));
-    const matchedTagIds = (tags || []).filter((tg) => todoTagsNorm.has(norm(tg.name))).map((tg) => tg.id);
-    const created = addTask({
-      title: todo.text,
-      description: todo.description || "",
-      priority: todo.priority || null,
-      dueDate: todo.dueDate || null,
-      tagIds: matchedTagIds,
-      status: "todo",
-    });
-    archiveQuickTodo(todo.id, { silent: true });
-    toast(
-      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-        <span>Převedeno na úkol</span>
-        {created?.id && (
-          <button
-            type="button"
-            onClick={() => setTaskDetail(created.id)}
-            style={{
-              background: "rgba(255,255,255,0.16)",
-              border: "1px solid rgba(255,255,255,0.28)",
-              color: "#fff",
-              borderRadius: 6,
-              padding: "2px 8px",
-              fontSize: 11,
-              fontWeight: 700,
-              cursor: "pointer",
-            }}
-          >
-            Otevřít
-          </button>
-        )}
-      </div>,
-      "success",
-    );
-  }, [addTask, archiveQuickTodo, canEditContent, setTaskDetail, tags, toast]);
+  const handlePromoteToTask = useCallback(async (todo) => {
+    if (!canEditContent || !todo?.id) return;
+    if (promoteInFlightRef.current.has(todo.id)) return;
+
+    const reqScopeToken = scopeTokenRef.current;
+    setPromotingIds((prev) => new Set(prev).add(todo.id));
+    try {
+      const res = await promoteQuickTodoToTask({
+        todo,
+        tags,
+        userId,
+        activeWorkspaceId,
+        canEditContent,
+        addTask,
+        archiveQuickTodo,
+        inFlightSet: promoteInFlightRef.current,
+        isStillActive: () => scopeTokenRef.current === reqScopeToken,
+      });
+
+      if (scopeTokenRef.current !== reqScopeToken) return;
+
+      setPartialVersion((v) => v + 1);
+      if (res.ok) {
+        toast(
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <span>{res.resumedFromPartial ? "Archivace položky dokončena" : "Převedeno na úkol"}</span>
+            {res.taskId && (
+              <button
+                type="button"
+                onClick={() => setTaskDetail(res.taskId)}
+                style={{
+                  background: "rgba(255,255,255,0.16)",
+                  border: "1px solid rgba(255,255,255,0.28)",
+                  color: "#fff",
+                  borderRadius: 6,
+                  padding: "2px 8px",
+                  fontSize: 11,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                Otevřít
+              </button>
+            )}
+          </div>,
+          "success",
+        );
+      } else if (res.partial) {
+        toast(
+          "Úkol byl vytvořen, ale položku se nepodařilo archivovat. Klikni na „Dokončit archivaci“ bez vzniku duplicity.",
+          "error",
+        );
+      }
+    } finally {
+      setPromotingIds((prev) => {
+        if (!prev.has(todo.id)) return prev;
+        const next = new Set(prev);
+        next.delete(todo.id);
+        return next;
+      });
+    }
+  }, [addTask, archiveQuickTodo, activeWorkspaceId, canEditContent, setTaskDetail, tags, toast, userId]);
 
   const hasExtras = priority || dueDate || tagsRaw || description;
   const panelBorder = "var(--border-soft)";
@@ -830,6 +880,8 @@ export default function QuickTodosPage() {
                 onArchive={archiveQuickTodo}
                 onDelete={deleteQuickTodo}
                 onPromote={canEditContent ? handlePromoteToTask : null}
+                isPromoting={promotingIds.has(todo.id)}
+                isPartialPromote={partialIds.has(todo.id)}
                 isMobile={isMobile}
                 canEdit={canEditContent}
                 hintOffset={idx === 0 && showSwipeHint ? hintOffset : 0}

@@ -847,7 +847,7 @@ export function AppProvider({ children }) {
   }, [toast]);
 
   // CRUD — Tasks
-  const addTask = useCallback((task) => {
+  const addTask = useCallback((task, options = {}) => {
     if (!guardContentEdit()) return null;
     const tsk = {
       id: uuid4(),
@@ -872,24 +872,27 @@ export function AppProvider({ children }) {
       collaborators: Array.isArray(task?.collaborators) ? task.collaborators : [],
       workspaceId: activeWorkspaceId ?? null,
     };
-    if (tsk.title) toast("Úkol vytvořen", "success");
+    if (tsk.title && !options.silent) toast("Úkol vytvořen", "success");
     if (!userId) {
       setTasks((p) => [...p, tsk]);
+      tsk.persistPromise = Promise.resolve({ ok: true, id: tsk.id });
       return tsk;
     }
-    runOptimisticMutation({
+    const persistPromise = runOptimisticMutation({
       apply: () => setTasks((p) => [...p, tsk]),
       persist: async () => {
         await taskService.insertTask(tsk, userId, activeWorkspaceId);
         if (tsk.tagIds?.length) {
           await taskService.insertTaskTags(tsk.id, tsk.tagIds, userId);
         }
+        return { id: tsk.id };
       },
       rollback: () => setTasks((p) => p.filter((t) => t.id !== tsk.id)),
       onError: reportError,
       errorMessage: "Úkol se nepodařilo uložit",
     });
-    if (tsk.title) {
+    tsk.persistPromise = persistPromise;
+    if (tsk.title && !options.skipUndo) {
       pushUndo(`"${tsk.title.slice(0, 40)}"`, () => runOptimisticMutation({
         apply: () => setTasks((p) => p.filter((t) => t.id !== tsk.id)),
         persist: () => taskService.updateTaskDB(tsk.id, { status: "deleted", updated_at: new Date().toISOString() }),

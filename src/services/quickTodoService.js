@@ -1,18 +1,32 @@
 import { supabase } from "../supabase.js";
 
 export async function insertQuickTodo(qt, userId, workspaceId) {
-  const { error } = await supabase.from("quick_todos").insert({
-    id: qt.id,
-    owner: userId,
-    workspace_id: workspaceId,
-    text: qt.text,
-    done: false,
-    priority: qt.priority ?? null,
-    due_date: qt.dueDate ?? null,
-    tags: qt.tags?.length ? qt.tags : null,
-    description: qt.description ?? null,
-  });
+  if (!workspaceId) {
+    const err = new Error("Chybí aktivní pracovní prostor pro uložení rychlé položky.");
+    err.code = "MISSING_WORKSPACE";
+    throw err;
+  }
+  const { data, error } = await supabase
+    .from("quick_todos")
+    .insert({
+      id: qt.id,
+      owner: userId,
+      workspace_id: workspaceId,
+      text: qt.text,
+      done: false,
+      priority: qt.priority ?? null,
+      due_date: qt.dueDate ?? null,
+      tags: qt.tags?.length ? qt.tags : null,
+      description: qt.description ?? null,
+    })
+    .select("id");
   if (error) throw error;
+  if (!Array.isArray(data) || data.length === 0) {
+    const err = new Error(`Rychlý úkol (${qt.id}) se nepodařilo vložit do databáze.`);
+    err.code = "QUICK_TODO_NOT_INSERTED";
+    throw err;
+  }
+  return data[0];
 }
 
 export function toQuickTodoUpdatePayload(payload = {}) {
@@ -28,8 +42,20 @@ export function toQuickTodoUpdatePayload(payload = {}) {
 
 export async function updateQuickTodoDB(id, payload) {
   const dbPayload = toQuickTodoUpdatePayload(payload);
-  const { error } = await supabase.from("quick_todos").update(dbPayload).eq("id", id);
+  const { data, error } = await supabase
+    .from("quick_todos")
+    .update(dbPayload)
+    .eq("id", id)
+    .select("id");
   if (error) throw error;
+  if (!Array.isArray(data) || data.length === 0) {
+    const err = new Error(
+      `Rychlý úkol (${id}) nebyl v databázi aktualizován (položka nenalezena nebo chybí oprávnění).`
+    );
+    err.code = "QUICK_TODO_NOT_UPDATED";
+    throw err;
+  }
+  return data[0];
 }
 
 export async function deleteQuickTodoDB(id) {
