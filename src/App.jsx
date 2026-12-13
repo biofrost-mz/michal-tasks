@@ -576,6 +576,7 @@ function AppShell() {
           --nav-system-overdraw: 0px;
           --nav-item-justify: center;
           --nav-item-padding-top: 0px;
+          --nav-item-padding-bottom: 0px;
 
           /* Reálná výška, kterou lišta zabírá ode dna — čte FAB, Toast, bannery */
           --bottom-nav-height: calc(var(--nav-tabs-height) + var(--nav-inner-safe) + var(--nav-bottom-gap) - var(--nav-system-overdraw));
@@ -587,7 +588,7 @@ function AppShell() {
         /* PWA — docknutá spodní lišta napojená na iOS chin.
            Zaoblené jsou jen horní rohy, boční hrany sahají až ke kraji. */
         html.pwa-standalone {
-          --nav-tabs-height: 48px;
+          --nav-tabs-height: 44px;
           --nav-side-gap: 0px;
           --nav-bottom-gap: 0px;
           --nav-inner-safe: 0px;
@@ -595,13 +596,14 @@ function AppShell() {
           --nav-bg: var(--surface); /* NEPRŮHLEDNÉ → iOS netintuje chin zónu na šedo */
           --nav-border: none;
           --nav-shadow: 0 -6px 22px rgba(0,0,0,0.12), 0 -1px 3px rgba(0,0,0,0.08);
-          --nav-system-overdraw: 16px;
-          --nav-item-justify: flex-start;
-          --nav-item-padding-top: 8px;
+          --nav-system-overdraw: 0px;
+          --nav-item-justify: flex-end;
+          --nav-item-padding-top: 0px;
+          --nav-item-padding-bottom: 2px;
         }
         @media (display-mode: standalone) {
           :root {
-            --nav-tabs-height: 48px;
+            --nav-tabs-height: 44px;
             --nav-side-gap: 0px;
             --nav-bottom-gap: 0px;
             --nav-inner-safe: 0px;
@@ -609,9 +611,10 @@ function AppShell() {
             --nav-bg: var(--surface);
             --nav-border: none;
             --nav-shadow: 0 -6px 22px rgba(0,0,0,0.12), 0 -1px 3px rgba(0,0,0,0.08);
-            --nav-system-overdraw: 16px;
-            --nav-item-justify: flex-start;
-            --nav-item-padding-top: 8px;
+            --nav-system-overdraw: 0px;
+            --nav-item-justify: flex-end;
+            --nav-item-padding-top: 0px;
+            --nav-item-padding-bottom: 2px;
           }
           /* 100dvh (ne --app-height) → kontejnery sahají na FYZICKÉ dno obrazovky
              včetně zóny home indicatoru; obsah scrolluje až dolů za pill. */

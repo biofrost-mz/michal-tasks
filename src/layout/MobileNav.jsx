@@ -64,7 +64,7 @@ export default function MobileNav({ toggleDk }) {
     flexDirection: "column",
     alignItems: "center",
     justifyContent: "var(--nav-item-justify, center)",
-    padding: "var(--nav-item-padding-top, 0px) 2px 0",
+    padding: "var(--nav-item-padding-top, 0px) 2px var(--nav-item-padding-bottom, 0px)",
     border: "none",
     background: "transparent",
     color: act ? "var(--accent)" : "var(--text-3)",
