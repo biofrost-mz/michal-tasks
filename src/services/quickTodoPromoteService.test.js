@@ -337,4 +337,74 @@ describe("quickTodoPromoteService (Sprint 02B.2 / Z05)", () => {
     expect(archiveOk).toHaveBeenCalledTimes(1);
     expect(dbTasks.size).toBe(1);
   });
+
+  it("A1: stale recovery záznam na smazaný/chybějící úkol nearchivuje QuickTodo slepě a chyba ověření DB archivaci zastaví", async () => {
+    savePromotedQuickTodoRecord("user-1", "ws-1", "qt-1", "deleted-task-1");
+
+    const archiveQuickTodo = vi.fn().mockResolvedValue({ ok: true });
+    const addTask = vi.fn((payload) => ({
+      id: payload.id,
+      persistPromise: Promise.resolve({ ok: true }),
+    }));
+
+    // Nejasný výsledek DB ověření -> nearchivovat a nevytvářet duplicitu
+    const verifyErrRes = await promoteQuickTodoToTask({
+      todo: sampleTodo,
+      tags,
+      userId: "user-1",
+      activeWorkspaceId: "ws-1",
+      canEditContent: true,
+      addTask,
+      archiveQuickTodo,
+      findTaskById: vi.fn().mockRejectedValueOnce(new Error("DB unreachable")),
+    });
+    expect(verifyErrRes.ok).toBe(false);
+    expect(verifyErrRes.stage).toBe("verify_task");
+    expect(archiveQuickTodo).not.toHaveBeenCalled();
+    expect(addTask).not.toHaveBeenCalled();
+
+    // Recovery záznam ukazuje na smazaný úkol -> vyčistí se a založí platný úkol
+    const deletedTargetRes = await promoteQuickTodoToTask({
+      todo: sampleTodo,
+      tags,
+      userId: "user-1",
+      activeWorkspaceId: "ws-1",
+      canEditContent: true,
+      addTask,
+      archiveQuickTodo,
+      findTaskById: vi.fn().mockResolvedValueOnce({ id: "deleted-task-1", workspace_id: "ws-1", status: "deleted" }),
+    });
+    expect(deletedTargetRes).toMatchObject({
+      ok: true,
+      taskId: derivePromotedTaskId("qt-1", "ws-1"),
+      resumedFromPartial: false,
+    });
+    expect(addTask).toHaveBeenCalledTimes(1);
+    expect(archiveQuickTodo).toHaveBeenCalledTimes(1);
+  });
+
+  it("A1: změna kontextu během asynchronního DB ověření nespustí insert ani archivaci", async () => {
+    let active = true;
+    const addTask = vi.fn();
+    const archiveQuickTodo = vi.fn();
+
+    const res = await promoteQuickTodoToTask({
+      todo: sampleTodo,
+      tags,
+      userId: "user-1",
+      activeWorkspaceId: "ws-1",
+      canEditContent: true,
+      addTask,
+      archiveQuickTodo,
+      isStillActive: () => active,
+      findTaskById: async () => {
+        active = false;
+        return null;
+      },
+    });
+
+    expect(res).toEqual({ ok: false, reason: "stale" });
+    expect(addTask).not.toHaveBeenCalled();
+    expect(archiveQuickTodo).not.toHaveBeenCalled();
+  });
 });

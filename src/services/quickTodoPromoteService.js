@@ -147,22 +147,51 @@ export async function promoteQuickTodoToTask({
     let resumedFromPartial = Boolean(taskId);
     let tagsSynced = existingRecord?.tagsSynced ?? true;
 
-    // Pokud lokální stopa chybí (např. po vymazání/nedostupnosti localStorage nebo ztrátě odpovědi),
-    // ověříme před insertem v DB existenci úkolu pod deterministickým ID.
-    if (!taskId && typeof findTaskById === "function") {
+    const isValidTargetTask = (row) => (
+      Boolean(row?.id)
+      && row.status !== "deleted"
+      && (!activeWorkspaceId || !row.workspace_id || row.workspace_id === activeWorkspaceId)
+    );
+
+    if (typeof findTaskById === "function") {
+      const lookupId = taskId || deterministicTaskId;
+      let existingTask = null;
       try {
-        const existingTask = await findTaskById(deterministicTaskId, activeWorkspaceId);
-        if (existingTask?.id) {
-          taskId = existingTask.id;
-          resumedFromPartial = true;
-          savePromotedQuickTodoRecord(userId, activeWorkspaceId, todo.id, taskId);
+        existingTask = await findTaskById(lookupId, activeWorkspaceId);
+      } catch (verifyError) {
+        // Při nejasném výsledku ověření v DB nearchivujeme původní QuickTodo ani nezakládáme duplicitní úkol.
+        return {
+          ok: false,
+          partial: Boolean(taskId),
+          stage: "verify_task",
+          ...(taskId ? { taskId } : {}),
+          error: verifyError,
+        };
+      }
+
+      if (isStillActive && !isStillActive()) {
+        return { ok: false, reason: "stale" };
+      }
+
+      if (isValidTargetTask(existingTask)) {
+        taskId = existingTask.id;
+        resumedFromPartial = true;
+        savePromotedQuickTodoRecord(userId, activeWorkspaceId, todo.id, taskId);
+      } else {
+        // Stale recovery záznam (úkol v DB neexistuje nebo byl smazán) vyčistíme před založením nového.
+        if (taskId) {
+          clearPromotedQuickTodoRecord(userId, activeWorkspaceId, todo.id);
         }
-      } catch {
-        // Přechodná chyba kontroly DB — zkusíme běžný insert se stejným deterministickým ID.
+        taskId = null;
+        resumedFromPartial = false;
+        tagsSynced = true;
       }
     }
 
     if (!taskId) {
+      if (isStillActive && !isStillActive()) {
+        return { ok: false, reason: "stale" };
+      }
       const todoTagsNorm = new Set((todo.tags || []).map(normalizeTagName));
       const matchedTagIds = (tags || [])
         .filter((tg) => todoTagsNorm.has(normalizeTagName(tg.name)))
@@ -191,7 +220,7 @@ export async function promoteQuickTodoToTask({
         if (typeof findTaskById === "function") {
           try {
             const recoveredTask = await findTaskById(created.id, activeWorkspaceId);
-            if (recoveredTask?.id) {
+            if (isValidTargetTask(recoveredTask)) {
               taskId = recoveredTask.id;
               resumedFromPartial = true;
             }

@@ -364,4 +364,37 @@ describe("useNoteMutations reliability (Sprint 02B.1 / Z03 / P0-8)", () => {
     expect(updateRes.ok).toBe(false);
     expect(latest.notes[0].localDraftSaved).toBe(false);
   });
+
+  it("A1: selhání obsahu a následné uložení samotného názvu nesmaže recovery koncept ani neoznačí obsah za uložený", async () => {
+    mockDbOps.update
+      .mockResolvedValueOnce({ data: null, error: { message: "Chyba zápisu obsahu" } })
+      .mockResolvedValueOnce({ data: [{ id: "note-1" }], error: null });
+
+    await act(async () => {
+      root.render(
+        <Harness
+          initialNotes={[
+            { id: "note-1", title: "Původní název", content: "<p>Init</p>", persisted: true },
+          ]}
+        />,
+      );
+    });
+
+    let bodyFail;
+    let titleOk;
+    await act(async () => {
+      bodyFail = await latest.updateNote("note-1", { content: "<p>Neuložený obsah</p>" });
+      titleOk = await latest.updateNote("note-1", { title: "Nový název" });
+    });
+
+    expect(bodyFail.ok).toBe(false);
+    expect(titleOk).toMatchObject({ ok: true, contentDirty: true });
+    expect(loadNoteDraft("user-1", "ws-1", "note-1")).toMatchObject({
+      title: "Nový název",
+      content: "<p>Neuložený obsah</p>",
+    });
+    expect(latest.notes[0].hasUnsavedContent).toBe(true);
+    expect(latest.notes[0].saveError).toBeTruthy();
+    expect(latest.notes[0].lastSavedAt).toBeFalsy();
+  });
 });
