@@ -29,6 +29,9 @@ const SHORTCUT_GROUPS = [
       { label: "Otevřít detail", keys: ["Enter"] },
       { label: "Označit jako hotovo", keys: ["D"] },
       { label: "Hvězdička (top)", keys: ["S"] },
+      { label: "Priorita Nízká / Střední / Vysoká", keys: ["1", "/", "2", "/", "3"] },
+      { label: "Termín Dnes / Zítra / +7 dní", keys: ["T", "/", "M", "/", "W"] },
+      { label: "Vybrat úkol pro hromadné akce", keys: ["X"] },
     ],
   },
 ];

@@ -29,7 +29,7 @@ function openNativeDatePicker(input) {
 /* ─────────────────────────────────────────────
    QuickTodoCard — Atlas .tcard design with swipe support
 ───────────────────────────────────────────── */
-function QuickTodoCard({ todo, onArchive, onDelete, isMobile, hintOffset = 0 }) {
+function QuickTodoCard({ todo, onArchive, onDelete, onPromote, isMobile, hintOffset = 0 }) {
   const { updateQuickTodo, restoreQuickTodo } = useApp();
   const toast = useToast();
   const [offsetX, setOffsetX] = useState(0);
@@ -411,6 +411,17 @@ function QuickTodoCard({ todo, onArchive, onDelete, isMobile, hintOffset = 0 }) 
           )}
         </div>
         <div className="tcard-acts" onClick={(e) => e.stopPropagation()}>
+          {onPromote && (
+            <button
+              type="button"
+              className="btn"
+              onClick={() => onPromote(todo)}
+              title="Převést na plný úkol"
+              style={{ padding: "4px 9px", fontSize: 11, fontWeight: 600 }}
+            >
+              → Úkol
+            </button>
+          )}
           <div className="stepper">
             <button className="cur todo" title="Aktivní">Todo</button>
             <button onClick={() => triggerArchive()} title="Hotovo">Done</button>
@@ -477,8 +488,9 @@ const SWIPE_HINT_KEY = "qt:swipe-hint-shown";
 const PRIORITY_ORDER = { high: 0, medium: 1, low: 2, "": 3, null: 3 };
 
 export default function QuickTodosPage() {
-  const { isMobile, quickTodos, addQuickTodo, archiveQuickTodo, restoreQuickTodo, deleteQuickTodo, clearArchivedQuickTodos, loaded } = useApp();
+  const { isMobile, quickTodos, addQuickTodo, archiveQuickTodo, restoreQuickTodo, deleteQuickTodo, clearArchivedQuickTodos, addTask, tags, setTaskDetail, loaded, canEditContent } = useApp();
   const confirm = useConfirm();
+  const toast = useToast();
   const [input, setInput] = useState("");
   const [expanded, setExpanded] = useState(false);
   const [priority, setPriority] = useState(null);
@@ -565,6 +577,46 @@ export default function QuickTodosPage() {
     resetForm();
   };
 
+  const handlePromoteToTask = useCallback((todo) => {
+    if (!canEditContent) return;
+    const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const todoTagsNorm = new Set((todo.tags || []).map(norm));
+    const matchedTagIds = (tags || []).filter((tg) => todoTagsNorm.has(norm(tg.name))).map((tg) => tg.id);
+    const created = addTask({
+      title: todo.text,
+      description: todo.description || "",
+      priority: todo.priority || null,
+      dueDate: todo.dueDate || null,
+      tagIds: matchedTagIds,
+      status: "todo",
+    });
+    archiveQuickTodo(todo.id, { silent: true });
+    toast(
+      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        <span>Převedeno na úkol</span>
+        {created?.id && (
+          <button
+            type="button"
+            onClick={() => setTaskDetail(created.id)}
+            style={{
+              background: "rgba(255,255,255,0.16)",
+              border: "1px solid rgba(255,255,255,0.28)",
+              color: "#fff",
+              borderRadius: 6,
+              padding: "2px 8px",
+              fontSize: 11,
+              fontWeight: 700,
+              cursor: "pointer",
+            }}
+          >
+            Otevřít
+          </button>
+        )}
+      </div>,
+      "success",
+    );
+  }, [addTask, archiveQuickTodo, canEditContent, setTaskDetail, tags, toast]);
+
   const hasExtras = priority || dueDate || tagsRaw || description;
   const panelBorder = "var(--border-soft)";
   return (
@@ -585,7 +637,8 @@ export default function QuickTodosPage() {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter") handleAdd(); }}
-          placeholder="Co potřebuješ udělat nebo koupit…"
+          placeholder={canEditContent ? "Co potřebuješ udělat nebo koupit…" : "Rychlý seznam je v tomto workspace jen ke čtení"}
+          disabled={!canEditContent}
         />
         <span className="quickadd-kbd">Enter</span>
       </div>
@@ -658,6 +711,8 @@ export default function QuickTodosPage() {
           <button
             className={`chip ${hasExtras ? "active" : ""}`}
             onClick={() => setExpanded(true)}
+            disabled={!canEditContent}
+            style={!canEditContent ? { opacity: 0.55, cursor: "not-allowed" } : undefined}
           >
             {hasExtras ? "Podrobnosti ▾" : "+ Podrobnosti"}
           </button>
@@ -770,6 +825,7 @@ export default function QuickTodosPage() {
                 todo={todo}
                 onArchive={archiveQuickTodo}
                 onDelete={deleteQuickTodo}
+                onPromote={canEditContent ? handlePromoteToTask : null}
                 isMobile={isMobile}
                 hintOffset={idx === 0 && showSwipeHint ? hintOffset : 0}
               />

@@ -35,7 +35,8 @@ function recipientUserId(t: Record<string, string>): string | null {
 
 function formatDate(dateStr?: string): string {
   if (!dateStr) return "Bez termínu";
-  return new Date(dateStr + "T00:00:00Z").toLocaleDateString("cs-CZ", {
+  return new Date(dateStr + "T12:00:00Z").toLocaleDateString("cs-CZ", {
+    timeZone: "Europe/Prague",
     day: "numeric",
     month: "long",
   });
@@ -143,14 +144,14 @@ async function sendDailyEmail(
   todayStr: string,
   tomorrowStr: string,
 ) {
-  const today = new Date(todayStr + "T00:00:00Z");
+  const today = new Date(todayStr + "T12:00:00Z");
   const overdue = tasks.filter((t) => t.due_date < todayStr);
   const dueToday = tasks.filter((t) => t.due_date === todayStr);
   const dueTomorrow = tasks.filter((t) => t.due_date === tomorrowStr);
 
   if (!overdue.length && !dueToday.length && !dueTomorrow.length) return false;
 
-  const dateLabel = today.toLocaleDateString("cs-CZ", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const dateLabel = today.toLocaleDateString("cs-CZ", { timeZone: "Europe/Prague", weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const subjectParts = [
     overdue.length ? `${overdue.length} prošlých` : "",
     dueToday.length ? `${dueToday.length} dnes` : "",
@@ -242,10 +243,10 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403 });
   }
 
-  const today = new Date();
-  today.setUTCHours(0, 0, 0, 0);
-  const todayStr = today.toISOString().slice(0, 10);
-  const tomorrowStr = new Date(today.getTime() + 86400000).toISOString().slice(0, 10);
+  const now = new Date();
+  const todayStr = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Prague" }).format(now);
+  const todayNoonUtc = new Date(todayStr + "T12:00:00Z");
+  const tomorrowStr = new Date(todayNoonUtc.getTime() + 86400000).toISOString().slice(0, 10);
 
   // Fetch relevant tasks (all users, not done, due today or earlier or tomorrow)
   const { data: tasks, error } = await supabase

@@ -43,17 +43,23 @@ Deno.serve(async (req) => {
 
     const userIds = authUsers.users.map((u) => u.id);
 
-    const [profilesRes, taskCountsRes, wsCountsRes] = await Promise.all([
+    const [profilesRes, wsCountsRes] = await Promise.all([
       supabase.from("user_profiles").select("id, display_name, email, last_seen_at").in("id", userIds),
-      supabase.from("tasks").select("created_by").in("created_by", userIds),
       supabase.from("workspace_members").select("user_id").in("user_id", userIds),
     ]);
 
-    const profileMap = new Map((profilesRes.data ?? []).map((p) => [p.id, p]));
     const taskCounts = new Map<string, number>();
-    for (const t of taskCountsRes.data ?? []) {
-      taskCounts.set(t.created_by, (taskCounts.get(t.created_by) ?? 0) + 1);
-    }
+    await Promise.all(
+      userIds.map(async (uid) => {
+        const { count } = await supabase
+          .from("tasks")
+          .select("id", { count: "exact", head: true })
+          .eq("created_by", uid);
+        taskCounts.set(uid, count ?? 0);
+      }),
+    );
+
+    const profileMap = new Map((profilesRes.data ?? []).map((p) => [p.id, p]));
     const wsCounts = new Map<string, number>();
     for (const w of wsCountsRes.data ?? []) {
       wsCounts.set(w.user_id, (wsCounts.get(w.user_id) ?? 0) + 1);
@@ -109,7 +115,11 @@ Deno.serve(async (req) => {
 
     if (effectiveAction === "add_to_workspace") {
       const { workspace_id, role = "member" } = body;
+      const allowedRoles = new Set(["owner", "admin", "member", "viewer"]);
       if (!workspace_id) return cors({ error: "workspace_id required" }, 400);
+      if (typeof role !== "string" || !allowedRoles.has(role)) {
+        return cors({ error: "Invalid role" }, 400);
+      }
       const { error } = await supabase.from("workspace_members").upsert(
         { user_id: targetId, workspace_id, role },
         { onConflict: "user_id,workspace_id" }

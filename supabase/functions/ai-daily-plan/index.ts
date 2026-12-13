@@ -1,32 +1,18 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
   clampText,
   isPayloadTooLargeError,
   readJsonLimited,
 } from "../_shared/validate.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+import {
+  buildCorsHeaders,
+  callAi,
+  checkDbRateLimit,
+  jsonResponse,
+} from "../_shared/ai.ts";
 
 // Rate limit: max 10 daily-plan generations per user per hour (heavy model call).
 const RATE_LIMIT_MAX = 10;
-const RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000;
-const rateLimitMap = new Map<string, { count: number; windowStart: number }>();
-
-function checkRateLimit(userId: string): boolean {
-  const now = Date.now();
-  const entry = rateLimitMap.get(userId);
-  if (!entry || now - entry.windowStart > RATE_LIMIT_WINDOW_MS) {
-    rateLimitMap.set(userId, { count: 1, windowStart: now });
-    return true;
-  }
-  if (entry.count >= RATE_LIMIT_MAX) return false;
-  entry.count++;
-  return true;
-}
 
 const STATUS_LABELS: Record<string, string> = {
   todo: "To do",
@@ -41,9 +27,9 @@ const PRIORITY_LABELS: Record<string, string> = {
   low: "🟢 Nízká",
 };
 
-serve(async (req) => {
+Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+    return new Response("ok", { headers: buildCorsHeaders(req) });
   }
 
   try {
@@ -51,27 +37,20 @@ serve(async (req) => {
     const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") || "";
     const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 
-    // Auth — vyber user z JWT
     const authHeader = req.headers.get("authorization");
     if (!authHeader) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonResponse(req, { error: "Unauthorized" }, 401);
     }
 
-    // Ověř JWT přes Supabase
     const userClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       global: { headers: { Authorization: authHeader } },
     });
     const { data: { user }, error: authErr } = await userClient.auth.getUser();
     if (authErr || !user) {
       console.error("ai-daily-plan auth error:", authErr);
-      return new Response(JSON.stringify({ error: `Invalid token: ${authErr?.message || "User not found"}` }), {
-        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonResponse(req, { error: `Invalid token: ${authErr?.message || "User not found"}` }, 401);
     }
 
-    // Parsuj tělo
     let workspaceId: string;
     try {
       const body = await readJsonLimited(req);
@@ -79,36 +58,33 @@ serve(async (req) => {
       if (!workspaceId) throw new Error("Missing workspaceId");
     } catch (parseErr) {
       if (isPayloadTooLargeError(parseErr)) {
-        return new Response(JSON.stringify({ error: "Payload too large" }), {
-          status: 413, headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+        return jsonResponse(req, { error: "Payload too large" }, 413);
       }
-      return new Response(JSON.stringify({ error: "workspaceId required" }), {
-        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonResponse(req, { error: "workspaceId required" }, 400);
     }
 
-    // Ověř, že user je členem workspace
-    const db = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+    const db = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
     const { count } = await db
       .from("workspace_members")
       .select("*", { count: "exact", head: true })
       .eq("workspace_id", workspaceId)
       .eq("user_id", user.id);
     if (!count) {
-      return new Response(JSON.stringify({ error: "Not a workspace member" }), {
-        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return jsonResponse(req, { error: "Not a workspace member" }, 403);
     }
 
-    if (!checkRateLimit(user.id)) {
-      return new Response(
-        JSON.stringify({ error: `Rate limit exceeded — max ${RATE_LIMIT_MAX} daily plans per hour.` }),
-        { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json", "Retry-After": "3600" } }
+    const allowed = await checkDbRateLimit(db, user.id, "ai-daily-plan", RATE_LIMIT_MAX);
+    if (!allowed) {
+      return jsonResponse(
+        req,
+        { error: `Rate limit exceeded — max ${RATE_LIMIT_MAX} daily plans per hour.` },
+        429,
+        { "Retry-After": "3600" },
       );
     }
 
-    // Načti data
     const [{ data: tasks }, { data: projects }] = await Promise.all([
       db.from("tasks")
         .select("title, description, status, priority, due_date, project_id, starred")
@@ -126,9 +102,13 @@ serve(async (req) => {
     (projects ?? []).forEach((p: { id: string; name: string }) => { projMap[p.id] = p.name; });
 
     const today = new Date();
-    const todayStr = today.toISOString().slice(0, 10);
+    const todayStr = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Prague" }).format(today);
     const dateLabel = today.toLocaleString("cs-CZ", {
-      weekday: "long", day: "numeric", month: "long", year: "numeric",
+      timeZone: "Europe/Prague",
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
     });
 
     const taskList = (tasks ?? []).map((t: Record<string, string | boolean | null>) => {
@@ -148,10 +128,10 @@ serve(async (req) => {
     }).join("\n");
 
     if (!taskList) {
-      return new Response(
-        JSON.stringify({ plan: "## ✨ Žádné aktivní úkoly\n\nNemáš žádné aktivní úkoly. Uži si volný čas nebo přidej nové!", generatedAt: new Date().toISOString() }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+      return jsonResponse(req, {
+        plan: "## ✨ Žádné aktivní úkoly\n\nNemáš žádné aktivní úkoly. Uži si volný čas nebo přidej nové!",
+        generatedAt: new Date().toISOString(),
+      });
     }
 
     const systemPrompt = `Jsi špičkový executive mentor, elitní osobní kouč produktivity a přední expert na metodologii GTD (Getting Things Done), atomové návyky (Atomic Habits) a nekompromisní osobní efektivitu (Cal Newport's Deep Work).
@@ -203,131 +183,29 @@ Strukturu odpovědi vygeneruj PŘESNĚ ve formátu Markdown s následujícími s
 
 Buď maximálně konkrétní — uváděj skutečné názvy úkolů z mého seznamu a provazuj je logicky dohromady. Nepiš žádné zbytečné úvodní ani závěrečné texty, začni rovnou prvním nadpisem.`;
 
-    let plan = "";
-    let success = false;
-    let errorDetails = "";
-    let selectedModel = "";
+    try {
+      const aiRes = await callAi({
+        tier: "pro",
+        system: systemPrompt,
+        messages: [{ role: "user", text: userPrompt }],
+        temperature: 0.7,
+        maxOutputTokens: 8192,
+        claudeMaxTokens: 2048,
+        logPrefix: "ai-daily-plan",
+      });
 
-    const apiKey = Deno.env.get("GOOGLE_GENERATIVE_AI_API_KEY");
-    if (apiKey) {
-      const modelsToTry = ["gemini-2.5-pro", "gemini-2.0-pro", "gemini-1.5-pro"];
-      for (const modelName of modelsToTry) {
-        try {
-          console.log(`ai-daily-plan: Pokouším se volat Google Gemini API (${modelName})...`);
-          const geminiResp = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`,
-            {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-                systemInstruction: {
-                  parts: [{ text: systemPrompt }]
-                },
-                generationConfig: {
-                  temperature: 0.7,
-                  maxOutputTokens: 8192,
-                },
-              }),
-            }
-          );
-
-          if (geminiResp.ok) {
-            const geminiData = await geminiResp.json();
-            const geminiText = geminiData.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-            if (geminiText) {
-              plan = geminiText;
-              success = true;
-              selectedModel = modelName;
-              console.log(`ai-daily-plan: Google Gemini API (${modelName}) úspěšně vrátil odpověď.`);
-              break;
-            } else {
-              console.warn(`ai-daily-plan: Gemini (${modelName}) vrátil prázdnou odpověď.`);
-              errorDetails += `[Gemini ${modelName}: prázdná odpověď] `;
-            }
-          } else {
-            const errText = await geminiResp.text();
-            console.warn(`ai-daily-plan: Gemini (${modelName}) API vrátil chybu: ${geminiResp.status} ${errText.slice(0, 300)}`);
-            errorDetails += `[Gemini ${modelName} chybný status ${geminiResp.status}: ${errText.slice(0, 150)}] `;
-          }
-        } catch (geminiError: any) {
-          console.warn(`ai-daily-plan: Selhalo volání Google Gemini API (${modelName}):`, geminiError);
-          errorDetails += `[Gemini ${modelName} výjimka: ${geminiError?.message || String(geminiError)}] `;
-        }
-      }
-    } else {
-      console.warn("ai-daily-plan: Chybí GOOGLE_GENERATIVE_AI_API_KEY, zkouším rovnou zálohu (Claude).");
-      errorDetails += "[Gemini: chybí API klíč] ";
-    }
-
-    // Fallback na Claude, pokud Gemini selhalo nebo nebylo úspěšné
-    if (!success) {
-      const anthropicKey = Deno.env.get("ANTHROPIC_API_KEY") || "";
-      if (!anthropicKey) {
-        console.error("ai-daily-plan: Chybí GOOGLE_GENERATIVE_AI_API_KEY i ANTHROPIC_API_KEY");
-        return new Response(
-          JSON.stringify({ error: `AI není dostupné. Detaily chyb: ${errorDetails} + [Claude: chybí API klíč]` }),
-          { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-      }
-
-      console.log("ai-daily-plan: Spouštím záložní volání na Anthropic Claude...");
-      try {
-        const claudeRes = await fetch("https://api.anthropic.com/v1/messages", {
-          method: "POST",
-          headers: {
-            "x-api-key": anthropicKey,
-            "anthropic-version": "2023-06-01",
-            "content-type": "application/json",
-          },
-          body: JSON.stringify({
-            model: "claude-3-5-sonnet-20241022",
-            max_tokens: 1024,
-            system: systemPrompt,
-            messages: [{ role: "user", content: userPrompt }],
-          }),
-        });
-
-        if (!claudeRes.ok) {
-          const errText = await claudeRes.text();
-          console.error("ai-daily-plan: Claude API error:", errText);
-          errorDetails += `[Claude chybný status ${claudeRes.status}: ${errText.slice(0, 150)}]`;
-          return new Response(
-            JSON.stringify({ error: `AI není dostupné. Detaily chyb: ${errorDetails}` }),
-            { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-          );
-        }
-
-        const claudeData = await claudeRes.json();
-        plan = claudeData.content?.[0]?.text ?? "";
-        success = true;
-        selectedModel = "Claude 3.5 Sonnet";
-        console.log("ai-daily-plan: Anthropic Claude úspěšně vrátil záložní odpověď.");
-      } catch (claudeError: any) {
-        console.error("ai-daily-plan: Claude API výjimka:", claudeError);
-        errorDetails += `[Claude výjimka: ${claudeError?.message || String(claudeError)}]`;
-        return new Response(
-          JSON.stringify({ error: `AI není dostupné. Detaily chyb: ${errorDetails}` }),
-          { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-      }
-    }
-
-    return new Response(
-      JSON.stringify({
-        plan,
+      return jsonResponse(req, {
+        plan: aiRes.text,
         generatedAt: new Date().toISOString(),
-        meta: {
-          model: selectedModel || (success ? "Gemini" : "Claude"),
-        }
-      }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
-  } catch (globalErr: any) {
+        meta: { model: aiRes.model, provider: aiRes.provider },
+      });
+    } catch (aiErr) {
+      const msg = aiErr instanceof Error ? aiErr.message : String(aiErr);
+      return jsonResponse(req, { error: msg }, 502);
+    }
+  } catch (globalErr: unknown) {
+    const msg = globalErr instanceof Error ? globalErr.message : String(globalErr);
     console.error("ai-daily-plan: unhandled error:", globalErr);
-    return new Response(
-      JSON.stringify({ error: `Interní chyba serveru: ${globalErr?.message || String(globalErr)}` }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    return jsonResponse(req, { error: `Interní chyba serveru: ${msg}` }, 500);
   }
 });

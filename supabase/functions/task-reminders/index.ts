@@ -34,6 +34,7 @@ const PRIORITY_LABELS: Record<string, string> = {
 function formatDateTime(value?: string): string {
   if (!value) return "Bez termínu";
   return new Date(value).toLocaleString("cs-CZ", {
+    timeZone: "Europe/Prague",
     day: "numeric",
     month: "long",
     hour: "2-digit",
@@ -43,7 +44,8 @@ function formatDateTime(value?: string): string {
 
 function formatDate(value?: string): string {
   if (!value) return "Bez termínu";
-  return new Date(value + "T00:00:00Z").toLocaleDateString("cs-CZ", {
+  return new Date(value + "T12:00:00Z").toLocaleDateString("cs-CZ", {
+    timeZone: "Europe/Prague",
     day: "numeric",
     month: "long",
   });
@@ -81,7 +83,7 @@ async function sendReminderEmail(
   workspaceMap: Record<string, string>,
 ) {
   const now = new Date();
-  const dateLabel = now.toLocaleString("cs-CZ", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+  const dateLabel = now.toLocaleString("cs-CZ", { timeZone: "Europe/Prague", weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 
   const taskLabel = tasks.length === 1 ? "1 připomínaný úkol" : `${tasks.length} připomínaných úkolů`;
   const single = tasks.length === 1;
@@ -172,11 +174,12 @@ Deno.serve(async (req) => {
   const now = new Date();
   const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
 
-  // Najdi úkoly s remind_at v uplynulé hodině (přeskočí dokončené)
+  // Najdi úkoly s remind_at v uplynulé hodině, které ještě nemají odeslaný e-mail
   const { data: tasks, error } = await supabase
     .from("tasks")
     .select("id, title, description, due_date, priority, project_id, workspace_id, created_by, assignee_user_id, remind_at")
     .not("remind_at", "is", null)
+    .is("remind_email_sent_at", null)
     .neq("status", "done")
     .neq("status", "deleted")
     .lte("remind_at", now.toISOString())
@@ -241,9 +244,12 @@ Deno.serve(async (req) => {
     }
   }
 
-  // Vynuluj remind_at u odeslaných úkolů
+  // Označ e-mailovou připomínku jako odeslanou (ponechá remind_at pro push-notify)
   if (taskIdsToReset.length) {
-    await supabase.from("tasks").update({ remind_at: null }).in("id", taskIdsToReset);
+    await supabase
+      .from("tasks")
+      .update({ remind_email_sent_at: new Date().toISOString() })
+      .in("id", taskIdsToReset);
   }
 
   return new Response(

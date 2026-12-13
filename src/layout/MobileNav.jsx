@@ -3,7 +3,7 @@ import { useApp } from '../context/AppContext.jsx'
 import { useConfirm } from '../components/Confirm.jsx'
 import Icon from '../components/Icon.jsx'
 import { startOfToday } from '../utils.js'
-import { WorkspaceSwitcher } from './Sidebar.jsx'
+import { WorkspaceSwitcher } from './WorkspaceSwitcher.jsx'
 import { formatDateKey } from '../locale.js'
 
 export default function MobileNav({ toggleDk }) {

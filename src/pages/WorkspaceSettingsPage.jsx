@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useMemo, useState, useEffect } from 'react'
 import { useApp } from '../context/AppContext.jsx'
 import { useToast } from '../components/Toast.jsx'
 import { useConfirm } from '../components/Confirm.jsx'
@@ -11,6 +11,7 @@ import {
   fetchNotificationPreferences,
   saveNotificationPreferences,
 } from '../services/notificationPreferencesService.js'
+import { canChangeMemberRole, canInviteMembers, canRemoveMember } from '../services/permissionService.js'
 
 const roleColors = { owner: '#f59e0b', admin: '#3b82f6', member: '#22c55e', viewer: '#8b95a5' }
 
@@ -82,7 +83,8 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
     renameWorkspace, updateMemberRole, removeMember, leaveWorkspace,
     generateInviteLink, fetchWorkspaceInvites, revokeInvite, setPage, prevPage, isMobile,
     userEmail, logout, updateProfileDisplayName, dk, setDk,
-    uiSettings, updateUiSettings, accentThemes, isSystemAdmin } = useApp()
+    uiSettings, updateUiSettings, accentThemes, isSystemAdmin,
+    tasks, projects, notes, tags, quickTodos } = useApp()
   const toast = useToast()
   const confirm = useConfirm()
   const push = usePushNotifications()
@@ -104,14 +106,24 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
   const [savingNotif, setSavingNotif] = useState(false)
   const [pendingAction, setPendingAction] = useState(null)
 
-  const canManage = workspaceRole === 'owner' || workspaceRole === 'admin'
   const isOwner = workspaceRole === 'owner'
+  const canInvite = canInviteMembers(workspaceRole)
+  const inviteRoleOptions = useMemo(() => (
+    isOwner ? ['member', 'viewer', 'admin'] : ['member', 'viewer']
+  ), [isOwner])
 
   useEffect(() => {
-    if (!canManage) return
+    if (!canInvite) return
     setLoadingInvites(true)
     fetchWorkspaceInvites().then(setInvites).catch(() => {}).finally(() => setLoadingInvites(false))
-  }, [activeWorkspaceId, canManage, fetchWorkspaceInvites])
+  }, [activeWorkspaceId, canInvite, fetchWorkspaceInvites])
+
+  useEffect(() => {
+    if (!inviteRoleOptions.includes(inviteRole)) {
+      setInviteRole(inviteRoleOptions[0])
+      setInviteLink('')
+    }
+  }, [inviteRole, inviteRoleOptions])
 
   useEffect(() => {
     setActiveTab(initialTab)
@@ -248,6 +260,65 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
     color: 'var(--text)',
     fontSize: isMobile ? 16 : 13,
     outline: 'none',
+  }
+
+  const handleExportWorkspace = (format) => {
+    const wsName = active?.name || 'workspace'
+    const slug = wsName.toLowerCase().replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'zentero'
+    const stamp = new Date().toISOString().slice(0, 10)
+    const activeTasks = (tasks || []).filter((t) => t.status !== 'deleted')
+    const activeProjects = (projects || []).filter((p) => p.status !== 'deleted')
+    const activeNotes = (notes || []).filter((n) => n.status !== 'deleted')
+
+    let content = ''
+    let mime = 'application/json;charset=utf-8'
+    let ext = 'json'
+
+    if (format === 'json') {
+      content = JSON.stringify({
+        exportedAt: new Date().toISOString(),
+        workspace: { id: activeWorkspaceId, name: wsName },
+        projects: activeProjects,
+        tasks: activeTasks,
+        notes: activeNotes,
+        tags: tags || [],
+        quickTodos: quickTodos || [],
+      }, null, 2)
+    } else {
+      mime = 'text/markdown;charset=utf-8'
+      ext = 'md'
+      const projMap = new Map(activeProjects.map((p) => [p.id, p.name]))
+      const lines = [`# ${wsName} — Export (${stamp})`, '', '## Projekty']
+      activeProjects.forEach((p) => lines.push(`- **${p.name}** (${p.status})`))
+      lines.push('', '## Úkoly')
+      activeTasks.forEach((t) => {
+        const mark = t.status === 'done' ? 'x' : ' '
+        const proj = t.projectId ? ` [${projMap.get(t.projectId) || 'Projekt'}]` : ''
+        const due = t.dueDate ? ` · termín ${t.dueDate}` : ''
+        const prio = t.priority ? ` · ${t.priority}` : ''
+        lines.push(`- [${mark}] **${t.title || 'Bez názvu'}**${proj}${due}${prio}`)
+        if (t.description) lines.push(`  > ${t.description.replace(/\n+/g, ' ').slice(0, 300)}`)
+        if (Array.isArray(t.subtasks)) {
+          t.subtasks.forEach((s) => lines.push(`  - [${s.done ? 'x' : ' '}] ${s.text || s.title || ''}`))
+        }
+      })
+      lines.push('', '## Poznámky')
+      activeNotes.forEach((n) => {
+        lines.push(`### ${n.title || 'Bez názvu'}`, '', n.content || '', '')
+      })
+      content = lines.join('\n')
+    }
+
+    const blob = new Blob([content], { type: mime })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${slug}-export-${stamp}.${ext}`
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    URL.revokeObjectURL(url)
+    toast(`Export ${ext.toUpperCase()} stažen`, 'success')
   }
 
   const mutedText = { fontSize: 13, color: 'var(--text-3)', lineHeight: 1.55 }
@@ -676,6 +747,13 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
                 )}
               </Section>
 
+              <Section label="Záloha dat" title="Export dat workspace" description="Stáhne lokální kopii projektů, úkolů, podúkolů a poznámek z tohoto workspace." icon="download">
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <button className="btn" onClick={() => handleExportWorkspace('json')}>Stáhnout JSON</button>
+                  <button className="btn" onClick={() => handleExportWorkspace('markdown')}>Stáhnout Markdown</button>
+                </div>
+              </Section>
+
               <Section label="Nebezpečná zóna" title="Opustit workspace" description="Akce se týká jen tvého členství v tomto workspace." icon="alert-triangle" tone="danger">
                 {!isOwner && (
                   <button
@@ -697,6 +775,10 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
                 <div className="ws-member-list">
                   {workspaceMembers.map((m) => {
                     const color = roleColor(m.role)
+                    const roleOptions = ['admin', 'member', 'viewer'].filter((role) => canChangeMemberRole(workspaceRole, role))
+                    const canChangeThisRole = canChangeMemberRole(workspaceRole, m.role)
+                    const canRemoveThisMember = canRemoveMember(workspaceRole, m.role, { isSelf: m.userId === userId })
+                    const canShowMemberActions = canChangeThisRole || canRemoveThisMember
                     return (
                       <div key={m.userId} className="ws-member-row interactive-row">
                         <div className="ws-member-avatar" style={{ background: `${color}22`, border: `1px solid ${color}55`, color }}>
@@ -706,16 +788,18 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
                           <div style={{ fontSize: 13.5, color: 'var(--text)', fontWeight: 750, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{getMemberLabel(m)}</div>
                           {m.email && m.displayName && <div style={{ fontSize: 11.5, color: 'var(--text-3)' }}>{m.email}</div>}
                         </div>
-                        {canManage && m.userId !== userId && m.role !== 'owner' ? (
+                        {canShowMemberActions ? (
                           <div className="ws-member-actions" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                            <select value={m.role} onChange={(e) => handleRoleChange(m.userId, e.target.value)} style={{ ...inputStyle, width: 90, padding: '6px 8px', fontSize: 12 }}>
-                              <option value="admin">admin</option>
-                              <option value="member">member</option>
-                              <option value="viewer">viewer</option>
-                            </select>
-                            <button className="btn danger" style={{ padding: '7px 10px' }} onClick={() => isMobile ? setPendingAction({ type: 'remove', member: m }) : handleRemove(m)}>
-                              <Icon name="trash" size={12} color="currentColor" strokeWidth={2} />
-                            </button>
+                            {canChangeThisRole && (
+                              <select value={m.role} onChange={(e) => handleRoleChange(m.userId, e.target.value)} style={{ ...inputStyle, width: 90, padding: '6px 8px', fontSize: 12 }}>
+                                {roleOptions.map((role) => <option key={role} value={role}>{role}</option>)}
+                              </select>
+                            )}
+                            {canRemoveThisMember && (
+                              <button className="btn danger" style={{ padding: '7px 10px' }} onClick={() => isMobile ? setPendingAction({ type: 'remove', member: m }) : handleRemove(m)}>
+                                <Icon name="trash" size={12} color="currentColor" strokeWidth={2} />
+                              </button>
+                            )}
                           </div>
                         ) : (
                           <span className="ws-role-badge" style={{ border: `1px solid ${color}44`, color, background: `${color}18` }}>{roleCz(m.role)}</span>
@@ -726,10 +810,10 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
                 </div>
               </Section>
 
-              {canManage && (
+              {canInvite && (
                 <Section label="Pozvat člena" title="Pozvánka do workspace" description="Vygeneruj odkaz s rolí a pošli ho novému členovi." icon="user-plus">
                   <div className="chips" style={{ marginBottom: 12 }}>
-                    {['member', 'viewer', 'admin'].map((r) => (
+                    {inviteRoleOptions.map((r) => (
                       <button key={r} className={`chip ${inviteRole === r ? 'active' : ''}`} onClick={() => { setInviteRole(r); setInviteLink('') }}>
                         {r}
                       </button>

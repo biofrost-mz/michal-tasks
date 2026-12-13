@@ -1,69 +1,28 @@
-# AI Roadmapa — Michal Tasks
+# AI Roadmapa — Zentero (Michal Tasks)
+
+Všech 5 AI Edge funkcí nyní sdílí jednotný backendový klient [`supabase/functions/_shared/ai.ts`](../supabase/functions/_shared/ai.ts) s perzistentním rate limitingem v tabulce `public.ai_rate_limits` a autentizací Google Gemini přes hlavičku `x-goog-api-key`.
 
 ## 1. Detail úkolu — AI Asistent ✅ HOTOVO
 
-**Model:** `gemini-2.0-flash` přes Supabase Edge Function `gemini-task-optimize`
-**API:** 100% Google Gemini (`generativelanguage.googleapis.com`) — žádný Anthropic
+- **Edge funkce:** `gemini-task-optimize` (optimalizace názvu, projekt, tagy, časový odhad, podúkoly s Zod validací) a `ai-task-assist` (podúkoly, tagy, popis, priorita, práce s poznámkami, `draft_task`, `cleanup_review`).
+- **Primární model:** `gemini-2.5-flash` (fallback `gemini-2.5-flash-lite`)
+- **Záložní model:** `claude-haiku-4-5-20251001` (Anthropic Messages API)
 
-### Funkce:
-- **Optimalizace názvu** — vágní vstup → akční věta začínající slovesem
-- **Auto-kategorizace** — předvýběr existujícího projektu ze Supabase
-- **Inteligentní tagování** — návrh 1–3 tagů z workspace
-- **Odhad délky** — časový rámec od 15 min do celého dne
-- **Návrh podúkolů** — 3–6 konkrétních subtasků
+## 2. AI Denní plán — Dashboard ✅ HOTOVO
 
-### Architektura:
-```
-TaskDrawer.jsx
-  └── AITaskAssist.jsx  →  supabase.functions.invoke("gemini-task-optimize")
-                               └── Gemini 2.0 Flash REST API (JSON mode + responseSchema)
-                                   └── Zod validace odpovědi
-```
+- **Edge funkce:** `ai-daily-plan` (načte aktivní úkoly a projekty workspace ze Supabase, vyhodnotí WIP, vybere klíčový úkol dne a navrhne Focus Bloky).
+- **Primární model:** `gemini-2.5-pro` (fallback `gemini-2.5-flash`)
+- **Záložní model:** `claude-sonnet-4-5-20250929`
 
----
+## 3. Chat s projektem & Projektový plánovač ✅ HOTOVO
 
-## 2. AI Denní plán — Dashboard 🔜 KRÁTKODOBÝ CÍL
+- **Edge funkce:**
+  - `gemini-project-chat` — konverzace nad kontextem projektu (`gemini-2.5-flash` / `claude-haiku-4-5-20251001`)
+  - `ai-project-planner` — generování kompletní projektové struktury s Zod validací (`gemini-2.5-pro` / `claude-sonnet-4-5-20250929`)
 
-**Model:** `gemini-1.5-pro` (hlubší logika, více kontextu)
-**Edge Function:** nová `gemini-daily-plan` (nebo upgrade stávající `ai-daily-plan`)
+## Přehled API klíčů (Supabase Edge Secrets)
 
-### Funkce:
-- Načte všechny aktivní úkoly z workspace z DB
-- Sestaví strukturovaný plán na dnešní den
-- **Focus úkol dne** — jeden nejdůležitější úkol k dotažení
-- **Detekce přemotivovanosti** — AI upozorní pokud je toho moc naloženo, navrhne co odložit
-
-### Stávající stav:
-`ai-daily-plan` edge function existuje a volá Claude Sonnet 4.6. Pro Gemini verzi vytvořit novou nebo přepsat s přepínačem modelu.
-
----
-
-## 3. Chat s projektem — Sidebar 📅 STŘEDNĚDOBÝ CÍL
-
-**Model:** `gemini-2.0-flash` nebo `gemini-1.5-flash`
-**Edge Function:** nová `gemini-project-chat`
-
-### Funkce:
-- Interaktivní chat přímo v detailu projektu
-- Dotazy jako: "Co v tomto projektu hoří?", "Co jsem nestihl tento týden?"
-
-### Architektura (bez RAG):
-```
-Otevření chatu
-  └── Supabase: SELECT všechny úkoly projektu (title, status, priority, due_date, subtasks, notes)
-  └── Převod na JSON text → vložení přímo do promptu jako kontext
-  └── Gemini 1.5/2.0 Flash (1M token okno) → odpověď
-```
-Gemini zvládne celý projekt v jednom promptu — RAG databáze není potřeba.
-
----
-
-## Přehled API klíčů
-
-| Funkce | Model | API klíč |
-|--------|-------|----------|
-| AI Asistent (optimize) | `gemini-2.0-flash` | `GOOGLE_GENERATIVE_AI_API_KEY` |
-| AI Asistent (ostatní akce) | `claude-haiku-4-5` | `ANTHROPIC_API_KEY` |
-| AI Denní plán (současný) | `claude-sonnet-4-6` | `ANTHROPIC_API_KEY` |
-| AI Denní plán (plánovaný) | `gemini-1.5-pro` | `GOOGLE_GENERATIVE_AI_API_KEY` |
-| Chat s projektem (plánovaný) | `gemini-2.0-flash` | `GOOGLE_GENERATIVE_AI_API_KEY` |
+| Poskytovatel | Modely | Secret |
+| --- | --- | --- |
+| Google Gemini (primární) | `gemini-2.5-flash`, `gemini-2.5-flash-lite`, `gemini-2.5-pro` | `GOOGLE_GENERATIVE_AI_API_KEY` |
+| Anthropic Claude (záloha) | `claude-haiku-4-5-20251001`, `claude-sonnet-4-5-20250929` | `ANTHROPIC_API_KEY` |
