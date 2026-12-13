@@ -1,82 +1,124 @@
-# Michal Tasks
+# Zentero (Task & Project Manager)
 
-Task management aplikace postavená na `React + Vite + Supabase`. Projekt je navržený jako jedna SPA bez routeru, se sdíleným aplikačním stavem v `AppContext` a s podporou workspace, projektů, úkolů, poznámek, tagů, příloh a připomínek.
+Osobní webová a mobilní PWA aplikace pro správu úkolů, rychlých poznámek, projektů a e-mailové komunikace s integrovanou AI asistencí. Produkčně běží na `https://tasks.zichmichal.cz` (Vercel) nad backendem v Supabase (`kdzztkclpfgnjjqovkns`).
 
-## Spuštění
+---
+
+## Technologický stack
+
+- **Frontend:** JavaScript (JSX), React 19 (`19.2.0`), Vite 7 (`7.3.1`), Custom CSS design tokeny (`src/styles/tokens.css`, `src/styles/atlas-shell.css`), `@dnd-kit` (`@dnd-kit/core`, `@dnd-kit/sortable`), `DOMPurify` (`3.5.1`).
+- **PWA:** Vlastní Service Worker (`src/sw.js`) + `workbox-build`, iOS standalone režim (`viewport-fit=cover`, `100dvh`).
+- **Backend & DB:** Supabase (PostgreSQL + RLS podle `workspace_id`, Supabase Auth, Storage bucket `attachments`, 11 Edge Functions v TypeScript/Deno).
+- **AI integrace:** Sdílený klient `supabase/functions/_shared/ai.ts` (primárně Google Gemini `gemini-2.5-flash` / `gemini-2.5-pro` přes hlavičku `x-goog-api-key`, s automatickým fallbackem na Anthropic Claude při výpadku/přetížení).
+- **Testy & kvalita:** Vitest 4 + `jsdom` (18 testovacích souborů / 119 testů), ESLint 9.
+
+---
+
+## Klíčové funkce (aktuální stav)
+
+### 1. Správa úkolů, lidí a čekání
+- **Úkoly (`TasksPage`, `AtlasTaskCard`, `TaskDrawer`):**
+  - Stavy `todo`, `doing`, `waiting`, `done`, priority (`low`, `medium`, `high`), podúkoly (`subtasks`), průběh a fáze (`phases`), tagy, hvězdička (`starred`), termíny (`dueDate`), připomínky (`remindAt`) a deterministické D&D řazení přes atomickou DB RPC `reorder_tasks(items)`.
+  - **Chytré opakování (`recurrenceService.js`):** `daily`, `weekdays` (Po–Pá s přeskočením víkendu), `weekly`, `monthly` (korekce konců měsíců, např. 31. → 28./30.), `yearly`.
+  - **Lidé & stav „Čeká na“:** Pole `waiting_for` (např. *reakce mailem od Malone*) a `collaborators[]` viditelné přímo jako štítky (`⏳ …`, `👥 …`) na kartách úkolů.
+  - **Hlídač čekání:** Úkoly ve stavu `waiting` nebo s vyplněným `waiting_for` starší než 3 dny bez aktivity zobrazují štítek `🔔 N d bez reakce` a mají v **Úkolech** rychlý filtr **🔔 Bez reakce 3+ d**.
+  - **Hromadné akce & uložené pohledy:** Hromadný výběr, `bulkSnooze`, změna priority/projektu, uložení vlastních filtrů (`savedViews`).
+- **Rychlý seznam (`QuickTodosPage`):** Okamžité poznamenání drobných úkolů s 1-klikovou konverzí na plný úkol (`→ Úkol`).
+- **Projekty, Časová osa a Poznámky (`ProjectsPage`, `TimelinePage`, `NotesPage`):** Projektové karty s progress barem, chatem nad projektem, blokový editor poznámek a přílohy (`attachmentService.js` s limitem 10 MB a blokací spustitelných/HTML/SVG typů).
+
+### 2. AI nástroje
+- **Smart Capture (`naturalDate.js` + `QuickAdd.jsx`):** Zápis přirozeným jazykem přímo z řádku (rozpozná datum, čas připomínky, prioritu `!vysoka`, `#projekt`/`#tag`) + jednoklikový **AI rozpad na podúkoly** přímo v modalu.
+- **E-mail → Úkol (`QuickAdd.jsx` & `TaskDrawer.jsx`):**
+  - V `QuickAdd` lze vložit celý e-mail/vlákno (až 6 000 znaků) — AI (`draft_task`) navrhne rozdělení úkolů, projekt, tagy, termín, detekci duplicit, `status` (`waiting` vs `todo`), `waitingFor`, `collaborators` i `subtasks`.
+  - V `TaskDrawer` sekce **Zpracovat e-mail / komunikaci (AI)** (`parse_email`) z vloženého mailu vytáhne aktuální stav, doporučení, lidi, čekání, podúkoly a jedním klikem vše zapíše do úkolu.
+- **AI Follow-up generátor (`TaskDrawer.jsx` → `followup_message`):** U čekajících úkolů vygeneruje zdvořilý návrh připomínky (přepínač *Tykání / Vykání*) s tlačítkem **Kopírovat + zapsat do průběhu**.
+- **AI roztřídění Inboxu (`AIInboxTriage.jsx` → `triage_inbox`):** Jedním klikem roztřídí až 15 nezařazených úkolů (doplní projekt, prioritu, termín, tagy).
+- **AI Denní plán (`AIDailyPlan.jsx` → `ai-daily-plan`):** Bere v potaz aktuální čas v `Europe/Prague`, `waiting_for` i `collaborators`, zobrazí klikací tlačítka zmíněných úkolů a 1-klik akci **⭐ Označit Top 3 na dnes**.
+- **AI Týdenní čistka (`WeeklyCleanup.jsx` → `cleanup_review`):** Review úkolů bez aktivity ≥ 14 dní.
+- **AI Projektový plánovač & Chat (`ai-project-planner`, `gemini-project-chat`):** Vygenerování struktury nového projektu a kontextový chat nad existujícím projektem (včetně `waitingFor`, `collaborators` a popisů úkolů).
+
+### 3. Rychlé ovládání a automatizace
+- **Paleta příkazů (`Cmd+K` / `CommandPalette.jsx`):** Vyhledávání úkolů, projektů, poznámek, tagů, **lidí** (skupina *Lidé* vyfiltruje vše pro konkrétní osobu), spuštění **AI Brain Dump** (delší text rovnou do AI generátoru úkolů) a **AI roztřídění Inboxu**.
+- **Apple Shortcuts / Externí Webhook (`inbox-webhook`):**
+  - V **Nastavení → Workspace → Integrace (Inbox Webhook & Apple Shortcuts)** lze generovat a rušit osobní API tokeny (`znt_...`, v DB uložen pouze SHA-256 hash v `user_api_tokens`).
+  - Endpoint `POST https://kdzztkclpfgnjjqovkns.supabase.co/functions/v1/inbox-webhook` (hlavička `x-api-key: <token>`) ukládá výchozím směrem do **Rychlého seznamu (`quick_todos`)**, nebo při `"target": "task"` do `tasks`.
+- **Notifikace & Export:** Denní přehled e-mailem (`daily-reminders`), časové připomínky e-mailem (`task-reminders`) a Web Push (`push-notify`) s oddělenými příznaky doručení (`remind_email_sent_at`, `remind_push_sent_at`) a záloha workspace do JSON/Markdownu (`WorkspaceSettingsPage.jsx`).
+
+---
+
+## Struktura repozitáře
+
+```text
+src/
+├── App.jsx                        # Shell, routing podle stavu, mobilní PWA proměnné
+├── appMeta.js                     # APP_NAME ("Zentero"), verze, titulky stránek
+├── supabase.js                    # Supabase klient + AI history tracking
+├── context/
+│   ├── AppContext.jsx             # Hlavní kontext aplikace
+│   └── mutations/                 # Vyčleněné mutace (useNoteMutations, useProjectMutations, useTagMutations)
+├── services/                      # Datová a doménová vrstva (*Service.js + *.test.js)
+├── components/                    # UI komponenty (QuickAdd, TaskDrawer, AIDailyPlan, AIInboxTriage, ...)
+├── layout/                        # AtlasSidebar, AtlasTopBar, MobileNav, WorkspaceSwitcher
+├── pages/                         # Stránky (DashboardPage, TasksPage, QuickTodosPage, ProjectsPage, ...)
+└── styles/                        # Design tokeny a styly (tokens.css, atlas-shell.css)
+
+supabase/
+├── config.toml                    # Konfigurace Edge funkcí (verify_jwt = false pro cron/webhook funkce)
+├── migrations/                    # Inkrementální SQL migrace (vč. RLS, RPC a indexů)
+└── functions/
+    ├── _shared/                   # ai.ts (CORS, DB rate limit, Gemini/Claude fallback, timing-safe cron), validate.ts, email.ts
+    ├── ai-task-assist/            # subtasky, tagy, popis, priorita, poznámky, draft_task, cleanup_review, triage_inbox, parse_email, followup_message
+    ├── ai-daily-plan/             # Denní AI přehled a doporučení
+    ├── ai-project-planner/        # Generátor struktury projektu (Zod validace)
+    ├── gemini-project-chat/       # Kontextový chat nad projektem
+    ├── gemini-task-optimize/      # Optimalizace názvu a podúkolů úkolu
+    ├── inbox-webhook/             # Apple Shortcuts / webhook endpoint (x-api-key)
+    ├── daily-reminders/           # Cron denního e-mailu + volání cleanup_stale_backend_records()
+    ├── task-reminders/            # Cron e-mailových připomínek
+    ├── push-notify/               # Cron Web Push notifikací
+    ├── admin-users/               # Admin správa uživatelů
+    └── client-error-log/          # Sběr klientských chyb do app_error_logs
+```
+
+---
+
+## Lokální spuštění a ověření
+
+1. Zkopíruj `.env.example` do `.env.local` a doplň `VITE_SUPABASE_URL` a `VITE_SUPABASE_ANON_KEY`.
+2. Spuštění a kontrola:
 
 ```bash
 npm install
-npm run dev
+npm run dev      # Lokální vývojový server
+npm run lint     # ESLint kontrola (src/)
+npm test         # Vitest unit testy (18 souborů / 119 testů)
+npm run build    # Produkční build + PWA service worker (dist/sw.js)
 ```
 
-Další skripty:
+---
 
-```bash
-npm run build
-npm run lint
-npm test            # Vitest (jsdom)
-npm run preview
-```
+## Nasazení a backendové příkazy
 
-## Proměnné prostředí
+- **Frontend (Vercel):** Push do větve `main` na GitHubu (`biofrost-mz/michal-tasks`) automaticky sestaví a nasadí produkci na `tasks.zichmichal.cz` (hlavičky a HSTS/CSP jsou ve `vercel.json`). Složka `dist/` není verzovaná v Gitu.
+- **Supabase DB migrace:**
+  ```bash
+  supabase db push < /dev/null
+  ```
+- **Supabase Edge funkce:**
+  - Funkce s vlastní autentizací (token / `x-cron-secret` / `x-api-key`):
+    ```bash
+    supabase functions deploy daily-reminders task-reminders push-notify inbox-webhook --no-verify-jwt --project-ref kdzztkclpfgnjjqovkns
+    ```
+  - Funkce chráněné Supabase JWT uživatele:
+    ```bash
+    supabase functions deploy admin-users client-error-log ai-task-assist ai-daily-plan ai-project-planner gemini-project-chat gemini-task-optimize --project-ref kdzztkclpfgnjjqovkns
+    ```
+- **Secrets v Supabase (`supabase secrets list`):** `GOOGLE_GENERATIVE_AI_API_KEY`, `ANTHROPIC_API_KEY`, `RESEND_API_KEY`, `CRON_SECRET`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (+ volitelně `APP_URL`).
 
-Zkopíruj `.env.example` do `.env.local` a vyplň minimálně:
-
-```bash
-VITE_SUPABASE_URL=...
-VITE_SUPABASE_ANON_KEY=...
-```
-
-Tajné klíče edge funkcí (service role, Resend, Gemini, Anthropic, VAPID) se nastavují přes `supabase secrets set`.
-
-## Nasazení
-
-- **Produkce:** Vercel → `tasks.zichmichal.cz` (bezpečnostní hlavičky a CSP v `vercel.json`).
-- **GitHub Actions:** `ci.yml` (lint, testy, build + Deno type-check edge funkcí), `deploy.yml` (jen ruční preview na GitHub Pages).
-- **Supabase:** migrace v `supabase/migrations/`, starší jednorázové SQL v `supabase/*.sql`, edge funkce v `supabase/functions/`.
-- Složka `dist/` je v gitu jen historicky (plánovaný přechod na Pages se neuskutečnil) – viz `docs/STAV-A-UKLID-2026-10.md`.
-
-## Struktura projektu
-
-- `src/App.jsx`: shell aplikace, layout a přepínání stránek podle `page`
-- `src/context/AppContext.jsx`: hlavní stav aplikace, auth, načítání dat, CRUD a workspace akce
-- `src/pages/`: jednotlivé obrazovky aplikace
-- `src/components/`: sdílené UI bloky jako `QuickAdd`, `TaskDrawer`, `CommandPalette`
-- `src/layout/`: sidebar, top bar a mobilní navigace
-- `src/locale.js`: centrální locale vrstva pro formátování dat a textové řazení
-- `src/appMeta.js`: názvy stránek, dokument title a základní metadata aplikace
-- `supabase/`: SQL změny a edge funkce pro připomínky
-
-## Locale vrstva
-
-Projekt je uživatelsky psaný česky, ale dříve měl formátování dat a porovnávání textů rozhozené po komponentách přes natvrdo psané `cs-CZ`. Nově je to soustředěné v `src/locale.js`, odkud se používá:
-
-- `formatDate(...)`
-- `formatDateTime(...)`
-- `compareText(...)`
-
-Modul navíc bezpečně pracuje i s `YYYY-MM-DD` hodnotami z `<input type="date">`, aby se nevracely timezone posuny.
-
-## Architektura dnes
-
-- Navigace je řízená interním stavem místo React Routeru.
-- Data jsou načítaná ze Supabase a velká část aplikační logiky je zatím soustředěná v `AppContext`.
-- UI je převážně psané inline styly.
-
-To je funkční a rychlé na vývoj, ale pro větší refaktory dává smysl rozdělovat logiku po feature blocích, například `tasks`, `projects`, `notes`, `workspace`.
-
-## Doporučený další směr
-
-- rozdělit `AppContext` na menší hooky nebo feature providery
-- oddělit Supabase dotazy do vlastních modulů
-- postupně přesunout opakující se UI patterny z inline stylů do sdílenější vrstvy
-- rozšířit testy (dnes 16 souborů / 106 testů ve Vitestu) o klíčové UI flows
+---
 
 ## Další dokumentace
 
-- [`docs/STAV-A-UKLID-2026-10.md`](docs/STAV-A-UKLID-2026-10.md) – aktuální stav, rizika, úkoly
-- [`ANALYZA.md`](ANALYZA.md) – funkční analýza aplikace (květen 2026)
-- [`docs/HARDENING.md`](docs/HARDENING.md), [`docs/ADMIN_NOTES.md`](docs/ADMIN_NOTES.md), [`docs/ai-roadmap.md`](docs/ai-roadmap.md)
-- [`supabase/auth_security_checklist.md`](supabase/auth_security_checklist.md), [`supabase/auth_email_templates.md`](supabase/auth_email_templates.md)
-- `redesign_micha_tasks/` – návrhy redesignu (Atlas, Cortex), `Webova stranka/` – prezentační web, `email-mockups/` – návrhy e-mailů
-- `docs/archiv/` – starší návrhy (auth redesign preview, plán e-mailů a demo webu)
+- [`AGENTS.md`](AGENTS.md) — pravidla, konvence a guardrails pro AI asistenty pracující v tomto repozitáři
+- [`ROADMAP.md`](ROADMAP.md) — stav dokončených sprintů (P0–P3) a otevřené náměty do budoucna
+- [`AUDIT_REPORT.md`](AUDIT_REPORT.md) — hloubkový technický audit projektu před zahájením modernizace
