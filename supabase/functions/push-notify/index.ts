@@ -81,6 +81,7 @@ interface PushPayload {
 }
 
 interface DirectNotification {
+  taskId: string;
   userId: string;
   workspaceId: string;
   payload: PushPayload;
@@ -160,6 +161,7 @@ Deno.serve(async (req) => {
   const { data: remindTasks } = await supabase
     .from("tasks")
     .select("id, title, workspace_id, created_by, assignee_user_id")
+    .is("remind_push_sent_at", null)
     .gte("remind_at", windowStart)
     .lte("remind_at", windowEnd)
     .neq("status", "done")
@@ -174,6 +176,7 @@ Deno.serve(async (req) => {
     const targetUserId = task.assignee_user_id || task.created_by;
     if (!targetUserId) continue;
     directNotifs.push({
+      taskId: task.id,
       userId: targetUserId,
       workspaceId: task.workspace_id,
       payload: {
@@ -200,7 +203,7 @@ Deno.serve(async (req) => {
     }
     for (const [wsId, count] of dueCounts) {
       dailyWsNotif.set(wsId, {
-        title: "📋 Michal Tasks",
+        title: "📋 Zentero",
         body: count === 1 ? "1 úkol na dnes" : `${count} úkolů na dnes`,
         tag: "daily-digest",
       });
@@ -234,6 +237,7 @@ Deno.serve(async (req) => {
   );
 
   let sent = 0;
+  const pushedTaskIds: string[] = [];
   for (const notif of directNotifs) {
     const { data: subs } = await supabase
       .from("push_subscriptions")
@@ -241,13 +245,17 @@ Deno.serve(async (req) => {
       .eq("workspace_id", notif.workspaceId)
       .eq("user_id", notif.userId);
 
+    let taskSent = false;
     for (const sub of subs ?? []) {
       // Check preference — default true if no record
       const pref = pushPrefsMap.get(sub.user_id);
       if (pref?.push_task_reminders === false) continue;
       try {
         const status = await sendPush(sub.endpoint, sub.p256dh, sub.auth, notif.payload);
-        if (status === 200 || status === 201) sent++;
+        if (status === 200 || status === 201) {
+          sent++;
+          taskSent = true;
+        }
         if (status === 410 || status === 404) {
           await supabase.from("push_subscriptions").delete().eq("id", sub.id);
         }
@@ -255,6 +263,14 @@ Deno.serve(async (req) => {
         console.error("Push error:", err);
       }
     }
+    if (taskSent) pushedTaskIds.push(notif.taskId);
+  }
+
+  if (pushedTaskIds.length) {
+    await supabase
+      .from("tasks")
+      .update({ remind_push_sent_at: new Date().toISOString() })
+      .in("id", pushedTaskIds);
   }
 
   for (const [wsId, notifPayload] of dailyWsNotif) {

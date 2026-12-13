@@ -329,6 +329,8 @@ export default function TasksPage() {
   }, [filtered, todayKey, tomorrowKey, thisWeekEndKey, nextWeekEndKey]);
 
   const [focusedId, setFocusedId] = useState(null);
+  const [selected, setSelected] = useState(new Set());
+  const [selectMode, setSelectMode] = useState(false);
 
   const setStatus = useCallback((id, status, options) => updateTask(id, { status }, options), [updateTask]);
   const toggleStar = useCallback((id) => {
@@ -336,6 +338,21 @@ export default function TasksPage() {
     if (!current) return;
     updateTask(id, { starred: !current.starred });
   }, [tasks, updateTask]);
+  const setTaskPriority = useCallback((id, priority) => updateTask(id, { priority }), [updateTask]);
+  const snoozeTaskByDays = useCallback((id, days) => {
+    const d = startOfToday();
+    d.setDate(d.getDate() + days);
+    updateTask(id, { dueDate: formatDateKey(d) });
+  }, [updateTask]);
+  const toggleKeyboardSelect = useCallback((id) => {
+    setSelectMode(true);
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
 
   useTaskKeyboard({
     tasks: filtered,
@@ -344,6 +361,9 @@ export default function TasksPage() {
     onOpen: setTaskDetail,
     onStatusChange: setStatus,
     onStar: toggleStar,
+    onPriorityChange: setTaskPriority,
+    onSnooze: snoozeTaskByDays,
+    onToggleSelect: toggleKeyboardSelect,
   });
 
   const prevTasksLenRef = useRef(tasks.length);
@@ -378,9 +398,6 @@ export default function TasksPage() {
     setInlineEditId(null);
   }, [inlineEditVal, updateTask]);
 
-  const [selected, setSelected] = useState(new Set());
-  const [selectMode, setSelectMode] = useState(false);
-
   const toggleSelect = useCallback((id, e) => {
     e.stopPropagation();
     setSelected((prev) => {
@@ -409,6 +426,71 @@ export default function TasksPage() {
 
   const [bulkPrioOpen, setBulkPrioOpen] = useState(false);
   const [bulkProjOpen, setBulkProjOpen] = useState(false);
+  const [bulkSnoozeOpen, setBulkSnoozeOpen] = useState(false);
+
+  const SAVED_VIEWS_KEY = "zentero:saved-views:v1";
+  const [savedViews, setSavedViews] = useState(() => {
+    try {
+      const raw = localStorage.getItem("zentero:saved-views:v1");
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const persistSavedViews = useCallback((next) => {
+    setSavedViews(next);
+    try { localStorage.setItem(SAVED_VIEWS_KEY, JSON.stringify(next)); } catch {}
+  }, []);
+
+  const handleSaveCurrentView = useCallback(() => {
+    const parts = [];
+    if (projectFilter === "inbox") parts.push("Inbox");
+    else if (projectFilter !== "all") {
+      const p = projectsById.get(projectFilter);
+      if (p?.name) parts.push(p.name);
+    }
+    if (priorityFilter !== "all") {
+      const pMap = { high: "Vysoká", medium: "Střední", low: "Nízká" };
+      parts.push(pMap[priorityFilter] || priorityFilter);
+    }
+    if (dateFilter !== "all") {
+      const dMap = { today: "Dnes", soon: "Blížící se", week: "Tento týden", overdue: "Po termínu", "no-date": "Bez termínu" };
+      parts.push(dMap[dateFilter] || dateFilter);
+    }
+    if (tagFilter !== "all") {
+      const tg = tags.find((t) => t.id === tagFilter);
+      if (tg?.name) parts.push(`#${tg.name}`);
+    }
+    if (statusFilter !== "active") parts.push(STATUS_LABELS[statusFilter] || statusFilter);
+    const label = parts.join(" · ") || "Vlastní pohled";
+    const newView = {
+      id: `${Date.now()}`,
+      label,
+      statusFilter,
+      priorityFilter,
+      tagFilter,
+      projectFilter,
+      dateFilter,
+      sortBy,
+    };
+    const next = [newView, ...savedViews.filter((v) => v.label !== label)].slice(0, 6);
+    persistSavedViews(next);
+  }, [dateFilter, persistSavedViews, priorityFilter, projectFilter, projectsById, savedViews, sortBy, statusFilter, tagFilter, tags]);
+
+  const applySavedView = useCallback((v) => {
+    setStatusFilter(v.statusFilter || "active");
+    setPriorityFilter(v.priorityFilter || "all");
+    setTagFilter(v.tagFilter || "all");
+    setProjectFilter(v.projectFilter || "all");
+    setDateFilter(v.dateFilter || "all");
+    setSortBy(v.sortBy || "default");
+  }, []);
+
+  const removeSavedView = useCallback((id) => {
+    persistSavedViews(savedViews.filter((v) => v.id !== id));
+  }, [persistSavedViews, savedViews]);
 
   const bulkSetPriority = useCallback((priority) => {
     selected.forEach((id) => updateTask(id, { priority }));
@@ -419,6 +501,18 @@ export default function TasksPage() {
     selected.forEach((id) => updateTask(id, { projectId: projectId || null }));
     setBulkProjOpen(false);
   }, [selected, updateTask]);
+
+  const bulkSnooze = useCallback((daysOrNull) => {
+    let nextDate = null;
+    if (daysOrNull !== null) {
+      const d = startOfToday();
+      d.setDate(d.getDate() + daysOrNull);
+      nextDate = formatDateKey(d);
+    }
+    selected.forEach((id) => updateTask(id, { dueDate: nextDate }));
+    setBulkSnoozeOpen(false);
+    clearSelected();
+  }, [clearSelected, selected, updateTask]);
 
   return (
     <div className="content">
@@ -572,6 +666,50 @@ export default function TasksPage() {
           </>
         )}
       </div>
+
+      {!isMobile && (savedViews.length > 0 || hasActiveFilters) && (
+        <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", margin: "-6px 0 14px" }}>
+          {savedViews.map((sv) => {
+            const isCurrent =
+              sv.statusFilter === statusFilter &&
+              sv.priorityFilter === priorityFilter &&
+              sv.tagFilter === tagFilter &&
+              sv.projectFilter === projectFilter &&
+              sv.dateFilter === dateFilter &&
+              sv.sortBy === sortBy;
+            return (
+              <span
+                key={sv.id}
+                className={`chip ${isCurrent ? "active" : ""}`}
+                onClick={() => applySavedView(sv)}
+                style={{ fontSize: 11.5, padding: "4px 9px", gap: 6 }}
+                title="Použít uložený pohled"
+              >
+                <span>★ {sv.label}</span>
+                <button
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); removeSavedView(sv.id); }}
+                  style={{ background: "none", border: "none", color: "inherit", cursor: "pointer", padding: 0, opacity: 0.7, fontWeight: 700 }}
+                  aria-label="Smazat pohled"
+                >
+                  ×
+                </button>
+              </span>
+            );
+          })}
+          {hasActiveFilters && (
+            <button
+              type="button"
+              className="chip"
+              onClick={handleSaveCurrentView}
+              style={{ fontSize: 11.5, padding: "4px 10px", color: "var(--accent)", borderColor: "var(--accent-soft)" }}
+              title="Uložit aktuální filtry jako rychlý pohled"
+            >
+              + Uložit pohled
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Mobilní filter drawer */}
       {isMobile && filterDrawerOpen && (
@@ -1086,6 +1224,26 @@ export default function TasksPage() {
               ))}
             </div>
           )}
+          {/* Snooze dropdown */}
+          {bulkSnoozeOpen && (
+            <div style={{
+              background: "var(--bg-2)", border: "1px solid var(--border)", borderRadius: 12,
+              boxShadow: "var(--shadow)", padding: "6px", display: "flex", flexDirection: "column", gap: 2, minWidth: 160,
+            }}>
+              {[
+                [0, "📅 Dnes"],
+                [1, "☀️ Zítra"],
+                [7, "📆 Za týden (+7 d)"],
+                [null, "✕ Bez termínu"],
+              ].map(([days, label]) => (
+                <button key={String(days)} onClick={() => bulkSnooze(days)}
+                  style={{ padding: "8px 12px", borderRadius: 8, border: "none", background: "transparent", color: "var(--text-2)", fontSize: 13, cursor: "pointer", textAlign: "left" }}
+                  onMouseEnter={(e) => { e.currentTarget.style.background = "var(--card-h)"; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                >{label}</button>
+              ))}
+            </div>
+          )}
           {/* Main pill */}
           <div style={{
             background: "var(--surface)",
@@ -1106,13 +1264,18 @@ export default function TasksPage() {
               <>
                 <button className="btn primary" onClick={bulkDone} style={{ fontSize: 12 }}>✓ Hotovo</button>
                 <button
+                  className={`btn ${bulkSnoozeOpen ? "primary" : ""}`}
+                  onClick={() => { setBulkSnoozeOpen((v) => !v); setBulkPrioOpen(false); setBulkProjOpen(false); }}
+                  style={{ fontSize: 12 }}
+                >Termín ▾</button>
+                <button
                   className={`btn ${bulkPrioOpen ? "primary" : ""}`}
-                  onClick={() => { setBulkPrioOpen((v) => !v); setBulkProjOpen(false); }}
+                  onClick={() => { setBulkPrioOpen((v) => !v); setBulkProjOpen(false); setBulkSnoozeOpen(false); }}
                   style={{ fontSize: 12 }}
                 >Priorita ▾</button>
                 <button
                   className={`btn ${bulkProjOpen ? "primary" : ""}`}
-                  onClick={() => { setBulkProjOpen((v) => !v); setBulkPrioOpen(false); }}
+                  onClick={() => { setBulkProjOpen((v) => !v); setBulkPrioOpen(false); setBulkSnoozeOpen(false); }}
                   style={{ fontSize: 12 }}
                 >Projekt ▾</button>
                 <button className="btn danger" onClick={async () => {

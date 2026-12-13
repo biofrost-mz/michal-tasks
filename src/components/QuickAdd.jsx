@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react'
+import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import { useApp } from '../context/AppContext.jsx'
 import { useToast } from './Toast.jsx'
@@ -8,7 +8,7 @@ import { supabase } from '../supabase.js'
 import { SectionLabel } from "./ui/index.js";
 import { startOfToday } from '../utils.js'
 import { formatDateKey } from '../locale.js'
-import { parseNaturalDate, naturalDateLabel } from '../utils/naturalDate.js'
+import { parseSmartTaskInput, naturalDateLabel } from '../utils/naturalDate.js'
 
 export default function QuickAdd({ defaultProjectId = null }) {
   const { dk, addTask, projects, tags, addProject, addTag, setTaskDetail, isMobile, tasks, updateTask } = useApp();
@@ -24,7 +24,9 @@ export default function QuickAdd({ defaultProjectId = null }) {
   const [priority, setPriority] = useState(null);
   const [projectId, setProjectId] = useState(defaultProjectId);
   const [dueDate, setDueDate] = useState("");
+  const [remindAt, setRemindAt] = useState(null);
   const [tagIds, setTagIds] = useState([]);
+  const [dismissedTokens, setDismissedTokens] = useState({});
 
   // AI Drafting States
   const [showAiDraft, setShowAiDraft] = useState(false);
@@ -44,17 +46,34 @@ export default function QuickAdd({ defaultProjectId = null }) {
   const [newTagName, setNewTagName] = useState("");
   const [newTagColor, setNewTagColor] = useState("#6366f1");
 
-  // Triggered when clicking inline "Přidat" or pressing Enter
+  const smartParsed = useMemo(() => {
+    const base = parseSmartTaskInput(val, { projects, tags });
+    return {
+      ...base,
+      dueDate: dismissedTokens.dueDate ? null : base.dueDate,
+      remindAt: dismissedTokens.remindAt ? null : base.remindAt,
+      remindLabel: dismissedTokens.remindAt ? null : base.remindLabel,
+      priority: dismissedTokens.priority ? null : base.priority,
+      projectId: dismissedTokens.project ? null : base.projectId,
+      projectName: dismissedTokens.project ? null : base.projectName,
+      tagIds: dismissedTokens.tags ? [] : base.tagIds,
+      tagNames: dismissedTokens.tags ? [] : base.tagNames,
+    };
+  }, [val, projects, tags, dismissedTokens]);
+
+  // Triggered when clicking "Detail" or pressing Shift+Enter
   const handleOpenModal = useCallback((initialTitle = "") => {
     const prefTitle = typeof initialTitle === "string" ? initialTitle.trim() : "";
-    const rawTitle = prefTitle || val.trim();
-    const { date: parsedDate, cleaned: parsedTitle } = parseNaturalDate(rawTitle);
-    setModalTitle(parsedTitle);
+    const parsed = prefTitle
+      ? parseSmartTaskInput(prefTitle, { projects, tags })
+      : smartParsed;
+    setModalTitle(parsed.title || prefTitle || val.trim());
     setStatus("todo");
-    setPriority(null);
-    setProjectId(defaultProjectId);
-    setDueDate(parsedDate || "");
-    setTagIds([]);
+    setPriority(parsed.priority || null);
+    setProjectId(parsed.projectId ?? defaultProjectId);
+    setDueDate(parsed.dueDate || "");
+    setRemindAt(parsed.remindAt || null);
+    setTagIds(parsed.tagIds || []);
     setDescription("");
     setShowAiDraft(false);
     setAiInputText("");
@@ -66,7 +85,62 @@ export default function QuickAdd({ defaultProjectId = null }) {
     setAiExplanation("");
     setModalOpen(true);
     setVal("");
-  }, [defaultProjectId, val]);
+    setDismissedTokens({});
+  }, [defaultProjectId, projects, smartParsed, tags, val]);
+
+  // Instant smart capture on Enter without opening the heavy modal
+  const handleInstantAdd = useCallback(() => {
+    const raw = val.trim();
+    if (!raw) {
+      handleOpenModal();
+      return;
+    }
+    const finalTitle = (smartParsed.title || raw).trim();
+    const created = addTask({
+      title: finalTitle,
+      description: "",
+      status: "todo",
+      priority: smartParsed.priority || null,
+      projectId: smartParsed.projectId ?? defaultProjectId,
+      dueDate: smartParsed.dueDate || null,
+      remindAt: smartParsed.remindAt || null,
+      tagIds: smartParsed.tagIds || [],
+    });
+    navigator.vibrate?.([15, 25]);
+    setVal("");
+    setDismissedTokens({});
+    if (created) {
+      toast(
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <span>Úkol uložen</span>
+          <button
+            type="button"
+            onClick={() => setTaskDetail(created.id)}
+            style={{
+              background: "rgba(255,255,255,0.16)",
+              border: "1px solid rgba(255,255,255,0.28)",
+              color: "#fff",
+              borderRadius: 6,
+              padding: "2px 8px",
+              fontSize: 11,
+              fontWeight: 700,
+              cursor: "pointer",
+            }}
+          >
+            Otevřít
+          </button>
+        </div>,
+        "success",
+      );
+    }
+  }, [addTask, defaultProjectId, handleOpenModal, setTaskDetail, smartParsed, toast, val]);
+
+  const handleOpenAiBar = useCallback(() => {
+    const seed = val.trim();
+    handleOpenModal();
+    setShowAiDraft(true);
+    if (seed) setAiInputText(seed);
+  }, [handleOpenModal, val]);
 
   useEffect(() => {
     const focusHandler = () => inputRef.current?.focus();
@@ -342,6 +416,7 @@ export default function QuickAdd({ defaultProjectId = null }) {
       priority,
       projectId,
       dueDate: dueDate || null,
+      remindAt: remindAt || null,
       tagIds
     });
     navigator.vibrate?.([20, 30, 60]);
@@ -404,7 +479,15 @@ export default function QuickAdd({ defaultProjectId = null }) {
     );
   };
 
-  const dateHint = val.trim() ? parseNaturalDate(val) : null;
+  const hasSmartMeta = Boolean(
+    val.trim() && (
+      smartParsed.dueDate ||
+      smartParsed.remindLabel ||
+      smartParsed.priority ||
+      smartParsed.projectName ||
+      smartParsed.tagNames.length
+    )
+  );
 
   // Top 3 active projects + Inbox
   const quickProjects = [
@@ -425,64 +508,154 @@ export default function QuickAdd({ defaultProjectId = null }) {
           borderRadius: 12,
           overflow: "hidden",
           boxShadow: "var(--shadow-sm)",
-          display: "flex",
-          alignItems: "center",
-          gap: 0,
           transition: "border-color .15s",
         }}
         className="quickadd-container"
       >
-        <div style={{ display: "flex", alignItems: "center", padding: "0 14px", color: "var(--text-3)" }}>
-          <span style={{ fontSize: 20, fontWeight: 300 }}>+</span>
+        <div style={{ display: "flex", alignItems: "center", gap: 0 }}>
+          <div style={{ display: "flex", alignItems: "center", padding: "0 14px", color: "var(--text-3)" }}>
+            <span style={{ fontSize: 20, fontWeight: 300 }}>+</span>
+          </div>
+
+          <input
+            name="quick-add-task" autoComplete="off"
+            ref={inputRef}
+            value={val}
+            onChange={(e) => {
+              const nextVal = e.target.value.slice(0, 200);
+              setVal(nextVal);
+              if (!nextVal.trim()) setDismissedTokens({});
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && e.shiftKey) {
+                e.preventDefault();
+                handleOpenModal();
+              } else if (e.key === "Enter") {
+                e.preventDefault();
+                handleInstantAdd();
+              }
+            }}
+            placeholder="Nový úkol… (např. Zítra v 10:00 zavolat !vysoka @projekt #tag · Enter uloží, Shift+Enter detail)"
+            maxLength={200}
+            style={{
+              flex: 1,
+              minWidth: 0,
+              border: "none",
+              background: "transparent",
+              outline: "none",
+              color: "var(--text)",
+              fontSize: 14,
+              padding: "13px 0",
+            }}
+          />
+
+          <button
+            type="button"
+            onClick={handleOpenAiBar}
+            className="btn-press"
+            title="AI návrh úkolu nebo rozpad z textu"
+            style={{
+              padding: "0 10px",
+              border: "none",
+              height: "44px",
+              background: "transparent",
+              color: "var(--accent)",
+              fontSize: 12,
+              fontWeight: 600,
+              cursor: "pointer",
+              whiteSpace: "nowrap",
+              flexShrink: 0,
+            }}
+          >
+            ✨ AI
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleOpenModal()}
+            className="btn-press"
+            title="Otevřít podrobný formulář (Shift+Enter)"
+            style={{
+              padding: "0 11px",
+              border: "none",
+              borderLeft: "1px solid var(--border-soft)",
+              height: "44px",
+              background: "transparent",
+              color: "var(--text-3)",
+              fontSize: 12,
+              fontWeight: 600,
+              cursor: "pointer",
+              whiteSpace: "nowrap",
+              flexShrink: 0,
+            }}
+          >
+            Detail
+          </button>
+
+          <button
+            type="button"
+            onClick={handleInstantAdd}
+            className="btn-press"
+            style={{
+              padding: "0 18px",
+              border: "none",
+              height: "44px",
+              background: val.trim() ? "var(--accent)" : "transparent",
+              color: val.trim() ? "#fff" : "var(--text-3)",
+              fontSize: 13,
+              fontWeight: 600,
+              transition: "all .15s",
+              cursor: "pointer",
+              flexShrink: 0,
+            }}
+          >
+            Přidat
+          </button>
         </div>
 
-        <input
-          name="quick-add-task" autoComplete="off"
-          ref={inputRef}
-          value={val}
-          onChange={(e) => setVal(e.target.value.slice(0, 200))}
-          onKeyDown={(e) => e.key === "Enter" && handleOpenModal()}
-          placeholder="Nový úkol… (N / Enter)"
-          maxLength={200}
-          style={{
-            flex: 1,
-            border: "none",
-            background: "transparent",
-            outline: "none",
-            color: "var(--text)",
-            fontSize: 14,
-            padding: "13px 0",
-          }}
-        />
-
-        {dateHint?.date && (
+        {hasSmartMeta && (
           <div style={{
-            display: "flex", alignItems: "center", gap: 4,
-            padding: "3px 9px", borderRadius: 6, marginRight: 6,
-            background: "var(--accent-soft)", color: "var(--accent)",
-            fontSize: 11.5, fontWeight: 600, whiteSpace: "nowrap", flexShrink: 0,
-            animation: "pop .15s ease-out",
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            gap: 6,
+            padding: "6px 14px 10px 42px",
+            borderTop: "1px solid var(--border-soft)",
+            background: "var(--bg-2, rgba(0,0,0,0.02))",
+            fontSize: 11.5,
           }}>
-            📅 {naturalDateLabel(dateHint.date)}
+            {smartParsed.dueDate && (
+              <span className="chip active" style={{ padding: "2px 8px", fontSize: 11.5, gap: 5 }}>
+                📅 {naturalDateLabel(smartParsed.dueDate)}
+                <button type="button" onClick={() => setDismissedTokens((p) => ({ ...p, dueDate: true }))} style={{ background: "none", border: "none", color: "inherit", cursor: "pointer", padding: 0, fontWeight: 700 }} aria-label="Zrušit termín">×</button>
+              </span>
+            )}
+            {smartParsed.remindLabel && (
+              <span className="chip active" style={{ padding: "2px 8px", fontSize: 11.5, gap: 5 }}>
+                🔔 {smartParsed.remindLabel}
+                <button type="button" onClick={() => setDismissedTokens((p) => ({ ...p, remindAt: true }))} style={{ background: "none", border: "none", color: "inherit", cursor: "pointer", padding: 0, fontWeight: 700 }} aria-label="Zrušit připomínku">×</button>
+              </span>
+            )}
+            {smartParsed.priority && (
+              <span className="chip active" style={{ padding: "2px 8px", fontSize: 11.5, gap: 5, borderColor: PRIORITIES[smartParsed.priority]?.color, color: PRIORITIES[smartParsed.priority]?.color }}>
+                {PRIORITIES[smartParsed.priority]?.label}
+                <button type="button" onClick={() => setDismissedTokens((p) => ({ ...p, priority: true }))} style={{ background: "none", border: "none", color: "inherit", cursor: "pointer", padding: 0, fontWeight: 700 }} aria-label="Zrušit prioritu">×</button>
+              </span>
+            )}
+            {smartParsed.projectName && (
+              <span className="chip active" style={{ padding: "2px 8px", fontSize: 11.5, gap: 5 }}>
+                📁 {smartParsed.projectName}
+                <button type="button" onClick={() => setDismissedTokens((p) => ({ ...p, project: true }))} style={{ background: "none", border: "none", color: "inherit", cursor: "pointer", padding: 0, fontWeight: 700 }} aria-label="Zrušit projekt">×</button>
+              </span>
+            )}
+            {smartParsed.tagNames.length > 0 && (
+              <span className="chip active" style={{ padding: "2px 8px", fontSize: 11.5, gap: 5 }}>
+                #{smartParsed.tagNames.join(", #")}
+                <button type="button" onClick={() => setDismissedTokens((p) => ({ ...p, tags: true }))} style={{ background: "none", border: "none", color: "inherit", cursor: "pointer", padding: 0, fontWeight: 700 }} aria-label="Zrušit tagy">×</button>
+              </span>
+            )}
           </div>
         )}
-        <button
-          onClick={handleOpenModal}
-          className="btn-press"
-          style={{
-            padding: "0 20px",
-            border: "none",
-            height: "44px",
-            background: val.trim() ? "var(--accent)" : "transparent",
-            color: val.trim() ? "#fff" : "var(--text-3)",
-            fontSize: 13,
-            fontWeight: 600,
-            transition: "all .15s",
-            cursor: "pointer"
-          }}
-        >
-          Přidat
-        </button>
       </div>
 
       {/* Modal Dialog */}

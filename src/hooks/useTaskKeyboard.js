@@ -1,10 +1,21 @@
 import { useEffect } from "react";
 
-export function useTaskKeyboard({ tasks, focusedId, setFocusedId, onOpen, onStatusChange, onStar }) {
+export function useTaskKeyboard({
+  tasks,
+  focusedId,
+  setFocusedId,
+  onOpen,
+  onStatusChange,
+  onStar,
+  onPriorityChange,
+  onSnooze,
+  onToggleSelect,
+}) {
   useEffect(() => {
     const handler = (e) => {
-      const tag = document.activeElement?.tagName?.toLowerCase();
-      if (tag === "input" || tag === "textarea" || tag === "select") return;
+      const el = document.activeElement;
+      const tag = el?.tagName?.toLowerCase();
+      if (tag === "input" || tag === "textarea" || tag === "select" || el?.isContentEditable) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
 
       const focusedIdx = focusedId ? tasks.findIndex((t) => t.id === focusedId) : -1;
@@ -42,6 +53,52 @@ export function useTaskKeyboard({ tasks, focusedId, setFocusedId, onOpen, onStat
           onStar(focusedId);
           break;
         }
+        case "1": {
+          if (!focusedId || !onPriorityChange) break;
+          e.preventDefault();
+          onPriorityChange(focusedId, "low");
+          break;
+        }
+        case "2": {
+          if (!focusedId || !onPriorityChange) break;
+          e.preventDefault();
+          onPriorityChange(focusedId, "medium");
+          break;
+        }
+        case "3": {
+          if (!focusedId || !onPriorityChange) break;
+          e.preventDefault();
+          onPriorityChange(focusedId, "high");
+          break;
+        }
+        case "t":
+        case "T": {
+          if (!focusedId || !onSnooze) break;
+          e.preventDefault();
+          onSnooze(focusedId, 0);
+          break;
+        }
+        case "m":
+        case "M": {
+          if (!focusedId || !onSnooze) break;
+          e.preventDefault();
+          onSnooze(focusedId, 1);
+          break;
+        }
+        case "w":
+        case "W": {
+          if (!focusedId || !onSnooze) break;
+          e.preventDefault();
+          onSnooze(focusedId, 7);
+          break;
+        }
+        case "x":
+        case "X": {
+          if (!focusedId || !onToggleSelect) break;
+          e.preventDefault();
+          onToggleSelect(focusedId);
+          break;
+        }
         default:
           break;
       }
@@ -49,5 +106,5 @@ export function useTaskKeyboard({ tasks, focusedId, setFocusedId, onOpen, onStat
 
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [tasks, focusedId, setFocusedId, onOpen, onStatusChange, onStar]);
+  }, [tasks, focusedId, setFocusedId, onOpen, onStatusChange, onStar, onPriorityChange, onSnooze, onToggleSelect]);
 }

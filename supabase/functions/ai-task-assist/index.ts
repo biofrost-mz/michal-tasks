@@ -1,4 +1,3 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
   MAX_TEXT,
@@ -8,57 +7,46 @@ import {
   isPayloadTooLargeError,
   readJsonLimited,
 } from "../_shared/validate.ts";
-
-const CORS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+import {
+  buildCorsHeaders,
+  callAi,
+  checkDbRateLimit,
+  createServiceClient,
+  jsonResponse,
+} from "../_shared/ai.ts";
 
 const SYSTEM = "Jsi asistent produktivity. Odpovídáš vždy v češtině, stručně a prakticky.";
-
-// Simple rate limit: max N AI calls per user per window.
 const RATE_LIMIT_MAX = 30;
-const RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000; // 1 hour
-// In-memory store (resets on cold start — good enough for personal app).
-const rateLimitMap = new Map<string, { count: number; windowStart: number }>();
 
-function checkRateLimit(userId: string): boolean {
-  const now = Date.now();
-  const entry = rateLimitMap.get(userId);
-  if (!entry || now - entry.windowStart > RATE_LIMIT_WINDOW_MS) {
-    rateLimitMap.set(userId, { count: 1, windowStart: now });
-    return true;
-  }
-  if (entry.count >= RATE_LIMIT_MAX) return false;
-  entry.count++;
-  return true;
-}
-
-serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: buildCorsHeaders(req) });
 
   try {
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...CORS, "Content-Type": "application/json" } });
+      return jsonResponse(req, { error: "Unauthorized" }, 401);
     }
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
     const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
     const userClient = createClient(
       SUPABASE_URL,
       SUPABASE_ANON_KEY,
-      { global: { headers: { Authorization: authHeader } } }
+      { global: { headers: { Authorization: authHeader } } },
     );
     const { data: { user }, error: authErr } = await userClient.auth.getUser();
     if (authErr || !user) {
       console.error("ai-task-assist auth error:", authErr);
-      return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...CORS, "Content-Type": "application/json" } });
+      return jsonResponse(req, { error: "Unauthorized" }, 401);
     }
 
-    if (!checkRateLimit(user.id)) {
-      return new Response(
-        JSON.stringify({ error: `Rate limit exceeded — max ${RATE_LIMIT_MAX} AI calls per hour.` }),
-        { status: 429, headers: { ...CORS, "Retry-After": "3600", "Content-Type": "application/json" } }
+    const serviceClient = createServiceClient();
+    const allowed = await checkDbRateLimit(serviceClient, user.id, "ai-task-assist", RATE_LIMIT_MAX);
+    if (!allowed) {
+      return jsonResponse(
+        req,
+        { error: `Rate limit exceeded — max ${RATE_LIMIT_MAX} AI calls per hour.` },
+        429,
+        { "Retry-After": "3600" },
       );
     }
 
@@ -85,15 +73,9 @@ serve(async (req) => {
     } catch (parseErr) {
       console.error("ai-task-assist: JSON parse error:", parseErr);
       if (isPayloadTooLargeError(parseErr)) {
-        return new Response(
-          JSON.stringify({ error: "Payload too large" }),
-          { status: 413, headers: { ...CORS, "Content-Type": "application/json" } }
-        );
+        return jsonResponse(req, { error: "Payload too large" }, 413);
       }
-      return new Response(
-        JSON.stringify({ error: "Neplatný požadavek. Tělo musí být platný JSON." }),
-        { status: 400, headers: { ...CORS, "Content-Type": "application/json" } }
-      );
+      return jsonResponse(req, { error: "Neplatný požadavek. Tělo musí být platný JSON." }, 400);
     }
 
     let aiPrompt = "";
@@ -187,9 +169,9 @@ ${(note.content || "").slice(0, 4000)}`;
       const projNames = clampStringArray(body?.availableProjects, 50, 80);
       const tagNames = availableTags;
       const existingTasks = Array.isArray(body?.existingTasks)
-        ? body.existingTasks.slice(0, 50).map((task: Record<string, unknown>) => ({
-            id: clampText(task?.id, 80),
-            title: clampText(task?.title, MAX_TITLE),
+        ? body.existingTasks.slice(0, 50).map((t: Record<string, unknown>) => ({
+            id: clampText(t?.id, 80),
+            title: clampText(t?.title, MAX_TITLE),
           }))
         : [];
 
@@ -215,7 +197,7 @@ Pravidla pro analýzu a detekci:
 6. **Termín (dueDate)**: Pokud je v textu zmíněn termín splnění, převeď ho na datum ve formátu YYYY-MM-DD. Jinak "".
 7. **Popis (description)**: Popis úkolu v češtině. Pokud je délka (length) "${len}" rovna "short", vygeneruj stručný popis (1-2 věty). Pokud je rovna "long", vygeneruj detailnější, strukturovaný popis s odrážkami (Markdown).
 
-Vrať POUZE JSON objekt s následující strukturou (nic jiného, žádné markdown značky):
+Vrať POUZE JSON objekt s následující struktrou (nic jiného, žádné markdown značky):
 {
   "suggestedMode": "single" | "multiple",
   "explanation": "Krátké české odůvodnění návrhu (např. proč navrhuješ rozdělení na X úkolů, nebo proč doporučuješ sloučení)",
@@ -233,150 +215,69 @@ Vrať POUZE JSON objekt s následující strukturou (nic jiného, žádné markd
   ]
 }`;
 
+    } else if (action === "cleanup_review") {
+      const staleTasks = Array.isArray(body?.tasks)
+        ? body.tasks.slice(0, 15).map((t: Record<string, unknown>) => ({
+            id: clampText(t?.id, 80),
+            title: clampText(t?.title, MAX_TITLE),
+            daysAgo: Number(t?.daysAgo) || 14,
+            dueDate: clampText(t?.dueDate, 32) || null,
+            priority: clampText(t?.priority, 20) || null,
+          }))
+        : [];
+      if (!staleTasks.length) {
+        return jsonResponse(req, { result: "[]", meta: { model: "local" } });
+      }
+
+      aiPrompt = `Pomoz uživateli udělat pragmatickou týdenní čistku starých úkolů (bez aktivity >= 14 dní).
+Seznam úkolů:
+${JSON.stringify(staleTasks)}
+
+Pro každý úkol vyber přesně jeden nejrozumnější verdikt:
+- "done" (pravděpodobně už hotové nebo neaktuální formalita)
+- "snooze" (odložit na později, má smysl ale ne teď)
+- "split" (úkol je příliš vágní/velký, proto na něm uživatel stojí — napiš jaký je 1. malý krok)
+- "delete" (zastaralý balast bez hodnoty, lépe smazat)
+
+Vrať POUZE JSON pole objektů ve tvaru (max 90 znaků na reason, česky, věcně):
+[{"id":"...","verdict":"done"|"snooze"|"split"|"delete","reason":"krátký pragmatický důvod"}]`;
+
     } else {
-      return new Response(JSON.stringify({ error: "Unknown action" }), { status: 400, headers: { ...CORS, "Content-Type": "application/json" } });
+      return jsonResponse(req, { error: "Unknown action" }, 400);
     }
 
-    let raw = "";
-    let success = false;
-    let errorDetails = "";
-    let selectedModel = "";
+    const isJsonAction = [
+      "subtasks",
+      "tags",
+      "priority",
+      "note_extract_tasks",
+      "draft_task",
+      "cleanup_review",
+    ].includes(action);
 
-    const apiKey = Deno.env.get("GOOGLE_GENERATIVE_AI_API_KEY");
-    if (apiKey) {
-      const modelsToTry = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"];
-      const isJsonAction = ["subtasks", "tags", "priority", "note_extract_tasks", "draft_task"].includes(action);
-      
-      for (const modelName of modelsToTry) {
-        try {
-          console.log(`ai-task-assist: Pokouším se volat Google Gemini API (${modelName}) pro akci "${action}"...`);
-          const geminiResp = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`,
-            {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                model: modelName,
-                contents: [{ role: "user", parts: [{ text: aiPrompt }] }],
-                systemInstruction: {
-                  parts: [{ text: SYSTEM }]
-                },
-                generationConfig: {
-                  temperature: 0.4,
-                  maxOutputTokens: 8192,
-                  ...(isJsonAction ? { responseMimeType: "application/json" } : {}),
-                },
-              }),
-            }
-          );
+    try {
+      const aiRes = await callAi({
+        tier: "flash",
+        system: SYSTEM,
+        messages: [{ role: "user", text: aiPrompt }],
+        jsonMode: isJsonAction,
+        temperature: 0.4,
+        maxOutputTokens: 8192,
+        claudeMaxTokens: 1500,
+        logPrefix: `ai-task-assist(${action})`,
+      });
 
-          if (geminiResp.ok) {
-            const geminiData = await geminiResp.json();
-            const geminiText = geminiData.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-            if (geminiText) {
-              raw = geminiText;
-              success = true;
-              selectedModel = modelName;
-              console.log(`ai-task-assist: Google Gemini API (${modelName}) úspěšně dokončil akci "${action}".`);
-              break;
-            } else {
-              console.warn(`ai-task-assist: Gemini (${modelName}) vrátil prázdnou odpověď.`);
-              errorDetails += `[Gemini ${modelName}: prázdná odpověď] `;
-            }
-          } else {
-            const errText = await geminiResp.text();
-            console.warn(`ai-task-assist: Gemini (${modelName}) API vrátil chybu: ${geminiResp.status} ${errText.slice(0, 300)}`);
-            errorDetails += `[Gemini ${modelName} chybný status ${geminiResp.status}: ${errText.slice(0, 150)}] `;
-          }
-        } catch (geminiError: any) {
-          console.warn(`ai-task-assist: Selhalo volání Google Gemini API (${modelName}):`, geminiError);
-          errorDetails += `[Gemini ${modelName} výjimka: ${geminiError?.message || String(geminiError)}] `;
-        }
-      }
-    } else {
-      console.warn("ai-task-assist: Chybí GOOGLE_GENERATIVE_AI_API_KEY, zkouším rovnou zálohu (Claude).");
-      errorDetails += "[Gemini: chybí API klíč] ";
+      return jsonResponse(req, {
+        result: aiRes.text,
+        meta: { model: aiRes.model, provider: aiRes.provider },
+      });
+    } catch (aiErr) {
+      const msg = aiErr instanceof Error ? aiErr.message : String(aiErr);
+      return jsonResponse(req, { error: msg }, 502);
     }
-
-    // Fallback na Claude
-    if (!success) {
-      const anthropicKey = Deno.env.get("ANTHROPIC_API_KEY");
-      if (!anthropicKey) {
-        console.error("ai-task-assist: Chybí GOOGLE_GENERATIVE_AI_API_KEY i ANTHROPIC_API_KEY");
-        return new Response(
-          JSON.stringify({ error: `AI není dostupné. Detaily chyb: ${errorDetails} + [Claude: chybí API klíč]` }),
-          { status: 502, headers: { ...CORS, "Content-Type": "application/json" } }
-        );
-      }
-
-      console.log(`ai-task-assist: Spouštím záložní volání na Anthropic Claude pro akci "${action}"...`);
-      try {
-        const resp = await fetch("https://api.anthropic.com/v1/messages", {
-          method: "POST",
-          headers: {
-            "x-api-key": anthropicKey,
-            "anthropic-version": "2023-06-01",
-            "content-type": "application/json",
-          },
-          body: JSON.stringify({
-            // claude-3-5-haiku-20241022 byl vyřazen; aktuální Haiku bez přemýšlení (jako dřív).
-            model: "claude-haiku-5-5",
-            thinking: { type: "disabled" },
-            max_tokens: 1024,
-            system: SYSTEM,
-            messages: [{ role: "user", content: aiPrompt }],
-          }),
-        });
-
-        if (!resp.ok) {
-          const err = await resp.text();
-          console.error("ai-task-assist: upstream Claude API error:", err);
-          errorDetails += `[Claude chybný status ${resp.status}: ${err.slice(0, 150)}]`;
-          return new Response(
-            JSON.stringify({ error: `AI není dostupné. Detaily chyb: ${errorDetails}` }),
-            { status: 502, headers: { ...CORS, "Content-Type": "application/json" } }
-          );
-        }
-
-        const data = await resp.json();
-        const claudeText = data.content?.find((block: { type?: string }) => block?.type === "text")?.text?.trim() ?? "";
-        if (claudeText) {
-          raw = claudeText;
-          success = true;
-          selectedModel = "Claude Haiku 5.5";
-          console.log("ai-task-assist: Anthropic Claude úspěšně vrátil záložní odpověď.");
-        } else {
-          console.warn("ai-task-assist: Claude vrátil prázdnou odpověď.");
-          errorDetails += "[Claude: prázdná odpověď]";
-          return new Response(
-            JSON.stringify({ error: `AI není dostupné. Detaily chyb: ${errorDetails}` }),
-            { status: 502, headers: { ...CORS, "Content-Type": "application/json" } }
-          );
-        }
-      } catch (claudeError: any) {
-        console.error("ai-task-assist: Claude API výjimka:", claudeError);
-        errorDetails += `[Claude výjimka: ${claudeError?.message || String(claudeError)}]`;
-        return new Response(
-          JSON.stringify({ error: `AI není dostupné. Detaily chyb: ${errorDetails}` }),
-          { status: 502, headers: { ...CORS, "Content-Type": "application/json" } }
-        );
-      }
-    }
-
-    return new Response(
-      JSON.stringify({
-        result: raw,
-        meta: {
-          model: selectedModel || (success ? "Gemini" : "Claude"),
-        }
-      }),
-      { headers: { ...CORS, "Content-Type": "application/json" } }
-    );
-  } catch (e: any) {
+  } catch (e: unknown) {
+    const msg = e instanceof Error ? e.message : String(e);
     console.error("ai-task-assist: unhandled error:", e);
-    return new Response(
-      JSON.stringify({ error: `Interní chyba serveru: ${e?.message || String(e)}` }),
-      { status: 500, headers: { ...CORS, "Content-Type": "application/json" } }
-    );
+    return jsonResponse(req, { error: `Interní chyba serveru: ${msg}` }, 500);
   }
 });

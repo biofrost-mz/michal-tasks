@@ -32,7 +32,7 @@ function getDuration(startedAt) {
 }
 
 function shouldTrackFunction(functionName) {
-  return typeof functionName === "string" && functionName.startsWith("ai-");
+  return typeof functionName === "string" && (functionName.startsWith("ai-") || functionName.startsWith("gemini-"));
 }
 
 function maybeStartProjectSaveReport(functionName, response) {

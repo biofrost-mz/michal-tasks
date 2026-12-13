@@ -84,7 +84,8 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
     renameWorkspace, updateMemberRole, removeMember, leaveWorkspace,
     generateInviteLink, fetchWorkspaceInvites, revokeInvite, setPage, prevPage, isMobile,
     userEmail, logout, updateProfileDisplayName, dk, setDk,
-    uiSettings, updateUiSettings, accentThemes, isSystemAdmin } = useApp()
+    uiSettings, updateUiSettings, accentThemes, isSystemAdmin,
+    tasks, projects, notes, tags, quickTodos } = useApp()
   const toast = useToast()
   const confirm = useConfirm()
   const push = usePushNotifications()
@@ -260,6 +261,65 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
     color: 'var(--text)',
     fontSize: isMobile ? 16 : 13,
     outline: 'none',
+  }
+
+  const handleExportWorkspace = (format) => {
+    const wsName = active?.name || 'workspace'
+    const slug = wsName.toLowerCase().replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'zentero'
+    const stamp = new Date().toISOString().slice(0, 10)
+    const activeTasks = (tasks || []).filter((t) => t.status !== 'deleted')
+    const activeProjects = (projects || []).filter((p) => p.status !== 'deleted')
+    const activeNotes = (notes || []).filter((n) => n.status !== 'deleted')
+
+    let content = ''
+    let mime = 'application/json;charset=utf-8'
+    let ext = 'json'
+
+    if (format === 'json') {
+      content = JSON.stringify({
+        exportedAt: new Date().toISOString(),
+        workspace: { id: activeWorkspaceId, name: wsName },
+        projects: activeProjects,
+        tasks: activeTasks,
+        notes: activeNotes,
+        tags: tags || [],
+        quickTodos: quickTodos || [],
+      }, null, 2)
+    } else {
+      mime = 'text/markdown;charset=utf-8'
+      ext = 'md'
+      const projMap = new Map(activeProjects.map((p) => [p.id, p.name]))
+      const lines = [`# ${wsName} — Export (${stamp})`, '', '## Projekty']
+      activeProjects.forEach((p) => lines.push(`- **${p.name}** (${p.status})`))
+      lines.push('', '## Úkoly')
+      activeTasks.forEach((t) => {
+        const mark = t.status === 'done' ? 'x' : ' '
+        const proj = t.projectId ? ` [${projMap.get(t.projectId) || 'Projekt'}]` : ''
+        const due = t.dueDate ? ` · termín ${t.dueDate}` : ''
+        const prio = t.priority ? ` · ${t.priority}` : ''
+        lines.push(`- [${mark}] **${t.title || 'Bez názvu'}**${proj}${due}${prio}`)
+        if (t.description) lines.push(`  > ${t.description.replace(/\n+/g, ' ').slice(0, 300)}`)
+        if (Array.isArray(t.subtasks)) {
+          t.subtasks.forEach((s) => lines.push(`  - [${s.done ? 'x' : ' '}] ${s.text || s.title || ''}`))
+        }
+      })
+      lines.push('', '## Poznámky')
+      activeNotes.forEach((n) => {
+        lines.push(`### ${n.title || 'Bez názvu'}`, '', n.content || '', '')
+      })
+      content = lines.join('\n')
+    }
+
+    const blob = new Blob([content], { type: mime })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${slug}-export-${stamp}.${ext}`
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    URL.revokeObjectURL(url)
+    toast(`Export ${ext.toUpperCase()} stažen`, 'success')
   }
 
   const mutedText = { fontSize: 13, color: 'var(--text-3)', lineHeight: 1.55 }
@@ -686,6 +746,13 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
                     {isOwner && <button className="btn" onClick={() => { setEditingName(true); setNewWsName(active?.name ?? '') }}>Přejmenovat</button>}
                   </div>
                 )}
+              </Section>
+
+              <Section label="Záloha dat" title="Export dat workspace" description="Stáhne lokální kopii projektů, úkolů, podúkolů a poznámek z tohoto workspace." icon="download">
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <button className="btn" onClick={() => handleExportWorkspace('json')}>Stáhnout JSON</button>
+                  <button className="btn" onClick={() => handleExportWorkspace('markdown')}>Stáhnout Markdown</button>
+                </div>
               </Section>
 
               <Section label="Nebezpečná zóna" title="Opustit workspace" description="Akce se týká jen tvého členství v tomto workspace." icon="alert-triangle" tone="danger">

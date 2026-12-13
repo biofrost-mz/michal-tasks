@@ -7,19 +7,13 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
   auth: { autoRefreshToken: false, persistSession: false },
 });
 
-const ASSIGNABLE_WORKSPACE_ROLES = new Set(["admin", "member", "viewer"]);
-const CORS_HEADERS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-};
-
 function cors(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
       "Content-Type": "application/json",
-      ...CORS_HEADERS,
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Headers": "authorization, content-type",
     },
   });
 }
@@ -34,10 +28,10 @@ async function assertAdmin(req: Request): Promise<string | null> {
 }
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS_HEADERS });
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, content-type", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" } });
 
   const adminId = await assertAdmin(req);
-  if (!adminId) return cors({ error: "Nemáš oprávnění ke správě uživatelů." }, 403);
+  if (!adminId) return cors({ error: "Forbidden" }, 403);
 
   const url = new URL(req.url);
   const action = url.searchParams.get("action");
@@ -49,28 +43,26 @@ Deno.serve(async (req) => {
 
     const userIds = authUsers.users.map((u) => u.id);
 
-    const [profilesRes, taskCountsRes, wsCountsRes, workspacesRes] = await Promise.all([
+    const [profilesRes, wsCountsRes] = await Promise.all([
       supabase.from("user_profiles").select("id, display_name, email, last_seen_at").in("id", userIds),
-      supabase.from("tasks").select("created_by").in("created_by", userIds),
-      supabase.from("workspace_members").select("user_id, workspace_id").in("user_id", userIds),
-      supabase.from("workspaces").select("id, name, created_at").order("name", { ascending: true }),
+      supabase.from("workspace_members").select("user_id").in("user_id", userIds),
     ]);
 
-    if (workspacesRes.error) return cors({ error: workspacesRes.error.message }, 500);
+    const taskCounts = new Map<string, number>();
+    await Promise.all(
+      userIds.map(async (uid) => {
+        const { count } = await supabase
+          .from("tasks")
+          .select("id", { count: "exact", head: true })
+          .eq("created_by", uid);
+        taskCounts.set(uid, count ?? 0);
+      }),
+    );
 
     const profileMap = new Map((profilesRes.data ?? []).map((p) => [p.id, p]));
-    const taskCounts = new Map<string, number>();
-    for (const t of taskCountsRes.data ?? []) {
-      taskCounts.set(t.created_by, (taskCounts.get(t.created_by) ?? 0) + 1);
-    }
     const wsCounts = new Map<string, number>();
     for (const w of wsCountsRes.data ?? []) {
       wsCounts.set(w.user_id, (wsCounts.get(w.user_id) ?? 0) + 1);
-    }
-    const workspaceMemberCounts = new Map<string, number>();
-    for (const member of wsCountsRes.data ?? []) {
-      if (!member.workspace_id) continue;
-      workspaceMemberCounts.set(member.workspace_id, (workspaceMemberCounts.get(member.workspace_id) ?? 0) + 1);
     }
 
     const users = authUsers.users.map((u) => {
@@ -88,14 +80,7 @@ Deno.serve(async (req) => {
       };
     });
 
-    const workspaces = (workspacesRes.data ?? []).map((workspace) => ({
-      id: workspace.id,
-      name: workspace.name || "Bez názvu",
-      created_at: workspace.created_at,
-      member_count: workspaceMemberCounts.get(workspace.id) ?? 0,
-    }));
-
-    return cors({ users, workspaces });
+    return cors({ users });
   }
 
   // ── ACTIONS ──────────────────────────────────────────────────────────────
@@ -103,8 +88,8 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const effectiveAction = action || body.action;
     const targetId: string = body.user_id;
-    if (!targetId) return cors({ error: "Chybí ID uživatele." }, 400);
-    if (targetId === adminId) return cors({ error: "Tuto akci nemůžeš provést sám na sobě." }, 400);
+    if (!targetId) return cors({ error: "user_id required" }, 400);
+    if (targetId === adminId) return cors({ error: "Cannot act on yourself" }, 400);
 
     if (effectiveAction === "disable") {
       const { error } = await supabase.auth.admin.updateUserById(targetId, {
@@ -130,15 +115,11 @@ Deno.serve(async (req) => {
 
     if (effectiveAction === "add_to_workspace") {
       const { workspace_id, role = "member" } = body;
-      if (!workspace_id) return cors({ error: "Chybí ID workspace." }, 400);
-      if (!ASSIGNABLE_WORKSPACE_ROLES.has(role)) return cors({ error: "Neplatná role workspace. Ownera je potřeba předat v nastavení workspace." }, 400);
-      const { data: workspace, error: workspaceError } = await supabase
-        .from("workspaces")
-        .select("id")
-        .eq("id", workspace_id)
-        .maybeSingle();
-      if (workspaceError) return cors({ error: workspaceError.message }, 500);
-      if (!workspace) return cors({ error: "Workspace s tímto ID neexistuje." }, 404);
+      const allowedRoles = new Set(["owner", "admin", "member", "viewer"]);
+      if (!workspace_id) return cors({ error: "workspace_id required" }, 400);
+      if (typeof role !== "string" || !allowedRoles.has(role)) {
+        return cors({ error: "Invalid role" }, 400);
+      }
       const { error } = await supabase.from("workspace_members").upsert(
         { user_id: targetId, workspace_id, role },
         { onConflict: "user_id,workspace_id" }
