@@ -6,7 +6,7 @@ import Icon from './Icon.jsx'
 import { STATUSES, PRIORITIES } from '../constants.js'
 import { supabase } from '../supabase.js'
 import { SectionLabel } from "./ui/index.js";
-import { startOfToday } from '../utils.js'
+import { startOfToday, uuid4 } from '../utils.js'
 import { formatDateKey } from '../locale.js'
 import { parseSmartTaskInput, naturalDateLabel } from '../utils/naturalDate.js'
 
@@ -34,6 +34,9 @@ export default function QuickAdd({ defaultProjectId = null }) {
   const [aiLength, setAiLength] = useState("short"); // "short" or "long"
   const [aiLoading, setAiLoading] = useState(false);
   const [description, setDescription] = useState(""); // Description state for manual preview and edit
+  const [draftSubtasks, setDraftSubtasks] = useState([]);
+  const [aiSubtasksLoading, setAiSubtasksLoading] = useState(false);
+  const [newSubtaskText, setNewSubtaskText] = useState("");
   const [aiSuggestedTasks, setAiSuggestedTasks] = useState(null);
   const [aiExplanation, setAiExplanation] = useState("");
 
@@ -75,6 +78,9 @@ export default function QuickAdd({ defaultProjectId = null }) {
     setRemindAt(parsed.remindAt || null);
     setTagIds(parsed.tagIds || []);
     setDescription("");
+    setDraftSubtasks([]);
+    setAiSubtasksLoading(false);
+    setNewSubtaskText("");
     setShowAiDraft(false);
     setAiInputText("");
     setAiLength("short");
@@ -401,6 +407,79 @@ export default function QuickAdd({ defaultProjectId = null }) {
     });
   };
 
+  const handleAiSubtasks = async () => {
+    const title = modalTitle.trim();
+    if (!title || aiSubtasksLoading) return;
+    setAiSubtasksLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("ai-task-assist", {
+        body: {
+          action: "subtasks",
+          task: {
+            title,
+            description: description.trim(),
+          },
+        },
+      });
+      if (error || data?.error) {
+        const msg = data?.error || error?.message || String(error);
+        if (msg.includes("non-2xx")) {
+          toast("Chyba: AI služba není nasazená v Supabase", "error");
+        } else if (error?.status === 429 || msg.includes("Rate limit")) {
+          toast("Příliš mnoho AI dotazů — zkus to za hodinu.", "error");
+        } else {
+          toast(`Chyba AI: ${msg || "neznámá chyba"}`, "error");
+        }
+        return;
+      }
+
+      let items = data?.result;
+      if (typeof items === "string") {
+        const cleaned = items.replace(/^```[a-z]*\n?/i, "").replace(/```$/, "").trim();
+        try {
+          items = JSON.parse(cleaned);
+        } catch {
+          toast("AI vrátilo neplatný seznam podúkolů.", "error");
+          return;
+        }
+      }
+      if (!Array.isArray(items) || items.length === 0) {
+        toast("AI nenavrhlo žádné podúkoly.", "warning");
+        return;
+      }
+
+      setDraftSubtasks((prev) => {
+        const existing = new Set(prev.map((s) => s.text.trim().toLowerCase()));
+        const next = [...prev];
+        for (const raw of items) {
+          const text = String(raw || "").trim();
+          if (!text) continue;
+          const key = text.toLowerCase();
+          if (!existing.has(key)) {
+            existing.add(key);
+            next.push({ id: uuid4(), text, done: false });
+          }
+        }
+        return next;
+      });
+    } catch (err) {
+      toast(`Chyba AI: ${err?.message || "neznámá chyba"}`, "error");
+    } finally {
+      setAiSubtasksLoading(false);
+    }
+  };
+
+  const handleAddDraftSubtask = () => {
+    const text = newSubtaskText.trim();
+    if (!text) return;
+    setDraftSubtasks((prev) => [...prev, { id: uuid4(), text, done: false }]);
+    setNewSubtaskText("");
+  };
+
+  const handleRemoveDraftSubtask = (id) => {
+    setDraftSubtasks((prev) => prev.filter((s) => s.id !== id));
+  };
+
   // Saves the task and closes modal
   const handleCreate = (openDetailAfter = false) => {
     const title = modalTitle.trim();
@@ -417,10 +496,13 @@ export default function QuickAdd({ defaultProjectId = null }) {
       projectId,
       dueDate: dueDate || null,
       remindAt: remindAt || null,
-      tagIds
+      tagIds,
+      subtasks: draftSubtasks,
     });
     navigator.vibrate?.([20, 30, 60]);
 
+    setDraftSubtasks([]);
+    setNewSubtaskText("");
     setModalOpen(false);
 
     if (openDetailAfter && tsk) {
@@ -1237,6 +1319,116 @@ export default function QuickAdd({ defaultProjectId = null }) {
                       onBlur={(e) => e.target.style.borderColor = "var(--border)"}
                     />
                   )}
+                </div>
+
+                {/* Subtasks Input + 1-click AI breakdown */}
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                    <SectionLabel>
+                      Podúkoly (volitelné){draftSubtasks.length > 0 ? ` · ${draftSubtasks.length}` : ""}
+                    </SectionLabel>
+                    <button
+                      type="button"
+                      onClick={handleAiSubtasks}
+                      disabled={!modalTitle.trim() || aiSubtasksLoading}
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 4,
+                        background: "none",
+                        border: "none",
+                        color: !modalTitle.trim() || aiSubtasksLoading ? "var(--text-3)" : "var(--accent)",
+                        fontSize: 11,
+                        fontWeight: 600,
+                        cursor: !modalTitle.trim() || aiSubtasksLoading ? "default" : "pointer",
+                      }}
+                    >
+                      <Icon name="sparkles" size={12} color="currentColor" />
+                      {aiSubtasksLoading ? "Navrhuji..." : "AI rozpad na podúkoly"}
+                    </button>
+                  </div>
+
+                  {draftSubtasks.length > 0 && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                      {draftSubtasks.map((sub) => (
+                        <div
+                          key={sub.id}
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            gap: 8,
+                            padding: "6px 10px",
+                            borderRadius: 8,
+                            border: "1px solid var(--border)",
+                            background: "var(--input)",
+                            fontSize: 12.5,
+                            color: "var(--text)",
+                          }}
+                        >
+                          <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{sub.text}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveDraftSubtask(sub.id)}
+                            title="Odebrat podúkol"
+                            style={{
+                              background: "none",
+                              border: "none",
+                              color: "var(--text-3)",
+                              fontSize: 14,
+                              lineHeight: 1,
+                              cursor: "pointer",
+                              padding: "0 4px",
+                            }}
+                          >
+                            ×
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <div style={{ display: "flex", gap: 6 }}>
+                    <input
+                      type="text"
+                      value={newSubtaskText}
+                      onChange={(e) => setNewSubtaskText(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          handleAddDraftSubtask();
+                        }
+                      }}
+                      placeholder="Přidat podúkol ručně (Enter)..."
+                      style={{
+                        flex: 1,
+                        fontSize: 12.5,
+                        padding: "7px 10px",
+                        borderRadius: 8,
+                        border: "1px solid var(--border)",
+                        background: "var(--input)",
+                        color: "var(--text)",
+                        outline: "none",
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddDraftSubtask}
+                      disabled={!newSubtaskText.trim()}
+                      style={{
+                        padding: "7px 11px",
+                        borderRadius: 8,
+                        border: "1px solid var(--border)",
+                        background: "var(--input)",
+                        color: newSubtaskText.trim() ? "var(--text)" : "var(--text-3)",
+                        fontSize: 12.5,
+                        fontWeight: 600,
+                        cursor: newSubtaskText.trim() ? "pointer" : "default",
+                      }}
+                    >
+                      +
+                    </button>
+                  </div>
                 </div>
 
                 {/* SECTION 1: Základní nastavení (Status, Priorita) */}

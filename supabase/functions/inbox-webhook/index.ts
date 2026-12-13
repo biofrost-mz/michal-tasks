@@ -1,4 +1,3 @@
-import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
 import {
   buildCorsHeaders,
   createServiceClient,
@@ -47,7 +46,7 @@ function parseRemindAt(value: unknown): string | null {
   return Number.isNaN(ts) ? null : new Date(ts).toISOString();
 }
 
-serve(async (req: Request) => {
+Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: buildCorsHeaders(req) });
   }

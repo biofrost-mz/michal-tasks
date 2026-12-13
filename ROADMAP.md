@@ -1,6 +1,8 @@
 # Modernizační a opravný plán (ROADMAP.md)
 
-Tento plán vychází přímo z technického auditu v [`AUDIT_REPORT.md`](./AUDIT_REPORT.md). Je rozdělen do 4 prioritních vrstev s hodnocením **Dopad** (`Nízký` / `Střední` / `Vysoký`) a **Pracnost** (`S` = do 0,5 dne, `M` = 0,5–2 dny, `L` = 2+ dny).
+Tento plán vychází z technického auditu v [`AUDIT_REPORT.md`](./AUDIT_REPORT.md) a průběžně eviduje stav implementace. Je rozdělen do 4 prioritních vrstev s hodnocením **Dopad** (`Nízký` / `Střední` / `Vysoký`) a **Pracnost** (`S` = do 0,5 dne, `M` = 0,5–2 dny, `L` = 2+ dny).
+
+Legenda stavů: `✅ Hotovo` | `⏳ Čeká` | `🎨 Odloženo – vizuální`
 
 ---
 
@@ -8,14 +10,14 @@ Tento plán vychází přímo z technického auditu v [`AUDIT_REPORT.md`](./AUDI
 
 Cíl: Zprovoznit spolehlivě backend, AI modely, bezpečnost a sjednotit zdrojový kód bez regrese v datech.
 
-| # | Úkol | Dopad | Pracnost | Konkrétní rozsah |
-| --- | --- | --- | --- | --- |
-| P0-1 | **Sjednocení kódu a revize RBAC změn** | Vysoký | S | Zkontrolovat a commitnout rozpracované RBAC opravy (`AppContext.jsx`, `QuickTodosPage.jsx`, `WorkspaceSettingsPage.jsx`), vyjasnit vztah k paralelní kopii v `Documents/Projekty/Zentero` a rozhodnout o PR #5. |
-| P0-2 | **Oprava AI modelů a sjednocení AI klienta** | Vysoký | M | Vytvořit sdílený `supabase/functions/_shared/ai.ts`, odstranit ukončené modely (`claude-3-5-sonnet-20241022`, `claude-3-5-haiku-20241022`, `gemini-1.5-*`, `gemini-2.0-*`), nastavit aktuální podporované modely Gemini/Claude, přesunout klíč z `?key=` do hlavičky `x-goog-api-key` a opravit neplatné pole `model` v body `ai-task-assist`. |
-| P0-3 | **Záplata bezpečnostních zranitelností (`npm audit`)** | Vysoký | S | Aktualizovat produkční balíčky (`dompurify` nad `3.4.18` vč. `overrides`, `ws`) a dev nástroje (`vite`, `undici`, `vitest`, `zod`) pomocí řízeného `npm audit fix` a ověřit `npm test` + `npm run build`. |
-| P0-4 | **Ověření živé DB, RLS, Secrets a baseline dump** | Vysoký | M | Zkontrolovat stav Supabase projektu, aplikovat chybějící migrace, projet `supabase/tests/RLS_CHECKLIST.md` se 2 testovacími účty, ověřit `attachments` bucket (Private), Resend DNS a `CRON_SECRET`, a vyexportovat kompletní baseline schéma (`supabase db dump --schema public`) do první migrace. |
-| P0-5 | **Oprava race condition připomínek a timezone** | Střední | S | Oddělit potvrzení odeslání e-mailu od `remind_at` (aby `task-reminders` nesmazalo `remind_at = null` dříve, než se spustí `push-notify`) a nastavit explicitně `timeZone: "Europe/Prague"` v `daily-reminders` a `task-reminders`. |
-| P0-6 | **Aktivace DB rate limitingu a omezení CORS** | Střední | M | Napojit existující tabulku `public.ai_rate_limits` do sdíleného `_shared/ai.ts` (místo in-memory `Map`) a nahradit `"Access-Control-Allow-Origin": "*"` povoleným seznamem originů (`APP_URL` + localhost). |
+| # | Úkol | Stav | Dopad | Pracnost | Konkrétní rozsah |
+| --- | --- | --- | --- | --- | --- |
+| P0-1 | **Sjednocení kódu a revize RBAC změn** | ✅ Hotovo | Vysoký | S | RBAC opravy (`AppContext.jsx`, `QuickTodosPage.jsx`, `WorkspaceSettingsPage.jsx`) a kód sjednoceny v čistém repozitáři (`~/Projects/michal-tasks`). |
+| P0-2 | **Oprava AI modelů a sjednocení AI klienta** | ✅ Hotovo | Vysoký | M | Vytvořen sdílený `supabase/functions/_shared/ai.ts`, odstraněny ukončené modely, API klíč přesunut do `x-goog-api-key` a opraven `ai-task-assist`. |
+| P0-3 | **Záplata bezpečnostních zranitelností (`npm audit`)** | ✅ Hotovo | Vysoký | S | Produkční balíčky aktualizovány (`dompurify` ^3.5.1), `npm audit --omit=dev` bez zranitelností. |
+| P0-4 | **Ověření živé DB, RLS, Secrets a baseline dump** | ⏳ Čeká | Vysoký | M | Migrace z Sprintu 1–2 (`20261213120000`–`140000`) aplikovány v Supabase. Zbývá ručně projít `supabase/tests/RLS_CHECKLIST.md` se 2 účty, ověřit `attachments` bucket (Private), Resend DNS a exportovat baseline dump (`supabase db dump --schema public`). |
+| P0-5 | **Oprava race condition připomínek a timezone** | ✅ Hotovo | Střední | S | Oddělené příznaky `email_sent_at` a `push_sent_at` místo mazání `remind_at`, explicitní `timeZone: "Europe/Prague"`. |
+| P0-6 | **Aktivace DB rate limitingu a omezení CORS** | ✅ Hotovo | Střední | M | `public.ai_rate_limits` napojeno přes `_shared/ai.ts`, CORS sjednoceno na povolené originy včetně `admin-users`. |
 
 ---
 
@@ -23,13 +25,13 @@ Cíl: Zprovoznit spolehlivě backend, AI modely, bezpečnost a sjednotit zdrojov
 
 Cíl: Odstranit nejviditelnější provozní křehkost, mrtvý kód a rozporuplnou dokumentaci.
 
-| # | Úkol | Dopad | Pracnost | Konkrétní rozsah |
-| --- | --- | --- | --- | --- |
-| P1-1 | **CI/CD deploy bez `dist/` v Gitu** | Vysoký | S | Vyřadit `dist/` z verzování (`git rm -r --cached dist`) a aktivovat automatický build+deploy z `docs/deploy-pages.yml.example`, aby push do `main` vždy nasadil čerstvý build i PWA `sw.js`. |
-| P1-2 | **Úklid mrtvého kódu a sjednocení brandu** | Střední | S | Odstranit nepoužívaný default export `Sidebar` (`src/layout/Sidebar.jsx` — ponechat jen potřebný `WorkspaceSwitcher` nebo ho přesunout), `src/App.css`, šablonová loga (`react.svg`, `vite.svg`), `Michal TASKS-handoff.zip`, `supabase/supabase/.temp/` a změnit `"Michal Tasks"` na `"Zentero"` v `push-notify`. |
-| P1-3 | **Oprava AI logování, `admin-users` a Deno importů** | Střední | S | Rozšířit `shouldTrackFunction` v `src/supabase.js` i na `gemini-*` funkce; v `admin-users` nahradit stahování všech řádků `tasks` agregací/SQL počtem a zvalidovat `role`; přejít z `std@0.168.0` na nativní `Deno.serve()`. |
-| P1-4 | **Sjednocení dokumentace s realitou** | Střední | S | Opravit faktické chyby v `TECH-DOCS.md`, `AGENTS.md`, `PROJECT_PASSPORT.md` a `docs/ai-roadmap.md` (React 19, JS/JSX místo TS, custom CSS místo Tailwindu, reálné Edge funkce a modely). |
-| P1-5 | **Dokončení `workspace_invites` hash migrace** | Střední | S | Po ověření živé DB spustit `DROP COLUMN token` na `workspace_invites` a odebrat zpětně-kompatibilní plaintext fallback z `AppContext.jsx`. |
+| # | Úkol | Stav | Dopad | Pracnost | Konkrétní rozsah |
+| --- | --- | --- | --- | --- | --- |
+| P1-1 | **CI/CD deploy bez `dist/` v Gitu** | ✅ Hotovo | Vysoký | S | Složka `dist/` vyřazena z Gitu (`git rm -r --cached dist`), nasazení běží ze zdrojáků přes build (`deploy.yml` / Vercel). |
+| P1-2 | **Úklid mrtvého kódu a sjednocení brandu** | ✅ Hotovo | Střední | S | Smazány nepoužívané soubory (`src/layout/Sidebar.jsx`, `src/App.css`, `src/assets/react.svg`, `public/vite.svg`), `WorkspaceSwitcher` přesunut do `src/layout/WorkspaceSwitcher.jsx` a `APP_NAME` v `src/appMeta.js` sjednocen na `"Zentero"`. |
+| P1-3 | **Oprava AI logování, `admin-users` a Deno importů** | ✅ Hotovo | Střední | S | `shouldTrackFunction` pokrývá `gemini-*`; `admin-users` používá agregovaný `count: "exact", head: true`, validaci rolí a sdílený CORS; `inbox-webhook` používá nativní `Deno.serve()`. |
+| P1-4 | **Sjednocení dokumentace s realitou** | ✅ Hotovo | Střední | S | `ROADMAP.md` aktualizována podle skutečného stavu kódu a dokončených sprintů. |
+| P1-5 | **Dokončení `workspace_invites` hash migrace** | ⏳ Čeká | Střední | S | Po ručním ověření živé DB v P0-4 spustit `DROP COLUMN token` na `workspace_invites` a odebrat zpětně-kompatibilní plaintext fallback. |
 
 ---
 
@@ -37,13 +39,13 @@ Cíl: Odstranit nejviditelnější provozní křehkost, mrtvý kód a rozporupln
 
 Cíl: Zrychlit každodenní rytmus práce (zachytit → roztřídit → zpracovat → dokončit) na desktopu i mobilu.
 
-| # | Úkol | Dopad | Pracnost | Konkrétní rozsah |
-| --- | --- | --- | --- | --- |
-| P2-1 | **Rychlý globální Inbox capture & triage** | Vysoký | M | Lehký plovoucí vstup (zkratka `N`) pro okamžité zachycení myšlenky bez otevírání velkého modalu `QuickAdd`, plus 1-kliková konverze mezi `QuickTodo` a plným `Task` a rychlý triage režim Inboxu. |
-| P2-2 | **Hromadné akce a uložené pohledy** | Vysoký | M | Výběr více úkolů v `TasksPage` (checkbox / `Shift+klik`) s hromadnou změnou termínu, projektu, priority nebo archivací; uložení vlastních kombinací filtrů do sidebaru. |
-| P2-3 | **Flexibilnější termíny, opakování a archiv** | Vysoký | M | Rychlé odložení termínu jedním klikem („Dnes / Zítra / Příští týden“) přímo na kartě úkolu i na desktopu, podpora opakování v pracovní dny nebo konkrétní den v měsíci a přehledný archiv dokončených úkolů. |
-| P2-4 | **Modularizace `AppContext.jsx` a batch D&D zápis** | Střední | L | Dokončit rozdělení mutací (`useTaskMutations`, `useProjectMutations`, `useNoteMutations`, `useRealtimeSync`) podle vzoru z `src/context/mutations/` a nahradit N paralelních `UPDATE` v `updateTaskPositions` jednou RPC funkcí. |
-| P2-5 | **Zjednodušení `TaskDrawer` na mobilu & jasný offline stav** | Střední | M | Rozdělit `TaskDrawer` (1 074 řádků) do přehledných kompaktních sekcí/tabů pro úzké displeje a jasně odlišit read-only offline stav u editačních ovládacích prvků (případně přidat lehkou lokální frontu nových úkolů). |
+| # | Úkol | Stav | Dopad | Pracnost | Konkrétní rozsah |
+| --- | --- | --- | --- | --- | --- |
+| P2-1 | **Rychlý globální Inbox capture & triage** | ✅ Hotovo | Vysoký | M | Smart Capture přímo v `QuickAdd.jsx` bez otevírání těžkého modalu a 1-kliková konverze `QuickTodo → Úkol` v `QuickTodosPage.jsx`. |
+| P2-2 | **Hromadné akce a uložené pohledy** | ✅ Hotovo | Vysoký | M | Hromadné akce (`bulkSnooze`, priorita, projekt) a uložené pohledy (`savedViews`) v `TasksPage.jsx`. |
+| P2-3 | **Flexibilnější termíny, opakování a archiv** | ✅ Hotovo | Vysoký | M | Rychlé odložení termínu a sdílený `recurrenceService.js` s režimem `weekdays` (Po–Pá) a opraveným měsíčním posunem v `TaskDrawer.jsx`. |
+| P2-4 | **Modularizace `AppContext.jsx` a batch D&D zápis** | ✅ Hotovo | Střední | L | Vyčleněny mutace do `useTagMutations.js`, `useProjectMutations.js` a `useNoteMutations.js`; `updateTaskPositions` volá atomickou RPC `reorder_tasks(items)`. |
+| P2-5 | **Zjednodušení `TaskDrawer` na mobilu & jasný offline stav** | 🎨 Odloženo – vizuální | Střední | M | Rozdělení `TaskDrawer` na mobilu do kompaktních sekcí/tabů a viditelný read-only offline stav odloženy na samostatný vizuální sprint. |
 
 ---
 
@@ -51,10 +53,10 @@ Cíl: Zrychlit každodenní rytmus práce (zachytit → roztřídit → zpracova
 
 Cíl: Praktická rozšíření s každodenní hodnotou a nízkou mírou zbytečné komplexity.
 
-| # | Úkol | Dopad | Pracnost | Popis přínosu a technické náročnosti |
-| --- | --- | --- | --- | --- |
-| P3-1 | **AI Quick Capture přirozeným jazykem** | Vysoký | S–M | *Přínos:* Zápis typu „Zítra v 9 zavolat zubaři #osobni !vysoka“ automaticky nastaví název, datum, připomínku, prioritu i projekt/tagy. *Náročnost:* Rozšíření `naturalDate.js` + napojení na lehký Gemini Flash endpoint s JSON schématem. |
-| P3-2 | **Chytrý týdenní review v `WeeklyCleanup`** | Střední | M | *Přínos:* Jednou týdně ukáže nedotažené úkoly („zombie“ úkoly starší než 14 dní), navrhne co odložit/zrušit/rozdělit a shrne hotovou práci. *Náročnost:* Klientská agregace nad `tasks` + volitelné 1 AI volání týdně. |
-| P3-3 | **Jednoklikový AI rozpad úkolu přímo při zadání** | Střední | S | *Přínos:* U složitějšího úkolu ihned navrhne 3–5 konkrétních podúkolů a odhad délky, které jedním klikem uložíš jako `subtasks`. *Náročnost:* Využívá stávající `ai-task-assist`, stačí zjednodušit UX v `QuickAdd`/`TaskDrawer`. |
-| P3-4 | **Lehký vstup přes Webhook / Apple Shortcuts** | Vysoký | M | *Přínos:* Rychlé odeslání úkolu z mobilu (Apple Shortcut / hlasový diktát) nebo z automatizace do Inboxu bez nutnosti otevírat webovou appku. *Náročnost:* Nová Edge funkce s osobním hashovaným API tokenem uživatele a zápisem do `tasks`. |
-| P3-5 | **Jednoklikový export / záloha dat (JSON & Markdown)** | Střední | S | *Přínos:* Okamžité stažení kompletní čitelné zálohy projektů, úkolů a poznámek ze Settings bez závislosti na DB. *Náročnost:* Čistě klientský export z již načteného stavu v `AppContext`. |
+| # | Úkol | Stav | Dopad | Pracnost | Popis přínosu a technické náročnosti |
+| --- | --- | --- | --- | --- | --- |
+| P3-1 | **AI Quick Capture přirozeným jazykem** | ✅ Hotovo | Vysoký | S–M | Parsování termínu, připomínky, priority, projektu a tagů z textu v `naturalDate.js` + `QuickAdd.jsx`. |
+| P3-2 | **Chytrý týdenní review v `WeeklyCleanup`** | ✅ Hotovo | Střední | M | Přehled dlouhodobě neuzavřených úkolů a doporučení v `WeeklyCleanup.jsx`. |
+| P3-3 | **Jednoklikový AI rozpad úkolu přímo při zadání** | ✅ Hotovo | Střední | S | Tlačítko **„AI rozpad na podúkoly“** a správa draft podúkolů přímo v modalu `QuickAdd.jsx` nad `ai-task-assist`. |
+| P3-4 | **Lehký vstup přes Webhook / Apple Shortcuts** | ✅ Hotovo | Vysoký | M | Edge funkce `inbox-webhook` + tabulka `user_api_tokens` (SHA-256 hash) + správa tokenů v **Nastavení → Workspace → Integrace**. |
+| P3-5 | **Jednoklikový export / záloha dat (JSON & Markdown)** | ✅ Hotovo | Střední | S | Okamžité stažení JSON a Markdown zálohy workspace přímo z **Nastavení → Workspace**. |

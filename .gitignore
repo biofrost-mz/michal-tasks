@@ -18,9 +18,6 @@ memory/
 supabase/.temp/
 supabase/supabase/.temp/
 
-# Nové buildy dist už nepřidávat ručně. Tracked dist zůstává do Pages cutoveru,
-# potom ho smažeme samostatným bezpečným commitem.
-
 .superpowers/
 .claude/
 

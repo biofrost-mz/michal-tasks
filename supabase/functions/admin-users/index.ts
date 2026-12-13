@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { buildCorsHeaders, jsonResponse } from "../_shared/ai.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -6,17 +7,6 @@ const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
   auth: { autoRefreshToken: false, persistSession: false },
 });
-
-function cors(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      "Content-Type": "application/json",
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Headers": "authorization, content-type",
-    },
-  });
-}
 
 async function assertAdmin(req: Request): Promise<string | null> {
   const token = req.headers.get("Authorization")?.replace("Bearer ", "");
@@ -28,10 +18,18 @@ async function assertAdmin(req: Request): Promise<string | null> {
 }
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, content-type", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" } });
+  if (req.method === "OPTIONS") {
+    return new Response(null, {
+      status: 204,
+      headers: {
+        ...buildCorsHeaders(req),
+        "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      },
+    });
+  }
 
   const adminId = await assertAdmin(req);
-  if (!adminId) return cors({ error: "Forbidden" }, 403);
+  if (!adminId) return jsonResponse(req, { error: "Forbidden" }, 403);
 
   const url = new URL(req.url);
   const action = url.searchParams.get("action");
@@ -39,7 +37,7 @@ Deno.serve(async (req) => {
   // ── LIST ─────────────────────────────────────────────────────────────────
   if (req.method === "GET" && !action) {
     const { data: authUsers, error: authErr } = await supabase.auth.admin.listUsers({ perPage: 1000 });
-    if (authErr) return cors({ error: authErr.message }, 500);
+    if (authErr) return jsonResponse(req, { error: authErr.message }, 500);
 
     const userIds = authUsers.users.map((u) => u.id);
 
@@ -80,7 +78,7 @@ Deno.serve(async (req) => {
       };
     });
 
-    return cors({ users });
+    return jsonResponse(req, { users });
   }
 
   // ── ACTIONS ──────────────────────────────────────────────────────────────
@@ -88,48 +86,48 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const effectiveAction = action || body.action;
     const targetId: string = body.user_id;
-    if (!targetId) return cors({ error: "user_id required" }, 400);
-    if (targetId === adminId) return cors({ error: "Cannot act on yourself" }, 400);
+    if (!targetId) return jsonResponse(req, { error: "user_id required" }, 400);
+    if (targetId === adminId) return jsonResponse(req, { error: "Cannot act on yourself" }, 400);
 
     if (effectiveAction === "disable") {
       const { error } = await supabase.auth.admin.updateUserById(targetId, {
         ban_duration: "87600h", // 10 years = effectively permanent
       });
-      if (error) return cors({ error: error.message }, 500);
-      return cors({ ok: true });
+      if (error) return jsonResponse(req, { error: error.message }, 500);
+      return jsonResponse(req, { ok: true });
     }
 
     if (effectiveAction === "enable") {
       const { error } = await supabase.auth.admin.updateUserById(targetId, {
         ban_duration: "none",
       });
-      if (error) return cors({ error: error.message }, 500);
-      return cors({ ok: true });
+      if (error) return jsonResponse(req, { error: error.message }, 500);
+      return jsonResponse(req, { ok: true });
     }
 
     if (effectiveAction === "delete") {
       const { error } = await supabase.auth.admin.deleteUser(targetId);
-      if (error) return cors({ error: error.message }, 500);
-      return cors({ ok: true });
+      if (error) return jsonResponse(req, { error: error.message }, 500);
+      return jsonResponse(req, { ok: true });
     }
 
     if (effectiveAction === "add_to_workspace") {
       const { workspace_id, role = "member" } = body;
       const allowedRoles = new Set(["owner", "admin", "member", "viewer"]);
-      if (!workspace_id) return cors({ error: "workspace_id required" }, 400);
+      if (!workspace_id) return jsonResponse(req, { error: "workspace_id required" }, 400);
       if (typeof role !== "string" || !allowedRoles.has(role)) {
-        return cors({ error: "Invalid role" }, 400);
+        return jsonResponse(req, { error: "Invalid role" }, 400);
       }
       const { error } = await supabase.from("workspace_members").upsert(
         { user_id: targetId, workspace_id, role },
         { onConflict: "user_id,workspace_id" }
       );
-      if (error) return cors({ error: error.message }, 500);
-      return cors({ ok: true });
+      if (error) return jsonResponse(req, { error: error.message }, 500);
+      return jsonResponse(req, { ok: true });
     }
 
-    return cors({ error: `Unknown action: ${effectiveAction}` }, 400);
+    return jsonResponse(req, { error: `Unknown action: ${effectiveAction}` }, 400);
   }
 
-  return cors({ error: "Method not allowed" }, 405);
+  return jsonResponse(req, { error: "Method not allowed" }, 405);
 });
