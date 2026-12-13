@@ -107,30 +107,60 @@ Deno.serve(async (req: Request) => {
   const dueDate = parseDueDate(body?.dueDate ?? body?.due_date);
   const remindAt = parseRemindAt(body?.remindAt ?? body?.remind_at);
 
-  const taskId = crypto.randomUUID();
-  const { data: inserted, error: insertErr } = await admin
-    .from("tasks")
-    .insert({
-      id: taskId,
-      owner: tokenRow.user_id,
-      created_by: tokenRow.user_id,
-      workspace_id: tokenRow.workspace_id,
-      title,
-      description,
-      status: "todo",
-      priority,
-      due_date: dueDate,
-      remind_at: remindAt,
-      position: Date.now(),
-      starred: false,
-      phases: [],
-      subtasks: [],
-    })
-    .select("id, title, workspace_id, due_date, priority, status")
-    .single();
+  const target = typeof body?.target === "string" && body.target.trim().toLowerCase() === "task"
+    ? "task"
+    : "quick";
 
-  if (insertErr) {
-    return jsonResponse(req, { error: "Failed to create task" }, 500);
+  let responsePayload: Record<string, unknown>;
+
+  if (target === "task") {
+    const taskId = crypto.randomUUID();
+    const { data: inserted, error: insertErr } = await admin
+      .from("tasks")
+      .insert({
+        id: taskId,
+        owner: tokenRow.user_id,
+        created_by: tokenRow.user_id,
+        workspace_id: tokenRow.workspace_id,
+        title,
+        description,
+        status: "todo",
+        priority,
+        due_date: dueDate,
+        remind_at: remindAt,
+        position: Date.now(),
+        starred: false,
+        phases: [],
+        subtasks: [],
+      })
+      .select("id, title, workspace_id, due_date, priority, status")
+      .single();
+
+    if (insertErr) {
+      return jsonResponse(req, { error: "Failed to create task" }, 500);
+    }
+    responsePayload = { ok: true, target: "task", task: inserted };
+  } else {
+    const qtId = crypto.randomUUID();
+    const { data: inserted, error: insertErr } = await admin
+      .from("quick_todos")
+      .insert({
+        id: qtId,
+        owner: tokenRow.user_id,
+        workspace_id: tokenRow.workspace_id,
+        text: title,
+        done: false,
+        priority,
+        due_date: dueDate,
+        description: description || null,
+      })
+      .select("id, text, workspace_id, due_date, priority, done")
+      .single();
+
+    if (insertErr) {
+      return jsonResponse(req, { error: "Failed to create quick todo" }, 500);
+    }
+    responsePayload = { ok: true, target: "quick", quickTodo: inserted };
   }
 
   await admin
@@ -138,5 +168,5 @@ Deno.serve(async (req: Request) => {
     .update({ last_used_at: new Date().toISOString() })
     .eq("id", tokenRow.id);
 
-  return jsonResponse(req, { ok: true, task: inserted }, 201);
+  return jsonResponse(req, responsePayload, 201);
 });
