@@ -10,7 +10,7 @@ Osobní webová a mobilní PWA aplikace pro správu úkolů, rychlých poznámek
 - **PWA:** Vlastní Service Worker (`src/sw.js`) + `workbox-build`, iOS standalone režim (`viewport-fit=cover`, `100dvh`).
 - **Backend & DB:** Supabase (PostgreSQL + RLS podle `workspace_id`, Supabase Auth, Storage bucket `attachments`, 11 Edge Functions v TypeScript/Deno).
 - **AI integrace:** Sdílený klient `supabase/functions/_shared/ai.ts` (primárně Google Gemini `gemini-2.5-flash` / `gemini-2.5-pro` přes hlavičku `x-goog-api-key`, s automatickým fallbackem na Anthropic Claude při výpadku/přetížení).
-- **Testy & kvalita:** Vitest 4 + `jsdom` (23 testovacích souborů / 154 testů ve větvi `fix/sprint-02a-trust-quick-wins`), ESLint 9.
+- **Testy & kvalita:** Vitest 4 + `jsdom` (23 testovacích souborů / 156 testů ve větvi `fix/sprint-02a-trust-quick-wins`), ESLint 9.
 
 ---
 
@@ -91,7 +91,7 @@ supabase/
 npm install
 npm run dev      # Lokální vývojový server
 npm run lint     # ESLint kontrola (src/)
-npm test         # Vitest unit testy (23 souborů / 154 testů ve větvi fix/sprint-02a-trust-quick-wins)
+npm test         # Vitest unit testy (23 souborů / 156 testů ve větvi fix/sprint-02a-trust-quick-wins)
 npm run build    # Produkční build + PWA service worker (dist/sw.js)
 ```
 

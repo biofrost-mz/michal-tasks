@@ -8,6 +8,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const {
   mockToast,
   taskUpdateHandlerRef,
+  taskInsertSpy,
   taskTagsSyncSpy,
   realtimeCallbackRef,
   authCallbackRef,
@@ -16,6 +17,7 @@ const {
 } = vi.hoisted(() => ({
   mockToast: vi.fn(),
   taskUpdateHandlerRef: { current: null },
+  taskInsertSpy: vi.fn(),
   taskTagsSyncSpy: vi.fn(),
   realtimeCallbackRef: { current: null },
   authCallbackRef: { current: null },
@@ -89,6 +91,10 @@ vi.mock("../supabase.js", () => {
             select: () => createSelectChain((wsId) => (
               wsRowsByWorkspaceRef.current[wsId] ?? initialTaskRowsRef.current
             )),
+            insert: vi.fn(async (payload) => {
+              taskInsertSpy(payload);
+              return { data: [payload], error: null };
+            }),
             update: (payload) => ({
               eq: (_col, id) => ({
                 select: async () => taskUpdateHandlerRef.current(id, payload),
@@ -179,6 +185,7 @@ describe("AppContext.updateTask (Z19, R03 & Sprint 02A.2 hardening)", () => {
     localStorage.clear();
 
     mockToast.mockReset();
+    taskInsertSpy.mockReset();
     taskTagsSyncSpy.mockReset();
     realtimeCallbackRef.current = null;
     authCallbackRef.current = null;
@@ -608,5 +615,128 @@ describe("AppContext.updateTask (Z19, R03 & Sprint 02A.2 hardening)", () => {
     expect(dbCalls).toHaveLength(1);
     expect(resA).toEqual({ ok: false, reason: "context_changed" });
     expect(resB).toEqual({ ok: false, reason: "context_changed" });
+  });
+
+  it("R03a: běžný refetchAll ve stejném workspace nezruší probíhající ani čekající mutace", async () => {
+    const dbRows = {
+      "task-1": createRawTaskRow({ title: "Výchozí úkol", priority: "low", starred: false }),
+    };
+
+    let resolveA;
+    taskUpdateHandlerRef.current = vi.fn((id, payload) => {
+      if (payload.priority === "high") {
+        return new Promise((resolve) => {
+          resolveA = () => {
+            dbRows[id] = { ...dbRows[id], ...payload };
+            resolve({ data: [{ id }], error: null });
+          };
+        });
+      }
+      dbRows[id] = { ...dbRows[id], ...payload };
+      return Promise.resolve({ data: [{ id }], error: null });
+    });
+
+    let pA;
+    let pB;
+    await act(async () => {
+      pA = latestCtx.updateTask("task-1", { priority: "high" });
+      pB = latestCtx.updateTask("task-1", { starred: true });
+    });
+
+    // Server má mezitím jinou vzdálenou změnu (title) a spustí se refetchAll stejného workspace
+    dbRows["task-1"] = { ...dbRows["task-1"], title: "Refetched title" };
+    initialTaskRowsRef.current = [{ ...dbRows["task-1"] }];
+
+    await act(async () => {
+      latestCtx.refetchAll();
+    });
+    await flushMicrotasks();
+    await flushMicrotasks();
+
+    let resA;
+    let resB;
+    await act(async () => {
+      resolveA();
+      [resA, resB] = await Promise.all([pA, pB]);
+    });
+
+    expect(resA).toEqual({ ok: true });
+    expect(resB).toEqual({ ok: true });
+    expect(dbRows["task-1"].title).toBe("Refetched title");
+    expect(dbRows["task-1"].priority).toBe("high");
+    expect(dbRows["task-1"].starred).toBe(true);
+    expect(latestCtx.tasks[0].title).toBe("Refetched title");
+    expect(latestCtx.tasks[0].priority).toBe("high");
+    expect(latestCtx.tasks[0].starred).toBe(true);
+  });
+
+  it("R03b: vedlejší operace (rekurence a syncTaskTags) po úspěšné mutaci A nepoužijí nepotvrzená pole selhané mutace B", async () => {
+    // Připravíme úkol s týdenním opakováním, termínem a původním tagem
+    await act(async () => {
+      realtimeCallbackRef.current({
+        eventType: "UPDATE",
+        new: createRawTaskRow({
+          title: "Původní název",
+          priority: "low",
+          recurrence: "weekly",
+          due_date: "2026-12-20",
+        }),
+      });
+    });
+
+    let resolveA;
+    taskUpdateHandlerRef.current = vi.fn((id, payload) => {
+      if (payload.status === "done") {
+        return new Promise((resolve) => {
+          resolveA = () => resolve({ data: [{ id }], error: null });
+        });
+      }
+      // Mutace B (změna title/priority/recurrence) selže
+      return Promise.resolve({ data: null, error: { message: "DB error on B" } });
+    });
+
+    let pA;
+    let pB;
+    await act(async () => {
+      pA = latestCtx.updateTask("task-1", { status: "done", tagIds: ["tag-a"] });
+      pB = latestCtx.updateTask("task-1", {
+        title: "Špatný název z B",
+        priority: "high",
+        recurrence: "daily",
+        tagIds: ["tag-b"],
+      });
+    });
+
+    let resA;
+    let resB;
+    await act(async () => {
+      resolveA();
+      [resA, resB] = await Promise.all([pA, pB]);
+    });
+
+    expect(resA.ok).toBe(true);
+    expect(resB.ok).toBe(false);
+
+    // Rekurentní úkol založený mutací A musí použít pouze potvrzené hodnoty A, ne nepotvrzenou mutaci B
+    expect(taskInsertSpy).toHaveBeenCalledTimes(1);
+    const recurringPayload = taskInsertSpy.mock.calls[0][0];
+    expect(recurringPayload.title).toBe("Původní název");
+    expect(recurringPayload.priority).toBe("low");
+    expect(recurringPayload.recurrence).toBe("weekly");
+    expect(recurringPayload.due_date).toBe("2026-12-27");
+
+    // syncTaskTags (task-1) i insertTaskTags (rekurentní kopie) nesmí použít tag-b z nepotvrzené mutace B
+    const insertedTagRows = taskTagsSyncSpy.mock.calls
+      .filter(([op]) => op === "insert")
+      .flatMap(([, rows]) => rows);
+    expect(insertedTagRows.filter((r) => r.task_id === "task-1").map((r) => r.tag_id)).toEqual(["tag-a"]);
+    expect(insertedTagRows.filter((r) => r.task_id === recurringPayload.id).map((r) => r.tag_id)).toEqual(["tag-a"]);
+    expect(insertedTagRows.map((r) => r.tag_id)).not.toContain("tag-b");
+
+    // Výsledný UI stav po rollbacku B odpovídá potvrzenému stavu A
+    expect(latestCtx.tasks[0].status).toBe("done");
+    expect(latestCtx.tasks[0].title).toBe("Původní název");
+    expect(latestCtx.tasks[0].priority).toBe("low");
+    expect(latestCtx.tasks[0].recurrence).toBe("weekly");
   });
 });

@@ -47,7 +47,10 @@ export function commitTaskMutation(tracker, taskId, seq) {
 
   const idx = entry.pending.findIndex((m) => m.seq === seq);
   if (idx === -1) {
-    return computeTaskFromEntry(entry);
+    return {
+      task: computeTaskFromEntry(entry),
+      base: { ...entry.base },
+    };
   }
 
   const [mutation] = entry.pending.splice(idx, 1);
@@ -61,10 +64,11 @@ export function commitTaskMutation(tracker, taskId, seq) {
   entry.base = nextBase;
 
   const task = computeTaskFromEntry(entry);
+  const base = { ...entry.base };
   if (entry.pending.length === 0) {
     tracker.entries.delete(taskId);
   }
-  return task;
+  return { task, base };
 }
 
 export function rollbackTaskMutation(tracker, taskId, seq) {

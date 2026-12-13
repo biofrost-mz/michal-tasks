@@ -349,6 +349,7 @@ export function AppProvider({ children }) {
     taskWriteQueueRef.current = new Map();
   }
   const mutationContextEpochRef = useRef(0);
+  const loadedContextRef = useRef({ userId: null, workspaceId: null });
 
   const invalidateTaskMutationContext = useCallback(() => {
     mutationContextEpochRef.current += 1;
@@ -565,12 +566,15 @@ export function AppProvider({ children }) {
   // Load from Supabase after login
   useEffect(() => {
     if (!userId) {
+      loadedContextRef.current = { userId: null, workspaceId: null };
       invalidateTaskMutationContext();
       setLoaded(true);
       return;
     }
 
-    invalidateTaskMutationContext();
+    if (loadedContextRef.current.userId && loadedContextRef.current.userId !== userId) {
+      invalidateTaskMutationContext();
+    }
     let cancelled = false;
     const loadToken = ++wsLoadTokenRef.current;
     const isStale = () => cancelled || loadToken !== wsLoadTokenRef.current;
@@ -612,6 +616,13 @@ export function AppProvider({ children }) {
         setWorkspaces(wsList);
         const savedWsId = localStorage.getItem("lastWorkspaceId");
         const wsId = savedWsId && wsList.find((w) => w.id === savedWsId) ? savedWsId : personalWsId;
+        const isSameContext =
+          loadedContextRef.current.userId === userId
+          && loadedContextRef.current.workspaceId === wsId;
+        if (!isSameContext) {
+          invalidateTaskMutationContext();
+          loadedContextRef.current = { userId, workspaceId: wsId };
+        }
         setActiveWorkspaceIdRaw(wsId);
         if (wsId !== personalWsId) localStorage.setItem("lastWorkspaceId", wsId);
         const normalized = await workspaceService.fetchMembers(wsId);
@@ -627,9 +638,19 @@ export function AppProvider({ children }) {
         setProjects(loadedProjects.filter((p) => p.status !== "deleted"));
         setDeletedProjects(loadedProjects.filter((p) => p.status === "deleted"));
 
-        setTasks(loadedTasks.filter((t) => t.status !== "deleted"));
+        const activeLoadedTasks = loadedTasks.filter((t) => t.status !== "deleted");
+        if (isSameContext) {
+          const reconciledTasks = activeLoadedTasks.map((t) =>
+            applyRealtimeTaskUpdate(taskMutationTrackerRef.current, t)
+          );
+          tasksRef.current = reconciledTasks;
+          setTasks(reconciledTasks);
+        } else {
+          tasksRef.current = activeLoadedTasks;
+          setTasks(activeLoadedTasks);
+          resetTaskMutationTracker(taskMutationTrackerRef.current);
+        }
         setDeletedTasks(loadedTasks.filter((t) => t.status === "deleted"));
-        resetTaskMutationTracker(taskMutationTrackerRef.current);
 
         setTags(data.tags || []);
 
@@ -982,7 +1003,7 @@ export function AppProvider({ children }) {
 
       return (async () => {
         let effectiveU = initialU;
-        let effectiveNextTask = nextTask;
+        let committedTaskForSideEffects = { ...prevTask, ...optimisticPatch };
         let baseForSideEffects = prevTask;
 
         if (hasDbChanges) {
@@ -992,9 +1013,12 @@ export function AppProvider({ children }) {
               return { ok: false, reason: "context_changed" };
             }
 
+            const confirmedBefore = getTaskMutationBase(taskMutationTrackerRef.current, id) ?? prevTask;
+            baseForSideEffects = confirmedBefore;
+
             let effectiveDbPayload = dbPayload;
             if (isFunctionalUpdater) {
-              const latestBase = getTaskMutationBase(taskMutationTrackerRef.current, id)
+              const latestBase = confirmedBefore
                 ?? tasksRef.current.find((x) => x.id === id)
                 ?? prevTask;
               baseForSideEffects = latestBase;
@@ -1009,6 +1033,7 @@ export function AppProvider({ children }) {
               }
               effectiveU = recomputed.u;
               effectiveDbPayload = recomputed.dbPayload;
+              committedTaskForSideEffects = { ...latestBase, ...recomputed.optimisticPatch };
               const updatedOptimistic = updatePendingTaskMutationPatch(
                 taskMutationTrackerRef.current,
                 id,
@@ -1016,11 +1041,8 @@ export function AppProvider({ children }) {
                 recomputed.optimisticPatch,
               );
               if (updatedOptimistic && mutationContextEpochRef.current === contextEpoch) {
-                effectiveNextTask = updatedOptimistic;
                 tasksRef.current = tasksRef.current.map((x) => (x.id === id ? updatedOptimistic : x));
                 setTasks((p) => p.map((x) => (x.id === id ? updatedOptimistic : x)));
-              } else {
-                effectiveNextTask = { ...latestBase, ...recomputed.optimisticPatch };
               }
             }
 
@@ -1048,16 +1070,16 @@ export function AppProvider({ children }) {
 
               const committed = commitTaskMutation(taskMutationTrackerRef.current, id, mutationSeq);
               if (committed) {
-                effectiveNextTask = committed;
-                tasksRef.current = tasksRef.current.map((x) => (x.id === id ? committed : x));
-                setTasks((p) => p.map((x) => (x.id === id ? committed : x)));
+                committedTaskForSideEffects = committed.base;
+                tasksRef.current = tasksRef.current.map((x) => (x.id === id ? committed.task : x));
+                setTasks((p) => p.map((x) => (x.id === id ? committed.task : x)));
               }
             } else {
               const committed = commitTaskMutation(taskMutationTrackerRef.current, id, mutationSeq);
               if (committed) {
-                effectiveNextTask = committed;
-                tasksRef.current = tasksRef.current.map((x) => (x.id === id ? committed : x));
-                setTasks((p) => p.map((x) => (x.id === id ? committed : x)));
+                committedTaskForSideEffects = committed.base;
+                tasksRef.current = tasksRef.current.map((x) => (x.id === id ? committed.task : x));
+                setTasks((p) => p.map((x) => (x.id === id ? committed.task : x)));
               }
             }
           } finally {
@@ -1072,27 +1094,27 @@ export function AppProvider({ children }) {
           return { ok: false, reason: "context_changed" };
         }
 
-        if (shouldCreateRecurringTask(baseForSideEffects, effectiveNextTask, effectiveU)) {
-          const nextDue = getNextRecurrenceDueDate(effectiveNextTask.recurrence, effectiveNextTask.dueDate);
+        if (shouldCreateRecurringTask(baseForSideEffects, committedTaskForSideEffects, effectiveU)) {
+          const nextDue = getNextRecurrenceDueDate(committedTaskForSideEffects.recurrence, committedTaskForSideEffects.dueDate);
           if (nextDue) {
             const newTask = {
               id: uuid4(),
-              title: effectiveNextTask.title,
-              description: effectiveNextTask.description,
+              title: committedTaskForSideEffects.title,
+              description: committedTaskForSideEffects.description,
               status: "todo",
-              priority: effectiveNextTask.priority,
+              priority: committedTaskForSideEffects.priority,
               dueDate: nextDue,
-              projectId: effectiveNextTask.projectId,
-              tagIds: effectiveNextTask.tagIds || [],
+              projectId: committedTaskForSideEffects.projectId,
+              tagIds: committedTaskForSideEffects.tagIds || [],
               phases: [],
-              subtasks: (effectiveNextTask.subtasks || []).map((sb) => ({ ...sb, done: false })),
+              subtasks: (committedTaskForSideEffects.subtasks || []).map((sb) => ({ ...sb, done: false })),
               position: Date.now() + 10,
               createdAt: Date.now(),
               updatedAt: Date.now(),
               completedAt: null,
-              starred: effectiveNextTask.starred,
-              recurrence: effectiveNextTask.recurrence,
-              assigneeUserId: effectiveNextTask.assigneeUserId ?? null,
+              starred: committedTaskForSideEffects.starred,
+              recurrence: committedTaskForSideEffects.recurrence,
+              assigneeUserId: committedTaskForSideEffects.assigneeUserId ?? null,
               remindAt: null,
               workspaceId: activeWorkspaceId ?? null,
             };
@@ -1113,7 +1135,7 @@ export function AppProvider({ children }) {
         if (effectiveU.tagIds !== undefined) {
           // Tag sync je nekritický — žádný rollback celého updatu, jen hlášení.
           await runOptimisticMutation({
-            persist: () => taskService.syncTaskTags(id, baseForSideEffects?.tagIds || [], effectiveNextTask.tagIds || [], userId),
+            persist: () => taskService.syncTaskTags(id, baseForSideEffects?.tagIds || [], effectiveU.tagIds || [], userId),
             onError: (msg, err) => {
               if (mutationContextEpochRef.current === contextEpoch) reportError(msg, err);
             },
@@ -1275,6 +1297,7 @@ export function AppProvider({ children }) {
 
   const switchWorkspace = useCallback(async (wsId) => {
     if (wsId === activeWorkspaceId) return;
+    loadedContextRef.current = { userId, workspaceId: wsId };
     invalidateTaskMutationContext();
     const loadToken = ++wsLoadTokenRef.current;
     const isStale = () => loadToken !== wsLoadTokenRef.current;
