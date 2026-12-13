@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { isValidCronRequest } from "../_shared/ai.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -143,15 +144,14 @@ async function sendPush(endpoint: string, p256dh: string, auth: string, payload:
 }
 
 Deno.serve(async (req) => {
-  const cronSecret = Deno.env.get("CRON_SECRET");
-  const providedCronSecret = req.headers.get("x-cron-secret");
-  if (!cronSecret || providedCronSecret !== cronSecret) {
+  if (!(await isValidCronRequest(req))) {
     console.warn("push-notify: unauthorized call", {
       ip: req.headers.get("x-forwarded-for") ?? "unknown",
-      hasRuntimeCronSecret: Boolean(cronSecret),
-      hasRequestCronSecret: Boolean(providedCronSecret),
     });
-    return new Response("Forbidden", { status: 403 });
+    return new Response(JSON.stringify({ error: "Unauthorized" }), {
+      status: 401,
+      headers: { "Content-Type": "application/json" },
+    });
   }
 
   const today = new Date().toISOString().slice(0, 10);

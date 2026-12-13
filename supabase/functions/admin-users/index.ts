@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { buildCorsHeaders, jsonResponse } from "../_shared/ai.ts";
+import { isPayloadTooLargeError, readJsonLimited } from "../_shared/validate.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -41,21 +42,18 @@ Deno.serve(async (req) => {
 
     const userIds = authUsers.users.map((u) => u.id);
 
-    const [profilesRes, wsCountsRes] = await Promise.all([
+    const [profilesRes, wsCountsRes, taskCountsRes] = await Promise.all([
       supabase.from("user_profiles").select("id, display_name, email, last_seen_at").in("id", userIds),
       supabase.from("workspace_members").select("user_id").in("user_id", userIds),
+      supabase.rpc("get_admin_task_counts"),
     ]);
 
     const taskCounts = new Map<string, number>();
-    await Promise.all(
-      userIds.map(async (uid) => {
-        const { count } = await supabase
-          .from("tasks")
-          .select("id", { count: "exact", head: true })
-          .eq("created_by", uid);
-        taskCounts.set(uid, count ?? 0);
-      }),
-    );
+    for (const row of taskCountsRes.data ?? []) {
+      if (row?.user_id) {
+        taskCounts.set(row.user_id, Number(row.task_count) || 0);
+      }
+    }
 
     const profileMap = new Map((profilesRes.data ?? []).map((p) => [p.id, p]));
     const wsCounts = new Map<string, number>();
@@ -83,9 +81,17 @@ Deno.serve(async (req) => {
 
   // ── ACTIONS ──────────────────────────────────────────────────────────────
   if (req.method === "POST") {
-    const body = await req.json().catch(() => ({}));
-    const effectiveAction = action || body.action;
-    const targetId: string = body.user_id;
+    let body: Record<string, unknown>;
+    try {
+      body = (await readJsonLimited(req)) as Record<string, unknown>;
+    } catch (err) {
+      if (isPayloadTooLargeError(err)) {
+        return jsonResponse(req, { error: "Payload too large" }, 413);
+      }
+      return jsonResponse(req, { error: "Invalid JSON body" }, 400);
+    }
+    const effectiveAction = action || (typeof body.action === "string" ? body.action : undefined);
+    const targetId = typeof body.user_id === "string" ? body.user_id : "";
     if (!targetId) return jsonResponse(req, { error: "user_id required" }, 400);
     if (targetId === adminId) return jsonResponse(req, { error: "Cannot act on yourself" }, 400);
 
@@ -114,7 +120,7 @@ Deno.serve(async (req) => {
     if (effectiveAction === "add_to_workspace") {
       const { workspace_id, role = "member" } = body;
       const allowedRoles = new Set(["owner", "admin", "member", "viewer"]);
-      if (!workspace_id) return jsonResponse(req, { error: "workspace_id required" }, 400);
+      if (typeof workspace_id !== "string" || !workspace_id) return jsonResponse(req, { error: "workspace_id required" }, 400);
       if (typeof role !== "string" || !allowedRoles.has(role)) {
         return jsonResponse(req, { error: "Invalid role" }, 400);
       }

@@ -22,10 +22,29 @@ export function buildCorsHeaders(req: Request): Record<string, string> {
 
   return {
     "Access-Control-Allow-Origin": allowOrigin,
-    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-api-key",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Vary": "Origin",
   };
+}
+
+export async function isValidCronRequest(req: Request): Promise<boolean> {
+  const expected = Deno.env.get("CRON_SECRET") || "";
+  const provided = req.headers.get("x-cron-secret") || "";
+  if (!expected || !provided) return false;
+
+  const encoder = new TextEncoder();
+  const [expectedHash, providedHash] = await Promise.all([
+    crypto.subtle.digest("SHA-256", encoder.encode(expected)),
+    crypto.subtle.digest("SHA-256", encoder.encode(provided)),
+  ]);
+  const a = new Uint8Array(expectedHash);
+  const b = new Uint8Array(providedHash);
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a[i] ^ b[i];
+  }
+  return diff === 0;
 }
 
 export function jsonResponse(
@@ -79,57 +98,18 @@ export async function checkDbRateLimit(
   }
 
   try {
-    const now = new Date();
-    const windowDate = new Date(
-      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), now.getUTCHours(), 0, 0, 0),
-    );
-    const windowStart = windowDate.toISOString();
+    const { data, error } = await serviceClient.rpc("check_and_increment_rate_limit", {
+      p_user_id: userId,
+      p_function_name: functionName,
+      p_max_per_hour: maxPerHour,
+    });
 
-    const { data: existing, error: selErr } = await serviceClient
-      .from("ai_rate_limits")
-      .select("id, request_count")
-      .eq("user_id", userId)
-      .eq("function_name", functionName)
-      .eq("window_start", windowStart)
-      .maybeSingle();
-
-    if (selErr) {
-      console.warn(`${functionName}: ai_rate_limits select failed, falling back to memory:`, selErr.message);
+    if (error) {
+      console.warn(`${functionName}: check_and_increment_rate_limit failed, falling back to memory:`, error.message);
       return checkMemoryRateLimit(memKey, maxPerHour);
     }
 
-    if (!existing) {
-      const { error: insErr } = await serviceClient.from("ai_rate_limits").insert({
-        user_id: userId,
-        function_name: functionName,
-        window_start: windowStart,
-        request_count: 1,
-      });
-      if (insErr) {
-        console.warn(`${functionName}: ai_rate_limits insert failed:`, insErr.message);
-        return checkMemoryRateLimit(memKey, maxPerHour);
-      }
-      return true;
-    }
-
-    if (existing.request_count >= maxPerHour) {
-      return false;
-    }
-
-    const { error: updErr } = await serviceClient
-      .from("ai_rate_limits")
-      .update({
-        request_count: existing.request_count + 1,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", existing.id);
-
-    if (updErr) {
-      console.warn(`${functionName}: ai_rate_limits update failed:`, updErr.message);
-      return checkMemoryRateLimit(memKey, maxPerHour);
-    }
-
-    return true;
+    return Boolean(data);
   } catch (err) {
     console.warn(`${functionName}: rate limit DB fallback:`, err);
     return checkMemoryRateLimit(memKey, maxPerHour);

@@ -1,5 +1,6 @@
 import {
   buildCorsHeaders,
+  checkDbRateLimit,
   createServiceClient,
   jsonResponse,
 } from "../_shared/ai.ts";
@@ -78,6 +79,11 @@ Deno.serve(async (req: Request) => {
   }
   if (!tokenRow) {
     return jsonResponse(req, { error: "Unauthorized" }, 401);
+  }
+
+  const allowed = await checkDbRateLimit(admin, tokenRow.user_id, "inbox-webhook", 120);
+  if (!allowed) {
+    return jsonResponse(req, { error: "Rate limit exceeded" }, 429);
   }
 
   let body: Record<string, unknown>;

@@ -31,7 +31,7 @@ Cíl: Odstranit nejviditelnější provozní křehkost, mrtvý kód a rozporupln
 | P1-2 | **Úklid mrtvého kódu a sjednocení brandu** | ✅ Hotovo | Střední | S | Smazány nepoužívané soubory (`src/layout/Sidebar.jsx`, `src/App.css`, `src/assets/react.svg`, `public/vite.svg`), `WorkspaceSwitcher` přesunut do `src/layout/WorkspaceSwitcher.jsx` a `APP_NAME` v `src/appMeta.js` sjednocen na `"Zentero"`. |
 | P1-3 | **Oprava AI logování, `admin-users` a Deno importů** | ✅ Hotovo | Střední | S | `shouldTrackFunction` pokrývá `gemini-*`; `admin-users` používá agregovaný `count: "exact", head: true`, validaci rolí a sdílený CORS; `inbox-webhook` používá nativní `Deno.serve()`. |
 | P1-4 | **Sjednocení dokumentace s realitou** | ✅ Hotovo | Střední | S | `ROADMAP.md` aktualizována podle skutečného stavu kódu a dokončených sprintů. |
-| P1-5 | **Dokončení `workspace_invites` hash migrace** | ⏳ Čeká | Střední | S | Po ručním ověření živé DB v P0-4 spustit `DROP COLUMN token` na `workspace_invites` a odebrat zpětně-kompatibilní plaintext fallback. |
+| P1-5 | **Dokončení `workspace_invites` hash migrace** | ✅ Hotovo | Střední | S | Odstraněn sloupec `token` z `workspace_invites` (`20261213150000_backend_hardening.sql`), odebrán plaintext fallback z `workspaceService.js` a aktualizovány testy. |
 
 ---
 

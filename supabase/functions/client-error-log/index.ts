@@ -4,7 +4,7 @@ import {
   isPayloadTooLargeError,
   readJsonLimited,
 } from "../_shared/validate.ts";
-import { buildCorsHeaders, jsonResponse } from "../_shared/ai.ts";
+import { buildCorsHeaders, checkDbRateLimit, createServiceClient, jsonResponse } from "../_shared/ai.ts";
 
 const SEVERITIES = new Set(["debug", "info", "warning", "error", "fatal"]);
 
@@ -25,6 +25,9 @@ function sanitizeMetadata(value: unknown): Record<string, unknown> {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: buildCorsHeaders(req) });
+  if (req.method !== "POST") {
+    return jsonResponse(req, { error: "Method not allowed" }, 405);
+  }
 
   const authHeader = req.headers.get("Authorization");
   if (!authHeader) {
@@ -41,6 +44,11 @@ Deno.serve(async (req) => {
   if (authErr || !user) {
     console.warn("client-error-log unauthorized request:", { hasAuthError: Boolean(authErr), hasUser: Boolean(user) });
     return jsonResponse(req, { error: "Unauthorized" }, 401);
+  }
+
+  const allowed = await checkDbRateLimit(createServiceClient(), user.id, "client-error-log", 60);
+  if (!allowed) {
+    return jsonResponse(req, { error: "Rate limit exceeded" }, 429);
   }
 
   let body;

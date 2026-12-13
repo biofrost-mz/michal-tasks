@@ -146,7 +146,7 @@ describe("workspaceService invites", () => {
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
 
-  it("použije plain-token fallback jen pokud RPC chybí", async () => {
+  it("odmítne vytvoření invite linku bez RPC fallbacku na plaintext", async () => {
     mocks.rpc.mockResolvedValueOnce({
       data: null,
       error: { code: "PGRST202", message: "could not find create_workspace_invite" },
@@ -158,15 +158,9 @@ describe("workspaceService invites", () => {
       currentUserRole: "owner",
       userId: "user-1",
       origin: "https://tasks.example.test",
-    })).resolves.toBe("https://tasks.example.test?invite=11111111222233334444555555555555");
+    })).rejects.toThrow("Vytváření pozvánek vyžaduje nasazenou RPC funkci create_workspace_invite.");
 
-    expect(mocks.from).toHaveBeenCalledWith("workspace_invites");
-    expect(mocks.query.insert).toHaveBeenCalledWith({
-      workspace_id: "ws-1",
-      role: "viewer",
-      token: "11111111222233334444555555555555",
-      invited_by: "user-1",
-    });
+    expect(mocks.from).not.toHaveBeenCalledWith("workspace_invites");
   });
 
   it("přijme invite přes RPC a jasně hlásí chybějící RPC", async () => {

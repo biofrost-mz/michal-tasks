@@ -114,7 +114,7 @@ export async function leaveWorkspace(workspaceId, userId) {
 
 export async function fetchWorkspaceInvites(workspaceId) {
   const { data, error } = await supabase.from("workspace_invites")
-    .select("*")
+    .select("id, workspace_id, role, invited_by, expires_at, created_at, accepted_at, revoked_at")
     .eq("workspace_id", workspaceId)
     .is("accepted_at", null)
     .is("revoked_at", null)
@@ -153,7 +153,6 @@ export async function generateWorkspaceInviteLink({
   workspaceId,
   role = "member",
   currentUserRole = "viewer",
-  userId,
   origin,
 }) {
   const inviteRole = assertInviteRole(role);
@@ -168,17 +167,10 @@ export async function generateWorkspaceInviteLink({
   });
   if (!rpcError && rawToken) return `${origin}?invite=${rawToken}`;
 
-  if (rpcError && !isRpcMissing(rpcError, "create_workspace_invite")) throw rpcError;
-
-  const token = uuid4().replace(/-/g, "");
-  const { error } = await supabase.from("workspace_invites").insert({
-    workspace_id: workspaceId,
-    role: inviteRole,
-    token,
-    invited_by: userId,
-  });
-  if (error) throw error;
-  return `${origin}?invite=${token}`;
+  if (isRpcMissing(rpcError, "create_workspace_invite")) {
+    throw new Error("Vytváření pozvánek vyžaduje nasazenou RPC funkci create_workspace_invite.");
+  }
+  throw rpcError;
 }
 
 export async function acceptWorkspaceInvite(token) {

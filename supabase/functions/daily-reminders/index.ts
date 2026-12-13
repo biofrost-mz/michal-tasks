@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { isValidCronRequest } from "../_shared/ai.ts";
 import {
   heroBlock,
   section,
@@ -231,16 +232,14 @@ async function sendDailyEmail(
 
 Deno.serve(async (req) => {
   // Only the internal scheduler may trigger this — verify shared secret.
-  const cronSecret = Deno.env.get("CRON_SECRET");
-  const providedCronSecret = req.headers.get("x-cron-secret");
-  if (!cronSecret || providedCronSecret !== cronSecret) {
+  if (!(await isValidCronRequest(req))) {
     console.warn("daily-reminders: unauthorized call", {
       ip: req.headers.get("x-forwarded-for") ?? "unknown",
-      hasRuntimeCronSecret: Boolean(cronSecret),
-      hasRequestCronSecret: Boolean(providedCronSecret),
-      headerKeys: [...req.headers.keys()],
     });
-    return new Response(JSON.stringify({ error: "Forbidden" }), { status: 403 });
+    return new Response(JSON.stringify({ error: "Unauthorized" }), {
+      status: 401,
+      headers: { "Content-Type": "application/json" },
+    });
   }
 
   const now = new Date();
