@@ -107,6 +107,14 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
   const [savingNotif, setSavingNotif] = useState(false)
   const [pendingAction, setPendingAction] = useState(null)
 
+  const canManageWebhook = ['owner', 'admin', 'member'].includes(workspaceRole)
+  const [webhookTokens, setWebhookTokens] = useState([])
+  const [loadingWebhookTokens, setLoadingWebhookTokens] = useState(false)
+  const [webhookTokenName, setWebhookTokenName] = useState('')
+  const [creatingWebhookToken, setCreatingWebhookToken] = useState(false)
+  const [newWebhookToken, setNewWebhookToken] = useState('')
+  const inboxWebhookUrl = `${(import.meta.env.VITE_SUPABASE_URL || 'https://kdzztkclpfgnjjqovkns.supabase.co').replace(/\/$/, '')}/functions/v1/inbox-webhook`
+
   const isOwner = workspaceRole === 'owner'
   const canInvite = canInviteMembers(workspaceRole)
   const inviteRoleOptions = useMemo(() => (
@@ -129,6 +137,29 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
   useEffect(() => {
     setActiveTab(initialTab)
   }, [initialTab])
+
+  useEffect(() => {
+    setNewWebhookToken('')
+    if (!canManageWebhook || !activeWorkspaceId) {
+      setWebhookTokens([])
+      return
+    }
+    let cancelled = false
+    setLoadingWebhookTokens(true)
+    supabase
+      .from('user_api_tokens')
+      .select('id, name, created_at, last_used_at')
+      .eq('workspace_id', activeWorkspaceId)
+      .is('revoked_at', null)
+      .order('created_at', { ascending: false })
+      .then(({ data, error }) => {
+        if (!cancelled && !error) setWebhookTokens(data || [])
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingWebhookTokens(false)
+      })
+    return () => { cancelled = true }
+  }, [activeWorkspaceId, canManageWebhook])
 
   useEffect(() => {
     setNewWsName(active?.name ?? '')
@@ -261,6 +292,51 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
     color: 'var(--text)',
     fontSize: isMobile ? 16 : 13,
     outline: 'none',
+  }
+
+  const handleCreateWebhookToken = async (e) => {
+    e?.preventDefault()
+    if (!activeWorkspaceId || creatingWebhookToken) return
+    setCreatingWebhookToken(true)
+    try {
+      const { data, error } = await supabase.rpc('create_inbox_webhook_token', {
+        p_workspace_id: activeWorkspaceId,
+        p_name: webhookTokenName.trim() || 'Shortcuts / Webhook',
+      })
+      if (error) throw error
+      if (data?.token) setNewWebhookToken(data.token)
+      setWebhookTokenName('')
+      setWebhookTokens((prev) => [
+        { id: data.id, name: data.name, created_at: data.created_at, last_used_at: null },
+        ...prev,
+      ])
+      toast('Webhook token vytvořen — ulož si ho, podruhé se nezobrazí', 'success')
+    } catch (err) {
+      toast(getFriendlyErrorMessage(err, 'Nepodařilo se vytvořit token'), 'error')
+    } finally {
+      setCreatingWebhookToken(false)
+    }
+  }
+
+  const handleRevokeWebhookToken = async (id) => {
+    try {
+      const { error } = await supabase
+        .from('user_api_tokens')
+        .update({ revoked_at: new Date().toISOString() })
+        .eq('id', id)
+      if (error) throw error
+      setWebhookTokens((prev) => prev.filter((t) => t.id !== id))
+      toast('Webhook token zrušen', 'success')
+    } catch (err) {
+      toast(getFriendlyErrorMessage(err, 'Nepodařilo se zrušit token'), 'error')
+    }
+  }
+
+  const copyText = (value, label) => {
+    if (!value) return
+    navigator.clipboard?.writeText(value)
+      .then(() => toast(`${label} zkopírováno`, 'success'))
+      .catch(() => toast('Nepodařilo se zkopírovat do schránky', 'error'))
   }
 
   const handleExportWorkspace = (format) => {
@@ -747,6 +823,78 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
                   </div>
                 )}
               </Section>
+
+              {canManageWebhook && (
+                <Section
+                  label="Integrace"
+                  title="Inbox Webhook & Apple Shortcuts"
+                  description="Vytvoř osobní API token pro rychlé přidávání úkolů do tohoto workspace z Apple Shortcuts, Terminálu nebo automatizací."
+                  icon="zap"
+                >
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <code style={{ fontSize: 12, padding: '6px 10px', borderRadius: 8, background: 'var(--bg-2)', border: '1px solid var(--border-soft)', color: 'var(--text)', wordBreak: 'break-all', flex: 1 }}>
+                        POST {inboxWebhookUrl}
+                      </code>
+                      <button type="button" className="btn" onClick={() => copyText(inboxWebhookUrl, 'URL endpointu')}>
+                        Kopírovat URL
+                      </button>
+                    </div>
+
+                    <form onSubmit={handleCreateWebhookToken} className="ws-form-row">
+                      <input
+                        value={webhookTokenName}
+                        onChange={(e) => setWebhookTokenName(e.target.value)}
+                        placeholder="Název tokenu (např. iPhone Shortcuts)"
+                        maxLength={80}
+                        style={{ ...inputStyle, flex: 1, minWidth: 200 }}
+                      />
+                      <button type="submit" className="btn primary" disabled={creatingWebhookToken}>
+                        {creatingWebhookToken ? 'Vytvářím…' : 'Vytvořit token'}
+                      </button>
+                    </form>
+
+                    {newWebhookToken && (
+                      <div style={{ padding: 10, borderRadius: 10, background: 'var(--bg-2)', border: '1px solid var(--accent, var(--border-soft))', display: 'flex', flexDirection: 'column', gap: 6 }}>
+                        <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text)' }}>
+                          Nový token (zobrazuje se jen jednou):
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                          <code style={{ fontSize: 12, wordBreak: 'break-all', flex: 1, color: 'var(--text)' }}>{newWebhookToken}</code>
+                          <button type="button" className="btn primary" onClick={() => copyText(newWebhookToken, 'Token')}>
+                            Kopírovat token
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {loadingWebhookTokens ? (
+                      <div style={mutedText}>Načítám tokeny…</div>
+                    ) : webhookTokens.length > 0 ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                        {webhookTokens.map((t) => (
+                          <div key={t.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '8px 10px', borderRadius: 10, background: 'var(--bg-2)', border: '1px solid var(--border-soft)' }}>
+                            <div style={{ minWidth: 0 }}>
+                              <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                {t.name}
+                              </div>
+                              <div style={{ fontSize: 11, color: 'var(--text-3)' }}>
+                                Vytvořeno {formatDate(t.created_at)}
+                                {t.last_used_at ? ` · naposledy použito ${formatDate(t.last_used_at)}` : ' · zatím nepoužito'}
+                              </div>
+                            </div>
+                            <button type="button" className="btn danger" onClick={() => handleRevokeWebhookToken(t.id)}>
+                              Zrušit
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div style={mutedText}>Zatím nemáš žádný aktivní webhook token pro tento workspace.</div>
+                    )}
+                  </div>
+                </Section>
+              )}
 
               <Section label="Záloha dat" title="Export dat workspace" description="Stáhne lokální kopii projektů, úkolů, podúkolů a poznámek z tohoto workspace." icon="download">
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>

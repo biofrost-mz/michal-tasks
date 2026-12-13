@@ -14,6 +14,8 @@ import { uuid4, useDebouncedEffect, setGlobalProjects } from "../utils.js";
 import { runOptimisticMutation } from "../utils/optimistic.js";
 import { useQuickTodoMutations } from "./mutations/useQuickTodoMutations.js";
 import { useTagMutations } from "./mutations/useTagMutations.js";
+import { useProjectMutations } from "./mutations/useProjectMutations.js";
+import { useNoteMutations } from "./mutations/useNoteMutations.js";
 import * as taskService from "../services/taskService.js";
 import * as noteService from "../services/noteService.js";
 import * as projectService from "../services/projectService.js";
@@ -670,89 +672,26 @@ export function AppProvider({ children }) {
     if (settingsLoaded) save(SK.SETTINGS, uiSettings);
   }, [uiSettings, settingsLoaded], 350);
 
-  // CRUD — Projects
-  const addProject = useCallback((p) => {
-    if (!guardContentEdit()) return null;
-    const rawDesc = (p?.description || "").trim();
-    const color = p?.color || null;
-    const fullDesc = color ? `${rawDesc} [color:${color}]`.trim() : rawDesc;
-    const proj = {
-      id: uuid4(),
-      name: (p?.name || "").trim() || "Nový projekt",
-      description: rawDesc,
-      status: p?.status || "active",
-      tags: [],
-      position: Date.now(),
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-      color: color,
-    };
-    if (!userId) {
-      setProjects((prev) => [...prev, proj]);
-      return proj;
-    }
-    runOptimisticMutation({
-      apply: () => setProjects((prev) => [...prev, proj]),
-      persist: () => projectService.insertProject({ ...proj, description: fullDesc }, userId, activeWorkspaceId),
-      rollback: () => setProjects((prev) => prev.filter((x) => x.id !== proj.id)),
-      onError: reportError,
-      errorMessage: "Projekt se nepodařilo uložit",
-    });
-    return proj;
-  }, [userId, activeWorkspaceId, reportError, guardContentEdit]);
-
-  const updateProject = useCallback((id, u) => {
-    if (!guardContentEdit()) return;
-    const prevProject = projects.find((x) => x.id === id) ?? null;
-    if (!prevProject) return;
-    const nextColor = u.color !== undefined ? u.color : prevProject.color;
-    const nextDesc = u.description !== undefined ? u.description : prevProject.description;
-    const fullDesc = nextColor ? `${nextDesc} [color:${nextColor}]`.trim() : nextDesc;
-
-    setProjects((p) => p.map((x) => (x.id === id ? { ...x, ...u, updatedAt: Date.now() } : x)));
-
-    const payload = {};
-    if (u.name !== undefined) payload.name = u.name;
-    if (u.description !== undefined || u.color !== undefined) payload.description = fullDesc;
-    if (u.status !== undefined) payload.status = u.status;
-    if (!Object.keys(payload).length) return;
-
-    runOptimisticMutation({
-      persist: () => projectService.updateProjectDB(id, payload),
-      rollback: () => { if (prevProject) setProjects((p) => p.map((x) => x.id === id ? prevProject : x)); },
-      onError: reportError,
-      errorMessage: "Projekt se nepodařilo aktualizovat",
-    });
-  }, [projects, reportError, guardContentEdit]);
-
-  const deleteProject = useCallback(
-    (id) => {
-      if (!guardContentEdit()) return;
-      const target = projects.find((x) => x.id === id);
-      if (!target) return;
-      const updated = { ...target, status: "deleted", updatedAt: Date.now() };
-
-      runOptimisticMutation({
-        apply: () => {
-          setProjects((p) => p.filter((x) => x.id !== id));
-          setDeletedProjects((prev) => [...prev, updated]);
-        },
-        persist: () =>
-          projectService.updateProjectDB(id, { status: "deleted", updated_at: new Date().toISOString() }),
-        rollback: () => {
-          setProjects((p) => [...p, target]);
-          setDeletedProjects((prev) => prev.filter((x) => x.id !== id));
-        },
-        onError: reportError,
-        errorMessage: "Projekt se nepodařilo přesunout do koše",
-      });
-      if (selProject === id) {
-        setPage("projects");
-        setSelProject(null);
-      }
-    },
-    [selProject, projects, reportError, setPage, guardContentEdit]
-  );
+  // CRUD — Projects (vyštěpeno do useProjectMutations)
+  const {
+    addProject,
+    updateProject,
+    deleteProject,
+    restoreProject,
+    hardDeleteProject,
+  } = useProjectMutations({
+    projects,
+    deletedProjects,
+    setProjects,
+    setDeletedProjects,
+    selProject,
+    setSelProject,
+    setPage,
+    userId,
+    activeWorkspaceId,
+    reportError,
+    guardContentEdit,
+  });
 
   // Přeuspořádání úkolů — přijme nové pole úkolů v požadovaném pořadí
   const reorderTasks = useCallback((orderedTasks) => {
@@ -1063,109 +1002,23 @@ export function AppProvider({ children }) {
     guardContentEdit,
   });
 
-  // CRUD — Notes
-  const addNote = useCallback((opts = {}) => {
-    if (!guardContentEdit()) return null;
-    const note = {
-      id: uuid4(),
-      title: opts.title || "",
-      content: opts.content || "",
-      primaryProjectId: opts.primaryProjectId || null,
-      primaryTaskId: opts.primaryTaskId || null,
-      extraProjectIds: opts.extraProjectIds || [],
-      extraTaskIds: opts.extraTaskIds || [],
-      pinned: false,
-      status: opts.status || "draft",
-      icon: opts.icon || null,
-      archived: false,
-      tags: opts.tags || [],
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    };
-    if (!userId) {
-      setNotes((prev) => [note, ...prev]);
-      return note;
-    }
-    runOptimisticMutation({
-      apply: () => setNotes((prev) => [note, ...prev]),
-      persist: () => noteService.insertNote(note, userId, activeWorkspaceId),
-      rollback: () => setNotes((prev) => prev.filter((n) => n.id !== note.id)),
-      onError: reportError,
-      errorMessage: "Poznámku se nepodařilo uložit",
-    });
-    return note;
-  }, [userId, activeWorkspaceId, reportError, guardContentEdit]);
-
-  const updateNote = useCallback((id, u) => {
-    if (!guardContentEdit()) return;
-    const prevNote = notes.find((n) => n.id === id) ?? null;
-    setNotes((prev) =>
-      prev.map((n) => (n.id !== id ? n : { ...n, ...u, updatedAt: Date.now() }))
-    );
-    const payload = { updated_at: new Date().toISOString() };
-    if (u.title !== undefined) payload.title = u.title;
-    if (u.content !== undefined) payload.content = u.content;
-    if (u.primaryProjectId !== undefined) payload.primary_project_id = u.primaryProjectId;
-    if (u.primaryTaskId !== undefined) payload.primary_task_id = u.primaryTaskId;
-    if (u.extraProjectIds !== undefined) payload.extra_project_ids = u.extraProjectIds?.length ? u.extraProjectIds : null;
-    if (u.extraTaskIds !== undefined) payload.extra_task_ids = u.extraTaskIds?.length ? u.extraTaskIds : null;
-    if (u.pinned !== undefined) payload.pinned = u.pinned;
-    if (u.status !== undefined) payload.status = u.status;
-    if (u.icon !== undefined) payload.icon = u.icon || null;
-    if (u.archived !== undefined) payload.archived = u.archived;
-    if (u.tags !== undefined) payload.tags = u.tags?.length ? u.tags : null;
-
-    runOptimisticMutation({
-      persist: () => noteService.updateNoteDB(id, payload),
-      rollback: () => { if (prevNote) setNotes((prev) => prev.map((n) => n.id === id ? prevNote : n)); },
-      onError: reportError,
-      errorMessage: "Poznámku se nepodařilo aktualizovat",
-    });
-  }, [notes, reportError, guardContentEdit]);
-
-  const deleteNote = useCallback((id) => {
-    if (!guardContentEdit()) return;
-    const target = notes.find((n) => n.id === id) ?? null;
-    if (!target) return;
-    const updated = { ...target, status: "deleted", updatedAt: Date.now() };
-
-    runOptimisticMutation({
-      apply: () => {
-        setNotes((prev) => prev.filter((n) => n.id !== id));
-        setDeletedNotes((prev) => [...prev, updated]);
-      },
-      persist: () =>
-        noteService.updateNoteDB(id, { status: "deleted", updated_at: new Date().toISOString() }),
-      rollback: () => {
-        setNotes((prev) => [...prev, target]);
-        setDeletedNotes((prev) => prev.filter((x) => x.id !== id));
-      },
-      onError: reportError,
-      errorMessage: "Poznámku se nepodařilo přesunout do koše",
-    });
-  }, [notes, reportError, guardContentEdit]);
-
-  const restoreProject = useCallback((id) => {
-    if (!guardContentEdit()) return;
-    const target = deletedProjects.find((x) => x.id === id);
-    if (!target) return;
-    const restored = { ...target, status: "active", updatedAt: Date.now() };
-
-    runOptimisticMutation({
-      apply: () => {
-        setDeletedProjects((prev) => prev.filter((x) => x.id !== id));
-        setProjects((prev) => [...prev, restored]);
-      },
-      persist: () =>
-        projectService.updateProjectDB(id, { status: "active", updated_at: new Date().toISOString() }),
-      rollback: () => {
-        setDeletedProjects((prev) => [...prev, target]);
-        setProjects((prev) => prev.filter((x) => x.id !== id));
-      },
-      onError: reportError,
-      errorMessage: "Projekt se nepodařilo obnovit",
-    });
-  }, [deletedProjects, reportError, guardContentEdit]);
+  // CRUD — Notes (vyštěpeno do useNoteMutations)
+  const {
+    addNote,
+    updateNote,
+    deleteNote,
+    restoreNote,
+    hardDeleteNote,
+  } = useNoteMutations({
+    notes,
+    deletedNotes,
+    setNotes,
+    setDeletedNotes,
+    userId,
+    activeWorkspaceId,
+    reportError,
+    guardContentEdit,
+  });
 
   const restoreTask = useCallback((id) => {
     if (!guardContentEdit()) return;
@@ -1189,40 +1042,6 @@ export function AppProvider({ children }) {
     });
   }, [deletedTasks, reportError, guardContentEdit]);
 
-  const restoreNote = useCallback((id) => {
-    if (!guardContentEdit()) return;
-    const target = deletedNotes.find((x) => x.id === id);
-    if (!target) return;
-    const restored = { ...target, status: "draft", updatedAt: Date.now() };
-
-    runOptimisticMutation({
-      apply: () => {
-        setDeletedNotes((prev) => prev.filter((x) => x.id !== id));
-        setNotes((prev) => [restored, ...prev]);
-      },
-      persist: () =>
-        noteService.updateNoteDB(id, { status: "draft", updated_at: new Date().toISOString() }),
-      rollback: () => {
-        setDeletedNotes((prev) => [...prev, target]);
-        setNotes((prev) => prev.filter((x) => x.id !== id));
-      },
-      onError: reportError,
-      errorMessage: "Poznámku se nepodařilo obnovit",
-    });
-  }, [deletedNotes, reportError, guardContentEdit]);
-
-  const hardDeleteProject = useCallback((id) => {
-    if (!guardContentEdit()) return;
-    const target = deletedProjects.find((x) => x.id === id);
-    runOptimisticMutation({
-      apply: () => setDeletedProjects((prev) => prev.filter((x) => x.id !== id)),
-      persist: () => projectService.deleteProjectDB(id),
-      rollback: () => { if (target) setDeletedProjects((prev) => [...prev, target]); },
-      onError: reportError,
-      errorMessage: "Projekt se nepodařilo permanentně smazat",
-    });
-  }, [deletedProjects, reportError, guardContentEdit]);
-
   const hardDeleteTask = useCallback((id) => {
     if (!guardContentEdit()) return;
     const target = deletedTasks.find((x) => x.id === id);
@@ -1234,18 +1053,6 @@ export function AppProvider({ children }) {
       errorMessage: "Úkol se nepodařilo permanentně smazat",
     });
   }, [deletedTasks, reportError, guardContentEdit]);
-
-  const hardDeleteNote = useCallback((id) => {
-    if (!guardContentEdit()) return;
-    const target = deletedNotes.find((x) => x.id === id);
-    runOptimisticMutation({
-      apply: () => setDeletedNotes((prev) => prev.filter((x) => x.id !== id)),
-      persist: () => noteService.deleteNoteDB(id),
-      rollback: () => { if (target) setDeletedNotes((prev) => [...prev, target]); },
-      onError: reportError,
-      errorMessage: "Poznámku se nepodařilo permanentně smazat",
-    });
-  }, [deletedNotes, reportError, guardContentEdit]);
 
   const uploadAttachment = useCallback(async (file, { taskId = null, projectId = null, noteId = null } = {}) => {
     if (!userId) throw new Error("Not logged in");

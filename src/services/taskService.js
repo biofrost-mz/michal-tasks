@@ -199,6 +199,17 @@ export async function updateTaskDB(id, payload) {
 }
 
 export async function updateTaskPositions(tasks) {
+  if (!Array.isArray(tasks) || tasks.length === 0) return;
+
+  if (typeof supabase.rpc === "function") {
+    const items = tasks.map((task) => ({ id: task.id, position: task.position }));
+    const { error } = await supabase.rpc("reorder_tasks", { items });
+    if (!error) return;
+    if (error.code !== "PGRST202" && error.code !== "42883") {
+      throw error;
+    }
+  }
+
   const results = await Promise.all(
     tasks.map((task) => supabase.from("tasks").update({ position: task.position }).eq("id", task.id))
   );

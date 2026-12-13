@@ -6,13 +6,24 @@ describe("getNextRecurrenceDueDate", () => {
     expect(getNextRecurrenceDueDate("daily", "2026-07-02")).toBe("2026-07-03");
   });
 
+  it("u pracovních dnů přeskočí víkend (pátek → pondělí, sobota → pondělí)", () => {
+    // 2026-07-03 je pátek
+    expect(getNextRecurrenceDueDate("weekdays", "2026-07-03")).toBe("2026-07-06");
+    // 2026-07-04 je sobota
+    expect(getNextRecurrenceDueDate("weekdays", "2026-07-04")).toBe("2026-07-06");
+    // 2026-07-02 je čtvrtek → pátek
+    expect(getNextRecurrenceDueDate("weekdays", "2026-07-02")).toBe("2026-07-03");
+  });
+
   it("spočítá další týden a dva týdny", () => {
     expect(getNextRecurrenceDueDate("weekly", "2026-07-02")).toBe("2026-07-09");
     expect(getNextRecurrenceDueDate("biweekly", "2026-07-02")).toBe("2026-07-16");
   });
 
-  it("u měsíčního opakování drží lokální YYYY-MM-DD formát", () => {
+  it("u měsíčního opakování drží lokální YYYY-MM-DD formát a nepřeteče konec měsíce", () => {
     expect(getNextRecurrenceDueDate("monthly", "2026-07-02")).toBe("2026-08-02");
+    expect(getNextRecurrenceDueDate("monthly", "2026-01-31")).toBe("2026-02-28");
+    expect(getNextRecurrenceDueDate("monthly", "2026-03-31")).toBe("2026-04-30");
   });
 
   it("použije fallback datum, pokud úkol nemá termín", () => {
@@ -30,6 +41,14 @@ describe("shouldCreateRecurringTask", () => {
 
     expect(shouldCreateRecurringTask({ status: "todo" }, recurringTask, { status: "done" })).toBe(true);
     expect(shouldCreateRecurringTask({ status: "done" }, recurringTask, { status: "done" })).toBe(false);
+  });
+
+  it("podporuje opakování v pracovní dny", () => {
+    expect(shouldCreateRecurringTask(
+      { status: "todo" },
+      { status: "done", recurrence: "weekdays" },
+      { status: "done" },
+    )).toBe(true);
   });
 
   it("nevytvoří kopii bez platného opakování", () => {

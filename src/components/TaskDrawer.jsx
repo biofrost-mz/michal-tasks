@@ -8,6 +8,7 @@ import NotesMiniList from './NotesMiniList.jsx'
 import AITaskAssist from './AITaskAssist.jsx'
 import { STATUSES, PRIORITIES, PROJ_STATUS } from '../constants.js'
 import { formatDate, formatDateTime, formatDateKey } from '../locale.js'
+import { getNextRecurrenceDueDate, RECURRENCE_LABELS } from '../services/recurrenceService.js'
 import { projectColor, triggerConfettiBurst, startOfToday } from '../utils.js'
 import { PrioChip } from './atlas/AtlasTaskCard.jsx'
 import { renderMarkdown } from '../utils/markdownToJsx.jsx'
@@ -952,6 +953,7 @@ export default function TaskDrawer() {
               {[
                 { value: null, label: "Žádné" },
                 { value: "daily", label: "Každý den" },
+                { value: "weekdays", label: "Pracovní dny" },
                 { value: "weekly", label: "Každý týden" },
                 { value: "biweekly", label: "Každé 2 týdny" },
                 { value: "monthly", label: "Každý měsíc" },
@@ -973,23 +975,18 @@ export default function TaskDrawer() {
               <>
                 <div style={{ marginTop: 8, fontSize: 12, color: "var(--text-3)" }}>
                   ↺ Opakuje se <strong style={{ color: "var(--text-2)" }}>
-                    {task.recurrence === "daily" ? "každý den" : task.recurrence === "weekly" ? "každý týden" : task.recurrence === "biweekly" ? "každé 2 týdny" : "každý měsíc"}
+                    {(RECURRENCE_LABELS[task.recurrence] || task.recurrence).toLowerCase()}
                   </strong> — po dokončení se automaticky vytvoří nový úkol.
                 </div>
                 <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
                   <button
                     className="btn"
                     style={{ fontSize: 12, gap: 5, display: "inline-flex", alignItems: "center" }}
-                    title="Přeskočí toto opakování a posunutí termín na příští"
+                    title="Přeskočí toto opakování a posune termín na příští"
                     onClick={() => {
                       if (!task.dueDate) return;
-                      const base = new Date(task.dueDate + "T12:00:00");
-                      const rec = task.recurrence;
-                      if (rec === "daily") base.setDate(base.getDate() + 1);
-                      else if (rec === "weekly") base.setDate(base.getDate() + 7);
-                      else if (rec === "biweekly") base.setDate(base.getDate() + 14);
-                      else if (rec === "monthly") base.setMonth(base.getMonth() + 1);
-                      updateTask(task.id, { dueDate: formatDateKey(base) });
+                      const nextDue = getNextRecurrenceDueDate(task.recurrence, task.dueDate);
+                      if (nextDue) updateTask(task.id, { dueDate: nextDue });
                     }}
                   >
                     <Icon name="skip-forward" size={12} color="currentColor" strokeWidth={2} />
