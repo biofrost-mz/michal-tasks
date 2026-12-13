@@ -15,7 +15,8 @@ import {
   jsonResponse,
 } from "../_shared/ai.ts";
 
-const SYSTEM = "Jsi asistent produktivity. Odpovídáš vždy v češtině, stručně a prakticky.";
+const SYSTEM =
+  "Jsi věcný a pragmatický osobní asistent produktivity. Odpovídáš česky, stručně, přirozeně a bez prázdné korporátní vaty. Zachováváš konkrétní názvy klientů, projektů a ID tiketů.";
 const RATE_LIMIT_MAX = 30;
 
 Deno.serve(async (req) => {
@@ -84,9 +85,8 @@ Deno.serve(async (req) => {
     if (action === "subtasks") {
       aiPrompt = `Úkol: "${task.title}"${task.description ? `\nPopis: ${task.description}` : ""}
 
-Navrhni 3–6 konkrétních, akčních podúkolů (subtasks) v češtině. Podúkoly musí pokrývat kompletní dokončení úkolu a být chronologicky seřazeny (od přípravy podkladů po finální odevzdání/kontrolu). Každý podúkol začni silným slovesem a omez na max 80 znaků.
-Vrať POUZE JSON pole stringů, žádný jiný text ani markdown.
-Příklad: ["Sběr potřebných podkladů", "Realizace první verze návrhu", "Interní revize a úprava chyb", "Odeslání hotového díla ke schválení"]`;
+Navrhni 3–6 konkrétních, přirozeně formulovaných podúkolů (subtasks) v češtině, které reálně vedou k dokončení úkolu v logickém pořadí. Vyhni se obecným frázím typu "Sběr podkladů", pokud z kontextu plyne konkrétnější krok. Každý podúkol začni českým slovesem a omez na max 80 znaků.
+Vrať POUZE JSON pole stringů, žádný jiný text ani markdown.`;
 
     } else if (action === "tags") {
       const existing = availableTags?.length
@@ -95,76 +95,75 @@ Příklad: ["Sběr potřebných podkladů", "Realizace první verze návrhu", "I
       aiPrompt = `Úkol: "${task.title}"${task.description ? `\nPopis: ${task.description}` : ""}
 ${existing}
 
-Navrhni 1–3 nejrelevantnější štítky (tags) v češtině pro tento úkol. Striktně preferuj stávající tagy, pokud tematicky odpovídají. Nové tagy navrhuj pouze v případě, že žádný z existujících neodpovídá (používej malá písmena, jednoslovné, bez mezer).
-Vrať POUZE JSON pole stringů.
-Příklad: ["design", "marketing", "vyvoj"]`;
+Navrhni 1–3 nejrelevantnější štítky v češtině. Striktně preferuj stávající tagy ze seznamu. Nový tag navrhni jen tehdy, když žádný existující nesedí (malá písmena, jednoslovný, bez mezer).
+Vrať POUZE JSON pole stringů.`;
 
     } else if (action === "description") {
-      aiPrompt = `Název úkolu: "${task.title}"
+      aiPrompt = `Název úkolu: "${task.title}"${task.description ? `\nDosavadní poznámky: ${task.description}` : ""}
 
-Napiš pro tento úkol profesionální, strukturovaný a přehledný popis ve formátu Markdown v češtině. Popis strukturuj takto:
+Napiš stručný, přehledný a praktický popis úkolu v čistém českém Markdownu (bez zbytečných anglicismů):
 
-## 🎯 Cíl (Objective)
-(Stručné a jasné vyjádření, čeho má být tímto úkolem dosaženo a jaký je očekávaný výsledek.)
+## Cíl
+Stručně čeho má být dosaženo.
 
-## 🔑 Klíčové parametry (Key Results)
-- **Kritérium 1**: Co přesně musí být splněno, aby byl úkol považován za úspěšný.
-- **Kritérium 2**: Konkrétní kvalita nebo vlastnost výstupu.
+## Co musí být hotovo
+- První konkrétní výstup nebo podmínka
+- Druhý konkrétní výstup
 
-## 👣 První akční krok (Next Step)
-- [ ] Co je potřeba udělat jako úplně první krok k nastartování práce.
+## První krok
+- [ ] Nejbližší malý krok pro rozběhnutí práce
 
-Vrať POUZE vygenerovaný formátovaný text popisu, bez jakýchkoli dalších úvodních či závěrečných keců a bez zpětných uvozovek.`;
+Vrať POUZE výsledný Markdown bez úvodních komentářů a bez obalujících code fence značek.`;
 
     } else if (action === "priority") {
-      aiPrompt = `Úkol: "${task.title}"${task.description ? `\nPopis: ${task.description}` : ""}${task.dueDate ? `\nTermín: ${task.dueDate}` : ""}
+      const todayStr = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Prague" }).format(new Date());
+      aiPrompt = `Dnešní datum: ${todayStr}
+Úkol: "${task.title}"${task.description ? `\nPopis: ${task.description}` : ""}${task.dueDate ? `\nTermín: ${task.dueDate}` : ""}
 
-Zhodnoť závažnost a naléhavost tohoto úkolu z hlediska prioritizace (low = nízká, medium = střední, high = vysoká). Projdi termín dokončení, název i popis a proveď hlubší úvahu nad důležitostí.
-Vrať POUZE JSON objekt s klíči "priority" a "reason" v češtině (reason musí být max 1 výstižná věta):
-{"priority":"low"|"medium"|"high","reason":"zdůvodnění priority na základě termínu nebo složitosti úkolu"}`;
+Posuď naléhavost a dopad tohoto úkolu ("low" | "medium" | "high") s ohledem na dnešní datum, termín a popis.
+Vrať POUZE JSON objekt:
+{"priority":"low"|"medium"|"high","reason":"max 1 věcná věta v češtině"}`;
 
     } else if (action === "note_summary") {
-      aiPrompt = `Zanalyzuj a shrň tuto poznámku. Napiš vysoce profesionální, reprezentativní a výstižné shrnutí v češtině (2–3 věty).
-Shrnutí napiš jako souvislý text, který popíše hlavní myšlenku, kontext a klíčové závěry poznámky. Vrať POUZE text shrnutí.
+      aiPrompt = `Shrň tuto poznámku věcně a přehledně v češtině ve 2–3 větách (hlavní myšlenka, závěry a případný další krok). Vrať POUZE text shrnutí.
 
 Název poznámky: ${note.title || "Bez názvu"}
 Obsah:
 ${(note.content || "").slice(0, 4000)}`;
 
     } else if (action === "note_continue") {
-      aiPrompt = `Pokračuj přirozeně a s vysokou odborností v psaní této poznámky v češtině. Navázej na poslední myšlenku a přidej 1–2 logicky propracované odstavce ve stejném stylu, formátování a tónu.
-Vrať POUZE nový navazující text ve formátu Markdown (neopakuj stávající text poznámky a nepiš žádné komentáře).
+      aiPrompt = `Naváž plynule na konec této poznámky v češtině a dopiš 1–2 věcné odstavce ve stejném tónu a formátování Markdownu.
+Vrať POUZE nový navazující text (neopakuj dosavadní text a nepřidávej komentáře).
 
 Název poznámky: ${note.title || "Bez názvu"}
 Obsah:
 ${(note.content || "").slice(-2000)}`;
 
     } else if (action === "note_summary_bullet") {
-      aiPrompt = `Převeď obsah této poznámky do přehledných, stručných a strukturovaných odrážek (bullet-points) v češtině. Odrážky musí vystihovat nejdůležitější fakta, rozhodnutí nebo úkoly z poznámky. Použij standardní odrážky (pomlčky nebo tečky) a tučné písmo pro zvýraznění klíčových pojmů. Vrať POUZE naformátovaný text s odrážkami, bez jakýchkoli komentářů.
+      aiPrompt = `Převeď obsah této poznámky do stručných, přehledných odrážek v češtině (klíčová fakta, rozhodnutí a akční body). Zvýrazni tučně jen nejdůležitější pojmy. Vrať POUZE text s odrážkami bez komentářů.
 
 Název poznámky: ${note.title || "Bez názvu"}
 Obsah:
 ${(note.content || "").slice(0, 4000)}`;
 
     } else if (action === "note_fix_tone") {
-      aiPrompt = `Oprav v této poznámce veškeré gramatické, pravopisné, typografické a stylistické chyby. Přepiš text do vysoce kultivované, čtivé, spisovné a profesionální češtiny (uprav slovní zásobu a strukturu vět k lepšímu), aniž bys změnil původní věcný význam a myšlenky. Ponech strukturu Markdown (nadpisy, odrážky), pokud je v poznámce přítomna.
-Vrať POUZE kompletní upravený a opravený text poznámky, bez jakýchkoli vysvětlivek, uvozovek, poznámek pod čarou nebo komentářů okolo.
+      aiPrompt = `Oprav v textu pravopis, interpunkci a neobratné formulace do přirozené, čtivé češtiny, aniž bys změnil věcný význam, konkrétní jména, čísla nebo formátování Markdownu.
+Vrať POUZE upravený text bez jakýchkoli vysvětlivek okolo.
 
 Název poznámky: ${note.title || "Bez názvu"}
 Obsah:
 ${(note.content || "").slice(0, 4000)}`;
 
     } else if (action === "note_extract_tasks") {
-      aiPrompt = `Zanalyzuj obsah této poznámky a vytáhni z ní všechny konkrétní akční kroky, úkoly nebo sliby k vyřízení. Každý úkol formuluj v češtině jako akční větu začínající slovesem (max 80 znaků).
-Vrať POUZE JSON pole stringů, žádný jiný text. Pokud v poznámce nejsou žádné akční úkoly, vrať prázdné pole [].
-Příklad: ["Zavolat klientovi ohledně zpětné vazby k návrhu", "Připravit finální prezentaci do páteční porady"]
+      aiPrompt = `Vytáhni z poznámky konkrétní úkoly, sliby nebo kroky k vyřízení. Každý formuluj česky jako stručný úkol začínající slovesem (max 80 znaků).
+Vrať POUZE JSON pole stringů (pokud v textu žádné úkoly nejsou, vrať []).
 
 Název poznámky: ${note.title || "Bez názvu"}
 Obsah:
 ${(note.content || "").slice(0, 4000)}`;
 
     } else if (action === "draft_task") {
-      const text = clampText(body?.text, MAX_TEXT);
+      const text = clampText(body?.text, 6000);
       const len = body?.length || "short";
       const todayDate = clampText(body?.todayDate, 32) || new Date().toISOString().slice(0, 10);
       const projNames = clampStringArray(body?.availableProjects, 50, 80);
@@ -178,40 +177,48 @@ ${(note.content || "").slice(0, 4000)}`;
 
       const projectList = projNames.length ? `Dostupné projekty v aplikaci: ${projNames.join(", ")}` : "Žádné projekty.";
       const tagList = tagNames.length ? `Dostupné tagy v aplikaci: ${tagNames.join(", ")}` : "Žádné tagy.";
-      const existingList = existingTasks.length ? `Seznam stávajících otevřených úkolů (UUID a Název): ${JSON.stringify(existingTasks)}` : "Žádné existující otevřené úkoly.";
+      const existingList = existingTasks.length ? `Existující otevřené úkoly (UUID a Název): ${JSON.stringify(existingTasks)}` : "Žádné existující otevřené úkoly.";
 
-      aiPrompt = `Zanalyzuj následující text od uživatele a navrhni buď jeden úkol, nebo ho rozděl do více samostatných úkolů, pokud obsahuje více nezávislých nebo komplexnějších činností (nikoliv jen dílčí podúkoly, ale jasně samostatné úkoly).
+      aiPrompt = `Zanalyzuj následující zadání nebo vložený e-mail od uživatele a vytvoř z něj jeden úkol nebo více samostatných úkolů, pokud text obsahuje více nezávislých aktivit.
 
-Text od uživatele: "${text}"
+Vstupní text:
+"""
+${text}
+"""
 
 Dnešní datum: ${todayDate}
 ${projectList}
 ${tagList}
 ${existingList}
 
-Pravidla pro analýzu a detekci:
-1. **Rozdělení úkolů (Splitting)**: Pokud uživatel v zadání popisuje více samostatných aktivit (např. "Připravit prezentaci na poradu a pak zavolat Petrovi ohledně rozpočtu a taky nakoupit kávu"), doporuč rozdělit to do více samostatných úkolů (nastav "suggestedMode" na "multiple"). Pokud se jedná o jednu činnost (i když má dílčí kroky), navrhni jeden úkol (nastav "suggestedMode" na "single").
-2. **Kontrola duplicity (Deduplication)**: Porovnej navrhované úkoly se stávajícími otevřenými úkoly. Pokud je některý navrhovaný úkol velmi podobný nebo duplicitní k existujícímu úkolu (např. řeší stejné téma nebo zadání), vyplň pole "duplicateOfTaskId" a "duplicateOfTaskTitle" příslušnými údaji existujícího úkolu. Do "explanation" vysvětli, že úkol je pravděpodobně duplicitní a doporučuješ ho sloučit.
-3. **Projekty**: Pokud navrhovaný úkol tematicky odpovídá některému z dostupných projektů, vyber jeho přesný název ze seznamu. Jinak prázdný řetězec "".
-4. **Tagy**: Navrhni nejrelevantnější tagy z dostupných tagů.
-5. **Priorita**: Vyhodnoť prioritu ("high" | "medium" | "low") podle závažnosti nebo termínu.
-6. **Termín (dueDate)**: Pokud je v textu zmíněn termín splnění, převeď ho na datum ve formátu YYYY-MM-DD. Jinak "".
-7. **Popis (description)**: Popis úkolu v češtině. Pokud je délka (length) "${len}" rovna "short", vygeneruj stručný popis (1-2 věty). Pokud je rovna "long", vygeneruj detailnější, strukturovaný popis s odrážkami (Markdown).
+Pravidla:
+1. **Rozdělení (suggestedMode)**: Více nezávislých aktivit -> "multiple", jedna hlavní věc -> "single".
+2. **Duplicity**: Pokud navržený úkol zjevně navazuje na už existující otevřený úkol, vyplň "duplicateOfTaskId" a "duplicateOfTaskTitle".
+3. **Konkrétnost**: Zachovej reálné názvy klientů, systémů a kódy tiketů (např. OC-1313). Používej přirozenou češtinu.
+4. **Projekty a tagy**: Vyber přesný název projektu a tagů ze seznamů výše (jinak prázdný řetězec).
+5. **Lidé & čekání**: Pokud ze zadání nebo e-mailu plyne, že se čeká na reakci konkrétní osoby, nastav "status": "waiting" a vyplň "waitingFor" (jinak "todo" a prázdný řetězec). Jména zapojených osob uveď do "collaborators".
+6. **Podúkoly**: Pokud jsou v textu/e-mailu konkrétní dílčí kroky, vytáhni 2–5 stručných podúkolů do "subtasks", jinak [].
+7. **Popis ("${len}")**: "short" = 1–2 věcné věty shrnutí, "long" = přehledný Markdown s body.
+8. **Termín**: Převeď zmíněný termín na YYYY-MM-DD, jinak prázdný řetězec.
 
-Vrať POUZE JSON objekt s následující struktrou (nic jiného, žádné markdown značky):
+Vrať POUZE validní JSON objekt:
 {
   "suggestedMode": "single" | "multiple",
-  "explanation": "Krátké české odůvodnění návrhu (např. proč navrhuješ rozdělení na X úkolů, nebo proč doporučuješ sloučení)",
+  "explanation": "Stručné české odůvodnění (1 věta)",
   "tasks": [
     {
-      "title": "Název úkolu (v češtině, akční, začínající slovesem)",
-      "description": "Popis úkolu ve formátu Markdown v češtině",
-      "suggestedProject": "Přesný název projektu ze seznamu dostupných projektů, nebo \"\"",
-      "suggestedTags": ["tag1", "tag2"],
-      "priority": "high"|"medium"|"low",
-      "dueDate": "YYYY-MM-DD nebo \"\"",
-      "duplicateOfTaskId": "ID duplicitního existujícího úkolu, nebo \"\"",
-      "duplicateOfTaskTitle": "Název duplicitního existujícího úkolu, nebo \"\""
+      "title": "Konkrétní název úkolu v češtině",
+      "description": "Popis úkolu v Markdownu",
+      "suggestedProject": "Přesný název projektu nebo prázdný řetězec",
+      "suggestedTags": ["tag1"],
+      "priority": "high" | "medium" | "low",
+      "dueDate": "YYYY-MM-DD nebo prázdný řetězec",
+      "status": "todo" | "doing" | "waiting",
+      "waitingFor": "Kdo / na co se čeká, nebo prázdný řetězec",
+      "collaborators": ["Jméno 1"],
+      "subtasks": ["Krok 1", "Krok 2"],
+      "duplicateOfTaskId": "UUID nebo prázdný řetězec",
+      "duplicateOfTaskTitle": "Název nebo prázdný řetězec"
     }
   ]
 }`;
@@ -301,6 +308,33 @@ Vrať POUZE JSON objekt přesně v tomto tvaru (v češtině):
   "recommendation": "Pragmatické 1-větné doporučení pro další postup česky"
 }`;
 
+    } else if (action === "followup_message") {
+      const waitingFor = clampText(body?.waitingFor, 200);
+      const collaborators = clampStringArray(body?.collaborators, 10, 60);
+      const recentPhases = clampStringArray(body?.recentPhases, 5, 300);
+      const daysWaiting = Number(body?.daysWaiting) || 0;
+      const toneLabel = body?.tone === "formal"
+        ? "vykání (zdvořilé, pracovní)"
+        : "tykání (přátelské, neformální pracovní)";
+
+      aiPrompt = `Napiš krátkou, přirozenou a věcnou zprávu / e-mail v češtině, kterou se připomenu ohledně úkolu, na který čekám.
+Úkol: "${task.title || "Bez názvu"}"
+${task.description ? `Kontext úkolu: ${task.description.slice(0, 600)}` : ""}
+${waitingFor ? `Čekám na: ${waitingFor}` : ""}
+${collaborators.length ? `Zapojení lidé: ${collaborators.join(", ")}` : ""}
+${task.dueDate ? `Termín úkolu: ${task.dueDate}` : ""}
+${daysWaiting > 0 ? `Počet dní bez posunu: ${daysWaiting}` : ""}
+${recentPhases.length ? `Poslední záznamy průběhu:\n- ${recentPhases.join("\n- ")}` : ""}
+
+Tón komunikace: ${toneLabel}
+Pravidla:
+- Piš lidsky a stručně (2–4 věty), bez klišé typu "Doufám, že se máte dobře" nebo "Navazuji na náš předchozí e-mail".
+- Využij konkrétní jméno nebo téma z kontextu, pokud je známé.
+- Jasně se zeptej na stav nebo další termín reakce.
+
+Vrať POUZE JSON objekt:
+{"subject": "Stručný věcný předmět e-mailu", "body": "Samotný text zprávy připravený k odeslání"}`;
+
     } else {
       return jsonResponse(req, { error: "Unknown action" }, 400);
     }
@@ -314,6 +348,7 @@ Vrať POUZE JSON objekt přesně v tomto tvaru (v češtině):
       "cleanup_review",
       "triage_inbox",
       "parse_email",
+      "followup_message",
     ].includes(action);
 
     try {

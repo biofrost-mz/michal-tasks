@@ -274,6 +274,9 @@ export default function TaskDrawer() {
   const [emailText, setEmailText] = useState("");
   const [emailLoading, setEmailLoading] = useState(false);
   const [emailResult, setEmailResult] = useState(null);
+  const [followupLoading, setFollowupLoading] = useState(false);
+  const [followupTone, setFollowupTone] = useState("friendly");
+  const [followupDraft, setFollowupDraft] = useState(null);
 
   // Mobile swipe-to-dismiss state
   const [dragY, setDragY] = useState(0);
@@ -296,6 +299,7 @@ export default function TaskDrawer() {
     setNpName("");
     setRemindAtDraft(toLocalDateTimeValue(task?.remindAt));
     setWaitingForDraft(task?.waitingFor || "");
+    setFollowupDraft(null);
   }, [task]);
 
   const onDragStart = useCallback((e) => {
@@ -384,6 +388,80 @@ export default function TaskDrawer() {
   const removeCollaborator = (name) => {
     const existing = Array.isArray(task.collaborators) ? task.collaborators : [];
     s({ collaborators: existing.filter((c) => c !== name) });
+  };
+
+  const handleGenerateFollowup = async () => {
+    if (followupLoading) return;
+    setFollowupLoading(true);
+    try {
+      const stamp = task.updatedAt || task.createdAt || Date.now();
+      const daysWaiting = Math.max(0, Math.floor((Date.now() - stamp) / 86400000));
+      const recentPhases = (task.phases || [])
+        .slice(-5)
+        .map((p) => String(p?.text || "").trim())
+        .filter(Boolean);
+
+      const { data, error } = await supabase.functions.invoke("ai-task-assist", {
+        body: {
+          action: "followup_message",
+          waitingFor: waitingForDraft.trim() || task.waitingFor || "",
+          collaborators: task.collaborators || [],
+          recentPhases,
+          daysWaiting,
+          tone: followupTone,
+          task: {
+            title: task.title,
+            description: task.description,
+            dueDate: task.dueDate,
+          },
+        },
+      });
+      if (error || data?.error) {
+        toast(data?.error || error?.message || "Nepodařilo se vygenerovat follow-up.", "error");
+        return;
+      }
+      const parsed = parseAiJsonResult(data?.result);
+      if (!parsed || typeof parsed !== "object" || !parsed.body) {
+        toast("AI vrátilo neplatný návrh zprávy.", "error");
+        return;
+      }
+      setFollowupDraft({
+        subject: typeof parsed.subject === "string" ? parsed.subject.trim() : "",
+        body: String(parsed.body).trim(),
+      });
+    } catch (err) {
+      toast(err?.message || "Chyba při generování follow-upu", "error");
+    } finally {
+      setFollowupLoading(false);
+    }
+  };
+
+  const copyFollowup = (recordPhase = false) => {
+    if (!followupDraft?.body) return;
+    const fullText = followupDraft.subject
+      ? `Předmět: ${followupDraft.subject}\n\n${followupDraft.body}`
+      : followupDraft.body;
+    navigator.clipboard?.writeText(fullText)
+      .then(() => {
+        if (recordPhase) {
+          const targetLabel = waitingForDraft.trim() || task.waitingFor || "připomenutí";
+          s({
+            phases: [
+              ...(task.phases || []),
+              {
+                id: uuid4(),
+                date: new Date().toISOString(),
+                text: `📨 Odeslán follow-up (${targetLabel})`,
+              },
+            ],
+          });
+          toast("Zpráva zkopírována a zapsána do průběhu", "success");
+          setFollowupDraft(null);
+        } else {
+          toast("Zpráva zkopírována do schránky", "success");
+        }
+      })
+      .catch(() => toast("Nepodařilo se zkopírovat do schránky", "error"));
   };
 
   const handleAnalyzeEmail = async () => {
@@ -1062,6 +1140,60 @@ export default function TaskDrawer() {
               />
               <button type="button" className="btn" onClick={addCollaborator} style={{ flexShrink: 0 }}>+</button>
             </div>
+
+            {(task.status === "waiting" || Boolean(task.waitingFor || waitingForDraft.trim())) && (
+              <div style={{ marginTop: 10, paddingTop: 10, borderTop: "1px dashed var(--border-soft)", display: "flex", flexDirection: "column", gap: 8 }}>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+                  <div style={{ display: "flex", gap: 4, background: "var(--bg-2)", padding: 2, borderRadius: 8, border: "1px solid var(--border-soft)" }}>
+                    <button
+                      type="button"
+                      onClick={() => setFollowupTone("friendly")}
+                      style={{
+                        padding: "3px 9px", borderRadius: 6, fontSize: 11.5, fontWeight: 600, border: "none", cursor: "pointer",
+                        background: followupTone === "friendly" ? "var(--surface)" : "transparent",
+                        color: followupTone === "friendly" ? "var(--text)" : "var(--text-3)",
+                      }}
+                    >
+                      Tykání
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFollowupTone("formal")}
+                      style={{
+                        padding: "3px 9px", borderRadius: 6, fontSize: 11.5, fontWeight: 600, border: "none", cursor: "pointer",
+                        background: followupTone === "formal" ? "var(--surface)" : "transparent",
+                        color: followupTone === "formal" ? "var(--text)" : "var(--text-3)",
+                      }}
+                    >
+                      Vykání
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={handleGenerateFollowup}
+                    disabled={followupLoading}
+                    style={{ fontSize: 12 }}
+                  >
+                    <Icon name="sparkles" size={12} color="var(--accent)" /> {followupLoading ? "Píšu návrh…" : "Napsat follow-up"}
+                  </button>
+                </div>
+
+                {followupDraft && (
+                  <div style={{ padding: "10px 12px", borderRadius: 10, background: "var(--bg-2)", border: "1px solid var(--border)", display: "flex", flexDirection: "column", gap: 6, fontSize: 12.5 }}>
+                    {followupDraft.subject && (
+                      <div style={{ fontWeight: 600, color: "var(--text)" }}>Předmět: {followupDraft.subject}</div>
+                    )}
+                    <div style={{ whiteSpace: "pre-wrap", color: "var(--text-2)", lineHeight: 1.45 }}>{followupDraft.body}</div>
+                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "flex-end", marginTop: 2 }}>
+                      <button type="button" className="btn" onClick={() => setFollowupDraft(null)} style={{ fontSize: 11.5 }}>Zavřít</button>
+                      <button type="button" className="btn" onClick={() => copyFollowup(false)} style={{ fontSize: 11.5 }}>Kopírovat</button>
+                      <button type="button" className="btn primary" onClick={() => copyFollowup(true)} style={{ fontSize: 11.5 }}>Kopírovat + zapsat do průběhu</button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           {/* ── AI Email Parser ── */}

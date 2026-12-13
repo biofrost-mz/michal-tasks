@@ -9,6 +9,7 @@ import { SectionLabel } from "./ui/index.js";
 import { startOfToday, uuid4 } from '../utils.js'
 import { formatDateKey } from '../locale.js'
 import { parseSmartTaskInput, naturalDateLabel } from '../utils/naturalDate.js'
+import { parseAiJsonResult } from '../utils/aiErrors.js'
 
 export default function QuickAdd({ defaultProjectId = null }) {
   const { dk, addTask, projects, tags, addProject, addTag, setTaskDetail, isMobile, tasks, updateTask } = useApp();
@@ -247,11 +248,8 @@ export default function QuickAdd({ defaultProjectId = null }) {
       localStorage.setItem("mt3:ai_tried", "1");
       window.dispatchEvent(new Event("mt3:ai_tried"));
 
-      const cleaned = raw.replace(/^```[a-z]*\n?/i, "").replace(/```$/, "").trim();
-      let parsed;
-      try {
-        parsed = JSON.parse(cleaned);
-      } catch {
+      const parsed = parseAiJsonResult(raw);
+      if (!parsed || typeof parsed !== "object") {
         toast("AI vrátilo neplatnou odpověď. Zkus to znovu.", "error");
         return;
       }
@@ -267,6 +265,10 @@ export default function QuickAdd({ defaultProjectId = null }) {
           suggestedTags: parsed.suggestedTags || [],
           priority: parsed.priority || null,
           dueDate: parsed.dueDate || "",
+          status: parsed.status || "todo",
+          waitingFor: parsed.waitingFor || "",
+          collaborators: parsed.collaborators || [],
+          subtasks: parsed.subtasks || [],
           duplicateOfTaskId: parsed.duplicateOfTaskId || "",
           duplicateOfTaskTitle: parsed.duplicateOfTaskTitle || "",
         }];
@@ -300,6 +302,20 @@ export default function QuickAdd({ defaultProjectId = null }) {
           });
         }
 
+        const validStatus = ["todo", "doing", "waiting"].includes(rawTask.status) ? rawTask.status : "todo";
+        const waitingFor = typeof rawTask.waitingFor === "string" && rawTask.waitingFor.trim()
+          ? rawTask.waitingFor.trim()
+          : null;
+        const collaborators = Array.isArray(rawTask.collaborators)
+          ? rawTask.collaborators.map((c) => String(c || "").trim()).filter(Boolean)
+          : [];
+        const subtasks = Array.isArray(rawTask.subtasks)
+          ? rawTask.subtasks
+              .map((s) => String(s || "").trim())
+              .filter(Boolean)
+              .map((text) => ({ id: uuid4(), text, done: false }))
+          : [];
+
         return {
           id: Math.random().toString(36).substring(2, 9),
           title: rawTask.title || "",
@@ -309,6 +325,10 @@ export default function QuickAdd({ defaultProjectId = null }) {
           tagIds: matchedTagIds,
           priority: ["high", "medium", "low"].includes(rawTask.priority) ? rawTask.priority : null,
           dueDate: rawTask.dueDate || "",
+          status: validStatus,
+          waitingFor,
+          collaborators,
+          subtasks,
           duplicateOfTaskId: rawTask.duplicateOfTaskId || "",
           duplicateOfTaskTitle: rawTask.duplicateOfTaskTitle || "",
           selected: true,
@@ -348,24 +368,50 @@ export default function QuickAdd({ defaultProjectId = null }) {
           const addedDesc = t.description ? `\n\n**Doplnění z AI návrhu:**\n${t.description}` : "";
           const mergedDesc = currentDesc ? `${currentDesc}${addedDesc}` : t.description;
           
-          // Merge tag IDs
+          // Merge tag IDs, collaborators and subtasks
           const mergedTagIds = [...new Set([...(existing.tagIds || []), ...t.tagIds])];
-          
-          updateTask(t.duplicateOfTaskId, {
+          const existingCollabs = Array.isArray(existing.collaborators) ? existing.collaborators : [];
+          const seenCollabs = new Set(existingCollabs.map((c) => c.trim().toLowerCase()));
+          const mergedCollabs = [...existingCollabs];
+          (t.collaborators || []).forEach((c) => {
+            if (!seenCollabs.has(c.toLowerCase())) {
+              seenCollabs.add(c.toLowerCase());
+              mergedCollabs.push(c);
+            }
+          });
+          const existingSubs = Array.isArray(existing.subtasks) ? existing.subtasks : [];
+          const seenSubTexts = new Set(existingSubs.map((s) => String(s?.text || "").trim().toLowerCase()));
+          const mergedSubs = [...existingSubs];
+          (t.subtasks || []).forEach((s) => {
+            if (!seenSubTexts.has(s.text.toLowerCase())) {
+              seenSubTexts.add(s.text.toLowerCase());
+              mergedSubs.push(s);
+            }
+          });
+
+          const mergePatch = {
             description: mergedDesc,
-            tagIds: mergedTagIds
-          }, { silent: true });
+            tagIds: mergedTagIds,
+            ...(mergedCollabs.length > existingCollabs.length ? { collaborators: mergedCollabs } : {}),
+            ...(mergedSubs.length > existingSubs.length ? { subtasks: mergedSubs } : {}),
+            ...(!existing.waitingFor && t.waitingFor ? { waitingFor: t.waitingFor } : {}),
+          };
+
+          updateTask(t.duplicateOfTaskId, mergePatch, { silent: true });
           mergedCount++;
         } else {
           // Fallback to create if existing task not found
           addTask({
             title: t.title,
             description: t.description,
-            status: "todo",
+            status: t.status || "todo",
             priority: t.priority,
             projectId: t.projectId,
             dueDate: t.dueDate || null,
-            tagIds: t.tagIds
+            tagIds: t.tagIds,
+            waitingFor: t.waitingFor || null,
+            collaborators: t.collaborators || [],
+            subtasks: t.subtasks || [],
           });
           createdCount++;
         }
@@ -373,11 +419,14 @@ export default function QuickAdd({ defaultProjectId = null }) {
         addTask({
           title: t.title,
           description: t.description,
-          status: "todo",
+          status: t.status || "todo",
           priority: t.priority,
           projectId: t.projectId,
           dueDate: t.dueDate || null,
-          tagIds: t.tagIds
+          tagIds: t.tagIds,
+          waitingFor: t.waitingFor || null,
+          collaborators: t.collaborators || [],
+          subtasks: t.subtasks || [],
         });
         createdCount++;
       }
@@ -1182,7 +1231,7 @@ export default function QuickAdd({ defaultProjectId = null }) {
                         name="ai-task-input" autoComplete="off"
                         value={aiInputText}
                         onChange={(e) => setAiInputText(e.target.value)}
-                        placeholder="Napiš např.: Do zítra musím naprogramovat novou komponentu pro web, dej to do projektu Web a označ jako vysoká priorita..."
+                        placeholder="Napiš zadání nebo vlož celý e-mail… AI navrhne projekt, tagy, prioritu, termín, lidi, čekání i podúkoly."
                         rows={3}
                         style={{
                           fontSize: 13,

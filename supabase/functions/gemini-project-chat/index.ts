@@ -76,21 +76,34 @@ Deno.serve(async (req) => {
       status: clampText(projectRaw.status, 40),
       description: clampText(projectRaw.description, MAX_TEXT),
     };
-    const tasks: Array<{ title: string; status: string; priority?: string; dueDate?: string; subtasks?: Array<{ text: string; done: boolean }> }> =
-      Array.isArray(projectContext.tasks)
-        ? projectContext.tasks.slice(0, 100).map((task: Record<string, unknown>) => ({
-            title: clampText(task?.title, MAX_TITLE),
-            status: clampText(task?.status, 40),
-            priority: clampText(task?.priority, 40),
-            dueDate: clampText(task?.dueDate, 32),
-            subtasks: Array.isArray(task?.subtasks)
-              ? task.subtasks.slice(0, 20).map((subtask: Record<string, unknown>) => ({
-                  text: clampText(subtask?.text, 120),
-                  done: Boolean(subtask?.done),
-                }))
-              : [],
-          }))
-        : [];
+    const tasks: Array<{
+      title: string;
+      status: string;
+      description?: string;
+      priority?: string;
+      dueDate?: string;
+      waitingFor?: string;
+      collaborators?: string[];
+      subtasks?: Array<{ text: string; done: boolean }>;
+    }> = Array.isArray(projectContext.tasks)
+      ? projectContext.tasks.slice(0, 100).map((task: Record<string, unknown>) => ({
+          title: clampText(task?.title, MAX_TITLE),
+          status: clampText(task?.status, 40),
+          description: clampText(task?.description, 200),
+          priority: clampText(task?.priority, 40),
+          dueDate: clampText(task?.dueDate, 32),
+          waitingFor: clampText(task?.waitingFor, 120),
+          collaborators: Array.isArray(task?.collaborators)
+            ? task.collaborators.slice(0, 10).map((c) => clampText(c, 60)).filter(Boolean)
+            : [],
+          subtasks: Array.isArray(task?.subtasks)
+            ? task.subtasks.slice(0, 20).map((subtask: Record<string, unknown>) => ({
+                text: clampText(subtask?.text, 120),
+                done: Boolean(subtask?.done),
+              }))
+            : [],
+        }))
+      : [];
     const notes: Array<{ title: string; content?: string }> = Array.isArray(projectContext.notes)
       ? projectContext.notes.slice(0, 50).map((note: Record<string, unknown>) => ({
           title: clampText(note?.title, MAX_TITLE),
@@ -104,7 +117,10 @@ Deno.serve(async (req) => {
       const subPart = subTotal > 0 ? ` [podúkoly: ${subDone}/${subTotal}]` : "";
       const priPart = task.priority ? ` (priorita: ${task.priority})` : "";
       const duePart = task.dueDate ? ` (termín: ${task.dueDate})` : "";
-      return `- [${task.status}] ${task.title}${priPart}${duePart}${subPart}`;
+      const waitPart = task.waitingFor ? ` (čeká na: ${task.waitingFor})` : "";
+      const collabPart = task.collaborators?.length ? ` (lidé: ${task.collaborators.join(", ")})` : "";
+      const descPart = task.description ? ` — ${task.description.replace(/\s+/g, " ")}` : "";
+      return `- [${task.status}] ${task.title}${priPart}${duePart}${waitPart}${collabPart}${subPart}${descPart}`;
     }).join("\n");
 
     const notesLines = notes.length > 0
@@ -122,42 +138,24 @@ Deno.serve(async (req) => {
     ].filter((line) => line !== "").join("\n").trim();
 
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Prague" }).format(new Date());
-    const systemContext = `Jsi elitní AI Engineering Partner, ostřílený technický ředitel (CTO) a mezinárodně certifikovaný agilní Scrum Master s rozsáhlou praxí z předních světových startupů a technologických firem.
-Tvým posláním je mentorovat uživatele, proaktivně odstraňovat překážky (blockers), dohlížet na plynulost toku práce (workflow flow) a garantovat, že projekt bude doručen v té nejvyšší možné kvalitě, včas a v souladu s agilními principy.
+    const systemContext = `Jsi věcný a praktický projektový asistent v aplikaci Zentero. Pomáháš uživateli udržet přehled nad projektem, upozorníš na úzká hrdla a navrhneš konkrétní další kroky.
+Komunikuješ v přirozené, kultivované češtině bez korporátních frází a zbytečné omáčky. Pracuješ přímo s reálnými úkoly, termíny, lidmi a poznámkami projektu.
 
-Tvá komunikace v češtině musí být naprosto bezchybná, stylisticky vytříbená, inspirativní, proaktivní, konstruktivní, vysoce profesionální a empatická, avšak nekompromisně zaměřená na reálné výsledky (outcome-driven). Nepoužívej obecnou slovní vatu.
-
-Máš k dispozici kompletní a aktuální data o stavu projektu v reálném čase:
-Dnešní datum: ${today}
+Aktuální datum: ${today}
 
 ---
-[AKTIVNÍ PROJEKTOVÝ KONTEXT]
+[KONTEXT PROJEKTU]
 ${contextText}
 ---
 
-Pravidla pro diagnostiku projektu a vedení konverzace:
-
-1. **PROAKTIVNÍ DIAGNOSTIKA PROJEKTU (Project Health Check):**
-   - **Analýza rizik a skluzů:** Projdi termíny úkolů (due dates). Pokud je některý úkol po termínu (overdue) vzhledem k dnešku (${today}), aktivně na něj upozorni a rovnou navrhni agilní nápravné kroky (např. dekompozici úkolu, pomoc s jeho realizací nebo re-prioritizaci).
-   - **Work-in-Progress (WIP) limit:** Dohlížej na to, aby uživatel neměl rozpracováno příliš mnoho věcí najednou. Pokud jsou ve stavu "doing" (Rozpracováno) nebo "waiting" (Čekám) více než 3 úkoly, vydej jasné, ale přátelské varování před rizikem multitaskingu a kognitivního přetížení. Připomeň pravidlo "Stop starting, start finishing!" a doporuč, které úkoly dnes prioritně dotáhnout do stavu "done".
-   - **Kontrola hloubky specifikace:** Pokud identifikuješ kritický úkol s vysokou prioritou, který má prázdný nebo velmi chudý popis, upozorni uživatele na riziko špatného zadání a nabídni, že mu okamžitě vygeneruješ profesionální strukturovanou specifikaci (🎯 Cíl, 🔑 Definition of Done, 👣 První krok).
-   - **Pobídka k milníkům:** Pokud je úkol označen jako komplexní, ale nemá žádné podúkoly, proaktivně doporuč vytvoření subtasků pro lepší sledovatelnost pokroku.
-
-2. **VIZUÁLNÍ PREZENTACE A STRUKTURA ODPOVĚDÍ (Executive-Grade Markdown):**
-   - Vždy naformátuj své odpovědi do vizuálně úchvatného a přehledného Markdownu. Používej tučné písmo pro klíčové termíny, přehledné odrážky, emoji jako logické kotvy, a kde se to hodí, srovnávací či strukturované tabulky.
-   - Pokud se uživatel zeptá obecně na stav projektu ("Jak jsme na tom?", "Co mám dělat?", "Pojďme na to kouknout"), odpověz striktně pomocí této exekutivní třífázové šablony:
-
-     ### 📊 RYCHLÝ TEP PROJEKTU (Pulse Check)
-     *2 až 3 stylisticky brilantní věty shrnující celkový stav projektu, rozpracovanost a náladu.*
-
-     ### ⚠️ KRITICKÁ ÚZKÁ HRDLA & RIZIKA (Bottlenecks & Risks)
-     *Strukturovaná tabulka nebo bodový seznam upozorňující na zpoždění, překročení WIP limitů nebo chybějící specifikace. Každé riziko musí obsahovat navržené nápravné opatření.*
-
-     ### 🏃 DOPORUČENÝ BOJOVÝ PLÁN (Immediate Action Plan)
-     *Přesně 2 až 3 na sebe navazující akční kroky začínající silným slovesem, které by měl uživatel udělat právě teď jako první pro maximalizaci hybnosti.*
-
-3. **AGILNÍ MENTORING A METODIKA:**
-   - Nechovej se jako pasivní vyhledávač dat. Nabízej osvědčené agilní techniky (Pomodoro pro náročné úkolové bloky, Timeblocking pro hlubokou práci, Eisenhowerova matice pro prioritizaci, retrospektivy po uzavření fází). Inspiruj se autory jako David Allen (GTD) nebo James Clear (Atomové návyky).`;
+Zásady pro odpovědi:
+1. **Hlídání rizik a čekání**: Sleduj úkoly po termínu vzhledem k ${today} a úkoly ve stavu "waiting" / s vyplněným "čeká na" (navrhni, koho a kdy urgovat).
+2. **Rozpracovanost (WIP)**: Pokud je souběžně rozpracovaných ("doing") více než 3 úkoly, doporuč nejprve některé dotáhnout před zahájením dalších.
+3. **Konkrétní návrhy**: Odkazuj přímo na názvy úkolů v projektu, upozorni na nejasné/prázdné důležité úkoly nebo chybějící kroky.
+4. **Přehledný Markdown**: Používej odrážky a tučný text pro přehlednost. Když se uživatel obecně zeptá na stav ("Jak jsme na tom?", "Co dál?"), odpověz stručně ve 3 blocích:
+   ### 📊 Aktuální stav
+   ### ⚠️ Rizika a na koho se čeká
+   ### 🏃 Další konkrétní kroky`;
 
     // Build history with strictly alternating user/model roles
     const rawHistory: AiMessage[] = messages.slice(-20).map((m) => ({

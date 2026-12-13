@@ -36,6 +36,11 @@ export function mapTaskForAtlas(task, projectsById, tagsById, today) {
     .map((id) => tagsById.get(id))
     .filter(Boolean);
 
+  const waitingStamp = task.updatedAt || task.createdAt || null;
+  const waitingDays = (task.status === "waiting" || Boolean(task.waitingFor)) && task.status !== "done" && waitingStamp
+    ? Math.max(0, Math.floor((Date.now() - waitingStamp) / 86400000))
+    : 0;
+
   return {
     id: task.id,
     title: task.title || "Bez názvu",
@@ -58,6 +63,7 @@ export function mapTaskForAtlas(task, projectsById, tagsById, today) {
     projectName: task.projectId ? projectsById.get(task.projectId)?.name : null,
     recurrence: task.recurrence ?? null,
     waitingFor: task.waitingFor ?? null,
+    waitingDays,
     collaborators: Array.isArray(task.collaborators) ? task.collaborators : [],
   };
 }
@@ -254,6 +260,18 @@ export default function AtlasTaskCard({ task, onOpen, onStatusChange, onStar, pr
               }}
             >
               ⏳ {task.waitingFor}
+            </span>
+          ) : null}
+          {task.waitingDays >= 3 ? (
+            <span
+              title="Čeká bez aktivity — připomenout se?"
+              style={{
+                display: "inline-flex", alignItems: "center", gap: 3,
+                fontSize: 11, fontWeight: 600, padding: "1px 7px", borderRadius: 999,
+                background: "rgba(239, 68, 68, 0.14)", color: "#ef4444",
+              }}
+            >
+              🔔 {task.waitingDays} d bez reakce
             </span>
           ) : null}
           {task.collaborators?.length > 0 ? (

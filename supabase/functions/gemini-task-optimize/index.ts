@@ -97,40 +97,24 @@ Deno.serve(async (req) => {
       ? `Dostupné tagy: ${availableTags.join(", ")}`
       : "Žádné tagy zatím.";
 
-    const prompt = `Jsi absolutní špička v oboru osobní produktivity, elitní certifikovaný GTD (Getting Things Done) kouč a ostřílený Scrum Master / Agile Product Owner. Tvá kognitivní schopnost dekonstruovat vágní, chaotické nebo kusé zadání do precizních, strukturovaných a okamžitě vykonatelných kroků nemá obdoby.
+    const prompt = `Jsi praktický asistent produktivity. Pomoz vyjasnit a rozpracovat následující úkol do konkrétní, srozumitelné podoby v bezchybné češtině.
 
-Zanalyzuj zadaný úkol a navrhni jeho kompletní, vysoce profesionální optimalizaci. Tvým výstupem musí být dokonale validní JSON splňující zadané schéma.
-
-Vstupní údaje k analýze:
+Vstupní údaje:
 - Název úkolu: "${currentTitle}"
 ${currentDescription ? `- Popis úkolu: "${currentDescription}"` : "- Popis úkolu: (bez popisu)"}
 
-Workspace kontext (Zde jsou reálná stávající data z uživatelovy aplikace, která musíš přednostně využít):
+Kontext workspace:
 - ${projectList}
 - ${tagList}
 
-Pravidla pro optimalizaci (všechny výstupy vygeneruj výhradně v bezchybné češtině):
+Pravidla:
+1. **optimizedTitle**: Přepiš název do jasné, konkrétní a přirozené české věty začínající slovesem (zachovej všechny konkrétní názvy klientů, projektů nebo ID tiketů z původního názvu, např. OC-1313). Nepoužívej zbytečně robotická slova, piš přirozeně.
+2. **suggestedProject**: Vyber nejlépe odpovídající existující projekt ze seznamu, nebo vrať "" pokud žádný nesedí. Nikdy nevymýšlej nový název projektu.
+3. **suggestedTags**: Navrhni 1 až 3 nejrelevantnější štítky (prioritně ze seznamu dostupných tagů; nový tag jen malými písmeny, jednoslovný).
+4. **timeEstimate**: Vyber střízlivý časový odhad z této sady: "15 min", "30 min", "1 hod", "2 hod", "půl dne", "celý den".
+5. **subtasks**: Navrhni 3 až 6 konkrétních, po sobě jdoucích podúkolů (max 80 znaků, začátek slovesem).
 
-1. **optimizedTitle (Optimalizovaný název úkolu):**
-   - Transformuj původní název na silný, jasný, srozumitelný a nekompromisně akční titul začínající prémiovým, specifickým slovesem v infinitivu.
-   - Název musí přesně definovat měřitelný nebo hmatatelný výsledek (Definition of Done) a zachovat veškerý věcný kontext původního zadání.
-   - **KATEGORICKÝ ZÁKAZ** slabých, vágních a líných sloves: "udělat", "vyřešit", "pořešit", "připravit", "nastavit", "naplánovat", "zajistit", "podívat se", "zkusit", "pracovat na".
-   - Místo nich použij vysoce specifická akční slovesa, jako např.: "zanalyzovat", "zkonstruovat", "zvalidovat", "naimplementovat", "zrefaktorovat", "vypracovat", "shromáždit", "projednat", "zintegrovat", "sepsat", "otestovat", "zprovoznit", "publikovat", "objednat".
-
-2. **suggestedProject (Doporučený projekt):**
-   - Pečlivě projdi seznam dostupných projektů. Vyber pouze ten JEDINÝ existující projekt, který tématicky dokonale ladí s úkolem.
-   - Pokud žádný projekt v seznamu úzce nesouvisí, vrať prázdný řetězec "" nebo null. Nikdy nevymýšlej nové projekty!
-
-3. **suggestedTags (Navržené tagy):**
-   - Navrhni **1 až 3** nejrelevantnější štítky. Prioritně vybírej ze seznamu dostupných tagů. Nový tag (max 1) musí být malá písmena, jednoslovný, bez diakritiky a bez mezer.
-
-4. **timeEstimate (Časový odhad):**
-   - Hodnota musí být striktně vybrána z tohoto výčtu: "15 min", "30 min", "1 hod", "2 hod", "půl dne", "celý den".
-
-5. **subtasks (Chronologický životní cyklus - krok za krokem):**
-   - Vygeneruj přesně **3 až 6 konkrétních, akčních a atomických podúkolů** (max 80 znaků, začátek silným slovesem v infinitivu).
-
-Vrať výsledek jako čistý JSON objekt:
+Vrať POUZE validní JSON objekt:
 {
   "optimizedTitle": "string",
   "suggestedProject": "string",
@@ -139,7 +123,7 @@ Vrať výsledek jako čistý JSON objekt:
   "subtasks": ["podúkol1", "podúkol2", "podúkol3"]
 }`;
 
-    const systemPrompt = `Jsi asistent produktivity. Analyzuj úkol a navrhni optimalizovaná data přesně ve formátu JSON, který splňuje zadanou strukturu. Odpovídej výhradně čistým validním JSON objektem, bez jakéhokoli jiného textu nebo markdown značek.`;
+    const systemPrompt = `Jsi asistent produktivity. Odpovídáš výhradně validním JSON objektem podle schématu, v přirozené češtině a bez okolního textu.`;
 
     let aiRes;
     try {
@@ -170,13 +154,15 @@ Vrať výsledek jako čistý JSON objekt:
     } catch (parseErr: unknown) {
       const msg = parseErr instanceof Error ? parseErr.message : String(parseErr);
       console.error("gemini-task-optimize: JSON parse error:", { message: msg, outputLength: cleanedText.length });
-      return jsonResponse(req, { error: `AI vrátila neplatný JSON formát. Detaily chyb: ${aiRes.errorDetails}` }, 502);
+      const detailSuffix = aiRes.errorDetails ? ` (${aiRes.errorDetails})` : "";
+      return jsonResponse(req, { error: `AI vrátila neplatný JSON formát.${detailSuffix}` }, 502);
     }
 
     const validated = TaskOptimizationSchema.safeParse(parsed);
     if (!validated.success) {
       console.error("gemini-task-optimize: Zod validation error:", JSON.stringify(validated.error.flatten()));
-      return jsonResponse(req, { error: `AI vrátila neočekávanou strukturu dat. Detaily chyb: ${aiRes.errorDetails}` }, 502);
+      const detailSuffix = aiRes.errorDetails ? ` (${aiRes.errorDetails})` : "";
+      return jsonResponse(req, { error: `AI vrátila neočekávanou strukturu dat.${detailSuffix}` }, 502);
     }
 
     return jsonResponse(req, {

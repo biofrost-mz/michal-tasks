@@ -90,7 +90,7 @@ Deno.serve(async (req) => {
 
     const [{ data: tasks }, { data: projects }] = await Promise.all([
       db.from("tasks")
-        .select("title, description, status, priority, due_date, project_id, starred")
+        .select("title, description, status, priority, due_date, project_id, starred, waiting_for, collaborators, updated_at")
         .eq("workspace_id", workspaceId)
         .neq("status", "done")
         .neq("status", "deleted")
@@ -106,6 +106,11 @@ Deno.serve(async (req) => {
 
     const today = new Date();
     const todayStr = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Prague" }).format(today);
+    const currentTime = today.toLocaleTimeString("cs-CZ", {
+      timeZone: "Europe/Prague",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
     const dateLabel = today.toLocaleString("cs-CZ", {
       timeZone: "Europe/Prague",
       weekday: "long",
@@ -114,7 +119,7 @@ Deno.serve(async (req) => {
       year: "numeric",
     });
 
-    const taskList = (tasks ?? []).map((t: Record<string, string | boolean | null>) => {
+    const taskList = (tasks ?? []).map((t: Record<string, unknown>) => {
       const proj = t.project_id ? projMap[t.project_id as string] : null;
       const dueDate = t.due_date as string | null;
       let dueMark = "";
@@ -124,67 +129,58 @@ Deno.serve(async (req) => {
         else dueMark = ` (termín ${dueDate})`;
       }
       const priority = t.priority ? PRIORITY_LABELS[t.priority as string] || "" : "";
-      const status = STATUS_LABELS[t.status as string] || t.status;
+      const status = STATUS_LABELS[t.status as string] || String(t.status || "todo");
       const star = t.starred ? " ⭐" : "";
       const projLabel = proj ? ` [${proj}]` : "";
-      return `- ${t.title}${star}${projLabel} | ${status}${priority ? ` | ${priority}` : ""}${dueMark}`;
+      const waitingParts: string[] = [];
+      if (t.waiting_for) {
+        waitingParts.push(`⏳ čeká na: ${t.waiting_for}`);
+      }
+      if ((t.status === "waiting" || t.waiting_for) && t.updated_at) {
+        const days = Math.floor((Date.now() - new Date(String(t.updated_at)).getTime()) / 86400000);
+        if (days >= 2) waitingParts.push(`${days} d bez posunu`);
+      }
+      const collabs = Array.isArray(t.collaborators) && t.collaborators.length > 0
+        ? ` | 👥 ${t.collaborators.join(", ")}`
+        : "";
+      const waitingSuffix = waitingParts.length ? ` | ${waitingParts.join(", ")}` : "";
+      return `- ${t.title}${star}${projLabel} | ${status}${priority ? ` | ${priority}` : ""}${dueMark}${waitingSuffix}${collabs}`;
     }).join("\n");
 
     if (!taskList) {
       return jsonResponse(req, {
-        plan: "## ✨ Žádné aktivní úkoly\n\nNemáš žádné aktivní úkoly. Uži si volný čas nebo přidej nové!",
+        plan: "## ✨ Žádné aktivní úkoly\n\nNemáš žádné aktivní úkoly. Užij si volný čas nebo přidej nové!",
         generatedAt: new Date().toISOString(),
       });
     }
 
-    const systemPrompt = `Jsi špičkový executive mentor, elitní osobní kouč produktivity a přední expert na metodologii GTD (Getting Things Done), atomové návyky (Atomic Habits) a nekompromisní osobní efektivitu (Cal Newport's Deep Work).
-Odpovídáš výhradně v češtině. Tvůj tón je vysoce profesionální, charismatický, energický, přímočarý, pragmatický, intelektuálně stimulující a hluboce motivující.
-Nepoužíváš žádný prázdný balast, klišé, otřepané korporátní fráze ani zdvořilostní omáčky typu "Zde je tvůj plán".
-Pomáháš uživateli přetavit nepřehledný chaos úkolů v naprosto čistou, krystalicky jasnou, realistickou a nekompromisně realizovatelnou denní strategii.
-Působíš jako neúprosný, ale chápavý parťák (Accountability Partner), který dohlíží na to, aby se uživatel nepřetěžoval (respektování WIP limitů), ale zároveň dnes doručil ty nejdůležitější výsledky s největším pákovým efektem (high leverage).`;
+    const systemPrompt = `Jsi věcný a pragmatický osobní plánovač dne. Odpovídáš výhradně v češtině.
+Nepoužíváš prázdné koučovací fráze, klišé ani úvodní omáčky.
+Respektuješ aktuální čas v Praze (${currentTime}) — pokud je odpoledne nebo večer, neplánuješ dopolední bloky, ale realistický postup pro zbytek dne nebo krátkou přípravu na zítřek.`;
 
-    const userPrompt = `Dnes je ${dateLabel}. Aktuální systémový čas a datum: ${todayStr}.
+    const userPrompt = `Dnes je ${dateLabel} (${todayStr}), aktuální čas: ${currentTime}.
 
-Zde je kompletní seznam mých aktuálních aktivních úkolů z mého osobního workspace:
+Aktivní úkoly z mého workspace:
 ${taskList}
 
-Zanalyzuj tento seznam a sestav mi vysoce efektivní, na míru šitý denní plán v češtině, který maximalizuje myšlenkový fokus a zredukuje kognitivní tření.
+Sestav stručný, praktický a reálně splnitelný plán v Markdownu přesně v těchto sekcích (začni rovnou prvním nadpisem, bez úvodního pozdravu):
 
-Strukturu odpovědi vygeneruj PŘESNĚ ve formátu Markdown s následujícími sekcemi (nevynechávej žádnou sekci, nepoužívej úvodní ani závěrečné pozdravy typu "Ahoj Michale, tady je...", začni přímo prvním nadpisem):
+## 📊 Stav dne
+- Věcně shrň zátěž (počet aktivních, rozpracovaných, po termínu) a zda je lepší dnes spíše dokončovat rozdělané věci nebo brát nové.
 
-## 📊 Diagnostika kapacity a kognitivní zátěže (WIP Check)
-- Posuď celkový počet aktivních úkolů a kognitivní zátěž. Pokud je aktivních úkolů více než 10, důrazně varuj před přemotivovaností, rizikem multitaskingu a syndromem vyhoření.
-- Zhodnoť zastoupení prošlých termínů (⚠️), úkolů s vysokou prioritou (🔴) a rozpracovaných úkolů.
-- Navrhni stručné, hluboké doporučení pro dnešní kapacitu (např. zda dnes "tlačit na pilu" nebo spíše stabilizovat a dokončovat rozpracované věci, tzv. "stop starting, start finishing").
+## 🐸 Hlavní priorita dne
+- Vyber **1** nejdůležitější úkol (upřednostni ⭐, prošlý termín ⚠️ nebo vysokou prioritu 🔴). Uveď jeho přesný název tučně a ve 1–2 větách proč + jaký je konkrétní první krok.
 
-## 🐸 Sněz tu žábu (Klíčový úkol dne)
-- Vyber s absolutní nekompromisností **přesně JEDEN** nejdůležitější úkol z mého seznamu.
-- **Pravidla výběru:** Upřednostni úkol označený hvězdičkou (⭐), následně s prošlým termínem (⚠️) nebo vysokou prioritou (🔴), který má největší dopad (leverage) na zbytek projektů.
-- Uveď přesný název úkolu zvýrazněný tučně v uvozovkách (např. "**[Název úkolu]**").
-- Napiš dvě věty: První věta jasně zdůvodní, proč je toto dnešní "žába" (přínos, eliminace úzkého hrdla), a druhá popíše, jaké obrovské mentální uvolnění a úlevu pocítím, až ji hned ráno v dopoledním bloku dokončím.
+## 🔥 Další důležité úkoly
+- Vyber **max 2–3** další konkrétní úkoly (termín dnes, po termínu nebo blokující věci) a ke každému napiš 1 praktický krok.
 
-## 🔥 Kritické priority pro dnešní den
-- Vyber **maximálně 2 další** kritické úkoly, které mají prošlý termín nebo termín dnes a musí se bezpodmínečně uzavřít. Pokud takové v seznamu nejsou, vyber úkoly, které nejvíce blokují další práci.
-- Pro každý z těchto 2 úkolů napiš 1 vysoce akční a praktickou doporučující větu, jak k němu dnes přistoupit a co přesně vyřešit.
+## ⏳ Čeká na ostatní (follow-upy)
+- Pokud jsou v seznamu úkoly ve stavu Čekám / s ⏳ čeká na, vypiš konkrétně komu a s čím se dnes nebo zítra připomenout (zvlášť pokud čekají víc dní). Pokud žádné nejsou, napiš stručně, že nic nečeká na cizí reakci.
 
-## 🎯 Navržené Focus Bloky (Časový harmonogram hluboké práce)
-- Sestav realistický, biorytmy respektující časový harmonogram pro dnešní den (předpokládej standardní pracovní dobu od 9:00, celkem max 4 hodiny čisté Deep Work za den pro zachování mentální svěžesti).
-- Harmonogram naformátuj přehledně jako odrážky s časovým rozmezím, délkou v minutách a konkrétním názvem úkolu v uvozovkách.
-- **Struktura harmonogramu:**
-  - **Dopolední Focus Blok (Deep Work, 90-120 min):** Vyhrazen striktně pro dnešní "žábu" (🐸). Žádné e-maily, žádné vyrušování, plná koncentrace.
-  - **Administrativní okno (30-45 min):** Vyřízení drobných administrativních úkolů, štítků, rychlých reakcí a organizace.
-  - **Odpolední Focus Blok (60-90 min):** Práce na kritických prioritách (🔥).
-  - **Reflexe a úklid (15 min):** Uzavření rozdělaných věcí a příprava na zítřek.
+## 🎯 Doporučený postup pro zbytek dne
+- Navrhni 2–4 konkrétní časové/akční bloky s ohledem na aktuální čas (${currentTime}) a skutečné názvy úkolů.
 
-## 💡 Co je dobré dnes posunout (Světlé body)
-- Vyber **1 až 2 úkoly** s nižší prioritou (🟢, 🟡) nebo rozpracované věci, u kterých dnes stačí udělat i malý pokrok (např. posunout o 15-30 minut), aby se udrželo momentum a pokrok v projektech bez pocitu zahlcení.
-- Ukaž mi, že i malé kroky vedou k velkým cílům.
-
-## ✨ Záměr a motto pro dnešní den
-- Vytvoř jedno unikátní, vysoce energické a hluboce personalizované motto pro dnešní den.
-- Motto musí vzniknout syntézou témat mých dnešních úkolů (např. pokud mám hodně úkolů ohledně designu a psaní, motto bude o "tvořivé preciznosti", pokud o restech, tak o "čištění stolu"). Žádné generické citáty, ale originální, vysoce energické povzbuzení na míru.
-
-Buď maximálně konkrétní — uváděj skutečné názvy úkolů z mého seznamu a provazuj je logicky dohromady. Nepiš žádné zbytečné úvodní ani závěrečné texty, začni rovnou prvním nadpisem.`;
+Buď konkrétní, používej přesné názvy úkolů ze seznamu.`;
 
     try {
       const aiRes = await callAi({

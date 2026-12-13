@@ -107,46 +107,27 @@ Deno.serve(async (req) => {
       : "Žádné stávající štítky.";
 
     const allowedColors = ["#3b82f6", "#22c55e", "#f59e0b", "#8b5cf6", "#ef4444", "#06b6d4", "#ec4899", "#84cc16"];
-    const prompt = `Jsi elitní technický projektový manažer (PM), certifikovaný agilní Scrum Master a produktový vizionář s hlubokým pochopením produktové psychologie a softwarového inženýrství.
-Navrhni kompletní, do nejmenšího detailu promyšlenou, vysoce profesionální, robustní a plně realizovatelnou strukturu projektu na základě uživatelského záměru v češtině.
+    const prompt = `Navrhni praktickou, dobře realizovatelnou strukturu projektu v češtině na základě uživatelského zadání (může jít o pracovní, IT, marketingový, organizační i osobní projekt).
 
-Záměr uživatele: "${userPrompt}"
+Zadání projektu: "${userPrompt}"
 
 ${tagList}
 
-Pravidla pro tvorbu a výstup projektu:
+Pravidla:
+1. **projectName**: Výstižný, přirozený a konkrétní název projektu v češtině.
+2. **projectDescription**: Věcný popis projektu (2–3 věty) — co je cílem a jaký je hlavní výstup.
+3. **projectColor**: Vyber přesně jednu barvu z: ${JSON.stringify(allowedColors)}
+4. **tasks**: Navrhni **6 až 10 konkrétních, logicky navazujících úkolů** od přípravy přes realizaci po dokončení/kontrolu.
+   - **title**: Přirozený akční název v češtině začínající slovesem.
+   - **description**: Stručný popis (1–3 věty) s jasným výsledkem (co musí být hotovo).
+   - **priority**: "high" | "medium" | "low" podle důležitosti a návaznosti.
+   - **timeEstimate**: Přesně jedna z hodnot: "15 min", "30 min", "1 hod", "2 hod", "půl dne", "celý den".
+   - **subtasks**: 3 až 5 konkrétních kroků (max 80 znaků).
+   - **tags**: 1 až 2 relevantní štítky (malá písmena, jednoslovné; preferuj dostupné štítky).
 
-1. **projectName (Název projektu):**
-   - Vyber reprezentativní, výstižný, úderný a profesionální název v češtině (např. "Zprovoznění firemního intranetu", "Optimalizace konverzního trychtýře"), který perfektně charakterizuje podstatu celého projektu. Vyhni se obecným názům.
+Vrať POUZE validní JSON objekt bez markdown značek.`;
 
-2. **projectDescription (Popis projektu):**
-   - Napiš inspirativní, vysoce motivační, věcný a detailní popis projektu v češtině o délce přesně 3 až 4 věty.
-   - Popis musí jasně formulovat strategický cíl projektu, jeho očekávané klíčové přínosy pro uživatele nebo byznys a celkový kontext dodávky.
-
-3. **projectColor (Barevný styl):**
-   - Vyber přesně jednu z povolených barev, která psychologicky nejlépe sedí k tématu projektu (např. červená pro prodej/urgentnost, zelená pro finance/ekologii, modrá/indigo pro software/technologie, fialová pro kreativní tvorbu apod.).
-   - Povolené barvy: ${JSON.stringify(allowedColors)}
-
-4. **tasks (Úkoly projektu):**
-   - Vygeneruj seznam **přesně 6 až 10 vysoce konkrétních, akčních a smysluplných úkolů**.
-   - Úkoly musí být uspořádány tak, aby logicky a chronologicky pokrývaly **kompletní životní cyklus (fázování) projektu**:
-     - **Fáze 1: Analýza & Příprava** (rešerše, sběr požadavků, příprava prostředí).
-     - **Fáze 2: Návrh & Specifikace** (wireframy, architektura, osnovy).
-     - **Fáze 3: Vývoj & Implementace** (samotná tvorba, programování, copywriting, konstrukce).
-     - **Fáze 4: Testování & Revize** (kontrola kvality, uživatelské testování, oprava chyb).
-     - **Fáze 5: Nasazení & Předání** (spuštění, odevzdání, archivace).
-   - Pro každý jednotlivý úkol uveď tyto parametry:
-     - **title (Název úkolu):** Akční název začínající silným českým slovesem v infinitivu (např. "Zkonstruovat...", "Zprovoznit...", "Analyzovat...", "Otestovat...", "Vytvořit...", "Zrefaktorovat...").
-       - **PŘÍSNÝ ZÁKAZ** slabých, vágních a neproduktivních sloves: "udělat", "vyřešit", "pořešit", "jít na", "pracovat na". Každý název musí jasně říkat, co se fyzicky provádí.
-     - **description (Popis úkolu):** Konkrétní a srozumitelný popis (2 až 3 věty) definující přesný cíl úkolu a povinně obsahující **Definici hotova (Definition of Done)** a **logické závislosti**.
-     - **priority (Priorita):** Vyhodnoť logicky: "high" pro startovací analýzy a kritické realizační bloky, "medium" pro standardní vývoj, "low" pro doplňkové revize a drobnosti.
-     - **timeEstimate (Časový odhad):** Realistický střízlivý odhad času z této sady: "15 min", "30 min", "1 hod", "2 hod", "půl dne", "celý den".
-     - **subtasks (Milníky úkolu):** Vygeneruj **3 až 5 logicky po sobě jdoucích podúkolů** (max 80 znaků, začátek silným slovesem).
-     - **tags (Štítky):** Vyber 1 až 2 relevantní štítky (vždy malá písmena, jednoslovné, bez mezer a diakritiky).
-
-Vrať výsledek výhradně jako validní JSON objekt bez markdown značek.`;
-
-    const systemPrompt = `Jsi elitní projektový manažer. Navrhni kompletní a detailní projektovou strukturu přesně ve formátu JSON, který splňuje zadanou strukturu. Odpovídej výhradně čistým validním JSON objektem, bez jakéhokoli jiného doprovodného textu nebo markdown značek.`;
+    const systemPrompt = `Jsi praktický projektový plánovač. Navrhni kompletní strukturu projektu přesně podle požadovaného JSON schématu v přirozené češtině, bez doprovodného textu.`;
 
     let aiRes;
     try {
@@ -177,8 +158,9 @@ Vrať výsledek výhradně jako validní JSON objekt bez markdown značek.`;
     } catch (parseErr: unknown) {
       const msg = parseErr instanceof Error ? parseErr.message : String(parseErr);
       console.error("ai-project-planner: JSON parse error:", { message: msg, outputLength: cleanedText.length });
+      const detailSuffix = aiRes.errorDetails ? ` (${aiRes.errorDetails})` : "";
       return jsonResponse(req, {
-        error: `AI vrátila neplatný JSON formát. Detaily chyb: ${aiRes.errorDetails}`,
+        error: `AI vrátila neplatný JSON formát.${detailSuffix}`,
         parseError: msg,
       }, 502);
     }
@@ -186,8 +168,9 @@ Vrať výsledek výhradně jako validní JSON objekt bez markdown značek.`;
     const validated = ProjectPlannerSchema.safeParse(parsed);
     if (!validated.success) {
       console.error("ai-project-planner: Zod validation error:", JSON.stringify(validated.error.flatten()));
+      const detailSuffix = aiRes.errorDetails ? ` (${aiRes.errorDetails})` : "";
       return jsonResponse(req, {
-        error: `AI vrátila neočekávanou strukturu dat. Detaily chyb: ${aiRes.errorDetails}`,
+        error: `AI vrátila neočekávanou strukturu dat.${detailSuffix}`,
         validationErrors: validated.error.flatten(),
       }, 502);
     }

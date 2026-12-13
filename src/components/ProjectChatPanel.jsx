@@ -96,9 +96,12 @@ export default function ProjectChatPanel({ project, tasks, notes, onClose }) {
             project: { name: project.name, description: project.description, status: project.status },
             tasks: tasks.map((t) => ({
               title: t.title,
+              description: (t.description || "").slice(0, 200),
               status: t.status,
               priority: t.priority,
               dueDate: t.dueDate,
+              waitingFor: t.waitingFor || "",
+              collaborators: t.collaborators || [],
               subtasks: t.subtasks,
             })),
             notes: notes.map((n) => ({ title: n.title, content: n.content })),
