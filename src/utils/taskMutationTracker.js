@@ -101,6 +101,19 @@ export function clearTaskMutation(tracker, taskId) {
   tracker.entries.delete(taskId);
 }
 
+export function getTaskMutationBase(tracker, taskId) {
+  return tracker.entries.get(taskId)?.base ?? null;
+}
+
+export function updatePendingTaskMutationPatch(tracker, taskId, seq, nextPatch) {
+  const entry = tracker.entries.get(taskId);
+  if (!entry) return null;
+  const mutation = entry.pending.find((m) => m.seq === seq);
+  if (!mutation) return null;
+  mutation.patch = { ...nextPatch };
+  return computeTaskFromEntry(entry);
+}
+
 export function resetTaskMutationTracker(tracker) {
   tracker.entries.clear();
 }

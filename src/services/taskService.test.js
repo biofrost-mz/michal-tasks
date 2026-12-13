@@ -4,6 +4,7 @@ import {
   insertTask,
   updateTaskDB,
   updateTaskPositions,
+  sanitizeTaskPatch,
   toTaskUpdatePayload,
 } from "./taskService.js";
 
@@ -231,6 +232,31 @@ describe("toTaskUpdatePayload", () => {
     })).toEqual({
       waiting_for: null,
       collaborators: [],
+    });
+  });
+});
+
+describe("sanitizeTaskPatch", () => {
+  it("ponechá pouze povolená UI/DB pole včetně tagIds, null a [] a zahodí nepovolená či undefined", () => {
+    expect(sanitizeTaskPatch({
+      id: "evil-id",
+      owner: "other-user",
+      workspaceId: "ws-evil",
+      workspace_id: "ws-evil",
+      createdAt: 1,
+      created_at: "2026-01-01",
+      created_by: "other",
+      unknownField: "x",
+      priority: undefined,
+      title: "Nový název",
+      waitingFor: null,
+      collaborators: [],
+      tagIds: ["tag-1"],
+    })).toEqual({
+      title: "Nový název",
+      waitingFor: null,
+      collaborators: [],
+      tagIds: ["tag-1"],
     });
   });
 });

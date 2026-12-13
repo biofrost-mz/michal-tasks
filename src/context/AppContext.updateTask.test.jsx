@@ -8,13 +8,19 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const {
   mockToast,
   taskUpdateHandlerRef,
+  taskTagsSyncSpy,
   realtimeCallbackRef,
+  authCallbackRef,
   initialTaskRowsRef,
+  wsRowsByWorkspaceRef,
 } = vi.hoisted(() => ({
   mockToast: vi.fn(),
   taskUpdateHandlerRef: { current: null },
+  taskTagsSyncSpy: vi.fn(),
   realtimeCallbackRef: { current: null },
+  authCallbackRef: { current: null },
   initialTaskRowsRef: { current: [] },
+  wsRowsByWorkspaceRef: { current: {} },
 }));
 
 vi.mock("../components/Toast.jsx", () => ({
@@ -23,7 +29,10 @@ vi.mock("../components/Toast.jsx", () => ({
 
 vi.mock("../services/workspaceService.js", () => ({
   ensurePersonalWorkspace: vi.fn().mockResolvedValue("ws-1"),
-  fetchWorkspaces: vi.fn().mockResolvedValue([{ id: "ws-1", name: "Osobní", owner: "user-1" }]),
+  fetchWorkspaces: vi.fn().mockResolvedValue([
+    { id: "ws-1", name: "Osobní", owner: "user-1" },
+    { id: "ws-2", name: "Druhý prostor", owner: "user-1" },
+  ]),
   fetchMembers: vi.fn().mockResolvedValue([
     { userId: "user-1", email: "michal@example.com", displayName: "Michal", role: "owner" },
   ]),
@@ -32,8 +41,8 @@ vi.mock("../services/workspaceService.js", () => ({
 
 vi.mock("../supabase.js", () => {
   const createSelectChain = (rowsProvider) => ({
-    eq: () => ({
-      order: async () => ({ data: rowsProvider(), error: null }),
+    eq: (_col, val) => ({
+      order: async () => ({ data: rowsProvider(val), error: null }),
       maybeSingle: async () => ({ data: { id: "user-1", onboarded_at: "2026-01-01T00:00:00Z" }, error: null }),
     }),
     in: async () => ({ data: [], error: null }),
@@ -50,7 +59,10 @@ vi.mock("../supabase.js", () => {
           },
           error: null,
         }),
-        onAuthStateChange: vi.fn(() => ({ data: { subscription: { unsubscribe: vi.fn() } } })),
+        onAuthStateChange: vi.fn((cb) => {
+          authCallbackRef.current = cb;
+          return { data: { subscription: { unsubscribe: vi.fn() } } };
+        }),
         signOut: vi.fn(),
       },
       rpc: vi.fn().mockResolvedValue({ data: false, error: null }),
@@ -74,10 +86,29 @@ vi.mock("../supabase.js", () => {
         }
         if (table === "tasks") {
           return {
-            select: () => createSelectChain(() => initialTaskRowsRef.current),
+            select: () => createSelectChain((wsId) => (
+              wsRowsByWorkspaceRef.current[wsId] ?? initialTaskRowsRef.current
+            )),
             update: (payload) => ({
               eq: (_col, id) => ({
                 select: async () => taskUpdateHandlerRef.current(id, payload),
+              }),
+            }),
+          };
+        }
+        if (table === "task_tags") {
+          return {
+            select: () => createSelectChain(() => []),
+            insert: vi.fn(async (rows) => {
+              taskTagsSyncSpy("insert", rows);
+              return { error: null };
+            }),
+            delete: () => ({
+              eq: (_col, taskId) => ({
+                in: async (_c2, tagIds) => {
+                  taskTagsSyncSpy("delete", { taskId, tagIds });
+                  return { error: null };
+                },
               }),
             }),
           };
@@ -95,6 +126,7 @@ import { AppProvider, useApp } from "./AppContext.jsx";
 function createRawTaskRow(overrides = {}) {
   return {
     id: "task-1",
+    owner: "user-1",
     title: "Výchozí úkol",
     description: "Původní popis",
     status: "todo",
@@ -124,7 +156,7 @@ function flushMicrotasks() {
   });
 }
 
-describe("AppContext.updateTask (Z19 & R03)", () => {
+describe("AppContext.updateTask (Z19, R03 & Sprint 02A.2 hardening)", () => {
   let container;
   let root;
   let latestCtx;
@@ -147,7 +179,10 @@ describe("AppContext.updateTask (Z19 & R03)", () => {
     localStorage.clear();
 
     mockToast.mockReset();
+    taskTagsSyncSpy.mockReset();
     realtimeCallbackRef.current = null;
+    authCallbackRef.current = null;
+    wsRowsByWorkspaceRef.current = {};
     initialTaskRowsRef.current = [createRawTaskRow()];
     taskUpdateHandlerRef.current = vi.fn(async (id) => ({ data: [{ id }], error: null }));
 
@@ -219,12 +254,14 @@ describe("AppContext.updateTask (Z19 & R03)", () => {
     expect(latestCtx.tasks[0].collaborators).toEqual([]);
   });
 
-  it("Z19: kombinovaná aktualizace z AI e-mailu projde přes allowlist, ignoruje undefined/nepovolená pole a zachová ostatní vlastnosti", async () => {
+  it("Z19 & allowlist: kombinovaná AI aktualizace projde allowlistem lokálně i v DB, zachová původní identitu/workspaceId a podporuje tagIds", async () => {
     const calls = [];
     taskUpdateHandlerRef.current = vi.fn(async (id, payload) => {
       calls.push({ id, payload });
       return { data: [{ id }], error: null };
     });
+
+    const originalCreatedAt = latestCtx.tasks[0].createdAt;
 
     await act(async () => {
       await latestCtx.updateTask("task-1", {
@@ -234,9 +271,12 @@ describe("AppContext.updateTask (Z19 & R03)", () => {
         waitingFor: "Klient",
         collaborators: ["Jana"],
         dueDate: "2026-12-24",
+        tagIds: ["tag-ai"],
         priority: undefined,
+        id: "evil-id",
         workspaceId: "ws-hacker",
         owner: "other-user",
+        createdAt: 1,
       });
     });
 
@@ -252,14 +292,34 @@ describe("AppContext.updateTask (Z19 & R03)", () => {
       completed_at: null,
     });
     expect(payload).not.toHaveProperty("priority");
+    expect(payload).not.toHaveProperty("id");
     expect(payload).not.toHaveProperty("workspace_id");
     expect(payload).not.toHaveProperty("workspaceId");
     expect(payload).not.toHaveProperty("owner");
+    expect(payload).not.toHaveProperty("created_at");
+    expect(payload).not.toHaveProperty("createdAt");
 
+    // Lokální React stav zachoval původní identitu a workspaceId i legitimní frontend tagIds
+    expect(latestCtx.tasks[0].id).toBe("task-1");
+    expect(latestCtx.tasks[0].workspaceId).toBe("ws-1");
+    expect(latestCtx.tasks[0].createdAt).toBe(originalCreatedAt);
+    expect(latestCtx.tasks[0]).not.toHaveProperty("owner");
+    expect(latestCtx.tasks[0].tagIds).toEqual(["tag-ai"]);
     expect(latestCtx.tasks[0].title).toBe("Výchozí úkol");
     expect(latestCtx.tasks[0].description).toBe("Původní popis");
     expect(latestCtx.tasks[0].priority).toBe("low");
     expect(latestCtx.tasks[0].projectId).toBe("proj-1");
+    expect(taskTagsSyncSpy).toHaveBeenCalledWith("insert", [{ owner: "user-1", task_id: "task-1", tag_id: "tag-ai" }]);
+
+    // Patch pouze s nepovolenými poli nesmí změnit stav ani volat DB
+    let noopRes;
+    await act(async () => {
+      noopRes = await latestCtx.updateTask("task-1", { id: "evil", workspaceId: "ws-hacker", owner: "x" });
+    });
+    expect(noopRes).toEqual({ ok: false, reason: "noop" });
+    expect(calls).toHaveLength(1);
+    expect(latestCtx.tasks[0].id).toBe("task-1");
+    expect(latestCtx.tasks[0].workspaceId).toBe("ws-1");
   });
 
   it("Z19: při selhání persistence vrátí chybu, zapíše do errorQueue a provede rollback", async () => {
@@ -283,13 +343,163 @@ describe("AppContext.updateTask (Z19 & R03)", () => {
     expect(latestCtx.errorQueue.length).toBeGreaterThan(0);
   });
 
-  it("R03: když souběžná mutace B (starred) uspěje dříve a mutace A (priority) následně selže, B zůstane zachovaná", async () => {
-    const deferred = {};
-    taskUpdateHandlerRef.current = vi.fn((id, payload) => {
-      const key = "priority" in payload ? "A" : "B";
-      return new Promise((resolve) => {
-        deferred[key] = resolve;
+  it("R03 / Úkol 1: serializace udrží pořadí DB zápisů A (high) → B (medium) i při pomalejším síťovém doručení A", async () => {
+    const dbRows = {
+      "task-1": { priority: "low", starred: false },
+    };
+    const dbOrder = [];
+
+    taskUpdateHandlerRef.current = vi.fn(async (id, payload) => {
+      const delayMs = payload.priority === "high" ? 35 : 5;
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+      dbRows[id] = { ...dbRows[id], ...payload };
+      if (payload.priority !== undefined) dbOrder.push(payload.priority);
+      return { data: [{ id }], error: null };
+    });
+
+    let pA;
+    let pB;
+    await act(async () => {
+      pA = latestCtx.updateTask("task-1", { priority: "high" });
+      pB = latestCtx.updateTask("task-1", { priority: "medium" });
+    });
+
+    // UI je okamžitě optimistické na poslední uživatelově volbě
+    expect(latestCtx.tasks[0].priority).toBe("medium");
+
+    let resA;
+    let resB;
+    await act(async () => {
+      [resA, resB] = await Promise.all([pA, pB]);
+    });
+
+    expect(resA.ok).toBe(true);
+    expect(resB.ok).toBe(true);
+    expect(dbOrder).toEqual(["high", "medium"]);
+    expect(dbRows["task-1"].priority).toBe("medium");
+    expect(latestCtx.tasks[0].priority).toBe("medium");
+  });
+
+  it("R03 / Úkol 3: selhání mutace A (priority) nezablokuje navazující mutaci B (starred) a obě konvergují s DB", async () => {
+    const dbRows = {
+      "task-1": { priority: "low", starred: false },
+    };
+
+    taskUpdateHandlerRef.current = vi.fn(async (id, payload) => {
+      if (payload.priority === "high") {
+        return { data: null, error: { code: "500", message: "DB error on A" } };
+      }
+      dbRows[id] = { ...dbRows[id], ...payload };
+      return { data: [{ id }], error: null };
+    });
+
+    let resA;
+    let resB;
+    await act(async () => {
+      const pA = latestCtx.updateTask("task-1", { priority: "high" });
+      const pB = latestCtx.updateTask("task-1", { starred: true });
+      [resA, resB] = await Promise.all([pA, pB]);
+    });
+
+    expect(resA.ok).toBe(false);
+    expect(resB.ok).toBe(true);
+    expect(dbRows["task-1"]).toEqual({ priority: "low", starred: true });
+    expect(latestCtx.tasks[0].priority).toBe("low");
+    expect(latestCtx.tasks[0].starred).toBe(true);
+  });
+
+  it("R03 / Úkol 3: funkční updater bezpečně sériově přidá více phases a při chybě jedné nepropíše selhaný záznam do dalších", async () => {
+    const dbRows = {
+      "task-1": { phases: [] },
+    };
+
+    taskUpdateHandlerRef.current = vi.fn(async (id, payload) => {
+      if (Array.isArray(payload.phases) && payload.phases.some((p) => p.id === "p-fail")) {
+        return { data: null, error: { message: "Write failed" } };
+      }
+      dbRows[id] = { ...dbRows[id], ...payload };
+      return { data: [{ id }], error: null };
+    });
+
+    // Scénář 1: 3 úspěšné po sobě jdoucí přidání do phases
+    await act(async () => {
+      await Promise.all([
+        latestCtx.updateTask("task-1", (t) => ({ phases: [...t.phases, { id: "p1", text: "První", date: 1 }] })),
+        latestCtx.updateTask("task-1", (t) => ({ phases: [...t.phases, { id: "p2", text: "Druhá", date: 2 }] })),
+        latestCtx.updateTask("task-1", (t) => ({ phases: [...t.phases, { id: "p3", text: "Třetí", date: 3 }] })),
+      ]);
+    });
+
+    expect(dbRows["task-1"].phases.map((p) => p.id)).toEqual(["p1", "p2", "p3"]);
+    expect(latestCtx.tasks[0].phases.map((p) => p.id)).toEqual(["p1", "p2", "p3"]);
+
+    // Scénář 2: p-fail selže a p4 musí vyjít jen z potvrzeného stavu [p1, p2, p3] bez p-fail
+    await act(async () => {
+      await Promise.all([
+        latestCtx.updateTask("task-1", (t) => ({ phases: [...t.phases, { id: "p-fail", text: "Selže", date: 4 }] })),
+        latestCtx.updateTask("task-1", (t) => ({ phases: [...t.phases, { id: "p4", text: "Čtvrtá", date: 5 }] })),
+      ]);
+    });
+
+    expect(dbRows["task-1"].phases.map((p) => p.id)).toEqual(["p1", "p2", "p3", "p4"]);
+    expect(latestCtx.tasks[0].phases.map((p) => p.id)).toEqual(["p1", "p2", "p3", "p4"]);
+  });
+
+  it("R03 / Úkol 3: různé úkoly se ukládají paralelně bez vzájemného blokování", async () => {
+    await act(async () => {
+      realtimeCallbackRef.current({
+        eventType: "INSERT",
+        new: createRawTaskRow({ id: "task-2", title: "Druhý úkol" }),
       });
+    });
+    expect(latestCtx.tasks).toHaveLength(2);
+
+    let resolveTask1;
+    const finishedOrder = [];
+    taskUpdateHandlerRef.current = vi.fn((id) => {
+      if (id === "task-1") {
+        return new Promise((resolve) => {
+          resolveTask1 = () => {
+            finishedOrder.push("task-1");
+            resolve({ data: [{ id: "task-1" }], error: null });
+          };
+        });
+      }
+      finishedOrder.push("task-2");
+      return Promise.resolve({ data: [{ id: "task-2" }], error: null });
+    });
+
+    let p1;
+    let p2;
+    await act(async () => {
+      p1 = latestCtx.updateTask("task-1", { priority: "high" });
+      p2 = latestCtx.updateTask("task-2", { starred: true });
+      await p2;
+    });
+
+    expect(finishedOrder).toEqual(["task-2"]);
+    expect(latestCtx.tasks.find((t) => t.id === "task-2")?.starred).toBe(true);
+
+    await act(async () => {
+      resolveTask1();
+      await p1;
+    });
+    expect(finishedOrder).toEqual(["task-2", "task-1"]);
+  });
+
+  it("R03 / Úkol 3: Realtime UPDATE během čekající/neúspěšné mutace zůstane zachován i po dokončení fronty", async () => {
+    const dbRows = {
+      "task-1": { title: "Výchozí úkol", priority: "low", starred: false },
+    };
+    let resolveA;
+    taskUpdateHandlerRef.current = vi.fn((id, payload) => {
+      if (payload.priority === "high") {
+        return new Promise((resolve) => {
+          resolveA = () => resolve({ data: null, error: { message: "Conflict on A" } });
+        });
+      }
+      dbRows[id] = { ...dbRows[id], ...payload };
+      return Promise.resolve({ data: [{ id }], error: null });
     });
 
     let pA;
@@ -299,103 +509,104 @@ describe("AppContext.updateTask (Z19 & R03)", () => {
       pB = latestCtx.updateTask("task-1", { starred: true });
     });
 
-    expect(latestCtx.tasks[0].priority).toBe("high");
-    expect(latestCtx.tasks[0].starred).toBe(true);
-
-    // B uspěje první
     await act(async () => {
-      deferred.B({ data: [{ id: "task-1" }], error: null });
-      await pB;
+      const serverRow = { title: "Upraveno ze serveru", priority: "medium", starred: false };
+      dbRows["task-1"] = { ...dbRows["task-1"], ...serverRow };
+      realtimeCallbackRef.current({
+        eventType: "UPDATE",
+        new: createRawTaskRow(serverRow),
+      });
     });
 
-    // A selže (např. DB chyba)
-    let resA;
     await act(async () => {
-      deferred.A({ data: null, error: { code: "500", message: "DB timeout" } });
-      resA = await pA;
+      resolveA();
+      await Promise.all([pA, pB]);
     });
 
-    expect(resA.ok).toBe(false);
+    expect(dbRows["task-1"]).toEqual({
+      title: "Upraveno ze serveru",
+      priority: "medium",
+      starred: true,
+    });
+    expect(latestCtx.tasks[0].title).toBe("Upraveno ze serveru");
+    expect(latestCtx.tasks[0].priority).toBe("medium");
     expect(latestCtx.tasks[0].starred).toBe(true);
-    expect(latestCtx.tasks[0].priority).toBe("low");
   });
 
-  it("R03: souběžné mutace stejného pole zachovají vítěznou úspěšnou změnu a nepřepíšou ji starším selháním", async () => {
-    const resolvers = [];
-    taskUpdateHandlerRef.current = vi.fn(
-      () => new Promise((resolve) => { resolvers.push(resolve); }),
-    );
+  it("R03 / Úkol 1: přepnutí workspace zruší čekající neodeslané mutace z původního kontextu", async () => {
+    wsRowsByWorkspaceRef.current = {
+      "ws-1": [createRawTaskRow({ id: "task-1", workspace_id: "ws-1" })],
+      "ws-2": [createRawTaskRow({ id: "task-ws2", title: "Úkol ve WS2", workspace_id: "ws-2" })],
+    };
 
-    // Scénář 1: A -> high, B -> medium; B uspěje, A selže => zůstane medium
+    const dbCalls = [];
+    let resolveA;
+    taskUpdateHandlerRef.current = vi.fn((id, payload) => {
+      dbCalls.push({ id, payload });
+      return new Promise((resolve) => {
+        resolveA = () => resolve({ data: [{ id }], error: null });
+      });
+    });
+
     let pA;
     let pB;
     await act(async () => {
       pA = latestCtx.updateTask("task-1", { priority: "high" });
-      pB = latestCtx.updateTask("task-1", { priority: "medium" });
+      pB = latestCtx.updateTask("task-1", { starred: true });
     });
+    expect(dbCalls).toHaveLength(1);
 
     await act(async () => {
-      resolvers[1]({ data: [{ id: "task-1" }], error: null });
-      await pB;
-    });
-    await act(async () => {
-      resolvers[0]({ data: null, error: { message: "A failed" } });
-      await pA;
-    });
-    expect(latestCtx.tasks[0].priority).toBe("medium");
-
-    // Scénář 2: A2 -> high, B2 -> low; A2 uspěje, B2 selže => vrátí se k A2 (high)
-    let pA2;
-    let pB2;
-    await act(async () => {
-      pA2 = latestCtx.updateTask("task-1", { priority: "high" });
-      pB2 = latestCtx.updateTask("task-1", { priority: "low" });
+      await latestCtx.switchWorkspace("ws-2");
     });
 
+    let resA;
+    let resB;
     await act(async () => {
-      resolvers[2]({ data: [{ id: "task-1" }], error: null });
-      await pA2;
+      resolveA();
+      [resA, resB] = await Promise.all([pA, pB]);
     });
-    await act(async () => {
-      resolvers[3]({ data: null, error: { message: "B2 failed" } });
-      await pB2;
-    });
-    expect(latestCtx.tasks[0].priority).toBe("high");
+
+    // Mutace B čekající ve frontě už nesměla po přepnutí workspace zavolat DB
+    expect(dbCalls).toHaveLength(1);
+    expect(resA).toEqual({ ok: false, reason: "context_changed" });
+    expect(resB).toEqual({ ok: false, reason: "context_changed" });
+    expect(latestCtx.activeWorkspaceId).toBe("ws-2");
+    expect(latestCtx.tasks.map((t) => t.id)).toEqual(["task-ws2"]);
   });
 
-  it("R03: při příchodu Realtime aktualizace během neúspěšné mutace zůstane Realtime stav zachován", async () => {
+  it("R03 / Úkol 1: odhlášení uživatele (SIGNED_OUT) zruší čekající neodeslané mutace", async () => {
+    const dbCalls = [];
     let resolveA;
-    taskUpdateHandlerRef.current = vi.fn(
-      () => new Promise((resolve) => { resolveA = resolve; }),
-    );
-
-    let pA;
-    await act(async () => {
-      pA = latestCtx.updateTask("task-1", { priority: "high" });
-    });
-    expect(latestCtx.tasks[0].priority).toBe("high");
-
-    // Během letu mutace A dorazí Realtime UPDATE ze serveru se změnou title i priority
-    expect(typeof realtimeCallbackRef.current).toBe("function");
-    await act(async () => {
-      realtimeCallbackRef.current({
-        eventType: "UPDATE",
-        new: createRawTaskRow({
-          title: "Upraveno ze serveru",
-          priority: "medium",
-          starred: true,
-        }),
+    taskUpdateHandlerRef.current = vi.fn((id, payload) => {
+      dbCalls.push({ id, payload });
+      return new Promise((resolve) => {
+        resolveA = () => resolve({ data: [{ id }], error: null });
       });
     });
 
-    // Pak mutace A selže -> UI nesmí přepsat novější serverový stav starým prevTask snapshotem
+    let pA;
+    let pB;
     await act(async () => {
-      resolveA({ data: null, error: { message: "Conflict / error" } });
-      await pA;
+      pA = latestCtx.updateTask("task-1", { priority: "high" });
+      pB = latestCtx.updateTask("task-1", { starred: true });
+    });
+    expect(dbCalls).toHaveLength(1);
+
+    await act(async () => {
+      authCallbackRef.current("SIGNED_OUT", null);
+    });
+    await flushMicrotasks();
+
+    let resA;
+    let resB;
+    await act(async () => {
+      resolveA();
+      [resA, resB] = await Promise.all([pA, pB]);
     });
 
-    expect(latestCtx.tasks[0].title).toBe("Upraveno ze serveru");
-    expect(latestCtx.tasks[0].priority).toBe("medium");
-    expect(latestCtx.tasks[0].starred).toBe(true);
+    expect(dbCalls).toHaveLength(1);
+    expect(resA).toEqual({ ok: false, reason: "context_changed" });
+    expect(resB).toEqual({ ok: false, reason: "context_changed" });
   });
 });

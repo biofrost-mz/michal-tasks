@@ -63,50 +63,63 @@ export function normalizeTask(t, tagIds = []) {
   };
 }
 
+const DIRECT_TASK_FIELDS = [
+  "title",
+  "description",
+  "status",
+  "priority",
+  "position",
+  "starred",
+  "phases",
+  "subtasks",
+  "recurrence",
+  "collaborators",
+];
+
+const MAPPED_TASK_FIELDS = {
+  projectId: "project_id",
+  dueDate: "due_date",
+  remindAt: "remind_at",
+  assigneeUserId: "assignee_user_id",
+  waitingFor: "waiting_for",
+  completedAt: "completed_at",
+  updatedAt: "updated_at",
+};
+
+const WRITABLE_UI_TASK_FIELDS = [
+  ...DIRECT_TASK_FIELDS,
+  ...Object.keys(MAPPED_TASK_FIELDS),
+  "tagIds",
+];
+
+/**
+ * Odfiltruje z patche úkolu pouze povolená editovatelná pole (včetně `tagIds`)
+ * a vynechá `undefined` hodnoty, přičemž zachová `null` i prázdné pole `[]`.
+ * Zabraňuje lokálnímu i databázovému přepsání identity (`id`, `owner`, `workspaceId`).
+ */
+export function sanitizeTaskPatch(patch = {}) {
+  if (!patch || typeof patch !== "object" || Array.isArray(patch)) return {};
+  const next = {};
+  WRITABLE_UI_TASK_FIELDS.forEach((field) => {
+    if (hasOwn(patch, field) && patch[field] !== undefined) {
+      next[field] = patch[field];
+    }
+  });
+  return next;
+}
+
 export function toTaskUpdatePayload(payload = {}) {
   const next = {};
-  const directFields = [
-    "title",
-    "description",
-    "status",
-    "priority",
-    "position",
-    "starred",
-    "phases",
-    "subtasks",
-    "recurrence",
-    "collaborators",
-  ];
 
-  directFields.forEach((field) => {
+  DIRECT_TASK_FIELDS.forEach((field) => {
     if (hasOwn(payload, field) && payload[field] !== undefined) next[field] = payload[field];
   });
 
-  const mappedFields = {
-    projectId: "project_id",
-    dueDate: "due_date",
-    remindAt: "remind_at",
-    assigneeUserId: "assignee_user_id",
-    waitingFor: "waiting_for",
-    completedAt: "completed_at",
-    updatedAt: "updated_at",
-  };
-
-  Object.entries(mappedFields).forEach(([from, to]) => {
+  Object.entries(MAPPED_TASK_FIELDS).forEach(([from, to]) => {
     if (hasOwn(payload, from) && payload[from] !== undefined) next[to] = payload[from];
   });
 
-  const dbFields = [
-    "project_id",
-    "due_date",
-    "remind_at",
-    "assignee_user_id",
-    "waiting_for",
-    "completed_at",
-    "updated_at",
-  ];
-
-  dbFields.forEach((field) => {
+  Object.values(MAPPED_TASK_FIELDS).forEach((field) => {
     if (hasOwn(payload, field) && payload[field] !== undefined) next[field] = payload[field];
   });
 

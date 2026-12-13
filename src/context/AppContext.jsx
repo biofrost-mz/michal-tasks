@@ -18,9 +18,11 @@ import {
   clearTaskMutation,
   commitTaskMutation,
   createTaskMutationTracker,
+  getTaskMutationBase,
   mergeIntoTaskMutationBase,
   resetTaskMutationTracker,
   rollbackTaskMutation,
+  updatePendingTaskMutationPatch,
 } from "../utils/taskMutationTracker.js";
 import { useQuickTodoMutations } from "./mutations/useQuickTodoMutations.js";
 import { useTagMutations } from "./mutations/useTagMutations.js";
@@ -122,6 +124,32 @@ function resolveThemeMode(mode) {
 
 function hasOwn(object, key) {
   return Object.prototype.hasOwnProperty.call(object ?? {}, key);
+}
+
+function buildTaskMutationData(rawPatch, baseTask) {
+  const u = taskService.sanitizeTaskPatch(rawPatch);
+  if (Object.keys(u).length === 0) return null;
+
+  const derivedCompletedAt = u.status !== undefined
+    ? (u.status === "done"
+        ? (baseTask?.status === "done" && baseTask?.completedAt ? baseTask.completedAt : Date.now())
+        : null)
+    : undefined;
+
+  const optimisticPatch = {
+    ...u,
+    ...(derivedCompletedAt !== undefined ? { completedAt: derivedCompletedAt } : {}),
+    updatedAt: Date.now(),
+  };
+
+  const dbPayload = taskService.toTaskUpdatePayload({
+    ...u,
+    ...(derivedCompletedAt !== undefined
+      ? { completedAt: derivedCompletedAt === null ? null : new Date(derivedCompletedAt).toISOString() }
+      : {}),
+  });
+
+  return { u, optimisticPatch, dbPayload };
 }
 
 // Storage adapter: optional window.storage -> localStorage
@@ -316,6 +344,17 @@ export function AppProvider({ children }) {
   if (!taskMutationTrackerRef.current) {
     taskMutationTrackerRef.current = createTaskMutationTracker();
   }
+  const taskWriteQueueRef = useRef(null);
+  if (!taskWriteQueueRef.current) {
+    taskWriteQueueRef.current = new Map();
+  }
+  const mutationContextEpochRef = useRef(0);
+
+  const invalidateTaskMutationContext = useCallback(() => {
+    mutationContextEpochRef.current += 1;
+    taskWriteQueueRef.current.clear();
+    resetTaskMutationTracker(taskMutationTrackerRef.current);
+  }, []);
   const [tags, setTags] = useState([]);
   const [notes, setNotes] = useState([]);
   const [deletedNotes, setDeletedNotes] = useState([]);
@@ -525,8 +564,13 @@ export function AppProvider({ children }) {
 
   // Load from Supabase after login
   useEffect(() => {
-    if (!userId) { setLoaded(true); return; }
+    if (!userId) {
+      invalidateTaskMutationContext();
+      setLoaded(true);
+      return;
+    }
 
+    invalidateTaskMutationContext();
     let cancelled = false;
     const loadToken = ++wsLoadTokenRef.current;
     const isStale = () => cancelled || loadToken !== wsLoadTokenRef.current;
@@ -608,7 +652,7 @@ export function AppProvider({ children }) {
       cancelled = true;
       clearTimeout(timeout);
     };
-  }, [userId, userEmail, userDisplayName, refreshCount]);
+  }, [userId, userEmail, userDisplayName, refreshCount, invalidateTaskMutationContext]);
 
   // Realtime tasks sync
   useEffect(() => {
@@ -845,34 +889,14 @@ export function AppProvider({ children }) {
       // Compute prev/next synchronně z ref — vyhne se stale closure a race condition
       const prevTask = tasksRef.current.find((x) => x.id === id) ?? null;
       if (!prevTask) return Promise.resolve({ ok: false, reason: "not_found" });
-      const rawPatch = typeof uOrUpdater === "function" ? uOrUpdater(prevTask) : uOrUpdater;
-      if (!rawPatch || typeof rawPatch !== "object") return Promise.resolve({ ok: false, reason: "noop" });
+      const isFunctionalUpdater = typeof uOrUpdater === "function";
+      const rawPatch = isFunctionalUpdater ? uOrUpdater(prevTask) : uOrUpdater;
+      const initialMutation = buildTaskMutationData(rawPatch, prevTask);
+      if (!initialMutation) return Promise.resolve({ ok: false, reason: "noop" });
 
-      const cleanPatch = {};
-      for (const [key, value] of Object.entries(rawPatch)) {
-        if (value !== undefined) cleanPatch[key] = value;
-      }
-      const u = cleanPatch;
-
-      const derivedCompletedAt = u.status !== undefined
-        ? (u.status === "done"
-            ? (prevTask.status === "done" && prevTask.completedAt ? prevTask.completedAt : Date.now())
-            : null)
-        : undefined;
-
-      const optimisticPatch = {
-        ...u,
-        ...(derivedCompletedAt !== undefined ? { completedAt: derivedCompletedAt } : {}),
-        updatedAt: Date.now(),
-      };
-
-      const dbPayload = taskService.toTaskUpdatePayload({
-        ...u,
-        ...(derivedCompletedAt !== undefined
-          ? { completedAt: derivedCompletedAt === null ? null : new Date(derivedCompletedAt).toISOString() }
-          : {}),
-      });
+      const { u: initialU, optimisticPatch, dbPayload } = initialMutation;
       const hasDbChanges = Object.keys(dbPayload).length > 0;
+      const contextEpoch = mutationContextEpochRef.current;
 
       let mutationSeq = null;
       let nextTask;
@@ -890,33 +914,33 @@ export function AppProvider({ children }) {
 
       const silent = options.silent ?? false;
       if (!silent) {
-        if (u.status !== undefined && prevTask.status !== u.status) {
-          const label = STATUSES[u.status]?.label || u.status;
+        if (initialU.status !== undefined && prevTask.status !== initialU.status) {
+          const label = STATUSES[initialU.status]?.label || initialU.status;
           toast(`Stav úkolu změněn na "${label}"`, "success");
-        } else if (u.priority !== undefined && prevTask.priority !== u.priority) {
+        } else if (initialU.priority !== undefined && prevTask.priority !== initialU.priority) {
           const labels = { low: "Nízká", medium: "Střední", high: "Vysoká" };
-          const label = labels[u.priority] || "Žádná";
+          const label = labels[initialU.priority] || "Žádná";
           toast(`Priorita úkolu změněna na "${label}"`, "success");
-        } else if (u.projectId !== undefined && prevTask.projectId !== u.projectId) {
-          const proj = projects.find(p => p.id === u.projectId);
+        } else if (initialU.projectId !== undefined && prevTask.projectId !== initialU.projectId) {
+          const proj = projects.find(p => p.id === initialU.projectId);
           const label = proj ? proj.name : "Inbox";
           toast(`Úkol přesunut do projektu "${label}"`, "success");
-        } else if (u.dueDate !== undefined && prevTask.dueDate !== u.dueDate) {
-          if (u.dueDate) {
-            toast(`Termín splnění nastaven na ${u.dueDate}`, "success");
+        } else if (initialU.dueDate !== undefined && prevTask.dueDate !== initialU.dueDate) {
+          if (initialU.dueDate) {
+            toast(`Termín splnění nastaven na ${initialU.dueDate}`, "success");
           } else {
             toast("Termín splnění byl odebrán", "success");
           }
-        } else if (u.assigneeUserId !== undefined && prevTask.assigneeUserId !== u.assigneeUserId) {
-          const member = workspaceMembers?.find(m => m.userId === u.assigneeUserId);
+        } else if (initialU.assigneeUserId !== undefined && prevTask.assigneeUserId !== initialU.assigneeUserId) {
+          const member = workspaceMembers?.find(m => m.userId === initialU.assigneeUserId);
           const label = member?.displayName || member?.email || "nepřiřazeno";
           toast(`Řešitel změněn na "${label}"`, "success");
-        } else if (u.title !== undefined && prevTask.title !== u.title) {
+        } else if (initialU.title !== undefined && prevTask.title !== initialU.title) {
           toast("Název úkolu byl uložen", "success");
-        } else if (u.description !== undefined && prevTask.description !== u.description) {
+        } else if (initialU.description !== undefined && prevTask.description !== initialU.description) {
           toast("Popis úkolu byl uložen", "success");
-        } else if (u.remindAt !== undefined && prevTask.remindAt !== u.remindAt) {
-          if (u.remindAt) {
+        } else if (initialU.remindAt !== undefined && prevTask.remindAt !== initialU.remindAt) {
+          if (initialU.remindAt) {
             toast("Připomenutí bylo nastaveno", "success");
           } else {
             toast("Připomenutí bylo zrušeno", "success");
@@ -924,7 +948,7 @@ export function AppProvider({ children }) {
         }
       }
 
-      if (u.status === "done" && prevTask.status !== "done") {
+      if (initialU.status === "done" && prevTask.status !== "done") {
         const today = new Date();
         today.setHours(0, 0, 0, 0);
         const todayKey = localDateKey(today);
@@ -946,51 +970,129 @@ export function AppProvider({ children }) {
         }
       }
 
-      return (async () => {
-        if (hasDbChanges) {
-          // Optimistický update už proběhl výše (setTasks(nextTask)); tady jen
-          // perzistujeme a při chybě vrátíme pouze pole neúspěšné mutace + přerušíme.
-          const res = await runOptimisticMutation({
-            persist: () => taskService.updateTaskDB(id, dbPayload),
-            rollback: () => {
-              const reconciled = rollbackTaskMutation(taskMutationTrackerRef.current, id, mutationSeq);
-              if (!reconciled) return;
-              tasksRef.current = tasksRef.current.map((x) => (x.id === id ? reconciled : x));
-              setTasks((p) => p.map((x) => (x.id === id ? reconciled : x)));
-            },
-            onError: reportError,
-            errorMessage: "Úkol se nepodařilo aktualizovat",
-          });
-          if (!res.ok) return { ok: false, error: res.error };
+      const prevQueue = hasDbChanges ? (taskWriteQueueRef.current.get(id) ?? Promise.resolve()) : null;
+      let releaseQueue = null;
+      let nextQueue = null;
+      if (hasDbChanges) {
+        nextQueue = new Promise((resolve) => {
+          releaseQueue = resolve;
+        });
+        taskWriteQueueRef.current.set(id, nextQueue);
+      }
 
-          const committed = commitTaskMutation(taskMutationTrackerRef.current, id, mutationSeq);
-          if (committed) {
-            tasksRef.current = tasksRef.current.map((x) => (x.id === id ? committed : x));
-            setTasks((p) => p.map((x) => (x.id === id ? committed : x)));
+      return (async () => {
+        let effectiveU = initialU;
+        let effectiveNextTask = nextTask;
+        let baseForSideEffects = prevTask;
+
+        if (hasDbChanges) {
+          try {
+            await prevQueue;
+            if (mutationContextEpochRef.current !== contextEpoch) {
+              return { ok: false, reason: "context_changed" };
+            }
+
+            let effectiveDbPayload = dbPayload;
+            if (isFunctionalUpdater) {
+              const latestBase = getTaskMutationBase(taskMutationTrackerRef.current, id)
+                ?? tasksRef.current.find((x) => x.id === id)
+                ?? prevTask;
+              baseForSideEffects = latestBase;
+              const recomputed = buildTaskMutationData(uOrUpdater(latestBase), latestBase);
+              if (!recomputed) {
+                const reverted = rollbackTaskMutation(taskMutationTrackerRef.current, id, mutationSeq);
+                if (reverted && mutationContextEpochRef.current === contextEpoch) {
+                  tasksRef.current = tasksRef.current.map((x) => (x.id === id ? reverted : x));
+                  setTasks((p) => p.map((x) => (x.id === id ? reverted : x)));
+                }
+                return { ok: false, reason: "noop" };
+              }
+              effectiveU = recomputed.u;
+              effectiveDbPayload = recomputed.dbPayload;
+              const updatedOptimistic = updatePendingTaskMutationPatch(
+                taskMutationTrackerRef.current,
+                id,
+                mutationSeq,
+                recomputed.optimisticPatch,
+              );
+              if (updatedOptimistic && mutationContextEpochRef.current === contextEpoch) {
+                effectiveNextTask = updatedOptimistic;
+                tasksRef.current = tasksRef.current.map((x) => (x.id === id ? updatedOptimistic : x));
+                setTasks((p) => p.map((x) => (x.id === id ? updatedOptimistic : x)));
+              } else {
+                effectiveNextTask = { ...latestBase, ...recomputed.optimisticPatch };
+              }
+            }
+
+            if (Object.keys(effectiveDbPayload).length > 0) {
+              // Optimistický update už proběhl výše; zde zápisy stejného úkolu běží
+              // sériově ve frontě a při chybě vrátí tracker pouze neúspěšná pole.
+              const res = await runOptimisticMutation({
+                persist: () => taskService.updateTaskDB(id, effectiveDbPayload),
+                rollback: () => {
+                  if (mutationContextEpochRef.current !== contextEpoch) return;
+                  const reconciled = rollbackTaskMutation(taskMutationTrackerRef.current, id, mutationSeq);
+                  if (!reconciled) return;
+                  tasksRef.current = tasksRef.current.map((x) => (x.id === id ? reconciled : x));
+                  setTasks((p) => p.map((x) => (x.id === id ? reconciled : x)));
+                },
+                onError: (msg, err) => {
+                  if (mutationContextEpochRef.current === contextEpoch) reportError(msg, err);
+                },
+                errorMessage: "Úkol se nepodařilo aktualizovat",
+              });
+              if (mutationContextEpochRef.current !== contextEpoch) {
+                return { ok: false, reason: "context_changed" };
+              }
+              if (!res.ok) return { ok: false, error: res.error };
+
+              const committed = commitTaskMutation(taskMutationTrackerRef.current, id, mutationSeq);
+              if (committed) {
+                effectiveNextTask = committed;
+                tasksRef.current = tasksRef.current.map((x) => (x.id === id ? committed : x));
+                setTasks((p) => p.map((x) => (x.id === id ? committed : x)));
+              }
+            } else {
+              const committed = commitTaskMutation(taskMutationTrackerRef.current, id, mutationSeq);
+              if (committed) {
+                effectiveNextTask = committed;
+                tasksRef.current = tasksRef.current.map((x) => (x.id === id ? committed : x));
+                setTasks((p) => p.map((x) => (x.id === id ? committed : x)));
+              }
+            }
+          } finally {
+            releaseQueue?.();
+            if (taskWriteQueueRef.current.get(id) === nextQueue) {
+              taskWriteQueueRef.current.delete(id);
+            }
           }
         }
 
-        if (shouldCreateRecurringTask(prevTask, nextTask, u)) {
-          const nextDue = getNextRecurrenceDueDate(nextTask.recurrence, nextTask.dueDate);
+        if (mutationContextEpochRef.current !== contextEpoch) {
+          return { ok: false, reason: "context_changed" };
+        }
+
+        if (shouldCreateRecurringTask(baseForSideEffects, effectiveNextTask, effectiveU)) {
+          const nextDue = getNextRecurrenceDueDate(effectiveNextTask.recurrence, effectiveNextTask.dueDate);
           if (nextDue) {
             const newTask = {
               id: uuid4(),
-              title: nextTask.title,
-              description: nextTask.description,
+              title: effectiveNextTask.title,
+              description: effectiveNextTask.description,
               status: "todo",
-              priority: nextTask.priority,
+              priority: effectiveNextTask.priority,
               dueDate: nextDue,
-              projectId: nextTask.projectId,
-              tagIds: nextTask.tagIds || [],
+              projectId: effectiveNextTask.projectId,
+              tagIds: effectiveNextTask.tagIds || [],
               phases: [],
-              subtasks: (nextTask.subtasks || []).map((sb) => ({ ...sb, done: false })),
+              subtasks: (effectiveNextTask.subtasks || []).map((sb) => ({ ...sb, done: false })),
               position: Date.now() + 10,
               createdAt: Date.now(),
               updatedAt: Date.now(),
               completedAt: null,
-              starred: nextTask.starred,
-              recurrence: nextTask.recurrence,
-              assigneeUserId: nextTask.assigneeUserId ?? null,
+              starred: effectiveNextTask.starred,
+              recurrence: effectiveNextTask.recurrence,
+              assigneeUserId: effectiveNextTask.assigneeUserId ?? null,
               remindAt: null,
               workspaceId: activeWorkspaceId ?? null,
             };
@@ -1008,11 +1110,13 @@ export function AppProvider({ children }) {
           }
         }
 
-        if (u.tagIds !== undefined) {
+        if (effectiveU.tagIds !== undefined) {
           // Tag sync je nekritický — žádný rollback celého updatu, jen hlášení.
           await runOptimisticMutation({
-            persist: () => taskService.syncTaskTags(id, prevTask?.tagIds || [], nextTask.tagIds || [], userId),
-            onError: reportError,
+            persist: () => taskService.syncTaskTags(id, baseForSideEffects?.tagIds || [], effectiveNextTask.tagIds || [], userId),
+            onError: (msg, err) => {
+              if (mutationContextEpochRef.current === contextEpoch) reportError(msg, err);
+            },
             errorMessage: "Tagy se nepodařilo synchronizovat",
           });
         }
@@ -1171,6 +1275,7 @@ export function AppProvider({ children }) {
 
   const switchWorkspace = useCallback(async (wsId) => {
     if (wsId === activeWorkspaceId) return;
+    invalidateTaskMutationContext();
     const loadToken = ++wsLoadTokenRef.current;
     const isStale = () => loadToken !== wsLoadTokenRef.current;
     setLoaded(false);
@@ -1203,7 +1308,7 @@ export function AppProvider({ children }) {
     } finally {
       if (!isStale()) setLoaded(true);
     }
-  }, [userId, activeWorkspaceId, setActiveWorkspaceId]);
+  }, [userId, activeWorkspaceId, setActiveWorkspaceId, invalidateTaskMutationContext]);
 
   const renameWorkspace = useCallback(async (name) => {
     if (!activeWorkspaceId) return;
