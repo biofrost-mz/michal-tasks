@@ -5,6 +5,7 @@ import { useConfirm } from "../components/Confirm.jsx";
 import Icon from "../components/Icon.jsx";
 import NotesMiniList from "../components/NotesMiniList.jsx";
 import ProjectChatPanel from "../components/ProjectChatPanel.jsx";
+import { getRelatedNotes } from "../services/noteRelationsService.js";
 import QuickAdd from "../components/QuickAdd.jsx";
 import { projectColor, parseYMD, startOfToday, PROJECT_COLORS, uuid4 } from "../utils.js";
 import { supabase } from "../supabase.js";
@@ -152,6 +153,7 @@ export function ProjectDetailPage() {
     addNote,
     openNote,
     canEditContent,
+    activeWorkspaceId,
   } = useApp();
 
   const toast = useToast();
@@ -180,6 +182,13 @@ export function ProjectDetailPage() {
   const projectTasks = useMemo(
     () => project ? tasks.filter((t) => t.projectId === project.id) : [],
     [tasks, project]
+  );
+
+  const projectNotes = useMemo(
+    () => (project
+      ? getRelatedNotes(notes, { projectId: project.id, workspaceId: activeWorkspaceId, includeArchived: false })
+      : []),
+    [notes, project, activeWorkspaceId],
   );
 
   const tagsById = useMemo(() => Object.fromEntries((tags || []).map((tg) => [tg.id, tg])), [tags]);
@@ -235,8 +244,6 @@ export function ProjectDetailPage() {
   const activeTask = activeId ? projectTasks.find((t) => t.id === activeId) ?? null : null;
 
   if (!project) return <div className="content"><div className="ph-title">Projekt nenalezen</div></div>;
-
-  const projectNotes = notes.filter((n) => n.primaryProjectId === project.id);
 
   const doneCount = projectTasks.filter((t) => t.status === "done").length;
   const progress = projectTasks.length ? Math.round((doneCount / projectTasks.length) * 100) : 0;

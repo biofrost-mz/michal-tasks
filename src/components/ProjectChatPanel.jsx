@@ -4,6 +4,7 @@ import { useToast } from './Toast.jsx'
 import Icon from './Icon.jsx'
 import { supabase } from '../supabase.js'
 import { fetchProjectChat, insertProjectChat, clearProjectChat } from '../services/projectChatService.js'
+import { prepareProjectChatNotes } from '../services/noteRelationsService.js'
 import { renderMarkdown, sanitizeHtml } from '../utils.js'
 
 const CHAT_STORAGE_KEY = (projectId) => `mt3:chat:${projectId}`;
@@ -104,7 +105,11 @@ export default function ProjectChatPanel({ project, tasks, notes, onClose }) {
               collaborators: t.collaborators || [],
               subtasks: t.subtasks,
             })),
-            notes: notes.map((n) => ({ title: n.title, content: n.content })),
+            notes: prepareProjectChatNotes(notes, {
+              projectId: project.id,
+              workspaceId: activeWorkspaceId,
+              includeArchived: false,
+            }),
           },
         },
       });

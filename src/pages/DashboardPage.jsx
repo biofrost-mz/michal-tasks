@@ -20,6 +20,7 @@ import {
   TagPill,
 } from "../components/atlas/AtlasTaskCard.jsx";
 import { SkeletonCard } from "../components/Skeleton.jsx";
+import { getNoteProjectIds, stripNotePlainText } from "../services/noteRelationsService.js";
 
 function getWeekNumber(date) {
   const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
@@ -762,7 +763,13 @@ export default function DashboardPage() {
     );
   };
 
-  const recentNotes = [...notes].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 4);
+  const recentNotes = useMemo(
+    () => notes
+      .filter((n) => n?.status !== "deleted" && !n.archived && (!activeWorkspaceId || n.workspaceId == null || n.workspaceId === activeWorkspaceId))
+      .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+      .slice(0, 4),
+    [notes, activeWorkspaceId],
+  );
 
   const total = counts.todo + counts.doing + counts.waiting + counts.done;
   const donutSegs = [
@@ -1247,14 +1254,16 @@ export default function DashboardPage() {
           <div className="rail-card">
             <div className="rail-h"><span className="rail-h-t">Nedávné poznámky</span><span className="rail-h-a" onClick={() => setPage("notes")}>vše →</span></div>
             {recentNotes.map((n) => {
-              const excerpt = (n.content || "").replace(/<[^>]+>/g, " ").replace(/[#*_`\n-]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 90);
+              const excerpt = stripNotePlainText(n.content || "").replace(/[#*_`-]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 90);
+              const projIds = getNoteProjectIds(n);
+              const firstProjectName = projIds.length > 0 ? projectsById.get(projIds[0])?.name || "" : "";
               return (
                 <div key={n.id} className="note-row" onClick={() => { setPage("notes"); }}>
                   <div className="note-t">{n.title || "Bez názvu"}</div>
                   <div className="note-x">{excerpt || "Bez textu"}</div>
                   <div className="note-m">
                     {formatDate(n.updatedAt, { day: "numeric", month: "numeric" })}
-                    {n.primaryProjectId ? ` · ${projectsById.get(n.primaryProjectId)?.name || ""}` : ""}
+                    {firstProjectName ? ` · ${firstProjectName}` : ""}
                   </div>
                 </div>
               );
