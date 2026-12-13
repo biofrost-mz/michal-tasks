@@ -21,6 +21,7 @@ import {
 } from "../components/atlas/AtlasTaskCard.jsx";
 import { SkeletonCard } from "../components/Skeleton.jsx";
 import { getNoteProjectIds, stripNotePlainText } from "../services/noteRelationsService.js";
+import { computeCompletionStats } from "../services/taskStatsService.js";
 
 function getWeekNumber(date) {
   const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
@@ -287,9 +288,9 @@ function Headline({ userName, overdueCount, activeCount, totalCount, doneWeek, d
           className="hl-stat"
           onClick={() => navigateToTasks("done")}
           style={{ "--i": 2 }}
-          title="Zobrazit dokončené úkoly"
+          title="Úkoly dokončené za posledních 7 kalendářních dní (Europe/Prague)"
         >
-          <div className="hl-stat-l">Hotovo · týden</div>
+          <div className="hl-stat-l">Hotovo · 7 dní</div>
           <div className="hl-stat-v" style={{ color: "var(--green)" }}>{doneWeekAnim}</div>
           <div className="hl-stat-u" style={{ color: weekDiff >= 0 ? "var(--green)" : "var(--red)" }}>{weekDiffLabel}</div>
         </div>
@@ -316,70 +317,6 @@ function Headline({ userName, overdueCount, activeCount, totalCount, doneWeek, d
 }
 
 /** Local date → "YYYY-MM-DD" (timezone-safe, no UTC shift) */
-function localDateKey(d) {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
-function buildStreak(tasks) {
-  // Počítáme den DOKONČENÍ (completedAt), ne poslední úpravy — editace starého
-  // hotového úkolu jinak omylem posunula sérii. Fallback na updatedAt kvůli
-  // starším úkolům bez completedAt.
-  const done = tasks.filter((t) => t.status === "done" && (t.completedAt || t.updatedAt));
-  const dayMap = new Map();
-
-  done.forEach((t) => {
-    const d = new Date(t.completedAt || t.updatedAt);
-    d.setHours(0, 0, 0, 0);
-    const key = localDateKey(d);
-    dayMap.set(key, (dayMap.get(key) || 0) + 1);
-  });
-
-  const today = startOfToday();
-  let current = 0;
-  for (let i = 0; i < 365; i++) {
-    const d = new Date(today);
-    d.setDate(today.getDate() - i);
-    const key = localDateKey(d);
-    if ((dayMap.get(key) || 0) > 0) current += 1;
-    else break;
-  }
-
-  let best = 0;
-  let run = 0;
-  const days = [...dayMap.keys()].sort();
-  if (days.length) {
-    const start = new Date(days[0]);
-    const end = today;
-    for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
-      const key = localDateKey(d);
-      if ((dayMap.get(key) || 0) > 0) {
-        run += 1;
-        if (run > best) best = run;
-      } else {
-        run = 0;
-      }
-    }
-  }
-
-  const weeks = [];
-  const end = new Date(today);
-  end.setDate(end.getDate() - ((end.getDay() + 6) % 7)); // Monday of current week
-  for (let w = 11; w >= 0; w--) {
-    const week = [];
-    for (let d = 0; d < 7; d++) {
-      const dt = new Date(end);
-      dt.setDate(end.getDate() - w * 7 + d);
-      const key = localDateKey(dt);
-      const c = dayMap.get(key) || 0;
-      const level = c >= 4 ? 4 : c >= 3 ? 3 : c >= 2 ? 2 : c >= 1 ? 1 : 0;
-      week.push({ level, date: dt, count: c });
-    }
-    weeks.push(week);
-  }
-
-  return { current, best: Math.max(best, current), weeks };
-}
-
 function railSuggestion(task) {
   if (task.overdue) return "Prošvihl jsi termín a má rozjednané subtasky";
   if (task.priority === "high") return "Vysoká priorita, blokuje důležité navazující věci";
@@ -507,7 +444,6 @@ export default function DashboardPage() {
 
   const [metricsNow] = useState(() => Date.now());
   const today = startOfToday();
-  const weekAgo = metricsNow - 7 * 86400000;
 
   const projectsById = useMemo(() => new Map(projects.map((p) => [p.id, p])), [projects]);
   const tagsById = useMemo(() => new Map(tags.map((tg) => [tg.id, tg])), [tags]);
@@ -527,26 +463,16 @@ export default function DashboardPage() {
   const todo = activeTasks.filter((t) => t.status === "todo" && matchesSearch(t));
   const starred = activeTasks.filter((t) => t.starred && matchesSearch(t));
 
-  const streak = useMemo(() => buildStreak(tasks), [tasks]);
-  const doneWeek = tasks.filter((t) => t.status === "done" && t.updatedAt > weekAgo).length;
+  const {
+    streak,
+    doneLast7Days: doneWeek,
+    doneWeekAvg,
+    addedTodayCount: addedToday,
+    doneTodayCount,
+  } = useMemo(() => computeCompletionStats(tasks, metricsNow), [tasks, metricsNow]);
+
   const activeProjects = projects.filter((p) => p.status === "active");
   const doneProjects = projects.filter((p) => p.status === "done");
-
-  // Average weekly done over last 4 weeks (excluding current)
-  const doneWeekAvg = useMemo(() => {
-    const weeks = [1, 2, 3, 4].map((w) => {
-      const from = metricsNow - (w + 1) * 7 * 86400000;
-      const to = metricsNow - w * 7 * 86400000;
-      return tasks.filter((t) => t.status === "done" && t.updatedAt > from && t.updatedAt <= to).length;
-    });
-    const sum = weeks.reduce((a, b) => a + b, 0);
-    return sum / weeks.length;
-  }, [tasks, metricsNow]);
-
-  // Tasks added today
-  const todayStart = today.getTime();
-  const addedToday = tasks.filter((t) => t.createdAt && t.createdAt >= todayStart).length;
-  const doneTodayCount = tasks.filter((t) => t.status === "done" && t.updatedAt >= todayStart).length;
 
   const aiSuggestions = useMemo(
     () => activeTasks
