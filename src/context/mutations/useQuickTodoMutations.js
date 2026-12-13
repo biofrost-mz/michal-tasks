@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { uuid4 } from "../../utils.js";
 import { runOptimisticMutation } from "../../utils/optimistic.js";
 import * as quickTodoService from "../../services/quickTodoService.js";
@@ -19,6 +19,10 @@ export function useQuickTodoMutations({
   toast,
   guardContentEdit = () => true,
 }) {
+  const quickTodosRef = useRef(quickTodos);
+  useEffect(() => {
+    quickTodosRef.current = quickTodos;
+  }, [quickTodos]);
   const addQuickTodo = useCallback((text, extras = {}) => {
     if (!guardContentEdit()) return null;
     const qt = {
@@ -47,17 +51,21 @@ export function useQuickTodoMutations({
   }, [userId, activeWorkspaceId, setQuickTodos, reportError, toast, guardContentEdit]);
 
   const archiveQuickTodo = useCallback((id, options = {}) => {
-    if (!guardContentEdit()) return;
-    const prevTodos = quickTodos;
+    if (!guardContentEdit()) return Promise.resolve({ ok: false, reason: "forbidden" });
+    const prevTodos = quickTodosRef.current;
     if (!options.silent) toast("Položka byla dokončena", "success");
-    runOptimisticMutation({
+    if (!userId) {
+      setQuickTodos((prev) => prev.map((q) => (q.id === id ? { ...q, done: true } : q)));
+      return Promise.resolve({ ok: true });
+    }
+    return runOptimisticMutation({
       apply: () => setQuickTodos((prev) => prev.map((q) => q.id === id ? { ...q, done: true } : q)),
       persist: () => quickTodoService.updateQuickTodoDB(id, { done: true }),
       rollback: () => setQuickTodos(prevTodos),
       onError: reportError,
       errorMessage: "Rychlý úkol se nepodařilo archivovat",
     });
-  }, [quickTodos, setQuickTodos, reportError, toast, guardContentEdit]);
+  }, [userId, setQuickTodos, reportError, toast, guardContentEdit]);
 
   const restoreQuickTodo = useCallback((id) => {
     if (!guardContentEdit()) return;

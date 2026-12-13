@@ -10,7 +10,7 @@ Osobní webová a mobilní PWA aplikace pro správu úkolů, rychlých poznámek
 - **PWA:** Vlastní Service Worker (`src/sw.js`) + `workbox-build`, iOS standalone režim (`viewport-fit=cover`, `100dvh`).
 - **Backend & DB:** Supabase (PostgreSQL + RLS podle `workspace_id`, Supabase Auth, Storage bucket `attachments`, 11 Edge Functions v TypeScript/Deno).
 - **AI integrace:** Sdílený klient `supabase/functions/_shared/ai.ts` (primárně Google Gemini `gemini-2.5-flash` / `gemini-2.5-pro` přes hlavičku `x-goog-api-key`, s automatickým fallbackem na Anthropic Claude při výpadku/přetížení).
-- **Testy & kvalita:** Vitest 4 + `jsdom` (23 testovacích souborů / 156 testů na `main`), ESLint 9.
+- **Testy & kvalita:** Vitest 4 + `jsdom` (23 testovacích souborů / 156 testů na `main`; 26 testovacích souborů / 182 testů ve větvi `fix/sprint-02b-persistence-reliability`), ESLint 9.
 
 ---
 
@@ -23,8 +23,8 @@ Osobní webová a mobilní PWA aplikace pro správu úkolů, rychlých poznámek
   - **Lidé & stav „Čeká na“:** Pole `waiting_for` (např. *reakce mailem od Malone*) a `collaborators[]` viditelné přímo jako štítky (`⏳ …`, `👥 …`) na kartách úkolů.
   - **Hlídač čekání:** Úkoly ve stavu `waiting` nebo s vyplněným `waiting_for` starší než 3 dny bez aktivity zobrazují štítek `🔔 N d bez reakce` a mají v **Úkolech** rychlý filtr **🔔 Bez reakce 3+ d**.
   - **Hromadné akce & uložené pohledy:** Hromadný výběr, `bulkSnooze`, změna priority/projektu, uložení vlastních filtrů (`savedViews`).
-- **Rychlý seznam (`QuickTodosPage`):** Okamžité poznamenání drobných úkolů s 1-klikovou konverzí na plný úkol (`→ Úkol`).
-- **Projekty, Časová osa a Poznámky (`ProjectsPage`, `TimelinePage`, `NotesPage`):** Projektové karty s progress barem, chatem nad projektem, blokový editor poznámek a přílohy (`attachmentService.js` s limitem 10 MB a blokací spustitelných/HTML/SVG typů).
+- **Rychlý seznam (`QuickTodosPage`):** Okamžité poznamenání drobných úkolů s převodem na plný úkol (`→ Úkol`); ve větvi `fix/sprint-02b-persistence-reliability` (čeká na review/nasazení) chráněno idempotentním dvoufázovým převodem (`quickTodoPromoteService.js`) s deterministickým UUIDv5 ID cílového úkolu, ověřením DB existence přes `fetchTaskById`, oddělením hlavního insertu od synchronizace tagů i bez `localStorage` (`Z05`, `Q01`).
+- **Projekty, Časová osa a Poznámky (`ProjectsPage`, `TimelinePage`, `NotesPage`):** Projektové karty s progress barem, chatem nad projektem, blokový editor poznámek a přílohy (`attachmentService.js` s limitem 10 MB a blokací spustitelných/HTML/SVG typů). Ve větvi `fix/sprint-02b-persistence-reliability` (čeká na review/nasazení) přidána sériová fronta zápisů poznámek s ochranou neuložených verzí obsahu proti dílčím mutacím/opožděným odpovědím i smazání za letu (`N02`), potvrzené DB výsledky přes `.select("id")`, flush při přepnutí poznámky, poctivý chybový stav načtení s tlačítkem **Zkusit načíst znovu** (`N03`), obnova osiřelých konceptů po selhaném insertu (`N01`, `noteDraftStorage.js`, `Z03`/`P0-8`).
 
 ### 2. AI nástroje
 - **Smart Capture (`naturalDate.js` + `QuickAdd.jsx`):** Zápis přirozeným jazykem přímo z řádku (rozpozná datum, čas připomínky, prioritu `!vysoka`, `#projekt`/`#tag`) + jednoklikový **AI rozpad na podúkoly** přímo v modalu.
@@ -91,7 +91,7 @@ supabase/
 npm install
 npm run dev      # Lokální vývojový server
 npm run lint     # ESLint kontrola (src/)
-npm test         # Vitest unit testy (23 souborů / 156 testů na main)
+npm test         # Vitest unit testy (26 souborů / 182 testů ve větvi fix/sprint-02b-persistence-reliability)
 npm run build    # Produkční build + PWA service worker (dist/sw.js)
 ```
 

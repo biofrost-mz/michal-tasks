@@ -136,6 +136,25 @@ export async function fetchTasks(workspaceId) {
   return data || [];
 }
 
+/**
+ * Idempotenční kontrola existence konkrétního úkolu podle primárního klíče `id`
+ * (volitelně vázaná na workspace). Používá se např. po ztrátě odpovědi nebo reloadu
+ * při převodu QuickTodo -> Task.
+ */
+export async function fetchTaskById(id, workspaceId = null) {
+  if (!id) return null;
+  let query = supabase
+    .from("tasks")
+    .select("id, workspace_id, status")
+    .eq("id", id);
+  if (workspaceId) {
+    query = query.eq("workspace_id", workspaceId);
+  }
+  const { data, error } = await query.maybeSingle();
+  if (error) throw error;
+  return data || null;
+}
+
 export async function fetchTaskTags(taskIds) {
   if (!taskIds.length) return [];
   const { data, error } = await supabase
