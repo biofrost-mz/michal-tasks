@@ -5,6 +5,11 @@ import { supabase } from '../supabase.js'
 import { renderMarkdown, sanitizeHtml, startOfToday } from '../utils.js'
 import { formatDateKey } from '../locale.js'
 import { getAiErrorMessage } from '../utils/aiErrors.js'
+import {
+  applyDailyPlanTopTasks,
+  DAILY_PLAN_NO_DUE_DATE_NOTE,
+  resolveDailyPlanTasks,
+} from '../services/dailyPlanService.js'
 import Icon from './Icon.jsx'
 
 /* ─────────────────────────────────────────────
@@ -72,7 +77,7 @@ function PlanSkeleton() {
    AIDailyPlan
 ───────────────────────────────────────────── */
 export default function AIDailyPlan() {
-  const { userId, activeWorkspaceId, tasks, setTaskDetail, updateTask } = useApp();
+  const { userId, activeWorkspaceId, tasks, setTaskDetail, updateTask, canEditContent } = useApp();
   const toast = useToast();
 
   const [plan, setPlan] = useState(null);       // string | null
@@ -82,6 +87,7 @@ export default function AIDailyPlan() {
   const [error, setError] = useState(null);
   const [open, setOpen] = useState(true);
   const [copied, setCopied] = useState(false);
+  const [applyingTop, setApplyingTop] = useState(false);
 
   const handleCopy = useCallback((e) => {
     e.stopPropagation();
@@ -97,34 +103,37 @@ export default function AIDailyPlan() {
     [tasks],
   );
 
-  const mentionedTasks = useMemo(() => {
-    if (!plan) return [];
-    const planLower = plan.toLowerCase();
-    return activeTasks
-      .map((t) => {
-        const titleLower = (t.title || "").trim().toLowerCase();
-        if (titleLower.length < 3) return null;
-        const pos = planLower.indexOf(titleLower);
-        return pos >= 0 ? { task: t, pos } : null;
-      })
-      .filter(Boolean)
-      .sort((a, b) => a.pos - b.pos)
-      .map((item) => item.task)
-      .slice(0, 6);
-  }, [plan, activeTasks]);
+  const {
+    mentionedTasks,
+    topCandidates,
+    targetsToStar,
+    ambiguousTitles,
+  } = useMemo(
+    () => resolveDailyPlanTasks(plan, tasks, activeWorkspaceId),
+    [plan, tasks, activeWorkspaceId],
+  );
 
-  const handleApplyTop3 = useCallback(() => {
-    const top3 = mentionedTasks.slice(0, 3);
-    if (!top3.length) return;
-    const todayKey = formatDateKey(startOfToday());
-    top3.forEach((t) => {
-      updateTask(t.id, {
-        starred: true,
-        ...(!t.dueDate ? { dueDate: todayKey } : {}),
+  const targetIdSet = useMemo(
+    () => new Set(targetsToStar.map((t) => t.id)),
+    [targetsToStar],
+  );
+
+  const handleApplyTop3 = useCallback(async () => {
+    if (applyingTop || !canEditContent || targetsToStar.length === 0) return;
+    setApplyingTop(true);
+    try {
+      await applyDailyPlanTopTasks({
+        targetsToStar,
+        tasks,
+        activeWorkspaceId,
+        canEditContent,
+        updateTask,
+        toast,
       });
-    });
-    toast(`Označeno ${top3.length} priorit na dnes ⭐`, "success");
-  }, [mentionedTasks, toast, updateTask]);
+    } finally {
+      setApplyingTop(false);
+    }
+  }, [applyingTop, canEditContent, targetsToStar, tasks, activeWorkspaceId, updateTask, toast]);
 
   // Načti cache při mountu
   useEffect(() => {
@@ -299,7 +308,7 @@ export default function AIDailyPlan() {
                 dangerouslySetInnerHTML={{ __html: sanitizeHtml(renderMarkdown(plan)) }}
                 style={{ fontSize: 13.5, lineHeight: 1.75, color: "var(--text)" }}
               />
-              {mentionedTasks.length > 0 && (
+              {(mentionedTasks.length > 0 || ambiguousTitles.length > 0) && (
                 <div style={{
                   marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--border-soft)",
                   display: "flex", flexDirection: "column", gap: 8,
@@ -308,28 +317,58 @@ export default function AIDailyPlan() {
                     <span style={{ fontSize: 11.5, fontWeight: 700, color: "var(--text-3)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
                       Úkoly zmíněné v plánu
                     </span>
-                    <button
-                      type="button"
-                      className="btn primary"
-                      onClick={handleApplyTop3}
-                      style={{ fontSize: 11.5, padding: "4px 10px" }}
-                    >
-                      ⭐ Označit Top {Math.min(3, mentionedTasks.length)} na dnes
-                    </button>
-                  </div>
-                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                    {mentionedTasks.map((t) => (
+                    {topCandidates.length > 0 && (
                       <button
-                        key={t.id}
                         type="button"
-                        className="btn"
-                        onClick={() => setTaskDetail(t.id)}
-                        title="Otevřít detail úkolu"
-                        style={{ fontSize: 12, padding: "4px 10px", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+                        className={`btn ${targetsToStar.length > 0 ? "primary" : ""}`}
+                        onClick={handleApplyTop3}
+                        disabled={!canEditContent || applyingTop || targetsToStar.length === 0}
+                        style={{ fontSize: 11.5, padding: "4px 10px" }}
                       >
-                        {t.starred ? "⭐ " : ""}{t.title}
+                        {applyingTop
+                          ? "Ukládám…"
+                          : targetsToStar.length > 0
+                          ? `Přidat ${targetsToStar.length} mezi Top úkoly`
+                          : "Všechny navržené úkoly už jsou mezi Top úkoly"}
                       </button>
-                    ))}
+                    )}
+                  </div>
+                  {mentionedTasks.length > 0 && (
+                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                      {mentionedTasks.map((t) => {
+                        const willAddTop = targetIdSet.has(t.id);
+                        return (
+                          <button
+                            key={t.id}
+                            type="button"
+                            className="btn"
+                            onClick={() => setTaskDetail(t.id)}
+                            title={willAddTop ? "Otevřít detail úkolu (bude přidán mezi Top úkoly)" : "Otevřít detail úkolu"}
+                            style={{
+                              fontSize: 12, padding: "4px 10px", maxWidth: "100%",
+                              display: "inline-flex", alignItems: "center", gap: 6,
+                              overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+                            }}
+                          >
+                            <span>{t.starred ? "⭐ " : ""}{t.title}</span>
+                            {willAddTop && (
+                              <span style={{
+                                fontSize: 10, fontWeight: 700, padding: "1px 5px", borderRadius: 4,
+                                background: "var(--accent-soft)", color: "var(--accent)", flexShrink: 0,
+                              }}>
+                                + Top
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                  <div style={{ fontSize: 11.5, color: "var(--text-3)", lineHeight: 1.45 }}>
+                    {DAILY_PLAN_NO_DUE_DATE_NOTE}
+                    {ambiguousTitles.length > 0 && (
+                      <> Nejednoznačné názvy nebyly automaticky vybrány ({ambiguousTitles.join(", ")}).</>
+                    )}
                   </div>
                 </div>
               )}

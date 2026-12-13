@@ -59,6 +59,7 @@ export function normalizeTask(t, tagIds = []) {
     remindAt: t.remind_at ?? null,
     waitingFor: t.waiting_for ?? null,
     collaborators: Array.isArray(t.collaborators) ? t.collaborators : [],
+    workspaceId: t.workspace_id ?? null,
   };
 }
 

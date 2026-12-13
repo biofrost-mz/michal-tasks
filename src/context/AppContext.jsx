@@ -775,6 +775,7 @@ export function AppProvider({ children }) {
       assigneeUserId: task?.assigneeUserId ?? null,
       waitingFor: task?.waitingFor ?? null,
       collaborators: Array.isArray(task?.collaborators) ? task.collaborators : [],
+      workspaceId: activeWorkspaceId ?? null,
     };
     if (tsk.title) toast("Úkol vytvořen", "success");
     if (!userId) {
@@ -805,15 +806,18 @@ export function AppProvider({ children }) {
   }, [userId, activeWorkspaceId, reportError, toast, pushUndo, guardContentEdit]);
 
   const updateTask = useCallback(
-    (id, u, options = {}) => {
-      if (!guardContentEdit()) return;
+    (id, uOrUpdater, options = {}) => {
+      if (!guardContentEdit()) return Promise.resolve({ ok: false, reason: "forbidden" });
       // Compute prev/next synchronně z ref — vyhne se stale closure a race condition
       const prevTask = tasksRef.current.find((x) => x.id === id) ?? null;
-      if (!prevTask) return;
+      if (!prevTask) return Promise.resolve({ ok: false, reason: "not_found" });
+      const u = typeof uOrUpdater === "function" ? uOrUpdater(prevTask) : uOrUpdater;
+      if (!u || typeof u !== "object") return Promise.resolve({ ok: false, reason: "noop" });
       const nextTask = { ...prevTask, ...u, updatedAt: Date.now() };
       if (u.status === "done" && prevTask.status !== "done") nextTask.completedAt = Date.now();
       if (u.status && u.status !== "done") nextTask.completedAt = null;
 
+      tasksRef.current = tasksRef.current.map((x) => (x.id === id ? nextTask : x));
       setTasks((p) => p.map((x) => (x.id === id ? nextTask : x)));
 
       const silent = options.silent ?? false;
@@ -874,7 +878,7 @@ export function AppProvider({ children }) {
         }
       }
 
-      (async () => {
+      return (async () => {
         const payload = {};
         if (u.title !== undefined) payload.title = nextTask.title;
         if (u.description !== undefined) payload.description = nextTask.description;
@@ -901,7 +905,7 @@ export function AppProvider({ children }) {
             onError: reportError,
             errorMessage: "Úkol se nepodařilo aktualizovat",
           });
-          if (!res.ok) return;
+          if (!res.ok) return { ok: false, error: res.error };
         }
 
         if (shouldCreateRecurringTask(prevTask, nextTask, u)) {
@@ -926,6 +930,7 @@ export function AppProvider({ children }) {
               recurrence: nextTask.recurrence,
               assigneeUserId: nextTask.assigneeUserId ?? null,
               remindAt: null,
+              workspaceId: activeWorkspaceId ?? null,
             };
             runOptimisticMutation({
               apply: () => setTasks((p) => [...p, newTask]),
@@ -949,6 +954,7 @@ export function AppProvider({ children }) {
             errorMessage: "Tagy se nepodařilo synchronizovat",
           });
         }
+        return { ok: true };
       })();
     },
     [userId, activeWorkspaceId, reportError, projects, workspaceMembers, toast, guardContentEdit]

@@ -12,6 +12,11 @@ import { getNextRecurrenceDueDate, RECURRENCE_LABELS } from '../services/recurre
 import { projectColor, triggerConfettiBurst, startOfToday, uuid4 } from '../utils.js'
 import { supabase } from '../supabase.js'
 import { parseAiJsonResult } from '../utils/aiErrors.js'
+import {
+  copyFollowupMessage,
+  recordConfirmedFollowupSent,
+  requestFollowupDraft,
+} from '../services/followupService.js'
 import { PrioChip } from './atlas/AtlasTaskCard.jsx'
 import { renderMarkdown } from '../utils/markdownToJsx.jsx'
 
@@ -255,7 +260,7 @@ function SubtaskRow({ subtask, editingId, editText, setEditText, onToggle, onRem
    TaskDrawer — Atlas .overlay + .detail design
 ───────────────────────────────────────────── */
 export default function TaskDrawer() {
-  const { tasks, projects, tags, addTag, updateTask, deleteTask, addTask, addProject, taskDetail, setTaskDetail, isMobile } = useApp();
+  const { tasks, projects, tags, addTag, updateTask, deleteTask, addTask, addProject, taskDetail, setTaskDetail, isMobile, canEditContent } = useApp();
   const toast = useToast();
   const confirm = useConfirm();
 
@@ -277,6 +282,13 @@ export default function TaskDrawer() {
   const [followupLoading, setFollowupLoading] = useState(false);
   const [followupTone, setFollowupTone] = useState("friendly");
   const [followupDraft, setFollowupDraft] = useState(null);
+  const [recordingFollowup, setRecordingFollowup] = useState(false);
+
+  // Refs pro bezpečné asynchronní operace a prevenci race condition při přepnutí úkolu
+  const activeTaskIdRef = useRef(null);
+  const mountedRef = useRef(true);
+  const followupReqIdRef = useRef(0);
+  const recordingFollowupRef = useRef(false);
 
   // Mobile swipe-to-dismiss state
   const [dragY, setDragY] = useState(0);
@@ -291,6 +303,21 @@ export default function TaskDrawer() {
   const task = tasks.find((x) => x.id === taskDetail) ?? null;
 
   useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    activeTaskIdRef.current = task?.id ?? null;
+    followupReqIdRef.current += 1;
+    setFollowupLoading(false);
+    setFollowupDraft(null);
+    setRecordingFollowup(false);
+  }, [task?.id]);
+
+  useEffect(() => {
     if (!task) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setTitle(task.title);
@@ -299,7 +326,6 @@ export default function TaskDrawer() {
     setNpName("");
     setRemindAtDraft(toLocalDateTimeValue(task?.remindAt));
     setWaitingForDraft(task?.waitingFor || "");
-    setFollowupDraft(null);
   }, [task]);
 
   const onDragStart = useCallback((e) => {
@@ -391,77 +417,57 @@ export default function TaskDrawer() {
   };
 
   const handleGenerateFollowup = async () => {
-    if (followupLoading) return;
+    if (followupLoading || !task) return;
+    const targetTaskId = task.id;
+    const reqId = ++followupReqIdRef.current;
     setFollowupLoading(true);
     try {
-      const stamp = task.updatedAt || task.createdAt || Date.now();
-      const daysWaiting = Math.max(0, Math.floor((Date.now() - stamp) / 86400000));
-      const recentPhases = (task.phases || [])
-        .slice(-5)
-        .map((p) => String(p?.text || "").trim())
-        .filter(Boolean);
-
-      const { data, error } = await supabase.functions.invoke("ai-task-assist", {
-        body: {
-          action: "followup_message",
-          waitingFor: waitingForDraft.trim() || task.waitingFor || "",
-          collaborators: task.collaborators || [],
-          recentPhases,
-          daysWaiting,
-          tone: followupTone,
-          task: {
-            title: task.title,
-            description: task.description,
-            dueDate: task.dueDate,
-          },
-        },
+      const result = await requestFollowupDraft({
+        invokeFn: supabase.functions.invoke,
+        task,
+        waitingFor: waitingForDraft,
+        tone: followupTone,
+        isStillActive: () =>
+          mountedRef.current
+          && activeTaskIdRef.current === targetTaskId
+          && followupReqIdRef.current === reqId,
+        toast,
       });
-      if (error || data?.error) {
-        toast(data?.error || error?.message || "Nepodařilo se vygenerovat follow-up.", "error");
-        return;
+      if (result.ok && mountedRef.current && activeTaskIdRef.current === targetTaskId && followupReqIdRef.current === reqId) {
+        setFollowupDraft(result.draft);
       }
-      const parsed = parseAiJsonResult(data?.result);
-      if (!parsed || typeof parsed !== "object" || !parsed.body) {
-        toast("AI vrátilo neplatný návrh zprávy.", "error");
-        return;
-      }
-      setFollowupDraft({
-        subject: typeof parsed.subject === "string" ? parsed.subject.trim() : "",
-        body: String(parsed.body).trim(),
-      });
-    } catch (err) {
-      toast(err?.message || "Chyba při generování follow-upu", "error");
     } finally {
-      setFollowupLoading(false);
+      if (mountedRef.current && followupReqIdRef.current === reqId) {
+        setFollowupLoading(false);
+      }
     }
   };
 
-  const copyFollowup = (recordPhase = false) => {
-    if (!followupDraft?.body) return;
-    const fullText = followupDraft.subject
-      ? `Předmět: ${followupDraft.subject}\n\n${followupDraft.body}`
-      : followupDraft.body;
-    navigator.clipboard?.writeText(fullText)
-      .then(() => {
-        if (recordPhase) {
-          const targetLabel = waitingForDraft.trim() || task.waitingFor || "připomenutí";
-          s({
-            phases: [
-              ...(task.phases || []),
-              {
-                id: uuid4(),
-                date: new Date().toISOString(),
-                text: `📨 Odeslán follow-up (${targetLabel})`,
-              },
-            ],
-          });
-          toast("Zpráva zkopírována a zapsána do průběhu", "success");
-          setFollowupDraft(null);
-        } else {
-          toast("Zpráva zkopírována do schránky", "success");
-        }
-      })
-      .catch(() => toast("Nepodařilo se zkopírovat do schránky", "error"));
+  const handleCopyFollowup = () => {
+    copyFollowupMessage({ draft: followupDraft, toast });
+  };
+
+  const handleRecordFollowupSent = async () => {
+    if (!task || !canEditContent || recordingFollowupRef.current) return;
+    const targetTaskId = task.id;
+    setRecordingFollowup(true);
+    try {
+      await recordConfirmedFollowupSent({
+        taskId: targetTaskId,
+        waitingFor: waitingForDraft.trim() || task.waitingFor || "",
+        canEditContent,
+        confirm,
+        updateTask,
+        isStillActive: () => mountedRef.current && activeTaskIdRef.current === targetTaskId,
+        toast,
+        lockRef: recordingFollowupRef,
+        idGenerator: uuid4,
+      });
+    } finally {
+      if (mountedRef.current) {
+        setRecordingFollowup(false);
+      }
+    }
   };
 
   const handleAnalyzeEmail = async () => {
@@ -1077,13 +1083,15 @@ export default function TaskDrawer() {
               <input
                 className="detail-input"
                 value={waitingForDraft}
+                disabled={!canEditContent}
                 onChange={(e) => setWaitingForDraft(e.target.value)}
                 onBlur={() => {
+                  if (!canEditContent) return;
                   const next = waitingForDraft.trim() || null;
                   if (next !== (task.waitingFor ?? null)) s({ waitingFor: next });
                 }}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter") {
+                  if (e.key === "Enter" && canEditContent) {
                     e.preventDefault();
                     const next = waitingForDraft.trim() || null;
                     if (next !== (task.waitingFor ?? null)) s({ waitingFor: next });
@@ -1091,7 +1099,7 @@ export default function TaskDrawer() {
                 }}
                 placeholder="Čeká na… (např. reakce mailem od Malone)"
               />
-              {waitingForDraft && (
+              {waitingForDraft && canEditContent && (
                 <button
                   type="button"
                   className="btn"
@@ -1117,29 +1125,33 @@ export default function TaskDrawer() {
                     }}
                   >
                     <span>👥 {person}</span>
-                    <button
-                      type="button"
-                      onClick={() => removeCollaborator(person)}
-                      style={{ background: "none", border: "none", color: "var(--text-3)", cursor: "pointer", padding: 0, lineHeight: 1 }}
-                      title="Odebrat"
-                    >
-                      ×
-                    </button>
+                    {canEditContent && (
+                      <button
+                        type="button"
+                        onClick={() => removeCollaborator(person)}
+                        style={{ background: "none", border: "none", color: "var(--text-3)", cursor: "pointer", padding: 0, lineHeight: 1 }}
+                        title="Odebrat"
+                      >
+                        ×
+                      </button>
+                    )}
                   </span>
                 ))}
               </div>
             )}
 
-            <div className="row" style={{ gap: 8 }}>
-              <input
-                className="detail-input"
-                value={newCollab}
-                onChange={(e) => setNewCollab(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addCollaborator(); } }}
-                placeholder="Kdo na tom pracuje… (Enter přidá jméno)"
-              />
-              <button type="button" className="btn" onClick={addCollaborator} style={{ flexShrink: 0 }}>+</button>
-            </div>
+            {canEditContent && (
+              <div className="row" style={{ gap: 8 }}>
+                <input
+                  className="detail-input"
+                  value={newCollab}
+                  onChange={(e) => setNewCollab(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addCollaborator(); } }}
+                  placeholder="Kdo na tom pracuje… (Enter přidá jméno)"
+                />
+                <button type="button" className="btn" onClick={addCollaborator} style={{ flexShrink: 0 }}>+</button>
+              </div>
+            )}
 
             {(task.status === "waiting" || Boolean(task.waitingFor || waitingForDraft.trim())) && (
               <div style={{ marginTop: 10, paddingTop: 10, borderTop: "1px dashed var(--border-soft)", display: "flex", flexDirection: "column", gap: 8 }}>
@@ -1168,15 +1180,26 @@ export default function TaskDrawer() {
                       Vykání
                     </button>
                   </div>
-                  <button
-                    type="button"
-                    className="btn"
-                    onClick={handleGenerateFollowup}
-                    disabled={followupLoading}
-                    style={{ fontSize: 12 }}
-                  >
-                    <Icon name="sparkles" size={12} color="var(--accent)" /> {followupLoading ? "Píšu návrh…" : "Napsat follow-up"}
-                  </button>
+                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={handleGenerateFollowup}
+                      disabled={followupLoading}
+                      style={{ fontSize: 12 }}
+                    >
+                      <Icon name="sparkles" size={12} color="var(--accent)" /> {followupLoading ? "Píšu návrh…" : "Napsat follow-up"}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={handleRecordFollowupSent}
+                      disabled={!canEditContent || recordingFollowup}
+                      style={{ fontSize: 12 }}
+                    >
+                      <Icon name="check" size={12} color="currentColor" /> {recordingFollowup ? "Ukládám…" : "Zaznamenat odeslání"}
+                    </button>
+                  </div>
                 </div>
 
                 {followupDraft && (
@@ -1187,8 +1210,7 @@ export default function TaskDrawer() {
                     <div style={{ whiteSpace: "pre-wrap", color: "var(--text-2)", lineHeight: 1.45 }}>{followupDraft.body}</div>
                     <div style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "flex-end", marginTop: 2 }}>
                       <button type="button" className="btn" onClick={() => setFollowupDraft(null)} style={{ fontSize: 11.5 }}>Zavřít</button>
-                      <button type="button" className="btn" onClick={() => copyFollowup(false)} style={{ fontSize: 11.5 }}>Kopírovat</button>
-                      <button type="button" className="btn primary" onClick={() => copyFollowup(true)} style={{ fontSize: 11.5 }}>Kopírovat + zapsat do průběhu</button>
+                      <button type="button" className="btn primary" onClick={handleCopyFollowup} style={{ fontSize: 11.5 }}>Kopírovat zprávu</button>
                     </div>
                   </div>
                 )}
