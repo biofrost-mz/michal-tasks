@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import {
   normalizeTask,
+  fetchTaskById,
   insertTask,
   updateTaskDB,
   updateTaskPositions,
@@ -14,6 +15,7 @@ const mockUpdate = vi.fn();
 const mockEq = vi.fn();
 const mockIn = vi.fn();
 const mockSelect = vi.fn();
+const mockMaybeSingle = vi.fn();
 
 vi.mock("../supabase.js", () => ({
   supabase: {
@@ -21,7 +23,7 @@ vi.mock("../supabase.js", () => ({
       insert: mockInsert,
       update: mockUpdate,
       delete: vi.fn(() => ({ eq: mockEq })),
-      select: vi.fn(() => ({ in: mockIn })),
+      select: vi.fn((cols) => (cols === "task_id, tag_id" ? { in: mockIn } : { eq: mockEq })),
       eq: mockEq,
     })),
   },
@@ -345,5 +347,27 @@ describe("updateTaskPositions", () => {
     expect(mockUpdate).toHaveBeenNthCalledWith(2, { position: 2000 });
     expect(mockEq).toHaveBeenNthCalledWith(1, "id", "task-1");
     expect(mockEq).toHaveBeenNthCalledWith(2, "id", "task-2");
+  });
+});
+
+describe("fetchTaskById", () => {
+  beforeEach(() => {
+    mockEq.mockReset();
+    mockMaybeSingle.mockReset();
+  });
+
+  it("ověří existenci úkolu podle ID a workspace bez vyhazování při nenalezení", async () => {
+    mockEq
+      .mockReturnValueOnce({ eq: mockEq })
+      .mockReturnValueOnce({ maybeSingle: mockMaybeSingle });
+    mockMaybeSingle.mockResolvedValueOnce({
+      data: { id: "t-det", workspace_id: "ws-1", status: "todo" },
+      error: null,
+    });
+
+    const found = await fetchTaskById("t-det", "ws-1");
+    expect(found).toEqual({ id: "t-det", workspace_id: "ws-1", status: "todo" });
+    expect(mockEq).toHaveBeenNthCalledWith(1, "id", "t-det");
+    expect(mockEq).toHaveBeenNthCalledWith(2, "workspace_id", "ws-1");
   });
 });

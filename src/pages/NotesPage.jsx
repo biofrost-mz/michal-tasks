@@ -7,7 +7,7 @@ import Icon from '../components/Icon.jsx'
 import { NOTE_TEMPLATES, NOTE_STATUSES } from '../constants.js'
 import { projectColor, relTime } from '../utils.js'
 import { compareText, formatDate, formatDateTime } from '../locale.js'
-import { loadNoteDraft, saveNoteDraft } from '../utils/noteDraftStorage.js'
+import { clearNoteDraft, listNoteDrafts, loadNoteDraft, saveNoteDraft } from '../utils/noteDraftStorage.js'
 import DOMPurify from 'dompurify'
 
 const NoteBlockEditor = lazy(() => import('../components/notes/NoteBlockEditor.jsx'));
@@ -543,8 +543,9 @@ function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDe
 
   const [saveState, setSaveState] = useState(() => {
     if (note.saveError) return "error";
+    if (note.persisted === false && note.persistPromise) return "saving";
+    if (initialDraft || note.hasUnsavedContent) return "dirty";
     if (note.persisted === false) return "saving";
-    if (initialDraft) return "dirty";
     if (note.lastSavedAt) return "saved";
     return "idle";
   });
@@ -578,10 +579,13 @@ function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDe
       if (!mountedRef.current || noteIdRef.current !== reqNoteId || saveReqTokenRef.current !== reqToken) {
         return res;
       }
-      if (res?.ok) {
+      if (res?.ok && !res?.contentDirty) {
         setSaveState("saved");
         setLastSavedAt(res.savedAt || Date.now());
         setSaveErrorMsg(null);
+      } else if (res?.ok && res?.contentDirty) {
+        setSaveState("error");
+        setSaveErrorMsg((prev) => prev || "Obsah poznámky stále čeká na uložení");
       } else if (res?.reason !== "context_changed" && res?.reason !== "noop") {
         pendingPayloadRef.current = payload;
         dirtyRef.current = true;
@@ -640,10 +644,12 @@ function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDe
     if (note.saveError && !dirtyRef.current && saveStateRef.current !== "saving") {
       setSaveState("error");
       setSaveErrorMsg(note.saveError);
-    } else if (note.lastSavedAt && !dirtyRef.current && saveStateRef.current === "saving") {
+    } else if (note.hasUnsavedContent && !note.saveError && saveStateRef.current === "saved") {
+      setSaveState("dirty");
+    } else if (note.lastSavedAt && !note.hasUnsavedContent && !dirtyRef.current && saveStateRef.current === "saving") {
       setLastSavedAt(note.lastSavedAt);
     }
-  }, [note.saveError, note.lastSavedAt]);
+  }, [note.saveError, note.hasUnsavedContent, note.lastSavedAt]);
 
   useEffect(() => {
     if (dirtyRef.current) return;
@@ -812,10 +818,16 @@ function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDe
             <button
               type="button"
               onClick={() => flushSave(true)}
-              title={saveErrorMsg || "Zkusit uložit znovu"}
+              title={
+                note.localDraftSaved === false
+                  ? `${saveErrorMsg || "Uložení se nezdařilo"} (lokální zálohu v prohlížeči se nepodařilo zapsat)`
+                  : (saveErrorMsg || "Zkusit uložit znovu")
+              }
               style={{ fontSize:11, color:"#ef4444", background:"rgba(239,68,68,.12)", border:"1px solid rgba(239,68,68,.38)", borderRadius:6, padding:"3px 8px", fontWeight:700, cursor:"pointer" }}
             >
-              Uložení se nezdařilo · Zkusit znovu
+              {note.localDraftSaved === false
+                ? "Uložení i lokální záloha selhaly · Zkusit znovu"
+                : "Uložení se nezdařilo · Zkusit znovu"}
             </button>
           )}
           <button onClick={()=>setAiOpen(v=>!v)} style={{ display:"flex", alignItems:"center", gap:5, padding:"5px 10px", borderRadius:8, border:`1px solid ${aiOpen ? "rgba(var(--accent-rgb),0.38)" : "var(--border)"}`, background:aiOpen ? "rgba(var(--accent-rgb),0.094)" : "rgba(245,158,11,.1)", color:"#fde68a", fontSize:12, fontWeight:700, cursor:"pointer" }}>
@@ -1571,7 +1583,21 @@ function NotesAtlasGrid({ notes, onOpenNote, onCreate, projects }) {
 }
 
 /* ─── NotesSidebar ──────────────────────────── */
-function NotesSidebar({ notes, selId, onSelect, onCreate, projects, view = "editor", onSetView }) {
+function NotesSidebar({
+  notes,
+  selId,
+  onSelect,
+  onCreate,
+  projects,
+  view = "editor",
+  onSetView,
+  orphanDrafts = [],
+  onRestoreOrphanDraft,
+  onDismissOrphanDraft,
+  notesLoadError = null,
+  onRetryLoadNotes,
+  canEditContent = true,
+}) {
   const { tags: globalTags, updateNote, uiSettings } = useApp();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
@@ -1729,7 +1755,76 @@ function NotesSidebar({ notes, selId, onSelect, onCreate, projects, view = "edit
       </div>
 
       <div style={{ flex:1, overflow:"auto", padding:"6px 8px 8px" }}>
-        {sorted.length === 0 && (
+        {orphanDrafts.length > 0 && (
+          <div style={{ margin:"4px 2px 8px", padding:"9px 10px", borderRadius:10, border:"1px solid rgba(245,158,11,.35)", background:"rgba(245,158,11,.1)", display:"flex", flexDirection:"column", gap:7 }}>
+            <div style={{ fontSize:11.5, fontWeight:800, color:"#f59e0b" }}>
+              Nalezen neuložený koncept ({orphanDrafts.length})
+            </div>
+            {orphanDrafts.map((draft) => (
+              <div key={draft.id} style={{ display:"flex", flexDirection:"column", gap:5, paddingTop:4, borderTop:"1px solid rgba(245,158,11,.2)" }}>
+                <div style={{ fontSize:12, fontWeight:700, color:"var(--text)", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>
+                  {draft.title || "Nepojmenovaný koncept"}
+                </div>
+                <div style={{ display:"flex", alignItems:"center", gap:6 }}>
+                  <button
+                    type="button"
+                    disabled={!canEditContent}
+                    onClick={() => onRestoreOrphanDraft?.(draft)}
+                    style={{ fontSize:11, fontWeight:700, padding:"4px 9px", borderRadius:6, border:"none", background:"#f59e0b", color:"#111827", cursor:canEditContent ? "pointer" : "not-allowed", opacity:canEditContent ? 1 : 0.5 }}
+                  >
+                    Obnovit koncept
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onDismissOrphanDraft?.(draft)}
+                    style={{ fontSize:11, fontWeight:600, padding:"4px 8px", borderRadius:6, border:"1px solid var(--border)", background:"transparent", color:"var(--text-3)", cursor:"pointer" }}
+                  >
+                    Zahodit
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {notesLoadError && notes.length > 0 && (
+          <div style={{ margin:"4px 2px 8px", padding:"9px 10px", borderRadius:10, border:"1px solid rgba(239,68,68,.35)", background:"rgba(239,68,68,.1)", display:"flex", flexDirection:"column", gap:6 }}>
+            <div style={{ fontSize:11.5, fontWeight:700, color:"#ef4444" }}>
+              Poznámky se nepodařilo obnovit — zobrazuji naposledy načtený seznam.
+            </div>
+            {onRetryLoadNotes && (
+              <div>
+                <button
+                  type="button"
+                  onClick={() => onRetryLoadNotes()}
+                  style={{ fontSize:11, fontWeight:700, padding:"4px 9px", borderRadius:6, border:"1px solid rgba(239,68,68,.4)", background:"transparent", color:"#ef4444", cursor:"pointer" }}
+                >
+                  Zkusit načíst znovu
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {notesLoadError && notes.length === 0 ? (
+          <div style={{ textAlign:"center", padding:"32px 14px", color:"#ef4444" }}>
+            <div style={{ fontSize:13, fontWeight:700, marginBottom:5 }}>
+              Poznámky se nepodařilo načíst
+            </div>
+            <div style={{ fontSize:11.5, color:"var(--text-3)", marginBottom:12 }}>
+              {typeof notesLoadError === "string" ? notesLoadError : "Zkontroluj připojení a zkus načtení zopakovat."}
+            </div>
+            {onRetryLoadNotes && (
+              <button
+                type="button"
+                onClick={() => onRetryLoadNotes()}
+                style={{ padding:"7px 14px", borderRadius:8, border:"1px solid rgba(239,68,68,.4)", background:"rgba(239,68,68,.12)", color:"#ef4444", fontSize:12, fontWeight:700, cursor:"pointer" }}
+              >
+                Zkusit načíst znovu
+              </button>
+            )}
+          </div>
+        ) : sorted.length === 0 && (
           <div style={{ textAlign:"center", padding:"40px 16px", color:"var(--text-3)" }}>
             <div style={{ opacity:.1, marginBottom:12, display:"flex", justifyContent:"center" }}>
               <Icon name={filter==="archive" ? "archive" : "file-text"} size={44} color="var(--text)" strokeWidth={1} />
@@ -1835,7 +1930,27 @@ function NotesSidebar({ notes, selId, onSelect, onCreate, projects, view = "edit
 
 /* ─── NotesPage ─────────────────────────────── */
 export default function NotesPage() {
-  const { dk, notes, addNote, updateNote, deleteNote, projects, tasks, addTask, openNoteId, setOpenNoteId, isMobile, loaded } = useApp();
+  const {
+    dk,
+    notes,
+    deletedNotes = [],
+    notesLoadError = null,
+    addNote,
+    updateNote,
+    restoreOrphanNoteDraft,
+    deleteNote,
+    refetchAll,
+    projects,
+    tasks,
+    addTask,
+    openNoteId,
+    setOpenNoteId,
+    isMobile,
+    loaded,
+    userId,
+    activeWorkspaceId,
+    canEditContent = true,
+  } = useApp();
   const toast   = useToast();
   const confirm = useConfirm();
 
@@ -1844,6 +1959,42 @@ export default function NotesPage() {
   const [templatePicker, setTemplatePicker] = useState(false);
   const [showProps,      setShowProps]      = useState(false);
   const [notesView,      setNotesView]      = useState("editor"); // "editor" | "gallery"
+  const [dismissedDraftIds, setDismissedDraftIds] = useState([]);
+  const [draftRefreshTick, setDraftRefreshTick] = useState(0);
+
+  useEffect(() => {
+    setDismissedDraftIds([]);
+  }, [userId, activeWorkspaceId]);
+
+  const orphanDrafts = useMemo(() => {
+    if (!userId || !loaded) return [];
+    void draftRefreshTick;
+    return listNoteDrafts(userId, activeWorkspaceId).filter(
+      (d) =>
+        !notes.some((n) => n.id === d.id)
+        && !deletedNotes.some((n) => n.id === d.id)
+        && !dismissedDraftIds.includes(d.id)
+    );
+  }, [userId, activeWorkspaceId, loaded, notes, deletedNotes, dismissedDraftIds, draftRefreshTick]);
+
+  const handleRestoreOrphanDraft = (draft) => {
+    const restored = restoreOrphanNoteDraft?.(draft);
+    if (restored?.id) {
+      setSelId(restored.id);
+      setNotesView("editor");
+      if (isMobile) {
+        setMobileView("detail");
+        setShowProps(false);
+      }
+    }
+    setDraftRefreshTick((v) => v + 1);
+  };
+
+  const handleDismissOrphanDraft = (draft) => {
+    clearNoteDraft(userId, activeWorkspaceId, draft.id);
+    setDismissedDraftIds((prev) => (prev.includes(draft.id) ? prev : [...prev, draft.id]));
+    setDraftRefreshTick((v) => v + 1);
+  };
 
   useEffect(() => { injectNoteCSS(dk); }, [dk]);
 
@@ -1963,6 +2114,12 @@ export default function NotesPage() {
               projects={projects}
               view={notesView}
               onSetView={setNotesView}
+              orphanDrafts={orphanDrafts}
+              onRestoreOrphanDraft={handleRestoreOrphanDraft}
+              onDismissOrphanDraft={handleDismissOrphanDraft}
+              notesLoadError={notesLoadError}
+              onRetryLoadNotes={refetchAll}
+              canEditContent={canEditContent}
             />
           </div>
 
@@ -2040,6 +2197,12 @@ export default function NotesPage() {
             onSelect={(id) => { setSelId(id); setShowProps(false); setMobileView("detail"); }}
             onCreate={handleCreate}
             projects={projects}
+            orphanDrafts={orphanDrafts}
+            onRestoreOrphanDraft={handleRestoreOrphanDraft}
+            onDismissOrphanDraft={handleDismissOrphanDraft}
+            notesLoadError={notesLoadError}
+            onRetryLoadNotes={refetchAll}
+            canEditContent={canEditContent}
           />
         </div>
       )}

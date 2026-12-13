@@ -59,6 +59,17 @@ export function useNoteMutations({
   const persistedMapRef = useRef(null);
   if (!persistedMapRef.current) persistedMapRef.current = new Map();
 
+  // Verze neuloženého obsahu (title/content), aby dílčí mutace (pinned/icon)
+  // ani starší dokončené zápisy neodstranily neuložený koncept v prohlížeči.
+  const contentDirtyVerRef = useRef(null);
+  if (!contentDirtyVerRef.current) contentDirtyVerRef.current = new Map();
+
+  const contentSavedVerRef = useRef(null);
+  if (!contentSavedVerRef.current) contentSavedVerRef.current = new Map();
+
+  const deletedNoteIdsRef = useRef(null);
+  if (!deletedNoteIdsRef.current) deletedNoteIdsRef.current = new Set();
+
   const contextEpochRef = useRef(0);
   const prevScopeRef = useRef({ userId, activeWorkspaceId });
 
@@ -68,6 +79,9 @@ export function useNoteMutations({
       contextEpochRef.current += 1;
       noteQueueRef.current.clear();
       persistedMapRef.current.clear();
+      contentDirtyVerRef.current.clear();
+      contentSavedVerRef.current.clear();
+      deletedNoteIdsRef.current.clear();
       prevScopeRef.current = { userId, activeWorkspaceId };
     }
   }, [userId, activeWorkspaceId]);
@@ -125,6 +139,8 @@ export function useNoteMutations({
       createdAt: now,
       updatedAt: now,
       persisted: isGuest,
+      hasUnsavedContent: false,
+      localDraftSaved: true,
       saveError: null,
       lastSavedAt: isGuest ? now : null,
     };
@@ -137,47 +153,95 @@ export function useNoteMutations({
       return note;
     }
 
+    deletedNoteIdsRef.current.delete(note.id);
     persistedMapRef.current.set(note.id, false);
+    contentDirtyVerRef.current.set(note.id, 1);
+    contentSavedVerRef.current.set(note.id, 0);
     const targetUserId = userId;
     const targetWsId = activeWorkspaceId;
     const contextEpoch = contextEpochRef.current;
 
-    saveNoteDraft(targetUserId, targetWsId, note.id, {
+    const initialDraftSaved = saveNoteDraft(targetUserId, targetWsId, note.id, {
       title: note.title,
       content: note.content,
+      status: note.status,
+      icon: note.icon,
+      tags: note.tags,
+      primaryProjectId: note.primaryProjectId,
+      primaryTaskId: note.primaryTaskId,
+      extraProjectIds: note.extraProjectIds,
+      extraTaskIds: note.extraTaskIds,
       updatedAt: now,
     });
+    if (!initialDraftSaved) {
+      note.localDraftSaved = false;
+      patchLocalNote(note.id, { localDraftSaved: false });
+    }
 
-    const persistPromise = enqueueNoteWrite(note.id, async (isLatestInQueue) => {
+    const persistPromise = enqueueNoteWrite(note.id, async () => {
       if (contextEpochRef.current !== contextEpoch) {
         return { ok: false, reason: "context_changed" };
       }
+      if (deletedNoteIdsRef.current.has(note.id)) {
+        return { ok: false, reason: "deleted" };
+      }
       const latestNote = notesRef.current.find((n) => n.id === note.id) ?? note;
+      const flushedDirtyVer = contentDirtyVerRef.current.get(note.id) ?? 1;
       try {
         await noteService.insertNote(latestNote, targetUserId, targetWsId);
         persistedMapRef.current.set(note.id, true);
+        if (deletedNoteIdsRef.current.has(note.id)) {
+          return { ok: true, id: note.id, deletedInFlight: true };
+        }
         const savedAt = Date.now();
-        if (isLatestInQueue()) {
+        const prevSavedVer = contentSavedVerRef.current.get(note.id) ?? 0;
+        const nextSavedVer = Math.max(prevSavedVer, flushedDirtyVer);
+        contentSavedVerRef.current.set(note.id, nextSavedVer);
+        const currentDirtyVer = contentDirtyVerRef.current.get(note.id) ?? 0;
+        const stillHasUnsavedContent = currentDirtyVer > nextSavedVer;
+
+        if (!stillHasUnsavedContent) {
           clearNoteDraft(targetUserId, targetWsId, note.id);
         }
         if (contextEpochRef.current === contextEpoch) {
-          patchLocalNote(note.id, { persisted: true, saveError: null, lastSavedAt: savedAt });
+          patchLocalNote(note.id, {
+            persisted: true,
+            hasUnsavedContent: stillHasUnsavedContent,
+            localDraftSaved: true,
+            saveError: null,
+            ...(stillHasUnsavedContent ? {} : { lastSavedAt: savedAt }),
+          });
         }
-        return { ok: true, id: note.id, savedAt };
+        return { ok: true, id: note.id, savedAt, contentDirty: stillHasUnsavedContent };
       } catch (error) {
+        if (deletedNoteIdsRef.current.has(note.id)) {
+          return { ok: false, reason: "deleted", error };
+        }
         const friendly = appendFriendlyError("Poznámku se nepodařilo uložit", error);
         persistedMapRef.current.set(note.id, false);
         const latest = notesRef.current.find((n) => n.id === note.id) ?? latestNote;
-        saveNoteDraft(targetUserId, targetWsId, note.id, {
+        const draftSaved = saveNoteDraft(targetUserId, targetWsId, note.id, {
           title: latest.title,
           content: latest.content,
+          status: latest.status,
+          icon: latest.icon,
+          tags: latest.tags,
+          primaryProjectId: latest.primaryProjectId,
+          primaryTaskId: latest.primaryTaskId,
+          extraProjectIds: latest.extraProjectIds,
+          extraTaskIds: latest.extraTaskIds,
           updatedAt: Date.now(),
         });
         if (contextEpochRef.current === contextEpoch) {
-          patchLocalNote(note.id, { persisted: false, saveError: friendly });
+          patchLocalNote(note.id, {
+            persisted: false,
+            hasUnsavedContent: true,
+            localDraftSaved: draftSaved,
+            saveError: friendly,
+          });
           reportError?.(friendly, error);
         }
-        return { ok: false, error, message: friendly };
+        return { ok: false, error, message: friendly, localDraftSaved: draftSaved };
       }
     });
 
@@ -188,18 +252,36 @@ export function useNoteMutations({
   const updateNote = useCallback((id, u) => {
     if (!guardContentEdit()) return Promise.resolve({ ok: false, reason: "forbidden" });
     const current = notesRef.current.find((n) => n.id === id) ?? null;
-    if (!current) return Promise.resolve({ ok: false, reason: "not_found" });
+    if (!current || deletedNoteIdsRef.current.has(id)) return Promise.resolve({ ok: false, reason: "not_found" });
 
     const cleanU = sanitizeNotePatch(u);
     if (Object.keys(cleanU).length === 0) return Promise.resolve({ ok: false, reason: "noop" });
 
     const now = Date.now();
-    const merged = { ...current, ...cleanU, updatedAt: now, saveError: null };
+    const hasContentFields = hasOwn(cleanU, "title") || hasOwn(cleanU, "content");
+    const nextDirtyVer = hasContentFields
+      ? (contentDirtyVerRef.current.get(id) ?? 0) + 1
+      : (contentDirtyVerRef.current.get(id) ?? 0);
+    if (hasContentFields) {
+      contentDirtyVerRef.current.set(id, nextDirtyVer);
+    }
+
+    const preserveUnsaved = (contentDirtyVerRef.current.get(id) ?? 0) > (contentSavedVerRef.current.get(id) ?? 0);
+    const merged = {
+      ...current,
+      ...cleanU,
+      updatedAt: now,
+      hasUnsavedContent: hasContentFields ? true : Boolean(current.hasUnsavedContent || preserveUnsaved),
+      saveError: hasContentFields ? null : current.saveError,
+    };
     notesRef.current = notesRef.current.map((n) => (n.id === id ? merged : n));
     setNotes((prev) => prev.map((n) => (n.id === id ? merged : n)));
 
     if (!userId) {
-      patchLocalNote(id, { persisted: true, saveError: null, lastSavedAt: now });
+      if (hasContentFields) {
+        contentSavedVerRef.current.set(id, nextDirtyVer);
+      }
+      patchLocalNote(id, { persisted: true, hasUnsavedContent: false, saveError: null, lastSavedAt: now });
       return Promise.resolve({ ok: true, savedAt: now });
     }
 
@@ -207,12 +289,23 @@ export function useNoteMutations({
     const targetWsId = activeWorkspaceId;
     const contextEpoch = contextEpochRef.current;
 
-    if (hasOwn(cleanU, "title") || hasOwn(cleanU, "content")) {
-      saveNoteDraft(targetUserId, targetWsId, id, {
+    let draftSaved = merged.localDraftSaved !== false;
+    if (hasContentFields) {
+      draftSaved = saveNoteDraft(targetUserId, targetWsId, id, {
         title: merged.title,
         content: merged.content,
+        status: merged.status,
+        icon: merged.icon,
+        tags: merged.tags,
+        primaryProjectId: merged.primaryProjectId,
+        primaryTaskId: merged.primaryTaskId,
+        extraProjectIds: merged.extraProjectIds,
+        extraTaskIds: merged.extraTaskIds,
         updatedAt: now,
       });
+      if (!draftSaved) {
+        patchLocalNote(id, { localDraftSaved: false });
+      }
     }
 
     const payload = { updated_at: new Date(now).toISOString() };
@@ -228,15 +321,23 @@ export function useNoteMutations({
     if (hasOwn(cleanU, "archived")) payload.archived = cleanU.archived;
     if (hasOwn(cleanU, "tags")) payload.tags = cleanU.tags?.length ? cleanU.tags : null;
 
-    return enqueueNoteWrite(id, async (isLatestInQueue) => {
+    return enqueueNoteWrite(id, async () => {
       if (contextEpochRef.current !== contextEpoch) {
         return { ok: false, reason: "context_changed" };
+      }
+      if (deletedNoteIdsRef.current.has(id)) {
+        return { ok: false, reason: "deleted" };
       }
 
       const latest = notesRef.current.find((n) => n.id === id) ?? merged;
       const isPersisted = persistedMapRef.current.has(id)
         ? persistedMapRef.current.get(id)
         : current.persisted !== false;
+
+      // Při upsertu neperzistovaného řádku zapíšeme nejnovější stav z `latest`, u update jen pokud šlo o obsah/název.
+      const flushedVer = !isPersisted
+        ? (contentDirtyVerRef.current.get(id) ?? 0)
+        : (hasContentFields ? nextDirtyVer : null);
 
       try {
         if (!isPersisted) {
@@ -246,31 +347,107 @@ export function useNoteMutations({
           await noteService.updateNoteDB(id, payload);
         }
 
+        if (deletedNoteIdsRef.current.has(id)) {
+          return { ok: true, deletedInFlight: true };
+        }
+
         const savedAt = Date.now();
-        if (isLatestInQueue()) {
+        if (flushedVer !== null) {
+          const prevSavedVer = contentSavedVerRef.current.get(id) ?? 0;
+          contentSavedVerRef.current.set(id, Math.max(prevSavedVer, flushedVer));
+        }
+
+        const currentDirtyVer = contentDirtyVerRef.current.get(id) ?? 0;
+        const currentSavedVer = contentSavedVerRef.current.get(id) ?? 0;
+        const stillHasUnsavedContent = currentDirtyVer > currentSavedVer;
+
+        if (!stillHasUnsavedContent) {
           clearNoteDraft(targetUserId, targetWsId, id);
         }
+
+        const latestAfterSave = notesRef.current.find((n) => n.id === id);
         if (contextEpochRef.current === contextEpoch) {
-          patchLocalNote(id, { persisted: true, saveError: null, lastSavedAt: savedAt });
+          patchLocalNote(id, {
+            persisted: true,
+            hasUnsavedContent: stillHasUnsavedContent,
+            localDraftSaved: stillHasUnsavedContent ? draftSaved : true,
+            saveError: stillHasUnsavedContent ? (latestAfterSave?.saveError || null) : null,
+            ...(stillHasUnsavedContent ? {} : { lastSavedAt: savedAt }),
+          });
         }
-        return { ok: true, savedAt };
+        return { ok: true, savedAt, contentDirty: stillHasUnsavedContent };
       } catch (error) {
+        if (deletedNoteIdsRef.current.has(id)) {
+          return { ok: false, reason: "deleted", error };
+        }
         const friendly = appendFriendlyError("Poznámku se nepodařilo uložit", error);
         const latestOnError = notesRef.current.find((n) => n.id === id) ?? latest;
-        saveNoteDraft(targetUserId, targetWsId, id, {
+        const fallbackDraftSaved = saveNoteDraft(targetUserId, targetWsId, id, {
           title: latestOnError.title,
           content: latestOnError.content,
+          status: latestOnError.status,
+          icon: latestOnError.icon,
+          tags: latestOnError.tags,
+          primaryProjectId: latestOnError.primaryProjectId,
+          primaryTaskId: latestOnError.primaryTaskId,
+          extraProjectIds: latestOnError.extraProjectIds,
+          extraTaskIds: latestOnError.extraTaskIds,
           updatedAt: Date.now(),
         });
+        const dirtyAfterErr = (contentDirtyVerRef.current.get(id) ?? 0) > (contentSavedVerRef.current.get(id) ?? 0);
         if (contextEpochRef.current === contextEpoch) {
           // Zachováme rozepsaný text v UI i po selhání, aby uživatel nepřišel o práci a mohl kliknout na Zkusit znovu.
-          patchLocalNote(id, { saveError: friendly });
+          patchLocalNote(id, {
+            hasUnsavedContent: dirtyAfterErr || hasContentFields,
+            localDraftSaved: fallbackDraftSaved,
+            saveError: friendly,
+          });
           reportError?.(friendly, error);
         }
-        return { ok: false, error, message: friendly };
+        return { ok: false, error, message: friendly, localDraftSaved: fallbackDraftSaved };
       }
     });
   }, [userId, activeWorkspaceId, setNotes, reportError, guardContentEdit, enqueueNoteWrite, patchLocalNote]);
+
+  const restoreOrphanNoteDraft = useCallback((draft) => {
+    if (!guardContentEdit()) return null;
+    if (!draft?.id) return null;
+    const existing = notesRef.current.find((n) => n.id === draft.id);
+    if (existing) return existing;
+    if (deletedNotesRef.current.some((n) => n.id === draft.id)) return null;
+
+    const now = draft.updatedAt || Date.now();
+    const note = {
+      id: draft.id,
+      title: draft.title || "",
+      content: draft.content || "",
+      primaryProjectId: draft.primaryProjectId || null,
+      primaryTaskId: draft.primaryTaskId || null,
+      extraProjectIds: Array.isArray(draft.extraProjectIds) ? draft.extraProjectIds : [],
+      extraTaskIds: Array.isArray(draft.extraTaskIds) ? draft.extraTaskIds : [],
+      pinned: false,
+      status: draft.status || "draft",
+      icon: draft.icon || null,
+      archived: false,
+      tags: Array.isArray(draft.tags) ? draft.tags : [],
+      workspaceId: activeWorkspaceId || null,
+      createdAt: now,
+      updatedAt: now,
+      persisted: false,
+      hasUnsavedContent: true,
+      localDraftSaved: true,
+      saveError: null,
+      lastSavedAt: null,
+    };
+
+    deletedNoteIdsRef.current.delete(note.id);
+    persistedMapRef.current.set(note.id, false);
+    contentDirtyVerRef.current.set(note.id, 1);
+    contentSavedVerRef.current.set(note.id, 0);
+    notesRef.current = [note, ...notesRef.current];
+    setNotes((prev) => (prev.some((n) => n.id === note.id) ? prev : [note, ...prev]));
+    return note;
+  }, [activeWorkspaceId, guardContentEdit, setNotes]);
 
   const retryNoteSave = useCallback((id) => {
     const current = notesRef.current.find((n) => n.id === id) ?? null;
@@ -283,44 +460,59 @@ export function useNoteMutations({
     const target = notesRef.current.find((n) => n.id === id) ?? null;
     if (!target) return Promise.resolve({ ok: false, reason: "not_found" });
 
+    deletedNoteIdsRef.current.add(id);
     clearNoteDraft(userId, activeWorkspaceId, id);
+    contentDirtyVerRef.current.delete(id);
+    contentSavedVerRef.current.delete(id);
 
-    const isPersisted = persistedMapRef.current.has(id)
-      ? persistedMapRef.current.get(id)
-      : target.persisted !== false;
+    const updated = { ...target, status: "deleted", updatedAt: Date.now() };
+    const targetUserId = userId;
+    const contextEpoch = contextEpochRef.current;
 
-    if (!userId || !isPersisted) {
-      notesRef.current = notesRef.current.filter((n) => n.id !== id);
-      setNotes((prev) => prev.filter((n) => n.id !== id));
+    // Okamžité optimistické odebrání ze seznamu; skutečný stav v DB se vyhodnotí až ve frontě za běžícím insertem.
+    notesRef.current = notesRef.current.filter((n) => n.id !== id);
+    setNotes((prev) => prev.filter((n) => n.id !== id));
+    setDeletedNotes((prev) => (prev.some((x) => x.id === id) ? prev : [...prev, updated]));
+
+    if (!targetUserId) {
       persistedMapRef.current.delete(id);
       return Promise.resolve({ ok: true });
     }
 
-    const updated = { ...target, status: "deleted", updatedAt: Date.now() };
-    return enqueueNoteWrite(id, () =>
-      runOptimisticMutation({
-        apply: () => {
-          notesRef.current = notesRef.current.filter((n) => n.id !== id);
-          setNotes((prev) => prev.filter((n) => n.id !== id));
-          setDeletedNotes((prev) => [...prev, updated]);
-        },
+    return enqueueNoteWrite(id, async () => {
+      if (contextEpochRef.current !== contextEpoch) {
+        return { ok: false, reason: "context_changed" };
+      }
+      const isPersisted = persistedMapRef.current.has(id)
+        ? persistedMapRef.current.get(id)
+        : target.persisted !== false;
+
+      if (!isPersisted) {
+        persistedMapRef.current.delete(id);
+        return { ok: true };
+      }
+
+      return runOptimisticMutation({
+        apply: () => {},
         persist: () =>
           noteService.updateNoteDB(id, { status: "deleted", updated_at: new Date().toISOString() }),
         rollback: () => {
+          deletedNoteIdsRef.current.delete(id);
           notesRef.current = [target, ...notesRef.current];
-          setNotes((prev) => [...prev, target]);
+          setNotes((prev) => (prev.some((x) => x.id === id) ? prev : [...prev, target]));
           setDeletedNotes((prev) => prev.filter((x) => x.id !== id));
         },
         onError: reportError,
         errorMessage: "Poznámku se nepodařilo přesunout do koše",
-      })
-    );
+      });
+    });
   }, [userId, activeWorkspaceId, setNotes, setDeletedNotes, reportError, guardContentEdit, enqueueNoteWrite]);
 
   const restoreNote = useCallback((id) => {
     if (!guardContentEdit()) return;
     const target = deletedNotesRef.current.find((x) => x.id === id);
     if (!target) return;
+    deletedNoteIdsRef.current.delete(id);
     const restored = { ...target, status: "draft", updatedAt: Date.now() };
 
     runOptimisticMutation({
@@ -344,7 +536,10 @@ export function useNoteMutations({
   const hardDeleteNote = useCallback((id) => {
     if (!guardContentEdit()) return;
     const target = deletedNotesRef.current.find((x) => x.id === id);
+    deletedNoteIdsRef.current.add(id);
     clearNoteDraft(userId, activeWorkspaceId, id);
+    contentDirtyVerRef.current.delete(id);
+    contentSavedVerRef.current.delete(id);
     persistedMapRef.current.delete(id);
     runOptimisticMutation({
       apply: () => setDeletedNotes((prev) => prev.filter((x) => x.id !== id)),
@@ -355,5 +550,5 @@ export function useNoteMutations({
     });
   }, [userId, activeWorkspaceId, setDeletedNotes, reportError, guardContentEdit]);
 
-  return { addNote, updateNote, retryNoteSave, deleteNote, restoreNote, hardDeleteNote };
+  return { addNote, updateNote, retryNoteSave, restoreOrphanNoteDraft, deleteNote, restoreNote, hardDeleteNote };
 }

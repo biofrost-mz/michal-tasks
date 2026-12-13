@@ -5,14 +5,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
-const { mockToast, mockConfirm, mockUpdateNote, mockAddNote, appState } = vi.hoisted(() => ({
+const { mockToast, mockConfirm, mockUpdateNote, mockAddNote, mockRestoreOrphanNoteDraft, mockRefetchAll, appState } = vi.hoisted(() => ({
   mockToast: vi.fn(),
   mockConfirm: vi.fn().mockResolvedValue(true),
   mockUpdateNote: vi.fn(),
   mockAddNote: vi.fn(),
+  mockRestoreOrphanNoteDraft: vi.fn(),
+  mockRefetchAll: vi.fn().mockResolvedValue(undefined),
   appState: {
     dk: true,
     notes: [],
+    deletedNotes: [],
+    notesLoadError: null,
     projects: [],
     tasks: [],
     tags: [],
@@ -31,6 +35,8 @@ vi.mock("../context/AppContext.jsx", () => ({
     ...appState,
     addNote: mockAddNote,
     updateNote: mockUpdateNote,
+    restoreOrphanNoteDraft: mockRestoreOrphanNoteDraft,
+    refetchAll: mockRefetchAll,
     deleteNote: vi.fn(),
     addTask: vi.fn(),
     addTag: vi.fn(),
@@ -73,10 +79,15 @@ describe("NotesPage UI reliability (Sprint 02B.1)", () => {
     mockToast.mockReset();
     mockUpdateNote.mockReset();
     mockAddNote.mockReset();
+    mockRestoreOrphanNoteDraft.mockReset();
+    mockRefetchAll.mockReset().mockResolvedValue(undefined);
 
     appState.userId = "user-1";
     appState.activeWorkspaceId = "ws-1";
     appState.canEditContent = true;
+    appState.notesLoadError = null;
+    appState.deletedNotes = [];
+    appState.openNoteId = null;
     appState.notes = [
       {
         id: "note-a",
@@ -260,5 +271,71 @@ describe("NotesPage UI reliability (Sprint 02B.1)", () => {
 
     expect(container.textContent).toContain("Uložení se nezdařilo");
     expect(findButton(container, "Zkusit znovu")).toBeTruthy();
+  });
+
+  it("N01: po reloadu bez poznámky v DB nabídne banner osiřelého konceptu a akci Obnovit koncept", async () => {
+    appState.notes = [];
+    saveNoteDraft("user-1", "ws-1", "note-orphan-1", {
+      title: "Nepovedený insert",
+      content: "<p>Důležitý text</p>",
+      updatedAt: 7000,
+    });
+    // Cizí workspace koncept se nesmí zobrazit
+    saveNoteDraft("user-1", "ws-other", "note-orphan-2", {
+      title: "Cizí workspace",
+      content: "<p>Tajné</p>",
+      updatedAt: 7000,
+    });
+
+    await act(async () => {
+      root.render(<NotesPage />);
+    });
+
+    expect(container.textContent).toContain("Nepovedený insert");
+    expect(container.textContent).not.toContain("Cizí workspace");
+    const restoreBtn = findButton(container, "Obnovit koncept");
+    expect(restoreBtn).toBeTruthy();
+
+    await act(async () => {
+      restoreBtn.click();
+    });
+
+    expect(mockRestoreOrphanNoteDraft).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: "note-orphan-1",
+        title: "Nepovedený insert",
+      }),
+    );
+  });
+
+  it("N03: při chybě načtení a prázdném seznamu zobrazí chybu s tlačítkem Zkusit načíst znovu místo prázdného seznamu", async () => {
+    appState.notes = [];
+    appState.notesLoadError = "DB connection failed";
+
+    await act(async () => {
+      root.render(<NotesPage />);
+    });
+
+    expect(container.textContent).toContain("Poznámky se nepodařilo načíst");
+    expect(container.textContent).not.toContain("Žádné poznámky");
+    const retryBtn = findButton(container, "Zkusit načíst znovu");
+    expect(retryBtn).toBeTruthy();
+
+    await act(async () => {
+      retryBtn.click();
+    });
+    expect(mockRefetchAll).toHaveBeenCalledTimes(1);
+  });
+
+  it("N03: při chybě znovunačtení se zachovanými poznámkami zobrazí varování a tlačítko pro opakování", async () => {
+    appState.notesLoadError = "Timeout při refetchi";
+
+    await act(async () => {
+      root.render(<NotesPage />);
+    });
+
+    expect(container.textContent).toContain("Poznámka A");
+    expect(container.textContent).toContain("Poznámky se nepodařilo obnovit");
+    expect(findButton(container, "Zkusit načíst znovu")).toBeTruthy();
   });
 });

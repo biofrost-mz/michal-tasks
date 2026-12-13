@@ -416,6 +416,7 @@ export function AppProvider({ children }) {
 
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState(null);
+  const [notesLoadError, setNotesLoadError] = useState(null);
   const [refreshCount, setRefreshCount] = useState(0);
   const refetchAll = useCallback(() => setRefreshCount((c) => c + 1), []);
 
@@ -569,6 +570,7 @@ export function AppProvider({ children }) {
     if (!userId) {
       loadedContextRef.current = { userId: null, workspaceId: null };
       invalidateTaskMutationContext();
+      setNotesLoadError(null);
       setLoaded(true);
       return;
     }
@@ -655,10 +657,18 @@ export function AppProvider({ children }) {
 
         setTags(data.tags || []);
 
-        setNotes(loadedNotes.filter((n) => n.status !== "deleted"));
-        setDeletedNotes(loadedNotes.filter((n) => n.status === "deleted"));
         if (data.notesError) {
+          const notesErrMsg = data.notesError?.message || "Poznámky se nepodařilo načíst z databáze";
+          setNotesLoadError(notesErrMsg);
+          if (!isSameContext) {
+            setNotes([]);
+            setDeletedNotes([]);
+          }
           reportError("Poznámky se nepodařilo načíst z databáze", data.notesError);
+        } else {
+          setNotesLoadError(null);
+          setNotes(loadedNotes.filter((n) => n.status !== "deleted"));
+          setDeletedNotes(loadedNotes.filter((n) => n.status === "deleted"));
         }
 
         setAttachments(data.attachments ?? []);
@@ -850,7 +860,7 @@ export function AppProvider({ children }) {
   const addTask = useCallback((task, options = {}) => {
     if (!guardContentEdit()) return null;
     const tsk = {
-      id: uuid4(),
+      id: task?.id || uuid4(),
       title: (task?.title || "").trim(),
       description: task?.description || "",
       status: task?.status || "todo",
@@ -882,10 +892,16 @@ export function AppProvider({ children }) {
       apply: () => setTasks((p) => [...p, tsk]),
       persist: async () => {
         await taskService.insertTask(tsk, userId, activeWorkspaceId);
+        let tagsPersisted = true;
         if (tsk.tagIds?.length) {
-          await taskService.insertTaskTags(tsk.id, tsk.tagIds, userId);
+          try {
+            await taskService.insertTaskTags(tsk.id, tsk.tagIds, userId);
+          } catch (tagErr) {
+            tagsPersisted = false;
+            console.warn("insertTaskTags failed after task insert:", tagErr);
+          }
         }
-        return { id: tsk.id };
+        return { id: tsk.id, taskPersisted: true, tagsPersisted };
       },
       rollback: () => setTasks((p) => p.filter((t) => t.id !== tsk.id)),
       onError: reportError,
@@ -1210,6 +1226,7 @@ export function AppProvider({ children }) {
     addNote,
     updateNote,
     retryNoteSave,
+    restoreOrphanNoteDraft,
     deleteNote,
     restoreNote,
     hardDeleteNote,
@@ -1310,6 +1327,9 @@ export function AppProvider({ children }) {
     const loadToken = ++wsLoadTokenRef.current;
     const isStale = () => loadToken !== wsLoadTokenRef.current;
     setLoaded(false);
+    setNotes([]);
+    setDeletedNotes([]);
+    setNotesLoadError(null);
     try {
       await setActiveWorkspaceId(wsId);
       const data = await dbFetchAll(userId, wsId);
@@ -1328,10 +1348,16 @@ export function AppProvider({ children }) {
 
       setTags(data.tags || []);
 
-      setNotes(loadedNotes.filter((n) => n.status !== "deleted"));
-      setDeletedNotes(loadedNotes.filter((n) => n.status === "deleted"));
       if (data.notesError) {
+        const notesErrMsg = data.notesError?.message || "Poznámky se nepodařilo načíst z databáze";
+        setNotesLoadError(notesErrMsg);
+        setNotes([]);
+        setDeletedNotes([]);
         reportError("Poznámky se nepodařilo načíst z databáze", data.notesError);
+      } else {
+        setNotesLoadError(null);
+        setNotes(loadedNotes.filter((n) => n.status !== "deleted"));
+        setDeletedNotes(loadedNotes.filter((n) => n.status === "deleted"));
       }
 
       setAttachments(data.attachments ?? []);
@@ -1531,9 +1557,11 @@ export function AppProvider({ children }) {
     setTasksPageFilter,
     notes,
     deletedNotes,
+    notesLoadError,
     addNote,
     updateNote,
     retryNoteSave,
+    restoreOrphanNoteDraft,
     deleteNote,
     restoreNote,
     hardDeleteNote,
@@ -1582,7 +1610,7 @@ export function AppProvider({ children }) {
     permanentlyDeleteProject: hardDeleteProject,
     permanentlyDeleteNote: hardDeleteNote,
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [t, dk, uiSettings, loaded, loadError, projects, deletedProjects, tasks, deletedTasks, tags,
+  }), [t, dk, uiSettings, loaded, loadError, notesLoadError, projects, deletedProjects, tasks, deletedTasks, tags,
     notes, deletedNotes, quickTodos, attachments, workspaces, activeWorkspaceId, workspaceMembers,
     page, selProject, taskDetail, search, dashFilter, tasksPageFilter, openNoteId, cmdOpen,
     isMobile, errorQueue, userId, userEmail, isSystemAdmin, undoAvailable, canEditContent,
@@ -1592,7 +1620,7 @@ export function AppProvider({ children }) {
     reorderTasks, addTask, updateTask, deleteTask, restoreTask, hardDeleteTask,
     addTag, updateTag, deleteTag, setPage, setTimelineOffsetDays, timelineOffsetDays,
     setSelProject, openProject, setTaskDetail, setSearch, setDashFilter, setTasksPageFilter,
-    addNote, updateNote, retryNoteSave, deleteNote, restoreNote, hardDeleteNote, openNote, setOpenNoteId,
+    addNote, updateNote, retryNoteSave, restoreOrphanNoteDraft, deleteNote, restoreNote, hardDeleteNote, openNote, setOpenNoteId,
     addQuickTodo, archiveQuickTodo, restoreQuickTodo, deleteQuickTodo, updateQuickTodo,
     clearArchivedQuickTodos, setCmdOpen, uploadAttachment, deleteAttachment,
     switchWorkspace, createWorkspace, generateInviteLink, acceptInvite, renameWorkspace,

@@ -69,6 +69,44 @@ export function clearPromotedQuickTodoRecord(userId, workspaceId, todoId) {
   }
 }
 
+function fnv1a32(input, seed) {
+  let hash = seed >>> 0;
+  for (let i = 0; i < input.length; i += 1) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash >>> 0;
+}
+
+/**
+ * Odvodí stabilní deterministické UUIDv5-formátované ID cílového úkolu z `todoId` a `workspaceId`.
+ * Umožní opakovanému pokusu po ztrátě odpovědi nebo při nedostupném localStorage
+ * dohledat stejný řádek v DB (PK `tasks.id`) a zabránit duplicitnímu insertu.
+ */
+export function derivePromotedTaskId(todoId, workspaceId = null) {
+  const input = `${workspaceId || "local"}:${String(todoId || "")}`;
+  const p1 = fnv1a32(`0:${input}`, 0x811c9dc5);
+  const p2 = fnv1a32(`1:${input}`, 0x9e3779b1);
+  const p3 = fnv1a32(`2:${input}`, 0x85ebca6b);
+  const p4 = fnv1a32(`3:${input}`, 0xc2b2ae35);
+
+  const bytes = new Uint8Array(16);
+  const parts = [p1, p2, p3, p4];
+  parts.forEach((val, idx) => {
+    bytes[idx * 4] = (val >>> 24) & 0xff;
+    bytes[idx * 4 + 1] = (val >>> 16) & 0xff;
+    bytes[idx * 4 + 2] = (val >>> 8) & 0xff;
+    bytes[idx * 4 + 3] = val & 0xff;
+  });
+
+  // UUID v5 verze (0101xxxx) a RFC 4122 varianta (10xxxxxx)
+  bytes[6] = (bytes[6] & 0x0f) | 0x50;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
+}
+
 function normalizeTagName(s) {
   return String(s || "")
     .toLowerCase()
@@ -84,6 +122,7 @@ export async function promoteQuickTodoToTask({
   canEditContent = false,
   addTask,
   archiveQuickTodo,
+  findTaskById = null,
   inFlightSet = null,
   isStillActive = () => true,
 }) {
@@ -102,9 +141,26 @@ export async function promoteQuickTodoToTask({
 
   inFlightSet?.add(todo.id);
   try {
+    const deterministicTaskId = derivePromotedTaskId(todo.id, activeWorkspaceId);
     const existingRecord = loadPromotedQuickTodoRecord(userId, activeWorkspaceId, todo.id);
     let taskId = existingRecord?.taskId ?? null;
-    const resumedFromPartial = Boolean(taskId);
+    let resumedFromPartial = Boolean(taskId);
+    let tagsSynced = existingRecord?.tagsSynced ?? true;
+
+    // Pokud lokální stopa chybí (např. po vymazání/nedostupnosti localStorage nebo ztrátě odpovědi),
+    // ověříme před insertem v DB existenci úkolu pod deterministickým ID.
+    if (!taskId && typeof findTaskById === "function") {
+      try {
+        const existingTask = await findTaskById(deterministicTaskId, activeWorkspaceId);
+        if (existingTask?.id) {
+          taskId = existingTask.id;
+          resumedFromPartial = true;
+          savePromotedQuickTodoRecord(userId, activeWorkspaceId, todo.id, taskId);
+        }
+      } catch {
+        // Přechodná chyba kontroly DB — zkusíme běžný insert se stejným deterministickým ID.
+      }
+    }
 
     if (!taskId) {
       const todoTagsNorm = new Set((todo.tags || []).map(normalizeTagName));
@@ -114,6 +170,7 @@ export async function promoteQuickTodoToTask({
 
       const created = addTask(
         {
+          id: deterministicTaskId,
           title: todo.text,
           description: todo.description || "",
           priority: todo.priority || null,
@@ -130,10 +187,28 @@ export async function promoteQuickTodoToTask({
 
       const createRes = created.persistPromise ? await created.persistPromise : { ok: true };
       if (!createRes?.ok) {
-        return { ok: false, stage: "create_task", error: createRes?.error };
+        // Zkontrolujeme, zda insert v DB přesto neproběhl (např. ztracená odpověď nebo 23505 duplicate).
+        if (typeof findTaskById === "function") {
+          try {
+            const recoveredTask = await findTaskById(created.id, activeWorkspaceId);
+            if (recoveredTask?.id) {
+              taskId = recoveredTask.id;
+              resumedFromPartial = true;
+            }
+          } catch {
+            // DB potvrzení se nepodařilo získat -> nearchivujeme QuickTodo, ať nedojde ke ztrátě.
+          }
+        }
+        if (!taskId) {
+          return { ok: false, stage: "create_task", error: createRes?.error };
+        }
+      } else {
+        taskId = created.id;
+        if (createRes?.data?.tagsPersisted === false) {
+          tagsSynced = false;
+        }
       }
 
-      taskId = created.id;
       savePromotedQuickTodoRecord(userId, activeWorkspaceId, todo.id, taskId);
     }
 
@@ -145,6 +220,7 @@ export async function promoteQuickTodoToTask({
         reason: "stale",
         taskId,
         resumedFromPartial,
+        ...(tagsSynced === false ? { tagsSynced: false } : {}),
       };
     }
 
@@ -156,12 +232,18 @@ export async function promoteQuickTodoToTask({
         stage: "archive_quick_todo",
         taskId,
         resumedFromPartial,
+        ...(tagsSynced === false ? { tagsSynced: false } : {}),
         error: archiveRes?.error,
       };
     }
 
     clearPromotedQuickTodoRecord(userId, activeWorkspaceId, todo.id);
-    return { ok: true, taskId, resumedFromPartial };
+    return {
+      ok: true,
+      taskId,
+      resumedFromPartial,
+      ...(tagsSynced === false ? { tagsSynced: false } : {}),
+    };
   } finally {
     inFlightSet?.delete(todo.id);
   }

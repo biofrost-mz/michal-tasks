@@ -36,7 +36,7 @@ vi.mock("../../supabase.js", () => ({
 }));
 
 import { useNoteMutations } from "./useNoteMutations.js";
-import { loadNoteDraft } from "../../utils/noteDraftStorage.js";
+import { loadNoteDraft, saveNoteDraft, listNoteDrafts } from "../../utils/noteDraftStorage.js";
 
 describe("useNoteMutations reliability (Sprint 02B.1 / Z03 / P0-8)", () => {
   let container;
@@ -214,5 +214,154 @@ describe("useNoteMutations reliability (Sprint 02B.1 / Z03 / P0-8)", () => {
     expect(loadNoteDraft("user-1", "ws-a", created.id)?.title).toBe("Tajná A");
     expect(loadNoteDraft("user-1", "ws-b", created.id)).toBeNull();
     expect(loadNoteDraft("user-2", "ws-a", created.id)).toBeNull();
+  });
+
+  it("N02: dílčí mutace (pinned/icon) po selhání uložení obsahu neodstraní neuložený koncept ani nezakryje neuložený stav", async () => {
+    mockDbOps.update
+      .mockResolvedValueOnce({ data: null, error: { message: "Timeout obsahu" } })
+      .mockResolvedValueOnce({ data: [{ id: "note-1" }], error: null });
+
+    await act(async () => {
+      root.render(
+        <Harness
+          initialNotes={[
+            { id: "note-1", title: "Start", content: "<p>Init</p>", pinned: false, icon: "📝", persisted: true },
+          ]}
+        />,
+      );
+    });
+
+    let contentRes;
+    let pinRes;
+    await act(async () => {
+      contentRes = await latest.updateNote("note-1", { content: "<p>Důležitý neuložený text</p>" });
+      pinRes = await latest.updateNote("note-1", { pinned: true });
+    });
+
+    expect(contentRes.ok).toBe(false);
+    expect(pinRes.ok).toBe(true);
+    expect(loadNoteDraft("user-1", "ws-1", "note-1")).toMatchObject({
+      content: "<p>Důležitý neuložený text</p>",
+    });
+    expect(latest.notes[0].hasUnsavedContent).toBe(true);
+    expect(latest.notes[0].saveError).toBeTruthy();
+  });
+
+  it("N02: starší dokončený zápis neodstraní novější koncept a smazání během probíhajícího insertu poznámku neobnoví", async () => {
+    let resolveSlowSave;
+    mockDbOps.update.mockImplementationOnce(
+      () => new Promise((resolve) => {
+        resolveSlowSave = () => resolve({ data: [{ id: "note-1" }], error: null });
+      }),
+    );
+
+    await act(async () => {
+      root.render(
+        <Harness
+          initialNotes={[
+            { id: "note-1", title: "Poznámka", content: "<p>Původní</p>", persisted: true },
+          ]}
+        />,
+      );
+    });
+
+    let slowPromise;
+    let failedSecondPromise;
+    await act(async () => {
+      slowPromise = latest.updateNote("note-1", { content: "<p>Verze 1</p>" });
+      await Promise.resolve();
+      mockDbOps.update.mockResolvedValueOnce({ data: null, error: { message: "Výpadek pro V2" } });
+      failedSecondPromise = latest.updateNote("note-1", { content: "<p>Verze 2 novější</p>" });
+      resolveSlowSave();
+      await Promise.all([slowPromise, failedSecondPromise]);
+    });
+
+    expect(loadNoteDraft("user-1", "ws-1", "note-1")?.content).toBe("<p>Verze 2 novější</p>");
+
+    // Smazání poznámky během probíhajícího prvotního insertu
+    let resolveDelayedInsert;
+    mockDbOps.insert.mockImplementationOnce(
+      (row) => new Promise((resolve) => {
+        resolveDelayedInsert = () => resolve({ data: [{ id: row.id }], error: null });
+      }),
+    );
+    mockDbOps.update.mockResolvedValueOnce({ data: [{ id: "deleted" }], error: null });
+
+    let created;
+    let deleteRes;
+    await act(async () => {
+      created = latest.addNote({ title: "Krátká", content: "<p>Smazat hned</p>" });
+      await Promise.resolve();
+      deleteRes = latest.deleteNote(created.id);
+      resolveDelayedInsert();
+      await Promise.all([created.persistPromise, deleteRes]);
+    });
+
+    expect(mockDbOps.update).toHaveBeenCalledWith(
+      created.id,
+      expect.objectContaining({ status: "deleted" }),
+    );
+    expect(latest.notes.some((n) => n.id === created.id)).toBe(false);
+    expect(latest.deletedNotes.some((n) => n.id === created.id)).toBe(true);
+    expect(loadNoteDraft("user-1", "ws-1", created.id)).toBeNull();
+  });
+
+  it("N01: osiřelý koncept po selhaném insertu zůstane po reloadu nalezitelný pro obnovení bez duplicity a hlásí chybu localStorage", async () => {
+    saveNoteDraft("user-1", "ws-1", "orphan-note-1", {
+      title: "Ztracená poznámka",
+      content: "<p>Zachráněný obsah</p>",
+      status: "draft",
+      icon: "📌",
+      updatedAt: 9000,
+    });
+
+    const drafts = listNoteDrafts("user-1", "ws-1");
+    expect(drafts).toHaveLength(1);
+    expect(drafts[0]).toMatchObject({
+      id: "orphan-note-1",
+      title: "Ztracená poznámka",
+      content: "<p>Zachráněný obsah</p>",
+      icon: "📌",
+    });
+
+    await act(async () => {
+      root.render(<Harness initialNotes={[]} userId="user-1" workspaceId="ws-1" />);
+    });
+
+    // Obnovení nesmí hned tiše zapisovat do DB (čeká na explicitní uložení uživatelem nebo retry)
+    let restored;
+    await act(async () => {
+      restored = latest.restoreOrphanNoteDraft(drafts[0]);
+    });
+
+    expect(restored?.id).toBe("orphan-note-1");
+    expect(mockDbOps.insert).not.toHaveBeenCalled();
+    expect(latest.notes).toHaveLength(1);
+    expect(latest.notes[0]).toMatchObject({
+      id: "orphan-note-1",
+      title: "Ztracená poznámka",
+      content: "<p>Zachráněný obsah</p>",
+      persisted: false,
+    });
+
+    // Opětovné kliknutí nezaloží duplicitu
+    await act(async () => {
+      latest.restoreOrphanNoteDraft(drafts[0]);
+    });
+    expect(latest.notes).toHaveLength(1);
+
+    // Při selhání localStorage nesmí tvrdit, že lokální záloha byla uložena
+    const setItemSpy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("QuotaExceededError");
+    });
+    let updateRes;
+    mockDbOps.update.mockResolvedValueOnce({ data: null, error: { message: "Offline" } });
+    await act(async () => {
+      updateRes = await latest.updateNote("orphan-note-1", { content: "<p>Změna bez LS</p>" });
+    });
+    setItemSpy.mockRestore();
+
+    expect(updateRes.ok).toBe(false);
+    expect(latest.notes[0].localDraftSaved).toBe(false);
   });
 });

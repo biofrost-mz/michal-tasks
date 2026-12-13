@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   clearPromotedQuickTodoRecord,
+  derivePromotedTaskId,
   loadPromotedQuickTodoRecord,
   promoteQuickTodoToTask,
   savePromotedQuickTodoRecord,
@@ -67,6 +68,7 @@ describe("quickTodoPromoteService (Sprint 02B.2 / Z05)", () => {
     expect(order).toEqual(["addTask_called", "task_persisted", "archiveQuickTodo_called"]);
     expect(addTask).toHaveBeenCalledWith(
       {
+        id: derivePromotedTaskId("qt-1", "ws-1"),
         title: "Koupit router a nastavit VPN",
         description: "Podrobnosti z QuickTodo",
         priority: "high",
@@ -195,5 +197,144 @@ describe("quickTodoPromoteService (Sprint 02B.2 / Z05)", () => {
     savePromotedQuickTodoRecord("user-1", "ws-a", "qt-ws", "t-ws-a");
     expect(loadPromotedQuickTodoRecord("user-1", "ws-b", "qt-ws")).toBeNull();
     clearPromotedQuickTodoRecord("user-1", "ws-a", "qt-ws");
+  });
+
+  it("Q01: úspěšný insert hlavního řádku úkolu se selháním tagů dokončí archivaci bez duplicity a oznámí tagsSynced: false", async () => {
+    const dbTasks = new Map();
+    const expectedTaskId = derivePromotedTaskId("qt-1", "ws-1");
+    const addTask = vi.fn((taskPayload) => {
+      dbTasks.set(taskPayload.id, taskPayload);
+      return {
+        id: taskPayload.id,
+        persistPromise: Promise.resolve({
+          ok: true,
+          data: { id: taskPayload.id, taskPersisted: true, tagsPersisted: false },
+        }),
+      };
+    });
+    const archiveQuickTodo = vi.fn().mockResolvedValue({ ok: true });
+
+    const res = await promoteQuickTodoToTask({
+      todo: sampleTodo,
+      tags,
+      userId: "user-1",
+      activeWorkspaceId: "ws-1",
+      canEditContent: true,
+      addTask,
+      archiveQuickTodo,
+      findTaskById: async (id) => (dbTasks.has(id) ? { id } : null),
+    });
+
+    expect(res).toEqual({
+      ok: true,
+      taskId: expectedTaskId,
+      resumedFromPartial: false,
+      tagsSynced: false,
+    });
+    expect(archiveQuickTodo).toHaveBeenCalledTimes(1);
+    expect(dbTasks.size).toBe(1);
+  });
+
+  it("Q01: ztráta odpovědi po úspěšném DB insertu a bez localStorage nevytvoří při opakování duplicitní úkol", async () => {
+    const dbTasks = new Map();
+    const expectedTaskId = derivePromotedTaskId("qt-1", "ws-1");
+
+    const addTaskLostResponse = vi.fn((taskPayload) => {
+      // Řádek v DB skutečně vznikl, ale klient dostal síťovou chybu / ztracenou odpověď
+      dbTasks.set(taskPayload.id, { ...taskPayload });
+      return {
+        id: taskPayload.id,
+        persistPromise: Promise.resolve({ ok: false, error: new Error("Failed to fetch") }),
+      };
+    });
+    const archiveQuickTodo = vi.fn().mockResolvedValue({ ok: true });
+
+    const first = await promoteQuickTodoToTask({
+      todo: sampleTodo,
+      tags,
+      userId: "user-1",
+      activeWorkspaceId: "ws-1",
+      canEditContent: true,
+      addTask: addTaskLostResponse,
+      archiveQuickTodo,
+      findTaskById: async () => null,
+    });
+    expect(first.ok).toBe(false);
+    expect(archiveQuickTodo).not.toHaveBeenCalled();
+
+    // Vyprázdníme nebo zablokujeme localStorage -> opakovaný pokus po reloadu musí poznat existující úkol v DB
+    localStorage.clear();
+    const addTaskRetry = vi.fn();
+    const second = await promoteQuickTodoToTask({
+      todo: sampleTodo,
+      tags,
+      userId: "user-1",
+      activeWorkspaceId: "ws-1",
+      canEditContent: true,
+      addTask: addTaskRetry,
+      archiveQuickTodo,
+      findTaskById: async (id) => (dbTasks.has(id) ? { id } : null),
+    });
+
+    expect(second).toMatchObject({
+      ok: true,
+      taskId: expectedTaskId,
+      resumedFromPartial: true,
+    });
+    expect(addTaskRetry).not.toHaveBeenCalled();
+    expect(archiveQuickTodo).toHaveBeenCalledTimes(1);
+    expect(dbTasks.size).toBe(1);
+  });
+
+  it("Q01: zablokovaný localStorage při selhání archivace nebrání bezpečnému dokončení bez duplicity při opakování", async () => {
+    const dbTasks = new Map();
+    const expectedTaskId = derivePromotedTaskId("qt-1", "ws-1");
+    const setItemSpy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("QuotaExceededError");
+    });
+
+    const addTask = vi.fn((taskPayload) => {
+      dbTasks.set(taskPayload.id, taskPayload);
+      return { id: taskPayload.id, persistPromise: Promise.resolve({ ok: true }) };
+    });
+    const archiveFail = vi.fn().mockResolvedValueOnce({ ok: false, error: new Error("Archive fail") });
+
+    const first = await promoteQuickTodoToTask({
+      todo: sampleTodo,
+      tags,
+      userId: "user-1",
+      activeWorkspaceId: "ws-1",
+      canEditContent: true,
+      addTask,
+      archiveQuickTodo: archiveFail,
+      findTaskById: async (id) => (dbTasks.has(id) ? { id } : null),
+    });
+
+    expect(first.ok).toBe(false);
+    expect(first.partial).toBe(true);
+    expect(first.taskId).toBe(expectedTaskId);
+    expect(loadPromotedQuickTodoRecord("user-1", "ws-1", "qt-1")).toBeNull();
+
+    const archiveOk = vi.fn().mockResolvedValueOnce({ ok: true });
+    const retry = await promoteQuickTodoToTask({
+      todo: sampleTodo,
+      tags,
+      userId: "user-1",
+      activeWorkspaceId: "ws-1",
+      canEditContent: true,
+      addTask,
+      archiveQuickTodo: archiveOk,
+      findTaskById: async (id) => (dbTasks.has(id) ? { id } : null),
+    });
+    setItemSpy.mockRestore();
+
+    expect(retry).toEqual({
+      ok: true,
+      taskId: expectedTaskId,
+      resumedFromPartial: true,
+    });
+    expect(addTask).toHaveBeenCalledTimes(1);
+    expect(archiveOk).toHaveBeenCalledTimes(1);
+    expect(dbTasks.size).toBe(1);
   });
 });

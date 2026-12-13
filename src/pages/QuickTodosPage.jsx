@@ -9,6 +9,7 @@ import { triggerConfettiBurst } from '../utils.js'
 import { useConfirm } from '../components/Confirm.jsx'
 import { SectionLabel } from "../components/ui/index.js"
 import { loadPromotedQuickTodoRecord, promoteQuickTodoToTask } from '../services/quickTodoPromoteService.js'
+import { fetchTaskById } from '../services/taskService.js'
 
 const PRIORITY_CONFIG = {
   low:    { label: "Nízká",   color: "#22c55e", bg: "#22c55e18" },
@@ -625,6 +626,7 @@ export default function QuickTodosPage() {
         canEditContent,
         addTask,
         archiveQuickTodo,
+        findTaskById: userId ? fetchTaskById : null,
         inFlightSet: promoteInFlightRef.current,
         isStillActive: () => scopeTokenRef.current === reqScopeToken,
       });
@@ -635,7 +637,13 @@ export default function QuickTodosPage() {
       if (res.ok) {
         toast(
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <span>{res.resumedFromPartial ? "Archivace položky dokončena" : "Převedeno na úkol"}</span>
+            <span>
+              {res.resumedFromPartial
+                ? "Archivace položky dokončena"
+                : res.tagsSynced === false
+                  ? "Převedeno na úkol (štítky se nepodařilo připojit)"
+                  : "Převedeno na úkol"}
+            </span>
             {res.taskId && (
               <button
                 type="button"
