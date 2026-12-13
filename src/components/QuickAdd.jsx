@@ -154,9 +154,11 @@ export default function QuickAdd({ defaultProjectId = null }) {
       const title = event?.detail?.title || "";
       handleOpenModal(title);
     };
-    const aiHandler = () => {
+    const aiHandler = (event) => {
+      const seed = typeof event?.detail?.text === "string" ? event.detail.text.trim() : "";
       handleOpenModal();
       setShowAiDraft(true);
+      if (seed) setAiInputText(seed);
     };
     window.addEventListener("focusQuickAdd", focusHandler);
     window.addEventListener("openQuickAddModal", modalHandler);

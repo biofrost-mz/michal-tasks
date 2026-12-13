@@ -514,6 +514,11 @@ export default function TasksPage() {
     clearSelected();
   }, [clearSelected, selected, updateTask]);
 
+  const untriagedCount = useMemo(
+    () => tasks.filter((t) => t.status !== "done" && t.status !== "deleted" && (!t.projectId || !t.priority)).length,
+    [tasks],
+  );
+
   return (
     <div className="content">
       <div className="ph">
@@ -524,6 +529,16 @@ export default function TasksPage() {
         </div>
         {!isMobile && (
           <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+            {canEditContent && untriagedCount > 0 && (
+              <button
+                type="button"
+                className="btn"
+                onClick={() => window.dispatchEvent(new CustomEvent("openAiTriage"))}
+                style={{ fontSize: 12 }}
+              >
+                <Icon name="sparkles" size={13} color="var(--accent)" /> AI roztřídit ({untriagedCount})
+              </button>
+            )}
             <button
               className={`btn ${selectMode ? "primary" : ""}`}
               onClick={() => { setSelectMode((v) => !v); if (selectMode) clearSelected(); }}

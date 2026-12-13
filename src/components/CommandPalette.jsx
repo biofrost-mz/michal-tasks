@@ -35,6 +35,7 @@ export default function CommandPalette({ onClose }) {
 
   const quickActions = [
     { id: "new-task",        icon: "check-square", label: "Nový úkol",           group: "Akce",     action: () => { onClose(); window.dispatchEvent(new CustomEvent("focusQuickAdd")); } },
+    { id: "ai-triage",       icon: "sparkles",     label: "AI roztřídit Inbox",  group: "Akce",     action: () => { onClose(); window.dispatchEvent(new CustomEvent("openAiTriage")); } },
     { id: "new-note",        icon: "file-text",    label: "Nová poznámka",        group: "Akce",     action: () => { const n = addNote({}); openNote(n.id); onClose(); } },
     { id: "weekly-cleanup",  icon: "trash-2",      label: "Týdenní čistka",       group: "Akce",     action: () => { onClose(); window.dispatchEvent(new CustomEvent("openWeeklyCleanup")); } },
     { id: "go-dashboard",   icon: "home",         label: "Přejít na Přehled",      group: "Navigace", action: () => { setPage("dashboard"); onClose(); } },
@@ -153,8 +154,23 @@ export default function CommandPalette({ onClose }) {
       ].filter((df) => fuzzy(df.label, query) >= 0)
     : [];
 
+  const aiBrainDumpItems = query.trim().length >= 3
+    ? [{
+        id: "ai-brain-dump",
+        icon: "sparkles",
+        label: `AI rozebrat na úkoly: "${query.trim()}"`,
+        group: "AI",
+        action: () => {
+          const text = query.trim();
+          onClose();
+          setPage("tasks");
+          setTimeout(() => window.dispatchEvent(new CustomEvent("openQuickAddAI", { detail: { text } })), 80);
+        },
+      }]
+    : [];
+
   const items = query.trim()
-    ? [...taskResults, ...projectResults, ...tagResults, ...noteResults, ...priorityFilters, ...dateFilters]
+    ? [...taskResults, ...projectResults, ...tagResults, ...noteResults, ...priorityFilters, ...dateFilters, ...aiBrainDumpItems]
     : quickActions;
 
   const safeCursor = Math.min(cursor, Math.max(0, items.length - 1));

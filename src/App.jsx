@@ -31,6 +31,7 @@ const AdminPage = lazy(() => import("./pages/AdminPage.jsx"));
 const AdminUsersPage = lazy(() => import("./pages/AdminUsersPage.jsx"));
 const OnboardingWizard = lazy(() => import("./components/OnboardingWizard.jsx"));
 const WeeklyCleanup = lazy(() => import("./components/WeeklyCleanup.jsx"));
+const AIInboxTriage = lazy(() => import("./components/AIInboxTriage.jsx"));
 
 function OfflineBanner() {
   const [online, setOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine));
@@ -343,6 +344,7 @@ function AppShell() {
   const [collapsed, setCollapsed] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [weeklyCleanupOpen, setWeeklyCleanupOpen] = useState(false);
+  const [aiTriageOpen, setAiTriageOpen] = useState(false);
   const [onboardingDone, setOnboardingDone] = useState(() => {
     try { return Boolean(localStorage.getItem("mt3:onboarding_done")); } catch { return false; }
   });
@@ -436,6 +438,12 @@ function AppShell() {
     const handler = () => setWeeklyCleanupOpen(true);
     window.addEventListener("openWeeklyCleanup", handler);
     return () => window.removeEventListener("openWeeklyCleanup", handler);
+  }, []);
+
+  useEffect(() => {
+    const handler = () => setAiTriageOpen(true);
+    window.addEventListener("openAiTriage", handler);
+    return () => window.removeEventListener("openAiTriage", handler);
   }, []);
 
   useEffect(() => {
@@ -816,6 +824,12 @@ function AppShell() {
           {weeklyCleanupOpen && (
             <Suspense fallback={null}>
               <WeeklyCleanup onClose={() => setWeeklyCleanupOpen(false)} />
+            </Suspense>
+          )}
+
+          {aiTriageOpen && (
+            <Suspense fallback={null}>
+              <AIInboxTriage onClose={() => setAiTriageOpen(false)} />
             </Suspense>
           )}
         </div>

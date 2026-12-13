@@ -243,6 +243,37 @@ Pro každý úkol vyber přesně jeden nejrozumnější verdikt:
 Vrať POUZE JSON pole objektů ve tvaru (max 90 znaků na reason, česky, věcně):
 [{"id":"...","verdict":"done"|"snooze"|"split"|"delete","reason":"krátký pragmatický důvod"}]`;
 
+    } else if (action === "triage_inbox") {
+      const rawTasks = Array.isArray(body?.tasks)
+        ? body.tasks.slice(0, 15).map((t: Record<string, unknown>) => ({
+            id: clampText(t?.id, 80),
+            title: clampText(t?.title, MAX_TITLE),
+            description: clampText(t?.description, 400),
+            dueDate: clampText(t?.dueDate, 32),
+            priority: clampText(t?.priority, 20),
+            hasProject: Boolean(t?.hasProject),
+          }))
+        : [];
+      if (!rawTasks.length) {
+        return jsonResponse(req, { error: "No tasks to triage" }, 400);
+      }
+
+      const projNames = clampStringArray(body?.availableProjects, 50, 80);
+      const tagNames = availableTags;
+      const todayDate = clampText(body?.todayDate, 32) || new Date().toISOString().slice(0, 10);
+
+      aiPrompt = `Roztřiď následující nezařazené úkoly pro osobní produktivitu.
+Dnešní datum: ${todayDate}
+Dostupné projekty: ${projNames.length ? projNames.join(", ") : "žádné"}
+Dostupné tagy: ${tagNames.length ? tagNames.join(", ") : "žádné"}
+
+Seznam úkolů k roztřídění:
+${JSON.stringify(rawTasks)}
+
+Pro každý úkol navrhni nejvhodnější existující projekt (pokud některý jasně sedí, jinak ""), prioritu ("low"|"medium"|"high"), doporučený termín YYYY-MM-DD (pouze pokud z kontextu dává smysl nebo chybí, jinak ""), relevantní existující tagy a max 1 stručnou větu důvodu v češtině.
+Nepřepisuj zbytečně již vyplněná pole, pokud dávají smysl. Vrať POUZE JSON pole objektů ve tvaru:
+[{"id":"uuid","suggestedProject":"přesný název z dostupných projektů nebo prázdný řetězec","priority":"low"|"medium"|"high","dueDate":"YYYY-MM-DD nebo prázdný řetězec","suggestedTags":["přesné názvy z dostupných tagů"],"reason":"max 1 stručná věta v češtině"}]`;
+
     } else {
       return jsonResponse(req, { error: "Unknown action" }, 400);
     }
@@ -254,6 +285,7 @@ Vrať POUZE JSON pole objektů ve tvaru (max 90 znaků na reason, česky, věcn�
       "note_extract_tasks",
       "draft_task",
       "cleanup_review",
+      "triage_inbox",
     ].includes(action);
 
     try {
