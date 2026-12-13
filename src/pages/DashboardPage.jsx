@@ -22,6 +22,7 @@ import {
 import { SkeletonCard } from "../components/Skeleton.jsx";
 import { getNoteProjectIds, stripNotePlainText } from "../services/noteRelationsService.js";
 import { computeCompletionStats } from "../services/taskStatsService.js";
+import { buildTaskSuggestionReason, partitionDashboardTasks } from "../services/dashboardService.js";
 
 function getWeekNumber(date) {
   const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
@@ -316,14 +317,6 @@ function Headline({ userName, overdueCount, activeCount, totalCount, doneWeek, d
   );
 }
 
-/** Local date → "YYYY-MM-DD" (timezone-safe, no UTC shift) */
-function railSuggestion(task) {
-  if (task.overdue) return "Prošvihl jsi termín a má rozjednané subtasky";
-  if (task.priority === "high") return "Vysoká priorita, blokuje důležité navazující věci";
-  if (task.status === "doing") return "Už je rozpracovaný, dokončení je nejrychlejší výhra";
-  return "Má dobrý poměr dopad / čas, ideální na dnešní fokus";
-}
-
 function railWeight(task) {
   if (task.overdue) return "Akce dnes";
   if (task.priority === "high") return "Vysoká priorita";
@@ -457,10 +450,12 @@ export default function DashboardPage() {
   }, [search]);
 
   const activeTasks = mappedTasks.filter((t) => t.status !== "done");
-  const overdue = activeTasks.filter((t) => t.overdue && matchesSearch(t));
-  const doing = activeTasks.filter((t) => t.status === "doing" && !t.overdue && matchesSearch(t));
-  const wait = activeTasks.filter((t) => t.status === "waiting" && matchesSearch(t));
-  const todo = activeTasks.filter((t) => t.status === "todo" && matchesSearch(t));
+  const {
+    overdue,
+    doing,
+    waiting: wait,
+    todo,
+  } = partitionDashboardTasks(activeTasks.filter(matchesSearch));
   const starred = activeTasks.filter((t) => t.starred && matchesSearch(t));
 
   const {
@@ -501,15 +496,15 @@ export default function DashboardPage() {
   const tasksToDisplay = useMemo(() => {
     let list = [...activeTasks];
 
-    // Apply main filter
+    // Apply main filter (vzájemně se vylučující stavové sekce v pořadí overdue -> doing -> wait -> todo)
     if (filter === "overdue") {
       list = list.filter((t) => t.overdue);
     } else if (filter === "doing") {
       list = list.filter((t) => t.status === "doing" && !t.overdue);
     } else if (filter === "wait") {
-      list = list.filter((t) => t.status === "waiting");
+      list = list.filter((t) => t.status === "waiting" && !t.overdue);
     } else if (filter === "todo") {
-      list = list.filter((t) => t.status === "todo");
+      list = list.filter((t) => t.status !== "doing" && t.status !== "waiting" && !t.overdue);
     } else if (filter === "starred") {
       list = list.filter((t) => t.starred);
     }
@@ -811,7 +806,7 @@ export default function DashboardPage() {
                   <span className={`aisug-num${i === 0 ? " aisug-num-top" : ""}`}>{String(i + 1).padStart(2, "0")}</span>
                   <div>
                     <div className="aisug-title">{t.title}</div>
-                    <div className="aisug-reason">{railSuggestion(t)}</div>
+                    <div className="aisug-reason">{buildTaskSuggestionReason(t)}</div>
                   </div>
                   <span className="aisug-tag">{railWeight(t)}</span>
                 </div>
@@ -998,14 +993,17 @@ export default function DashboardPage() {
             </div>
           ) : (
             <>
-              {groupBy === "status" && (
-                <>
-                  {sec("overdue", "Po termínu", tasksToDisplay.filter(t => t.overdue), "alert", true)}
-                  {sec("doing", "Rozpracováno", tasksToDisplay.filter(t => t.status === "doing" && !t.overdue), "doing")}
-                  {sec("wait", "Čekám", tasksToDisplay.filter(t => t.status === "waiting"), "wait")}
-                  {sec("todo", "To do", tasksToDisplay.filter(t => t.status === "todo"), "todo")}
-                </>
-              )}
+              {groupBy === "status" && (() => {
+                const statusBuckets = partitionDashboardTasks(tasksToDisplay);
+                return (
+                  <>
+                    {sec("overdue", "Po termínu", statusBuckets.overdue, "alert", true)}
+                    {sec("doing", "Rozpracováno", statusBuckets.doing, "doing")}
+                    {sec("wait", "Čekám", statusBuckets.waiting, "wait")}
+                    {sec("todo", "To do", statusBuckets.todo, "todo")}
+                  </>
+                );
+              })()}
 
               {groupBy === "project" && (
                 <>
