@@ -57,6 +57,8 @@ export function normalizeTask(t, tagIds = []) {
     recurrence: t.recurrence ?? null,
     assigneeUserId: t.assignee_user_id ?? null,
     remindAt: t.remind_at ?? null,
+    waitingFor: t.waiting_for ?? null,
+    collaborators: Array.isArray(t.collaborators) ? t.collaborators : [],
   };
 }
 
@@ -72,6 +74,7 @@ export function toTaskUpdatePayload(payload = {}) {
     "phases",
     "subtasks",
     "recurrence",
+    "collaborators",
   ];
 
   directFields.forEach((field) => {
@@ -83,6 +86,7 @@ export function toTaskUpdatePayload(payload = {}) {
     dueDate: "due_date",
     remindAt: "remind_at",
     assigneeUserId: "assignee_user_id",
+    waitingFor: "waiting_for",
     completedAt: "completed_at",
     updatedAt: "updated_at",
   };
@@ -96,6 +100,7 @@ export function toTaskUpdatePayload(payload = {}) {
     "due_date",
     "remind_at",
     "assignee_user_id",
+    "waiting_for",
     "completed_at",
     "updated_at",
   ];
@@ -141,6 +146,8 @@ export async function insertTask(tsk, userId, workspaceId) {
     due_date: tsk.dueDate,
     ...(tsk.remindAt != null ? { remind_at: tsk.remindAt } : {}),
     ...(tsk.assigneeUserId != null ? { assignee_user_id: tsk.assigneeUserId } : {}),
+    ...(tsk.waitingFor != null ? { waiting_for: tsk.waitingFor } : {}),
+    ...(Array.isArray(tsk.collaborators) && tsk.collaborators.length > 0 ? { collaborators: tsk.collaborators } : {}),
     position: tsk.position,
     starred: tsk.starred,
     phases: tsk.phases,

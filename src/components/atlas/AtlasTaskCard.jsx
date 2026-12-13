@@ -57,6 +57,8 @@ export function mapTaskForAtlas(task, projectsById, tagsById, today) {
     project: task.projectId,
     projectName: task.projectId ? projectsById.get(task.projectId)?.name : null,
     recurrence: task.recurrence ?? null,
+    waitingFor: task.waitingFor ?? null,
+    collaborators: Array.isArray(task.collaborators) ? task.collaborators : [],
   };
 }
 
@@ -241,6 +243,32 @@ export default function AtlasTaskCard({ task, onOpen, onStatusChange, onStar, pr
           {task.tags.map((tg) => <TagPill key={tg} name={tg} />)}
           {task.hasSubtasks > 0 ? <span style={{ fontFamily: "var(--mono)", fontSize: 11, color: task.doneSubtasks === task.hasSubtasks ? "var(--green)" : "var(--text-3)" }}>≡ {task.doneSubtasks}/{task.hasSubtasks}</span> : null}
           {task.recurrence ? <span title="Opakující se úkol" style={{ fontSize: 11, color: "var(--text-3)" }}>↺</span> : null}
+          {task.waitingFor ? (
+            <span
+              title={`Čeká na: ${task.waitingFor}`}
+              style={{
+                display: "inline-flex", alignItems: "center", gap: 3,
+                fontSize: 11, fontWeight: 600, padding: "1px 7px", borderRadius: 999,
+                background: "rgba(245, 158, 11, 0.14)", color: "#d97706",
+                maxWidth: 200, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+              }}
+            >
+              ⏳ {task.waitingFor}
+            </span>
+          ) : null}
+          {task.collaborators?.length > 0 ? (
+            <span
+              title={`Spolupracují: ${task.collaborators.join(", ")}`}
+              style={{
+                display: "inline-flex", alignItems: "center", gap: 3,
+                fontSize: 11, color: "var(--text-2)", padding: "1px 6px", borderRadius: 999,
+                background: "var(--bg-2)", border: "1px solid var(--border-soft)",
+                maxWidth: 180, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+              }}
+            >
+              👥 {task.collaborators.join(", ")}
+            </span>
+          ) : null}
         </div>
       </div>
       <div className="tcard-acts" onClick={(e) => e.stopPropagation()}>

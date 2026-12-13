@@ -274,6 +274,33 @@ Pro každý úkol navrhni nejvhodnější existující projekt (pokud některý 
 Nepřepisuj zbytečně již vyplněná pole, pokud dávají smysl. Vrať POUZE JSON pole objektů ve tvaru:
 [{"id":"uuid","suggestedProject":"přesný název z dostupných projektů nebo prázdný řetězec","priority":"low"|"medium"|"high","dueDate":"YYYY-MM-DD nebo prázdný řetězec","suggestedTags":["přesné názvy z dostupných tagů"],"reason":"max 1 stručná věta v češtině"}]`;
 
+    } else if (action === "parse_email") {
+      const emailText = clampText(body?.emailText, 6000).trim();
+      if (!emailText) {
+        return jsonResponse(req, { error: "Email text is required" }, 400);
+      }
+      const todayDate = clampText(body?.todayDate, 32) || new Date().toISOString().slice(0, 10);
+
+      aiPrompt = `Zanalyzuj přiložený e-mail / komunikaci k úkolu a vytáhni z něj vše podstatné pro aktuální stav a další postup.
+Dnešní datum: ${todayDate}
+Úkol: "${task.title || "Bez názvu"}"${task.description ? `\nPopis úkolu: ${task.description}` : ""}${task.dueDate ? `\nAktuální termín: ${task.dueDate}` : ""}
+
+Text e-mailu / komunikace:
+"""
+${emailText}
+"""
+
+Vrať POUZE JSON objekt přesně v tomto tvaru (v češtině):
+{
+  "summary": "Stručný aktuální stav situace z e-mailu (1-3 věty česky)",
+  "recommendedStatus": "todo" | "doing" | "waiting" | "done",
+  "waitingFor": "Kdo / na jakou reakci se čeká (např. Jan Novák — odpověď mailem), nebo prázdný řetězec",
+  "people": ["Jméno 1", "Jméno 2"],
+  "subtasks": ["Konkrétní další krok 1", "Konkrétní další krok 2"],
+  "dueDate": "YYYY-MM-DD nebo prázdný řetězec",
+  "recommendation": "Pragmatické 1-větné doporučení pro další postup česky"
+}`;
+
     } else {
       return jsonResponse(req, { error: "Unknown action" }, 400);
     }
@@ -286,6 +313,7 @@ Nepřepisuj zbytečně již vyplněná pole, pokud dávají smysl. Vrať POUZE J
       "draft_task",
       "cleanup_review",
       "triage_inbox",
+      "parse_email",
     ].includes(action);
 
     try {

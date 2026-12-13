@@ -773,6 +773,8 @@ export function AppProvider({ children }) {
       recurrence: task?.recurrence ?? null,
       remindAt: task?.remindAt ?? null,
       assigneeUserId: task?.assigneeUserId ?? null,
+      waitingFor: task?.waitingFor ?? null,
+      collaborators: Array.isArray(task?.collaborators) ? task.collaborators : [],
     };
     if (tsk.title) toast("Úkol vytvořen", "success");
     if (!userId) {

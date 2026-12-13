@@ -563,12 +563,12 @@ function AppShell() {
 
           /* ===== Spodní navigace — jeden poctivý prvek ===== */
           /* Výška řádku se záložkami (schválená, neměnit) */
-          --nav-tabs-height: 64px;
+          --nav-tabs-height: 54px;
 
           /* Výchozí = Safari / prohlížeč → dokovaná lišta přes celou šířku */
           --nav-side-gap: 0px;                          /* odsazení od bočních krajů */
           --nav-bottom-gap: 0px;                        /* mezera nade dnem obrazovky */
-          --nav-inner-safe: var(--safe-area-inset-bottom); /* výplň safe-area UVNITŘ lišty */
+          --nav-inner-safe: max(0px, calc(var(--safe-area-inset-bottom) - 10px)); /* výplň safe-area UVNITŘ lišty */
           --nav-radius: 0px;
           --nav-bg: var(--bg-2);
           --nav-border: 1px solid var(--border);
@@ -587,31 +587,31 @@ function AppShell() {
         /* PWA — docknutá spodní lišta napojená na iOS chin.
            Zaoblené jsou jen horní rohy, boční hrany sahají až ke kraji. */
         html.pwa-standalone {
-          --nav-tabs-height: 50px;
+          --nav-tabs-height: 44px;
           --nav-side-gap: 0px;
           --nav-bottom-gap: 0px;
           --nav-inner-safe: 0px;
-          --nav-radius: 22px 22px 0 0;
+          --nav-radius: 18px 18px 0 0;
           --nav-bg: var(--surface); /* NEPRŮHLEDNÉ → iOS netintuje chin zónu na šedo */
           --nav-border: none;
           --nav-shadow: 0 -6px 22px rgba(0,0,0,0.12), 0 -1px 3px rgba(0,0,0,0.08);
           --nav-system-overdraw: 0px;
           --nav-item-justify: flex-start;
-          --nav-item-padding-top: 8px;
+          --nav-item-padding-top: 4px;
         }
         @media (display-mode: standalone) {
           :root {
-            --nav-tabs-height: 50px;
+            --nav-tabs-height: 44px;
             --nav-side-gap: 0px;
             --nav-bottom-gap: 0px;
             --nav-inner-safe: 0px;
-            --nav-radius: 22px 22px 0 0;
+            --nav-radius: 18px 18px 0 0;
             --nav-bg: var(--surface);
             --nav-border: none;
             --nav-shadow: 0 -6px 22px rgba(0,0,0,0.12), 0 -1px 3px rgba(0,0,0,0.08);
             --nav-system-overdraw: 0px;
             --nav-item-justify: flex-start;
-            --nav-item-padding-top: 8px;
+            --nav-item-padding-top: 4px;
           }
           /* 100dvh (ne --app-height) → kontejnery sahají na FYZICKÉ dno obrazovky
              včetně zóny home indicatoru; obsah scrolluje až dolů za pill. */

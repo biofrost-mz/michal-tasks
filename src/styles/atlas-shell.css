@@ -2091,7 +2091,7 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
     max-width: 100%;
     min-width: 0;
     margin: 0;
-    padding: 16px 14px;
+    padding: 12px 10px;
     overflow-x: hidden;
   }
   .content > * {
@@ -2099,8 +2099,8 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
     min-width: 0;
   }
   .dashboard-content {
-    padding-left: 22px;
-    padding-right: 22px;
+    padding-left: 10px;
+    padding-right: 10px;
   }
   .work {
     grid-template-columns: minmax(0, 1fr);
