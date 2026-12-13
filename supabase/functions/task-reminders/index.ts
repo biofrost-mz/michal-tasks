@@ -148,6 +148,7 @@ async function sendReminderEmail(
       html,
       text,
     }),
+    signal: AbortSignal.timeout(10_000),
   });
 
   if (!res.ok) {
@@ -184,7 +185,13 @@ Deno.serve(async (req) => {
     .lte("remind_at", now.toISOString())
     .gte("remind_at", oneHourAgo.toISOString());
 
-  if (error) return new Response(JSON.stringify({ error: error.message }), { status: 500 });
+  if (error) {
+    console.error("task-reminders: tasks query failed:", error);
+    return new Response(JSON.stringify({ error: "Database query failed" }), {
+      status: 500,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
   if (!tasks || tasks.length === 0) return new Response("No reminders due", { status: 200 });
 
   // Načti jména projektů
@@ -205,6 +212,7 @@ Deno.serve(async (req) => {
 
   // Načti e-maily uživatelů
   const userIds = [...new Set(tasks.map((t) => recipientUserId(t)).filter(Boolean))];
+  if (userIds.length === 0) return new Response("No recipients", { status: 200 });
   const { data: profiles } = await supabase
     .from("user_profiles")
     .select("id, email")

@@ -139,6 +139,7 @@ async function sendPush(endpoint: string, p256dh: string, auth: string, payload:
       "Urgency": "normal",
     },
     body: bs(body),
+    signal: AbortSignal.timeout(10_000),
   });
   return res.status;
 }
@@ -154,7 +155,7 @@ Deno.serve(async (req) => {
     });
   }
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Prague" }).format(new Date());
   const windowStart = new Date(Date.now() - 5 * 60 * 1000).toISOString();
   const windowEnd = new Date(Date.now() + 5 * 60 * 1000).toISOString();
 

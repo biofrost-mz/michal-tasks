@@ -58,6 +58,7 @@ const GEMINI_RESPONSE_SCHEMA = {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: buildCorsHeaders(req) });
+  if (req.method !== "POST") return jsonResponse(req, { error: "Method not allowed" }, 405);
 
   try {
     const authHeader = req.headers.get("Authorization");

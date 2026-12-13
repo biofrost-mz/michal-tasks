@@ -220,6 +220,7 @@ async function sendDailyEmail(
       html,
       text,
     }),
+    signal: AbortSignal.timeout(10_000),
   });
 
   if (!res.ok) {
@@ -258,8 +259,21 @@ Deno.serve(async (req) => {
     .lte("due_date", tomorrowStr)
     .order("due_date", { ascending: true });
 
-  if (error) return new Response(JSON.stringify({ error: error.message }), { status: 500 });
-  if (!tasks || tasks.length === 0) return new Response("No reminders — nothing to send", { status: 200 });
+  if (error) {
+    console.error("daily-reminders: tasks query failed:", error);
+    return new Response(JSON.stringify({ error: "Database query failed" }), {
+      status: 500,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+  if (!tasks || tasks.length === 0) {
+    try {
+      await supabase.rpc("cleanup_stale_backend_records");
+    } catch (e) {
+      console.warn("daily-reminders: maintenance cleanup skipped:", e);
+    }
+    return new Response("No reminders — nothing to send", { status: 200 });
+  }
 
   // Fetch project names
   const projectIds = [...new Set(tasks.map((t) => t.project_id).filter(Boolean))];
@@ -309,6 +323,12 @@ Deno.serve(async (req) => {
   for (const [userId, userTasks] of Object.entries(byUser)) {
     const ok = await sendDailyEmail(emailMap[userId], userTasks, projectMap, workspaceMap, todayStr, tomorrowStr);
     if (ok) sent++;
+  }
+
+  try {
+    await supabase.rpc("cleanup_stale_backend_records");
+  } catch (e) {
+    console.warn("daily-reminders: maintenance cleanup skipped:", e);
   }
 
   return new Response(
