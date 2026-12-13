@@ -10,7 +10,7 @@ Osobní webová a mobilní PWA aplikace pro správu úkolů, rychlých poznámek
 - **PWA:** Vlastní Service Worker (`src/sw.js`) + `workbox-build`, iOS standalone režim (`viewport-fit=cover`, `100dvh`).
 - **Backend & DB:** Supabase (PostgreSQL + RLS podle `workspace_id`, Supabase Auth, Storage bucket `attachments`, 11 Edge Functions v TypeScript/Deno).
 - **AI integrace:** Sdílený klient `supabase/functions/_shared/ai.ts` (primárně Google Gemini `gemini-2.5-flash` / `gemini-2.5-pro` přes hlavičku `x-goog-api-key`, s automatickým fallbackem na Anthropic Claude při výpadku/přetížení).
-- **Testy & kvalita:** Vitest 4 + `jsdom` (20 testovacích souborů / 134 testů ve větvi `fix/sprint-02a-trust-quick-wins`), ESLint 9.
+- **Testy & kvalita:** Vitest 4 + `jsdom` (23 testovacích souborů / 149 testů ve větvi `fix/sprint-02a-trust-quick-wins`), ESLint 9.
 
 ---
 
@@ -31,9 +31,9 @@ Osobní webová a mobilní PWA aplikace pro správu úkolů, rychlých poznámek
 - **E-mail → Úkol (`QuickAdd.jsx` & `TaskDrawer.jsx`):**
   - V `QuickAdd` lze vložit celý e-mail/vlákno (až 6 000 znaků) — AI (`draft_task`) navrhne rozdělení úkolů, projekt, tagy, termín, detekci duplicit, `status` (`waiting` vs `todo`), `waitingFor`, `collaborators` i `subtasks`.
   - V `TaskDrawer` sekce **Zpracovat e-mail / komunikaci (AI)** (`parse_email`) z vloženého mailu vytáhne aktuální stav, doporučení, lidi, čekání, podúkoly a jedním klikem vše zapíše do úkolu.
-- **AI Follow-up generátor (`TaskDrawer.jsx`, `followupService.js` → `followup_message`):** U čekajících úkolů vygeneruje návrh připomínky (přepínač *Tykání / Vykání*) s čistým kopírováním (**Kopírovat zprávu**) a samostatnou potvrzenou evidencí odeslání (**Zaznamenat odeslání**, vyžaduje potvrzení uživatele) *(ve větvi `fix/sprint-02a-trust-quick-wins`, zatím nenasazeno do produkce)*.
+- **AI Follow-up generátor (`TaskDrawer.jsx`, `followupService.js` → `followup_message`):** U čekajících úkolů vygeneruje návrh připomínky (přepínač *Tykání / Vykání*) s čistým kopírováním (**Kopírovat zprávu**) a samostatnou potvrzenou evidencí odeslání (**Zaznamenat odeslání**, vyžaduje potvrzení uživatele). Ve větvi `fix/sprint-02a-trust-quick-wins` (zatím nenasazeno do produkce) opraveno předání `supabase.functions.invoke` se zachovaným `this` kontextem (`R01`) a doplněn session token proti opožděnému potvrzení při přepnutí A→B→A (`R04`).
 - **AI roztřídění Inboxu (`AIInboxTriage.jsx` → `triage_inbox`):** Jedním klikem roztřídí až 15 nezařazených úkolů (doplní projekt, prioritu, termín, tagy).
-- **AI Denní plán (`AIDailyPlan.jsx`, `dailyPlanService.js` → `ai-daily-plan`):** Bere v potaz aktuální čas v `Europe/Prague`, `waiting_for` i `collaborators`, zobrazí klikací tlačítka zmíněných úkolů a 1-klik akci **Přidat N mezi Top úkoly** (`{ starred: true }`, beze změny termínů) *(ve větvi `fix/sprint-02a-trust-quick-wins`, zatím nenasazeno do produkce)*.
+- **AI Denní plán (`AIDailyPlan.jsx`, `dailyPlanService.js` → `ai-daily-plan`):** Bere v potaz aktuální čas v `Europe/Prague`, `waiting_for` i `collaborators`, zobrazí klikací tlačítka zmíněných úkolů a 1-klik akci **Přidat N mezi Top úkoly** (`{ starred: true }`, beze změny termínů). Ve větvi `fix/sprint-02a-trust-quick-wins` (zatím nenasazeno do produkce) izolován stav, cache i asynchronní požadavky podle `userId:workspaceId` (`R04`).
 - **AI Týdenní čistka (`WeeklyCleanup.jsx` → `cleanup_review`):** Review úkolů bez aktivity ≥ 14 dní.
 - **AI Projektový plánovač & Chat (`ai-project-planner`, `gemini-project-chat`):** Vygenerování struktury nového projektu a kontextový chat nad existujícím projektem (včetně `waitingFor`, `collaborators` a popisů úkolů).
 
@@ -91,7 +91,7 @@ supabase/
 npm install
 npm run dev      # Lokální vývojový server
 npm run lint     # ESLint kontrola (src/)
-npm test         # Vitest unit testy (20 souborů / 134 testů ve větvi fix/sprint-02a-trust-quick-wins)
+npm test         # Vitest unit testy (23 souborů / 149 testů ve větvi fix/sprint-02a-trust-quick-wins)
 npm run build    # Produkční build + PWA service worker (dist/sw.js)
 ```
 

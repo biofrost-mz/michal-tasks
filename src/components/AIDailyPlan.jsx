@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react'
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useApp } from '../context/AppContext.jsx'
 import { useToast } from './Toast.jsx'
 import { supabase } from '../supabase.js'
@@ -73,6 +73,14 @@ function PlanSkeleton() {
   );
 }
 
+const EMPTY_PLAN_STATE = {
+  scopeKey: null,
+  plan: null,
+  generatedAt: null,
+  activeModel: "Gemini 2.5 Pro",
+  error: null,
+};
+
 /* ─────────────────────────────────────────────
    AIDailyPlan
 ───────────────────────────────────────────── */
@@ -80,14 +88,32 @@ export default function AIDailyPlan() {
   const { userId, activeWorkspaceId, tasks, setTaskDetail, updateTask, canEditContent } = useApp();
   const toast = useToast();
 
-  const [plan, setPlan] = useState(null);       // string | null
-  const [generatedAt, setGeneratedAt] = useState(null);
-  const [activeModel, setActiveModel] = useState("Gemini 2.5 Pro");
+  const scopeKey = userId && activeWorkspaceId ? `${userId}:${activeWorkspaceId}` : null;
+
+  const [planState, setPlanState] = useState(EMPTY_PLAN_STATE);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
   const [open, setOpen] = useState(true);
   const [copied, setCopied] = useState(false);
   const [applyingTop, setApplyingTop] = useState(false);
+
+  const mountedRef = useRef(true);
+  const scopeTokenRef = useRef(0);
+  const requestTokenRef = useRef(0);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      scopeTokenRef.current += 1;
+      requestTokenRef.current += 1;
+    };
+  }, []);
+
+  const isScopeSynced = Boolean(scopeKey) && planState.scopeKey === scopeKey;
+  const plan = isScopeSynced ? planState.plan : null;
+  const generatedAt = isScopeSynced ? planState.generatedAt : null;
+  const activeModel = isScopeSynced ? planState.activeModel : "Gemini 2.5 Pro";
+  const error = isScopeSynced ? planState.error : null;
 
   const handleCopy = useCallback((e) => {
     e.stopPropagation();
@@ -99,8 +125,12 @@ export default function AIDailyPlan() {
   }, [plan]);
 
   const activeTasks = useMemo(
-    () => tasks.filter((x) => x.status !== "done" && x.status !== "deleted"),
-    [tasks],
+    () => tasks.filter((x) =>
+      x.status !== "done"
+      && x.status !== "deleted"
+      && (!activeWorkspaceId || x.workspaceId === activeWorkspaceId)
+    ),
+    [tasks, activeWorkspaceId],
   );
 
   const {
@@ -119,70 +149,130 @@ export default function AIDailyPlan() {
   );
 
   const handleApplyTop3 = useCallback(async () => {
-    if (applyingTop || !canEditContent || targetsToStar.length === 0) return;
+    if (!isScopeSynced || applyingTop || !canEditContent || targetsToStar.length === 0) return;
+    const applyScopeToken = scopeTokenRef.current;
+    const targetWorkspaceId = activeWorkspaceId;
+    const isStillActive = () =>
+      mountedRef.current && scopeTokenRef.current === applyScopeToken;
+
     setApplyingTop(true);
     try {
       await applyDailyPlanTopTasks({
         targetsToStar,
         tasks,
-        activeWorkspaceId,
+        activeWorkspaceId: targetWorkspaceId,
         canEditContent,
         updateTask,
+        isStillActive,
         toast,
       });
     } finally {
-      setApplyingTop(false);
-    }
-  }, [applyingTop, canEditContent, targetsToStar, tasks, activeWorkspaceId, updateTask, toast]);
-
-  // Načti cache při mountu
-  useEffect(() => {
-    if (!userId || !activeWorkspaceId) return;
-    const cached = loadCachedPlan(userId, activeWorkspaceId);
-    if (cached) {
-      setPlan(cached.plan);
-      setGeneratedAt(cached.generatedAt);
-      if (cached.activeModel) {
-        setActiveModel(cached.activeModel);
-        window.dispatchEvent(new CustomEvent("zentero:daily_plan_updated", { detail: { activeModel: cached.activeModel } }));
+      if (isStillActive()) {
+        setApplyingTop(false);
       }
+    }
+  }, [isScopeSynced, applyingTop, canEditContent, targetsToStar, tasks, activeWorkspaceId, updateTask, toast]);
+
+  // Načti cache nebo vyčisti stav při změně uživatele / workspace
+  useEffect(() => {
+    scopeTokenRef.current += 1;
+    requestTokenRef.current += 1;
+    setLoading(false);
+    setCopied(false);
+    setApplyingTop(false);
+
+    if (!userId || !activeWorkspaceId) {
+      setPlanState(EMPTY_PLAN_STATE);
+      return;
+    }
+
+    const nextScopeKey = `${userId}:${activeWorkspaceId}`;
+    const cached = loadCachedPlan(userId, activeWorkspaceId);
+    if (cached && cached.plan) {
+      const model = cached.activeModel || "Gemini 2.5 Pro";
+      setPlanState({
+        scopeKey: nextScopeKey,
+        plan: cached.plan,
+        generatedAt: cached.generatedAt ?? null,
+        activeModel: model,
+        error: null,
+      });
+      if (cached.activeModel) {
+        window.dispatchEvent(new CustomEvent("zentero:daily_plan_updated", {
+          detail: { activeModel: cached.activeModel, workspaceId: activeWorkspaceId },
+        }));
+      }
+    } else {
+      setPlanState({
+        ...EMPTY_PLAN_STATE,
+        scopeKey: nextScopeKey,
+      });
     }
   }, [userId, activeWorkspaceId]);
 
   const generate = useCallback(async () => {
     if (!userId || !activeWorkspaceId) return;
+    const reqScopeKey = `${userId}:${activeWorkspaceId}`;
+    const reqUserId = userId;
+    const reqWorkspaceId = activeWorkspaceId;
+    const reqScopeToken = scopeTokenRef.current;
+    const reqToken = ++requestTokenRef.current;
+    const isCurrent = () =>
+      mountedRef.current
+      && scopeTokenRef.current === reqScopeToken
+      && requestTokenRef.current === reqToken;
+
     setLoading(true);
-    setError(null);
+    setPlanState((prev) => ({
+      ...(prev.scopeKey === reqScopeKey ? prev : EMPTY_PLAN_STATE),
+      scopeKey: reqScopeKey,
+      error: null,
+    }));
+
     try {
       const { data, error: fnErr } = await supabase.functions.invoke("ai-daily-plan", {
-        body: { workspaceId: activeWorkspaceId },
+        body: { workspaceId: reqWorkspaceId },
       });
+      if (!isCurrent()) return;
 
       if (fnErr) {
-        setError(getDailyPlanError(fnErr, data));
+        setPlanState((prev) => ({ ...prev, scopeKey: reqScopeKey, error: getDailyPlanError(fnErr, data) }));
         return;
       }
 
       if (data?.error) {
-        setError(getDailyPlanError(new Error(data.error), data));
+        setPlanState((prev) => ({ ...prev, scopeKey: reqScopeKey, error: getDailyPlanError(new Error(data.error), data) }));
         return;
       }
 
       if (!data?.plan) {
-        setError(getDailyPlanError(new Error("AI služba nevrátila denní plán."), data));
+        setPlanState((prev) => ({
+          ...prev,
+          scopeKey: reqScopeKey,
+          error: getDailyPlanError(new Error("AI služba nevrátila denní plán."), data),
+        }));
         return;
       }
 
-      setPlan(data.plan);
-      setGeneratedAt(data.generatedAt);
       const model = data.meta?.model || "Gemini 2.5 Pro";
-      setActiveModel(model);
-      savePlanToCache(userId, activeWorkspaceId, data.plan, data.generatedAt, model);
-      window.dispatchEvent(new CustomEvent("zentero:daily_plan_updated", { detail: { activeModel: model } }));
+      setPlanState({
+        scopeKey: reqScopeKey,
+        plan: data.plan,
+        generatedAt: data.generatedAt ?? null,
+        activeModel: model,
+        error: null,
+      });
+      savePlanToCache(reqUserId, reqWorkspaceId, data.plan, data.generatedAt, model);
+      window.dispatchEvent(new CustomEvent("zentero:daily_plan_updated", {
+        detail: { activeModel: model, workspaceId: reqWorkspaceId },
+      }));
     } catch (e) {
-      setError(getDailyPlanError(e));
+      if (!isCurrent()) return;
+      setPlanState((prev) => ({ ...prev, scopeKey: reqScopeKey, error: getDailyPlanError(e) }));
     } finally {
-      setLoading(false);
+      if (isCurrent()) {
+        setLoading(false);
+      }
     }
   }, [userId, activeWorkspaceId]);
 

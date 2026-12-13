@@ -287,8 +287,9 @@ export default function TaskDrawer() {
   // Refs pro bezpečné asynchronní operace a prevenci race condition při přepnutí úkolu
   const activeTaskIdRef = useRef(null);
   const mountedRef = useRef(true);
+  const detailSessionRef = useRef(0);
   const followupReqIdRef = useRef(0);
-  const recordingFollowupRef = useRef(false);
+  const recordingFollowupLockRef = useRef({ current: false });
 
   // Mobile swipe-to-dismiss state
   const [dragY, setDragY] = useState(0);
@@ -306,12 +307,15 @@ export default function TaskDrawer() {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
+      detailSessionRef.current += 1;
     };
   }, []);
 
   useEffect(() => {
     activeTaskIdRef.current = task?.id ?? null;
+    detailSessionRef.current += 1;
     followupReqIdRef.current += 1;
+    recordingFollowupLockRef.current = { current: false };
     setFollowupLoading(false);
     setFollowupDraft(null);
     setRecordingFollowup(false);
@@ -420,24 +424,32 @@ export default function TaskDrawer() {
     if (followupLoading || !task) return;
     const targetTaskId = task.id;
     const reqId = ++followupReqIdRef.current;
+    const sessionToken = detailSessionRef.current;
     setFollowupLoading(true);
     try {
       const result = await requestFollowupDraft({
-        invokeFn: supabase.functions.invoke,
+        invokeFn: (...args) => supabase.functions.invoke(...args),
         task,
         waitingFor: waitingForDraft,
         tone: followupTone,
         isStillActive: () =>
           mountedRef.current
           && activeTaskIdRef.current === targetTaskId
+          && detailSessionRef.current === sessionToken
           && followupReqIdRef.current === reqId,
         toast,
       });
-      if (result.ok && mountedRef.current && activeTaskIdRef.current === targetTaskId && followupReqIdRef.current === reqId) {
+      if (
+        result.ok
+        && mountedRef.current
+        && activeTaskIdRef.current === targetTaskId
+        && detailSessionRef.current === sessionToken
+        && followupReqIdRef.current === reqId
+      ) {
         setFollowupDraft(result.draft);
       }
     } finally {
-      if (mountedRef.current && followupReqIdRef.current === reqId) {
+      if (mountedRef.current && detailSessionRef.current === sessionToken && followupReqIdRef.current === reqId) {
         setFollowupLoading(false);
       }
     }
@@ -448,8 +460,10 @@ export default function TaskDrawer() {
   };
 
   const handleRecordFollowupSent = async () => {
-    if (!task || !canEditContent || recordingFollowupRef.current) return;
+    const sessionLock = recordingFollowupLockRef.current;
+    if (!task || !canEditContent || sessionLock.current) return;
     const targetTaskId = task.id;
+    const sessionToken = detailSessionRef.current;
     setRecordingFollowup(true);
     try {
       await recordConfirmedFollowupSent({
@@ -458,13 +472,16 @@ export default function TaskDrawer() {
         canEditContent,
         confirm,
         updateTask,
-        isStillActive: () => mountedRef.current && activeTaskIdRef.current === targetTaskId,
+        isStillActive: () =>
+          mountedRef.current
+          && activeTaskIdRef.current === targetTaskId
+          && detailSessionRef.current === sessionToken,
         toast,
-        lockRef: recordingFollowupRef,
+        lockRef: sessionLock,
         idGenerator: uuid4,
       });
     } finally {
-      if (mountedRef.current) {
+      if (mountedRef.current && detailSessionRef.current === sessionToken) {
         setRecordingFollowup(false);
       }
     }

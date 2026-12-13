@@ -12,6 +12,16 @@ import { supabase } from "../supabase.js";
 import theme from "../theme.js";
 import { uuid4, useDebouncedEffect, setGlobalProjects } from "../utils.js";
 import { runOptimisticMutation } from "../utils/optimistic.js";
+import {
+  applyRealtimeTaskUpdate,
+  beginTaskMutation,
+  clearTaskMutation,
+  commitTaskMutation,
+  createTaskMutationTracker,
+  mergeIntoTaskMutationBase,
+  resetTaskMutationTracker,
+  rollbackTaskMutation,
+} from "../utils/taskMutationTracker.js";
 import { useQuickTodoMutations } from "./mutations/useQuickTodoMutations.js";
 import { useTagMutations } from "./mutations/useTagMutations.js";
 import { useProjectMutations } from "./mutations/useProjectMutations.js";
@@ -302,6 +312,10 @@ export function AppProvider({ children }) {
   const [deletedTasks, setDeletedTasks] = useState([]);
   const tasksRef = useRef([]);
   tasksRef.current = tasks;
+  const taskMutationTrackerRef = useRef(null);
+  if (!taskMutationTrackerRef.current) {
+    taskMutationTrackerRef.current = createTaskMutationTracker();
+  }
   const [tags, setTags] = useState([]);
   const [notes, setNotes] = useState([]);
   const [deletedNotes, setDeletedNotes] = useState([]);
@@ -571,6 +585,7 @@ export function AppProvider({ children }) {
 
         setTasks(loadedTasks.filter((t) => t.status !== "deleted"));
         setDeletedTasks(loadedTasks.filter((t) => t.status === "deleted"));
+        resetTaskMutationTracker(taskMutationTrackerRef.current);
 
         setTags(data.tags || []);
 
@@ -629,6 +644,8 @@ export function AppProvider({ children }) {
           if (!wasKnown && payload.new.status !== "deleted") hydrateTaskTags(payload.new.id);
           const isDeleted = payload.new.status === "deleted";
           if (isDeleted) {
+            clearTaskMutation(taskMutationTrackerRef.current, payload.new.id);
+            tasksRef.current = tasksRef.current.filter((t) => t.id !== payload.new.id);
             setTasks((prev) => prev.filter((t) => t.id !== payload.new.id));
             setDeletedTasks((prev) => {
               const existing = prev.find((t) => t.id === payload.new.id);
@@ -640,14 +657,18 @@ export function AppProvider({ children }) {
             });
           } else {
             setDeletedTasks((prev) => prev.filter((t) => t.id !== payload.new.id));
-            setTasks((prev) => {
-              const existing = prev.find((t) => t.id === payload.new.id);
-              const tagIds = existing ? existing.tagIds : [];
-              const updated = taskService.normalizeTask(payload.new, tagIds);
-              return prev.some((t) => t.id === payload.new.id)
-                ? prev.map((t) => t.id === payload.new.id ? updated : t)
-                : [...prev, updated];
-            });
+            const existing = tasksRef.current.find((t) => t.id === payload.new.id) || null;
+            const tagIds = existing ? existing.tagIds : [];
+            const normalized = taskService.normalizeTask(payload.new, tagIds);
+            const reconciled = applyRealtimeTaskUpdate(taskMutationTrackerRef.current, normalized);
+            tasksRef.current = existing
+              ? tasksRef.current.map((t) => (t.id === payload.new.id ? reconciled : t))
+              : [...tasksRef.current, reconciled];
+            setTasks((prev) =>
+              prev.some((t) => t.id === payload.new.id)
+                ? prev.map((t) => (t.id === payload.new.id ? reconciled : t))
+                : [...prev, reconciled]
+            );
           }
         } else if (payload.eventType === "INSERT") {
           const isDeleted = payload.new.status === "deleted";
@@ -655,10 +676,15 @@ export function AppProvider({ children }) {
           if (isDeleted) {
             setDeletedTasks((prev) => prev.some((t) => t.id === payload.new.id) ? prev : [...prev, normalized]);
           } else {
+            tasksRef.current = tasksRef.current.some((t) => t.id === payload.new.id)
+              ? tasksRef.current
+              : [...tasksRef.current, normalized];
             setTasks((prev) => prev.some((t) => t.id === payload.new.id) ? prev : [...prev, normalized]);
           }
           hydrateTaskTags(payload.new.id);
         } else if (payload.eventType === "DELETE") {
+          clearTaskMutation(taskMutationTrackerRef.current, payload.old.id);
+          tasksRef.current = tasksRef.current.filter((t) => t.id !== payload.old.id);
           setTasks((prev) => prev.filter((t) => t.id !== payload.old.id));
           setDeletedTasks((prev) => prev.filter((t) => t.id !== payload.old.id));
         }
@@ -805,17 +831,59 @@ export function AppProvider({ children }) {
     return tsk;
   }, [userId, activeWorkspaceId, reportError, toast, pushUndo, guardContentEdit]);
 
+  /**
+   * Optimisticky aktualizuje úkol v UI a změnu uloží do Supabase.
+   *
+   * Návratová hodnota `{ ok: true }` potvrzuje, že hlavní zápis do tabulky `tasks`
+   * v databázi skutečně upravil daný řádek (nebo neobsahoval žádná DB pole úkolu).
+   * Synchronizace tagů (`syncTaskTags`) a vytváření navazujícího opakovaného
+   * úkolu běží jako samostatné operace.
+   */
   const updateTask = useCallback(
     (id, uOrUpdater, options = {}) => {
       if (!guardContentEdit()) return Promise.resolve({ ok: false, reason: "forbidden" });
       // Compute prev/next synchronně z ref — vyhne se stale closure a race condition
       const prevTask = tasksRef.current.find((x) => x.id === id) ?? null;
       if (!prevTask) return Promise.resolve({ ok: false, reason: "not_found" });
-      const u = typeof uOrUpdater === "function" ? uOrUpdater(prevTask) : uOrUpdater;
-      if (!u || typeof u !== "object") return Promise.resolve({ ok: false, reason: "noop" });
-      const nextTask = { ...prevTask, ...u, updatedAt: Date.now() };
-      if (u.status === "done" && prevTask.status !== "done") nextTask.completedAt = Date.now();
-      if (u.status && u.status !== "done") nextTask.completedAt = null;
+      const rawPatch = typeof uOrUpdater === "function" ? uOrUpdater(prevTask) : uOrUpdater;
+      if (!rawPatch || typeof rawPatch !== "object") return Promise.resolve({ ok: false, reason: "noop" });
+
+      const cleanPatch = {};
+      for (const [key, value] of Object.entries(rawPatch)) {
+        if (value !== undefined) cleanPatch[key] = value;
+      }
+      const u = cleanPatch;
+
+      const derivedCompletedAt = u.status !== undefined
+        ? (u.status === "done"
+            ? (prevTask.status === "done" && prevTask.completedAt ? prevTask.completedAt : Date.now())
+            : null)
+        : undefined;
+
+      const optimisticPatch = {
+        ...u,
+        ...(derivedCompletedAt !== undefined ? { completedAt: derivedCompletedAt } : {}),
+        updatedAt: Date.now(),
+      };
+
+      const dbPayload = taskService.toTaskUpdatePayload({
+        ...u,
+        ...(derivedCompletedAt !== undefined
+          ? { completedAt: derivedCompletedAt === null ? null : new Date(derivedCompletedAt).toISOString() }
+          : {}),
+      });
+      const hasDbChanges = Object.keys(dbPayload).length > 0;
+
+      let mutationSeq = null;
+      let nextTask;
+      if (hasDbChanges) {
+        const started = beginTaskMutation(taskMutationTrackerRef.current, id, prevTask, optimisticPatch);
+        mutationSeq = started.seq;
+        nextTask = started.task;
+      } else {
+        nextTask = { ...prevTask, ...optimisticPatch };
+        mergeIntoTaskMutationBase(taskMutationTrackerRef.current, id, optimisticPatch);
+      }
 
       tasksRef.current = tasksRef.current.map((x) => (x.id === id ? nextTask : x));
       setTasks((p) => p.map((x) => (x.id === id ? nextTask : x)));
@@ -879,33 +947,27 @@ export function AppProvider({ children }) {
       }
 
       return (async () => {
-        const payload = {};
-        if (u.title !== undefined) payload.title = nextTask.title;
-        if (u.description !== undefined) payload.description = nextTask.description;
-        if (u.status !== undefined) payload.status = nextTask.status;
-        if (u.priority !== undefined) payload.priority = nextTask.priority;
-        if (u.projectId !== undefined) payload.project_id = nextTask.projectId;
-        if (u.dueDate !== undefined) payload.due_date = nextTask.dueDate;
-        if (u.position !== undefined) payload.position = nextTask.position;
-        if (u.starred !== undefined) payload.starred = nextTask.starred;
-        if (u.phases !== undefined) payload.phases = nextTask.phases;
-        if (u.subtasks !== undefined) payload.subtasks = nextTask.subtasks;
-        if (u.recurrence !== undefined) payload.recurrence = nextTask.recurrence;
-        if (u.remindAt !== undefined) payload.remind_at = u.remindAt ?? null;
-        if (u.assigneeUserId !== undefined) payload.assignee_user_id = u.assigneeUserId;
-        if (u.status !== undefined) {
-          payload.completed_at = nextTask.status === "done" ? new Date().toISOString() : null;
-        }
-        if (Object.keys(payload).length) {
+        if (hasDbChanges) {
           // Optimistický update už proběhl výše (setTasks(nextTask)); tady jen
-          // perzistujeme a při chybě vrátíme zpět + přerušíme (recurrence/tag-sync se nespustí).
+          // perzistujeme a při chybě vrátíme pouze pole neúspěšné mutace + přerušíme.
           const res = await runOptimisticMutation({
-            persist: () => taskService.updateTaskDB(id, payload),
-            rollback: () => setTasks((p) => p.map((x) => x.id === id ? prevTask : x)),
+            persist: () => taskService.updateTaskDB(id, dbPayload),
+            rollback: () => {
+              const reconciled = rollbackTaskMutation(taskMutationTrackerRef.current, id, mutationSeq);
+              if (!reconciled) return;
+              tasksRef.current = tasksRef.current.map((x) => (x.id === id ? reconciled : x));
+              setTasks((p) => p.map((x) => (x.id === id ? reconciled : x)));
+            },
             onError: reportError,
             errorMessage: "Úkol se nepodařilo aktualizovat",
           });
           if (!res.ok) return { ok: false, error: res.error };
+
+          const committed = commitTaskMutation(taskMutationTrackerRef.current, id, mutationSeq);
+          if (committed) {
+            tasksRef.current = tasksRef.current.map((x) => (x.id === id ? committed : x));
+            setTasks((p) => p.map((x) => (x.id === id ? committed : x)));
+          }
         }
 
         if (shouldCreateRecurringTask(prevTask, nextTask, u)) {
@@ -1126,6 +1188,7 @@ export function AppProvider({ children }) {
 
       setTasks(loadedTasks.filter((t) => t.status !== "deleted"));
       setDeletedTasks(loadedTasks.filter((t) => t.status === "deleted"));
+      resetTaskMutationTracker(taskMutationTrackerRef.current);
 
       setTags(data.tags || []);
 

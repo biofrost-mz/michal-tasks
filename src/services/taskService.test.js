@@ -12,6 +12,7 @@ const mockInsert = vi.fn();
 const mockUpdate = vi.fn();
 const mockEq = vi.fn();
 const mockIn = vi.fn();
+const mockSelect = vi.fn();
 
 vi.mock("../supabase.js", () => ({
   supabase: {
@@ -212,17 +213,86 @@ describe("toTaskUpdatePayload", () => {
       updated_at: "2026-07-01T09:00:00Z",
     });
   });
+
+  it("mapuje waitingFor i collaborators a správně rozlišuje undefined, null a []", () => {
+    expect(toTaskUpdatePayload({
+      waitingFor: "Malone",
+      collaborators: ["Petr", "Eva"],
+      priority: undefined,
+      dueDate: undefined,
+    })).toEqual({
+      waiting_for: "Malone",
+      collaborators: ["Petr", "Eva"],
+    });
+
+    expect(toTaskUpdatePayload({
+      waitingFor: null,
+      collaborators: [],
+    })).toEqual({
+      waiting_for: null,
+      collaborators: [],
+    });
+  });
 });
 
-describe("updateTaskDB — smoke test", () => {
-  it("volá supabase.update s id a payloadem", async () => {
+describe("updateTaskDB — ověření aktualizovaného řádku (R02)", () => {
+  beforeEach(() => {
+    mockUpdate.mockReset();
+    mockEq.mockReset();
+    mockSelect.mockReset();
+  });
+
+  it("volá supabase.update(...).eq(...).select('id') a vrátí aktualizovaný záznam", async () => {
     mockUpdate.mockReturnValueOnce({ eq: mockEq });
-    mockEq.mockResolvedValueOnce({ error: null });
+    mockEq.mockReturnValueOnce({ select: mockSelect });
+    mockSelect.mockResolvedValueOnce({ data: [{ id: "task-99" }], error: null });
 
-    await updateTaskDB("task-99", { title: "Přejmenovaný", dueDate: "2026-07-10", tagIds: ["ui-only"] });
+    const res = await updateTaskDB("task-99", {
+      title: "Přejmenovaný",
+      dueDate: "2026-07-10",
+      waitingFor: "Malone",
+      collaborators: ["Petr"],
+      tagIds: ["ui-only"],
+    });
 
-    expect(mockUpdate).toHaveBeenCalledWith({ title: "Přejmenovaný", due_date: "2026-07-10" });
+    expect(res).toEqual({ id: "task-99" });
+    expect(mockUpdate).toHaveBeenCalledWith({
+      title: "Přejmenovaný",
+      due_date: "2026-07-10",
+      waiting_for: "Malone",
+      collaborators: ["Petr"],
+    });
     expect(mockEq).toHaveBeenCalledWith("id", "task-99");
+    expect(mockSelect).toHaveBeenCalledWith("id");
+  });
+
+  it("vyhodí TASK_NOT_UPDATED pokud databáze vrátí 0 aktualizovaných řádků", async () => {
+    mockUpdate.mockReturnValueOnce({ eq: mockEq });
+    mockEq.mockReturnValueOnce({ select: mockSelect });
+    mockSelect.mockResolvedValueOnce({ data: [], error: null });
+
+    await expect(
+      updateTaskDB("task-missing", { starred: true }),
+    ).rejects.toMatchObject({ code: "TASK_NOT_UPDATED" });
+
+    mockUpdate.mockReturnValueOnce({ eq: mockEq });
+    mockEq.mockReturnValueOnce({ select: mockSelect });
+    mockSelect.mockResolvedValueOnce({ data: null, error: null });
+
+    await expect(
+      updateTaskDB("task-rls-blocked", { starred: true }),
+    ).rejects.toMatchObject({ code: "TASK_NOT_UPDATED" });
+  });
+
+  it("propaguje databázovou / RLS chybu ze Supabase", async () => {
+    const dbError = { code: "42501", message: "new row violates row-level security policy" };
+    mockUpdate.mockReturnValueOnce({ eq: mockEq });
+    mockEq.mockReturnValueOnce({ select: mockSelect });
+    mockSelect.mockResolvedValueOnce({ data: null, error: dbError });
+
+    await expect(
+      updateTaskDB("task-denied", { title: "Test" }),
+    ).rejects.toEqual(dbError);
   });
 });
 

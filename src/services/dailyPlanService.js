@@ -14,7 +14,7 @@ export function resolveDailyPlanTasks(plan, tasks = [], activeWorkspaceId = null
   const eligible = tasks.filter((t) => {
     if (!t || !t.id) return false;
     if (t.status === "done" || t.status === "deleted") return false;
-    if (activeWorkspaceId && t.workspaceId && t.workspaceId !== activeWorkspaceId) return false;
+    if (activeWorkspaceId && t.workspaceId !== activeWorkspaceId) return false;
     return true;
   });
 
@@ -77,10 +77,14 @@ export async function applyDailyPlanTopTasks({
   activeWorkspaceId = null,
   canEditContent = false,
   updateTask,
+  isStillActive = () => true,
   toast,
 }) {
   if (!canEditContent) {
     return { ok: false, reason: "forbidden", updatedIds: [], failedIds: [] };
+  }
+  if (isStillActive && !isStillActive()) {
+    return { ok: false, reason: "stale", updatedIds: [], failedIds: [] };
   }
   if (typeof updateTask !== "function") {
     return { ok: false, reason: "invalid", updatedIds: [], failedIds: [] };
@@ -102,7 +106,7 @@ export async function applyDailyPlanTopTasks({
     const current = taskById.get(id);
     if (!current) continue;
     if (current.status === "done" || current.status === "deleted") continue;
-    if (activeWorkspaceId && current.workspaceId && current.workspaceId !== activeWorkspaceId) continue;
+    if (activeWorkspaceId && current.workspaceId !== activeWorkspaceId) continue;
     if (current.starred) continue;
 
     validTargets.push(current);
@@ -114,10 +118,22 @@ export async function applyDailyPlanTopTasks({
 
   const results = await Promise.all(
     validTargets.map(async (target) => {
+      if (isStillActive && !isStillActive()) {
+        return { id: target.id, ok: false, stale: true };
+      }
       const res = await updateTask(target.id, { starred: true }, { silent: true });
-      return { id: target.id, ok: Boolean(res?.ok) };
+      return { id: target.id, ok: Boolean(res?.ok), stale: false };
     }),
   );
+
+  if (isStillActive && !isStillActive()) {
+    return {
+      ok: false,
+      reason: "stale",
+      updatedIds: results.filter((r) => r.ok).map((r) => r.id),
+      failedIds: results.filter((r) => !r.ok).map((r) => r.id),
+    };
+  }
 
   const updatedIds = results.filter((r) => r.ok).map((r) => r.id);
   const failedIds = results.filter((r) => !r.ok).map((r) => r.id);

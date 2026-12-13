@@ -16,6 +16,8 @@ Legenda stavů: `✅ Hotovo` | `⏳ Čeká` | `🎨 Odloženo – vizuální`
 | P0-4 | **Ověření živé DB, RLS, Secrets a baseline dump** | ⏳ Čeká | Vysoký | M | Všechny migrace (`20261213120000`–`170000`) i secrets jsou nasazené. Zbývá případně ručně uložit kompletní baseline dump (`supabase db dump --schema public`) a ověřit `attachments` bucket / Resend DNS. |
 | P0-5 | **Oprava race condition připomínek a timezone** | ✅ Hotovo | Střední | S | Oddělené příznaky `remind_email_sent_at` a `remind_push_sent_at` místo mazání `remind_at`, explicitní `Europe/Prague` ve všech cron funkcích vč. `push-notify`. |
 | P0-6 | **Aktivace atomického DB rate limitingu a CORS** | ✅ Hotovo | Střední | M | Atomická RPC `check_and_increment_rate_limit`, sjednocený CORS včetně `admin-users`, `inbox-webhook` i `client-error-log`, timing-safe `CRON_SECRET` (`isValidCronRequest`), HSTS a `X-Frame-Options: DENY` ve `vercel.json`. |
+| P0-7 | **Sprint 02A.1 — Integrita dat úkolů a izolace stavu (`R01–R04`, `Z19`)** | ⏳ Ve větvi `fix/sprint-02a-trust-quick-wins` (čeká na review/nasazení) | Vysoký | M | Oprava `this` vazby `supabase.functions.invoke` (`R01`), ověření aktualizovaného řádku v `updateTaskDB` přes `.select("id")` (`R02`), jednotný mapper `toTaskUpdatePayload` vč. `waiting_for`/`collaborators` (`Z19`), bezpečný částečný rollback souběžných mutací v `taskMutationTracker.js` (`R03`) a izolace workspace v `AIDailyPlan` + session token follow-upu (`R04`). |
+| P0-8 | **Diagnostika persistence nových poznámek** | ⏳ Čeká (Sprint 02) | Vysoký | S–M | Prověřit nahlášené zmizení nově vytvořené poznámky v Testovacím prostoru po obnovení stránky (zápis vs. načtení/filtr v `NotesPage` / `useNoteMutations` / `dbFetchAll`). |
 
 ---
 

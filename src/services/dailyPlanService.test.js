@@ -183,4 +183,29 @@ describe("dailyPlanService (Z02)", () => {
     expect(failed).toEqual({ ok: false, updatedIds: [], failedIds: ["t-1"] });
     expect(toastAllFail).not.toHaveBeenCalled();
   });
+
+  it("vyřadí úkoly bez workspaceId (null/undefined), když je aktivní workspace (R04)", async () => {
+    const tasks = [
+      { id: "t-null-ws", title: "Úkol bez workspace", status: "todo", starred: false, workspaceId: null },
+      { id: "t-undef-ws", title: "Úkol bez definovaného ws", status: "todo", starred: false },
+      { id: "t-valid", title: "Úkol správného workspace", status: "todo", starred: false, workspaceId: "ws-1" },
+    ];
+
+    const plan = "Dnes udělej Úkol bez workspace, Úkol bez definovaného ws a Úkol správného workspace.";
+    const resolved = resolveDailyPlanTasks(plan, tasks, "ws-1");
+    expect(resolved.mentionedTasks.map((t) => t.id)).toEqual(["t-valid"]);
+    expect(resolved.targetsToStar.map((t) => t.id)).toEqual(["t-valid"]);
+
+    const updateTask = vi.fn().mockResolvedValue({ ok: true });
+    const res = await applyDailyPlanTopTasks({
+      targetsToStar: tasks,
+      tasks,
+      activeWorkspaceId: "ws-1",
+      canEditContent: true,
+      updateTask,
+    });
+    expect(updateTask).toHaveBeenCalledTimes(1);
+    expect(updateTask).toHaveBeenCalledWith("t-valid", { starred: true }, { silent: true });
+    expect(res).toEqual({ ok: true, updatedIds: ["t-valid"], failedIds: [] });
+  });
 });

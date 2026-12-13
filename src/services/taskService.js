@@ -79,7 +79,7 @@ export function toTaskUpdatePayload(payload = {}) {
   ];
 
   directFields.forEach((field) => {
-    if (hasOwn(payload, field)) next[field] = payload[field];
+    if (hasOwn(payload, field) && payload[field] !== undefined) next[field] = payload[field];
   });
 
   const mappedFields = {
@@ -93,7 +93,7 @@ export function toTaskUpdatePayload(payload = {}) {
   };
 
   Object.entries(mappedFields).forEach(([from, to]) => {
-    if (hasOwn(payload, from)) next[to] = payload[from];
+    if (hasOwn(payload, from) && payload[from] !== undefined) next[to] = payload[from];
   });
 
   const dbFields = [
@@ -107,7 +107,7 @@ export function toTaskUpdatePayload(payload = {}) {
   ];
 
   dbFields.forEach((field) => {
-    if (hasOwn(payload, field)) next[field] = payload[field];
+    if (hasOwn(payload, field) && payload[field] !== undefined) next[field] = payload[field];
   });
 
   return next;
@@ -201,9 +201,30 @@ export async function insertTask(tsk, userId, workspaceId) {
   throw result.error;
 }
 
+/**
+ * Aktualizuje řádek v tabulce `tasks` a přes `.select("id")` ověří, že databáze
+ * skutečně upravila alespoň jeden řádek (0 řádků = neexistující úkol nebo RLS odmítnutí).
+ *
+ * Úspěšné navrácení potvrzuje pouze samotný zápis do `tasks`; synchronizace tagů
+ * (`syncTaskTags`) a vytváření navazujících opakovaných úkolů probíhají v AppContextu
+ * jako samostatné operace.
+ */
 export async function updateTaskDB(id, payload) {
-  const { error } = await supabase.from("tasks").update(toTaskUpdatePayload(payload)).eq("id", id);
+  const dbPayload = toTaskUpdatePayload(payload);
+  const { data, error } = await supabase
+    .from("tasks")
+    .update(dbPayload)
+    .eq("id", id)
+    .select("id");
   if (error) throw error;
+  if (!Array.isArray(data) || data.length === 0) {
+    const notUpdatedError = new Error(
+      `Úkol (${id}) nebyl v databázi aktualizován (řádek nebyl nalezen nebo chybí oprávnění).`
+    );
+    notUpdatedError.code = "TASK_NOT_UPDATED";
+    throw notUpdatedError;
+  }
+  return data[0];
 }
 
 export async function updateTaskPositions(tasks) {
