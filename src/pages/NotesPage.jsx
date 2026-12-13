@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useState, useEffect, useRef, useCallback } from 'react'
+import React, { lazy, Suspense, useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { SkeletonLine } from '../components/Skeleton.jsx'
 import { useApp } from '../context/AppContext.jsx'
 import { useToast } from '../components/Toast.jsx'
@@ -7,6 +7,7 @@ import Icon from '../components/Icon.jsx'
 import { NOTE_TEMPLATES, NOTE_STATUSES } from '../constants.js'
 import { projectColor, relTime } from '../utils.js'
 import { compareText, formatDate, formatDateTime } from '../locale.js'
+import { loadNoteDraft, saveNoteDraft } from '../utils/noteDraftStorage.js'
 import DOMPurify from 'dompurify'
 
 const NoteBlockEditor = lazy(() => import('../components/notes/NoteBlockEditor.jsx'));
@@ -504,41 +505,197 @@ function linkedItemsForNote(note, projects, tasks) {
 
 /* ─── NoteEditor ────────────────────────────── */
 function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDelete, onTogglePin, projects, tasks, addTask }) {
-  const { tags: globalTags } = useApp();
+  const { tags: globalTags, userId, activeWorkspaceId, canEditContent } = useApp();
   const blockEditorRef = useRef(null);
   const titleRef = useRef(null);
-  const titleValueRef = useRef(note.title);
   const saveTimer = useRef(null);
-  const latestContentRef = useRef(initEditorContent(note.content));
 
-  const [saveState, setSaveState] = useState("idle");
+  // Obnovení lokálního konceptu při mountu pouze pokud je novější než DB nebo poznámka ještě nebyla uložena.
+  const initialDraft = useMemo(() => {
+    const recovered = loadNoteDraft(userId, activeWorkspaceId, note.id);
+    if (!recovered) return null;
+    if (note.persisted === false || recovered.updatedAt >= (note.updatedAt || 0)) {
+      return recovered;
+    }
+    return null;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [note.id]);
+
+  const initialTitle = initialDraft ? initialDraft.title : note.title;
+  const initialContent = initialDraft ? initialDraft.content : note.content;
+
+  const titleValueRef = useRef(initialTitle);
+  const latestContentRef = useRef(initEditorContent(initialContent));
+  const pendingPayloadRef = useRef(
+    initialDraft ? { title: initialTitle, content: initEditorContent(initialContent || "") } : null
+  );
+  const dirtyRef = useRef(Boolean(initialDraft));
+  const mountedRef = useRef(true);
+  const noteIdRef = useRef(note.id);
+  noteIdRef.current = note.id;
+  const userIdRef = useRef(userId);
+  userIdRef.current = userId;
+  const workspaceIdRef = useRef(activeWorkspaceId);
+  workspaceIdRef.current = activeWorkspaceId;
+  const onSaveRef = useRef(onSave);
+  onSaveRef.current = onSave;
+  const saveReqTokenRef = useRef(0);
+
+  const [saveState, setSaveState] = useState(() => {
+    if (note.saveError) return "error";
+    if (note.persisted === false) return "saving";
+    if (initialDraft) return "dirty";
+    if (note.lastSavedAt) return "saved";
+    return "idle";
+  });
+  const saveStateRef = useRef(saveState);
+  saveStateRef.current = saveState;
+  const [lastSavedAt, setLastSavedAt] = useState(() => note.lastSavedAt || (note.persisted !== false ? note.updatedAt : null));
+  const [saveErrorMsg, setSaveErrorMsg] = useState(() => note.saveError || null);
+
   const [aiOpen, setAiOpen] = useState(false);
   const [aiAction, setAiAction] = useState(null);
   const [aiLoading, setAiLoading] = useState(null);
   const [aiResult, setAiResult] = useState(null);
   const [statusMenu, setStatusMenu] = useState(false);
 
-  const triggerSave = useCallback((data) => {
-    setSaveState("saving");
+  const flushSave = useCallback(async (force = false) => {
     clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(async () => {
-      try {
-        await onSave({ ...data, content: initEditorContent(data.content || "") });
-        setSaveState("saved");
-        setTimeout(() => setSaveState("idle"), 2000);
-      } catch {
-        setSaveState("idle");
+    const payload = pendingPayloadRef.current ?? (
+      force ? { title: titleValueRef.current, content: initEditorContent(latestContentRef.current || "") } : null
+    );
+    if (!payload) return { ok: true, reason: "noop" };
+
+    const reqToken = ++saveReqTokenRef.current;
+    const reqNoteId = noteIdRef.current;
+    pendingPayloadRef.current = null;
+    dirtyRef.current = false;
+    setSaveState("saving");
+    setSaveErrorMsg(null);
+
+    try {
+      const res = await onSaveRef.current?.(payload);
+      if (!mountedRef.current || noteIdRef.current !== reqNoteId || saveReqTokenRef.current !== reqToken) {
+        return res;
       }
+      if (res?.ok) {
+        setSaveState("saved");
+        setLastSavedAt(res.savedAt || Date.now());
+        setSaveErrorMsg(null);
+      } else if (res?.reason !== "context_changed" && res?.reason !== "noop") {
+        pendingPayloadRef.current = payload;
+        dirtyRef.current = true;
+        setSaveState("error");
+        setSaveErrorMsg(res?.message || "Uložení se nezdařilo");
+      }
+      return res;
+    } catch (err) {
+      if (mountedRef.current && noteIdRef.current === reqNoteId && saveReqTokenRef.current === reqToken) {
+        pendingPayloadRef.current = payload;
+        dirtyRef.current = true;
+        setSaveState("error");
+        setSaveErrorMsg(err?.message || "Uložení se nezdařilo");
+      }
+      return { ok: false, error: err };
+    }
+  }, []);
+
+  const triggerSave = useCallback((data) => {
+    const normalizedPayload = {
+      ...data,
+      content: initEditorContent(data.content || ""),
+    };
+    pendingPayloadRef.current = normalizedPayload;
+    dirtyRef.current = true;
+    saveReqTokenRef.current += 1;
+    setSaveState("dirty");
+    setSaveErrorMsg(null);
+    clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => {
+      flushSave();
     }, 700);
-  }, [onSave]);
+  }, [flushSave]);
+
+  // Sledování počátečního DB insertu nově založené poznámky
+  useEffect(() => {
+    if (note.persisted !== false || !note.persistPromise) return;
+    let active = true;
+    const targetId = note.id;
+    note.persistPromise.then((res) => {
+      if (!active || !mountedRef.current || noteIdRef.current !== targetId) return;
+      if (dirtyRef.current || saveReqTokenRef.current > 0) return;
+      if (res?.ok) {
+        setSaveState("saved");
+        setLastSavedAt(res.savedAt || Date.now());
+        setSaveErrorMsg(null);
+      } else if (res?.reason !== "context_changed") {
+        setSaveState("error");
+        setSaveErrorMsg(res?.message || "Uložení se nezdařilo");
+      }
+    });
+    return () => { active = false; };
+  }, [note.id, note.persisted, note.persistPromise]);
 
   useEffect(() => {
+    if (note.saveError && !dirtyRef.current && saveStateRef.current !== "saving") {
+      setSaveState("error");
+      setSaveErrorMsg(note.saveError);
+    } else if (note.lastSavedAt && !dirtyRef.current && saveStateRef.current === "saving") {
+      setLastSavedAt(note.lastSavedAt);
+    }
+  }, [note.saveError, note.lastSavedAt]);
+
+  useEffect(() => {
+    if (dirtyRef.current) return;
     titleValueRef.current = note.title;
-    if (titleRef.current) titleRef.current.value = note.title;
+    if (titleRef.current && document.activeElement !== titleRef.current && titleRef.current.value !== note.title) {
+      titleRef.current.value = note.title;
+    }
     latestContentRef.current = initEditorContent(note.content);
   }, [note.id, note.content, note.title]);
 
-  useEffect(() => () => clearTimeout(saveTimer.current), []);
+  // Bezpečný flush čekajících změn při přepnutí poznámky nebo odchodu ze stránky
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      clearTimeout(saveTimer.current);
+      if (dirtyRef.current && pendingPayloadRef.current) {
+        saveNoteDraft(userIdRef.current, workspaceIdRef.current, noteIdRef.current, {
+          title: pendingPayloadRef.current.title ?? titleValueRef.current,
+          content: pendingPayloadRef.current.content ?? initEditorContent(latestContentRef.current || ""),
+          updatedAt: Date.now(),
+        });
+        onSaveRef.current?.(pendingPayloadRef.current);
+      }
+    };
+  }, []);
+
+  // Ochrana proti ztrátě dat při zavření nebo reloadu prohlížeče
+  useEffect(() => {
+    const persistDraftBeforeLeave = () => {
+      if (dirtyRef.current || saveStateRef.current === "saving" || saveStateRef.current === "error") {
+        saveNoteDraft(userIdRef.current, workspaceIdRef.current, noteIdRef.current, {
+          title: titleValueRef.current,
+          content: initEditorContent(latestContentRef.current || ""),
+          updatedAt: Date.now(),
+        });
+      }
+    };
+    const onBeforeUnload = (e) => {
+      persistDraftBeforeLeave();
+      if (dirtyRef.current || saveStateRef.current === "saving" || saveStateRef.current === "error") {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    };
+    window.addEventListener("pagehide", persistDraftBeforeLeave);
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => {
+      window.removeEventListener("pagehide", persistDraftBeforeLeave);
+      window.removeEventListener("beforeunload", onBeforeUnload);
+    };
+  }, []);
 
   const handleTitleChange = (e) => {
     const nextTitle = e.target.value;
@@ -612,19 +769,54 @@ function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDe
           <span>Poznámky</span>
           <span style={{ opacity:.5 }}>›</span>
           <span style={{ color:"var(--text)", fontWeight:600, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{note.title || "Bez názvu"}</span>
-          <span style={{ width:7, height:7, borderRadius:"50%", background:saveState === "saving" ? "#f59e0b" : "#22c55e", boxShadow:"0 0 12px rgba(34,197,94,.5)", flexShrink:0 }} />
-          {!isMobile && <span style={{ color:"var(--text-3)" }}>{saveState === "saving" ? "Ukládám…" : saveState === "saved" ? "Uloženo" : "Uloženo před 12 s"}</span>}
+          <span style={{
+            width: 7, height: 7, borderRadius: "50%", flexShrink: 0,
+            background: saveState === "error" ? "#ef4444" : (saveState === "saving" || saveState === "dirty") ? "#f59e0b" : "#22c55e",
+            boxShadow: saveState === "error" ? "0 0 12px rgba(239,68,68,.5)" : "0 0 12px rgba(34,197,94,.45)",
+          }} />
+          {!isMobile && (
+            <span style={{ color: saveState === "error" ? "#ef4444" : "var(--text-3)", whiteSpace: "nowrap" }}>
+              {saveState === "saving"
+                ? "Ukládám…"
+                : saveState === "dirty"
+                  ? "Neuložené změny"
+                  : saveState === "error"
+                    ? "Uložení se nezdařilo"
+                    : lastSavedAt
+                      ? `Uloženo (${relTime(lastSavedAt)})`
+                      : "Uloženo"}
+            </span>
+          )}
         </div>
         <div style={{ display:"flex", alignItems:"center", gap:6, flexShrink:0 }}>
           {saveState === "saving" && (
             <span style={{ fontSize:11, color:"var(--text-3)", display:"flex", alignItems:"center", gap:4 }}>
-              <span style={{ animation:"spin .7s linear infinite", display:"inline-block" }}>◌</span> Ukládám
+              <span style={{ animation:"spin .7s linear infinite", display:"inline-block" }}>◌</span> Ukládám…
             </span>
+          )}
+          {saveState === "dirty" && canEditContent && (
+            <button
+              type="button"
+              onClick={() => flushSave()}
+              style={{ fontSize:11, color:"#f59e0b", background:"rgba(245,158,11,.12)", border:"1px solid rgba(245,158,11,.35)", borderRadius:6, padding:"3px 8px", fontWeight:700, cursor:"pointer" }}
+            >
+              Uložit
+            </button>
           )}
           {saveState === "saved" && (
             <span style={{ fontSize:11, color:"#22c55e", display:"flex", alignItems:"center", gap:4 }}>
               <Icon name="check" size={11} color="#22c55e" strokeWidth={2.5} /> Uloženo
             </span>
+          )}
+          {saveState === "error" && (
+            <button
+              type="button"
+              onClick={() => flushSave(true)}
+              title={saveErrorMsg || "Zkusit uložit znovu"}
+              style={{ fontSize:11, color:"#ef4444", background:"rgba(239,68,68,.12)", border:"1px solid rgba(239,68,68,.38)", borderRadius:6, padding:"3px 8px", fontWeight:700, cursor:"pointer" }}
+            >
+              Uložení se nezdařilo · Zkusit znovu
+            </button>
           )}
           <button onClick={()=>setAiOpen(v=>!v)} style={{ display:"flex", alignItems:"center", gap:5, padding:"5px 10px", borderRadius:8, border:`1px solid ${aiOpen ? "rgba(var(--accent-rgb),0.38)" : "var(--border)"}`, background:aiOpen ? "rgba(var(--accent-rgb),0.094)" : "rgba(245,158,11,.1)", color:"#fde68a", fontSize:12, fontWeight:700, cursor:"pointer" }}>
             ✨ AI
@@ -712,7 +904,7 @@ function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDe
           {/* Title */}
           <input
             ref={titleRef}
-            defaultValue={note.title}
+            defaultValue={initialTitle}
             onChange={handleTitleChange}
             placeholder="Nová poznámka"
             style={{
@@ -775,7 +967,7 @@ function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDe
               <NoteBlockEditor
                 ref={blockEditorRef}
                 noteId={note.id}
-                content={note.content}
+                content={initialContent}
                 dk={dk}
                 onContentChange={handleEditorContentChange}
               />

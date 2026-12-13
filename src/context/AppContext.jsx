@@ -248,6 +248,7 @@ async function dbFetchAll(userId, workspaceId) {
     tasks: rawTasks.map((t) => taskService.normalizeTask(t, tagMap.get(t.id) || [])),
     tags: (tags || []).map(tagService.normalizeTag),
     notes: (notes || []).map(noteService.normalizeNote),
+    notesError: nErr || null,
     attachments: (atts || []).map((a) => ({
       id: a.id,
       taskId: a.task_id ?? null,
@@ -656,6 +657,9 @@ export function AppProvider({ children }) {
 
         setNotes(loadedNotes.filter((n) => n.status !== "deleted"));
         setDeletedNotes(loadedNotes.filter((n) => n.status === "deleted"));
+        if (data.notesError) {
+          reportError("Poznámky se nepodařilo načíst z databáze", data.notesError);
+        }
 
         setAttachments(data.attachments ?? []);
         setQuickTodos(data.quickTodos ?? []);
@@ -673,7 +677,7 @@ export function AppProvider({ children }) {
       cancelled = true;
       clearTimeout(timeout);
     };
-  }, [userId, userEmail, userDisplayName, refreshCount, invalidateTaskMutationContext]);
+  }, [userId, userEmail, userDisplayName, refreshCount, invalidateTaskMutationContext, reportError]);
 
   // Realtime tasks sync
   useEffect(() => {
@@ -1202,6 +1206,7 @@ export function AppProvider({ children }) {
   const {
     addNote,
     updateNote,
+    retryNoteSave,
     deleteNote,
     restoreNote,
     hardDeleteNote,
@@ -1322,6 +1327,9 @@ export function AppProvider({ children }) {
 
       setNotes(loadedNotes.filter((n) => n.status !== "deleted"));
       setDeletedNotes(loadedNotes.filter((n) => n.status === "deleted"));
+      if (data.notesError) {
+        reportError("Poznámky se nepodařilo načíst z databáze", data.notesError);
+      }
 
       setAttachments(data.attachments ?? []);
       setQuickTodos(data.quickTodos ?? []);
@@ -1331,7 +1339,7 @@ export function AppProvider({ children }) {
     } finally {
       if (!isStale()) setLoaded(true);
     }
-  }, [userId, activeWorkspaceId, setActiveWorkspaceId, invalidateTaskMutationContext]);
+  }, [userId, activeWorkspaceId, setActiveWorkspaceId, invalidateTaskMutationContext, reportError]);
 
   const renameWorkspace = useCallback(async (name) => {
     if (!activeWorkspaceId) return;
@@ -1522,6 +1530,7 @@ export function AppProvider({ children }) {
     deletedNotes,
     addNote,
     updateNote,
+    retryNoteSave,
     deleteNote,
     restoreNote,
     hardDeleteNote,
@@ -1580,7 +1589,7 @@ export function AppProvider({ children }) {
     reorderTasks, addTask, updateTask, deleteTask, restoreTask, hardDeleteTask,
     addTag, updateTag, deleteTag, setPage, setTimelineOffsetDays, timelineOffsetDays,
     setSelProject, openProject, setTaskDetail, setSearch, setDashFilter, setTasksPageFilter,
-    addNote, updateNote, deleteNote, restoreNote, hardDeleteNote, openNote, setOpenNoteId,
+    addNote, updateNote, retryNoteSave, deleteNote, restoreNote, hardDeleteNote, openNote, setOpenNoteId,
     addQuickTodo, archiveQuickTodo, restoreQuickTodo, deleteQuickTodo, updateQuickTodo,
     clearArchivedQuickTodos, setCmdOpen, uploadAttachment, deleteAttachment,
     switchWorkspace, createWorkspace, generateInviteLink, acceptInvite, renameWorkspace,

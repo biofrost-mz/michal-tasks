@@ -1,7 +1,27 @@
-import { describe, expect, it, vi } from "vitest";
-import { normalizeNote, toNoteUpdatePayload } from "./noteService.js";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  insertNote,
+  normalizeNote,
+  toNoteUpdatePayload,
+  updateNoteDB,
+  upsertNoteDB,
+} from "./noteService.js";
 
-vi.mock("../supabase.js", () => ({ supabase: {} }));
+const mockInsert = vi.fn();
+const mockUpsert = vi.fn();
+const mockUpdate = vi.fn();
+const mockSelect = vi.fn();
+const mockEq = vi.fn();
+
+vi.mock("../supabase.js", () => ({
+  supabase: {
+    from: vi.fn(() => ({
+      insert: mockInsert,
+      upsert: mockUpsert,
+      update: mockUpdate,
+    })),
+  },
+}));
 
 describe("normalizeNote", () => {
   it("mapuje plný DB řádek na frontend objekt", () => {
@@ -36,6 +56,7 @@ describe("normalizeNote", () => {
     expect(note.icon).toBe("📝");
     expect(note.archived).toBe(false);
     expect(note.tags).toEqual(["tag-a"]);
+    expect(note.workspaceId).toBeNull();
     expect(typeof note.createdAt).toBe("number");
     expect(typeof note.updatedAt).toBe("number");
   });
@@ -106,10 +127,74 @@ describe("toNoteUpdatePayload", () => {
       status: "deleted",
       updated_at: "2026-07-01T09:00:00Z",
       primary_project_id: null,
+      title: undefined,
     })).toEqual({
       status: "deleted",
       updated_at: "2026-07-01T09:00:00Z",
       primary_project_id: null,
     });
+  });
+});
+
+describe("noteService DB persistence (Sprint 02B.1)", () => {
+  beforeEach(() => {
+    mockInsert.mockReset();
+    mockUpsert.mockReset();
+    mockUpdate.mockReset();
+    mockSelect.mockReset();
+    mockEq.mockReset();
+  });
+
+  it("insertNote vyžaduje workspaceId a ověřuje vložený řádek přes .select('id')", async () => {
+    await expect(
+      insertNote({ id: "n1", title: "Test", content: "" }, "user-1", null),
+    ).rejects.toMatchObject({ code: "MISSING_WORKSPACE" });
+
+    mockInsert.mockReturnValueOnce({ select: mockSelect });
+    mockSelect.mockResolvedValueOnce({ data: [{ id: "n1" }], error: null });
+    await expect(insertNote({ id: "n1", title: "Test", content: "Ahoj" }, "user-1", "ws-1")).resolves.toEqual({ id: "n1" });
+
+    mockInsert.mockReturnValueOnce({ select: mockSelect });
+    mockSelect.mockResolvedValueOnce({ data: [], error: null });
+    await expect(insertNote({ id: "n2", title: "Test", content: "" }, "user-1", "ws-1")).rejects.toMatchObject({
+      code: "NOTE_NOT_INSERTED",
+    });
+
+    mockInsert.mockReturnValueOnce({ select: mockSelect });
+    mockSelect.mockResolvedValueOnce({ data: null, error: { code: "42501", message: "RLS denied" } });
+    await expect(insertNote({ id: "n3", title: "Test", content: "" }, "user-1", "ws-1")).rejects.toMatchObject({
+      code: "42501",
+    });
+  });
+
+  it("upsertNoteDB ověřuje uložený řádek přes onConflict: 'id' a .select('id')", async () => {
+    mockUpsert.mockReturnValueOnce({ select: mockSelect });
+    mockSelect.mockResolvedValueOnce({ data: [{ id: "n1" }], error: null });
+
+    await expect(
+      upsertNoteDB({ id: "n1", title: "Opakovaná", content: "Text" }, "user-1", "ws-1"),
+    ).resolves.toEqual({ id: "n1" });
+    expect(mockUpsert).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "n1", workspace_id: "ws-1", title: "Opakovaná" }),
+      { onConflict: "id" },
+    );
+
+    mockUpsert.mockReturnValueOnce({ select: mockSelect });
+    mockSelect.mockResolvedValueOnce({ data: [], error: null });
+    await expect(
+      upsertNoteDB({ id: "n1", title: "Selže", content: "" }, "user-1", "ws-1"),
+    ).rejects.toMatchObject({ code: "NOTE_NOT_UPDATED" });
+  });
+
+  it("updateNoteDB kontroluje 0 aktualizovaných řádků i DB chybu", async () => {
+    mockUpdate.mockReturnValueOnce({ eq: mockEq });
+    mockEq.mockReturnValueOnce({ select: mockSelect });
+    mockSelect.mockResolvedValueOnce({ data: [{ id: "n1" }], error: null });
+    await expect(updateNoteDB("n1", { title: "Upraveno" })).resolves.toEqual({ id: "n1" });
+
+    mockUpdate.mockReturnValueOnce({ eq: mockEq });
+    mockEq.mockReturnValueOnce({ select: mockSelect });
+    mockSelect.mockResolvedValueOnce({ data: [], error: null });
+    await expect(updateNoteDB("n1", { title: "Upraveno" })).rejects.toMatchObject({ code: "NOTE_NOT_UPDATED" });
   });
 });
