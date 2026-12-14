@@ -10,7 +10,7 @@ Osobní webová a mobilní PWA aplikace pro správu úkolů, rychlých poznámek
 - **PWA:** Vlastní Service Worker (`src/sw.js`) + `workbox-build`, iOS standalone režim (`viewport-fit=cover`, `100dvh`).
 - **Backend & DB:** Supabase (PostgreSQL + RLS podle `workspace_id`, Supabase Auth, Storage bucket `attachments`, 11 Edge Functions v TypeScript/Deno).
 - **AI integrace:** Sdílený klient `supabase/functions/_shared/ai.ts` (primárně Google Gemini `gemini-2.5-flash` / `gemini-2.5-pro` přes hlavičku `x-goog-api-key`, s automatickým fallbackem na Anthropic Claude při výpadku/přetížení).
-- **Testy & kvalita:** Vitest 4 + `jsdom` (26 testovacích souborů / 185 testů na `main`; 30 testovacích souborů / 197 testů ve větvi `fix/sprint-02c-data-integrity`), ESLint 9.
+- **Testy & kvalita:** Vitest 4 + `jsdom` (30 testovacích souborů / 197 testů na `main`), ESLint 9.
 
 ---
 
@@ -24,7 +24,7 @@ Osobní webová a mobilní PWA aplikace pro správu úkolů, rychlých poznámek
   - **Hlídač čekání:** Úkoly ve stavu `waiting` nebo s vyplněným `waiting_for` starší než 3 dny bez aktivity zobrazují štítek `🔔 N d bez reakce` a mají v **Úkolech** rychlý filtr **🔔 Bez reakce 3+ d**.
   - **Hromadné akce & uložené pohledy:** Hromadný výběr, `bulkSnooze`, změna priority/projektu, uložení vlastních filtrů (`savedViews`).
 - **Rychlý seznam (`QuickTodosPage`):** Okamžité poznamenání drobných úkolů s převodem na plný úkol (`→ Úkol`), chráněné idempotentním dvoufázovým převodem (`quickTodoPromoteService.js`) s deterministickým UUIDv5 ID cílového úkolu, ověřením DB existence a stavu `status !== "deleted"` přes `fetchTaskById`, oddělením hlavního insertu od synchronizace tagů a kontrolou aktivního kontextu (`Z05`, `Q01`).
-- **Projekty, Časová osa a Poznámky (`ProjectsPage`, `TimelinePage`, `NotesPage`):** Projektové karty s progress barem, chatem nad projektem, blokový editor poznámek a přílohy (`attachmentService.js` s limitem 10 MB a blokací spustitelných/HTML/SVG typů). Poznámky mají sériovou frontu zápisů s odděleným verzováním názvu i obsahu proti dílčím mutacím/opožděným odpovědím i smazání za letu (`N02`), potvrzené DB výsledky přes `.select("id")`, flush při přepnutí poznámky, poctivý chybový stav načtení s tlačítkem **Zkusit načíst znovu** (`N03`) a obnovu osiřelých konceptů po selhaném insertu (`N01`, `noteDraftStorage.js`, `Z03`). Ve větvi `fix/sprint-02c-data-integrity` (čeká na review) sjednoceny primární i sekundární vazby poznámek (`noteRelationsService.js` napříč detailem úkolu, projektem, projektovým AI chatem i přehledem poznámek — `Z07`), pravdivé statistiky dokončených úkolů podle `completedAt` v zóně `Europe/Prague` (`taskStatsService.js` — `Z08`) a vzájemně se vylučující stavové sekce na Dashboardu s podloženými důvody doporučení (`dashboardService.js` — `Z09`).
+- **Projekty, Časová osa a Poznámky (`ProjectsPage`, `TimelinePage`, `NotesPage`):** Projektové karty s progress barem, chatem nad projektem, blokový editor poznámek a přílohy (`attachmentService.js` s limitem 10 MB a blokací spustitelných/HTML/SVG typů). Poznámky mají sériovou frontu zápisů s odděleným verzováním názvu i obsahu proti dílčím mutacím/opožděným odpovědím i smazání za letu (`N02`), potvrzené DB výsledky přes `.select("id")`, flush při přepnutí poznámky, poctivý chybový stav načtení s tlačítkem **Zkusit načíst znovu** (`N03`), obnovu osiřelých konceptů po selhaném insertu (`N01`, `noteDraftStorage.js`, `Z03`), sjednocené primární i sekundární vazby poznámek (`noteRelationsService.js` napříč detailem úkolu, projektem, projektovým AI chatem i přehledem poznámek — `Z07`), pravdivé statistiky dokončených úkolů podle `completedAt` v zóně `Europe/Prague` (`taskStatsService.js` — `Z08`) a vzájemně se vylučující stavové sekce na Dashboardu s podloženými důvody doporučení (`dashboardService.js` — `Z09`).
 
 ### 2. AI nástroje
 - **Smart Capture (`naturalDate.js` + `QuickAdd.jsx`):** Zápis přirozeným jazykem přímo z řádku (rozpozná datum, čas připomínky, prioritu `!vysoka`, `#projekt`/`#tag`) + jednoklikový **AI rozpad na podúkoly** přímo v modalu.
@@ -91,7 +91,7 @@ supabase/
 npm install
 npm run dev      # Lokální vývojový server
 npm run lint     # ESLint kontrola (src/)
-npm test         # Vitest unit testy (30 souborů / 197 testů ve větvi fix/sprint-02c-data-integrity)
+npm test         # Vitest unit testy (30 souborů / 197 testů)
 npm run build    # Produkční build + PWA service worker (dist/sw.js)
 ```
 
