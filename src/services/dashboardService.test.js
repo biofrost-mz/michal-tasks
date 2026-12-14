@@ -76,5 +76,14 @@ describe("dashboardService (Sprint 02C / Z09)", () => {
       waitingFor: "Malone",
     });
     expect(waitingWithPerson).toBe("Čeká na: Malone");
+
+    const doingWithoutSubtasks = buildTaskSuggestionReason({
+      id: "5",
+      overdue: false,
+      status: "doing",
+      hasSubtasks: 0,
+    });
+    expect(doingWithoutSubtasks).toBe("Rozpracovaný úkol");
+    expect(doingWithoutSubtasks).not.toMatch(/nejblíže dokončení|podúkol/i);
   });
 });

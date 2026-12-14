@@ -75,7 +75,7 @@ export function buildTaskSuggestionReason(task) {
     if (hasSubtasks && remainingSubtasks > 0) {
       return `Rozpracovaný úkol · zbývá ${remainingSubtasks} podúkolů`;
     }
-    return "Rozpracovaný úkol — nejblíže dokončení";
+    return "Rozpracovaný úkol";
   }
 
   if (task.status === "waiting") {
