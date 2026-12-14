@@ -194,7 +194,7 @@ BEGIN
     IF NOT fn_rec.prosecdef THEN
       RAISE EXCEPTION '% must be SECURITY DEFINER', fn_rec.proname;
     END IF;
-    IF fn_rec.proconfig IS NULL OR NOT ('search_path=' = ANY(fn_rec.proconfig)) THEN
+    IF fn_rec.proconfig IS NULL OR NOT ('search_path=""' = ANY(fn_rec.proconfig)) THEN
       RAISE EXCEPTION '% must set search_path = '''', got %', fn_rec.proname, fn_rec.proconfig;
     END IF;
   END LOOP;
