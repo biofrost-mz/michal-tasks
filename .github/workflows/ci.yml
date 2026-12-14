@@ -73,3 +73,32 @@ jobs:
             fi
           done
           exit $FAILED
+
+  postgres-rls-test:
+    name: Postgres RLS integration test (Z20)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres_ci_test
+          POSTGRES_DB: zentero_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Ensure psql client
+        run: which psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+
+      - name: Run Z20 isolated Postgres RLS test
+        env:
+          PGPASSWORD: postgres_ci_test
+        run: psql -h localhost -p 5432 -U postgres -d zentero_test -f supabase/tests/z20_notes_rls_integration.sql
