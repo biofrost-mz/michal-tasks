@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  deleteNoteDB,
   insertNote,
   normalizeNote,
   toNoteUpdatePayload,
@@ -10,6 +11,7 @@ import {
 const mockInsert = vi.fn();
 const mockUpsert = vi.fn();
 const mockUpdate = vi.fn();
+const mockDelete = vi.fn();
 const mockSelect = vi.fn();
 const mockEq = vi.fn();
 
@@ -19,6 +21,7 @@ vi.mock("../supabase.js", () => ({
       insert: mockInsert,
       upsert: mockUpsert,
       update: mockUpdate,
+      delete: mockDelete,
     })),
   },
 }));
@@ -141,6 +144,7 @@ describe("noteService DB persistence (Sprint 02B.1)", () => {
     mockInsert.mockReset();
     mockUpsert.mockReset();
     mockUpdate.mockReset();
+    mockDelete.mockReset();
     mockSelect.mockReset();
     mockEq.mockReset();
   });
@@ -196,5 +200,22 @@ describe("noteService DB persistence (Sprint 02B.1)", () => {
     mockEq.mockReturnValueOnce({ select: mockSelect });
     mockSelect.mockResolvedValueOnce({ data: [], error: null });
     await expect(updateNoteDB("n1", { title: "Upraveno" })).rejects.toMatchObject({ code: "NOTE_NOT_UPDATED" });
+  });
+
+  it("deleteNoteDB rozliší smazaný řádek, 0 zasažených řádků (RLS USING) i DB chybu", async () => {
+    mockDelete.mockReturnValueOnce({ eq: mockEq });
+    mockEq.mockReturnValueOnce({ select: mockSelect });
+    mockSelect.mockResolvedValueOnce({ data: [{ id: "n1" }], error: null });
+    await expect(deleteNoteDB("n1")).resolves.toEqual({ id: "n1" });
+
+    mockDelete.mockReturnValueOnce({ eq: mockEq });
+    mockEq.mockReturnValueOnce({ select: mockSelect });
+    mockSelect.mockResolvedValueOnce({ data: [], error: null });
+    await expect(deleteNoteDB("n1")).rejects.toMatchObject({ code: "NOTE_NOT_DELETED" });
+
+    mockDelete.mockReturnValueOnce({ eq: mockEq });
+    mockEq.mockReturnValueOnce({ select: mockSelect });
+    mockSelect.mockResolvedValueOnce({ data: null, error: { code: "42501", message: "permission denied" } });
+    await expect(deleteNoteDB("n1")).rejects.toMatchObject({ code: "42501" });
   });
 });

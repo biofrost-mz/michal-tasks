@@ -136,6 +136,18 @@ export async function updateNoteDB(id, payload) {
 }
 
 export async function deleteNoteDB(id) {
-  const { error } = await supabase.from("notes").delete().eq("id", id);
+  const { data, error } = await supabase
+    .from("notes")
+    .delete()
+    .eq("id", id)
+    .select("id");
   if (error) throw error;
+  if (!Array.isArray(data) || data.length === 0) {
+    const err = new Error(
+      `Poznámka (${id}) nebyla v databázi smazána (řádek nebyl nalezen nebo chybí oprávnění).`
+    );
+    err.code = "NOTE_NOT_DELETED";
+    throw err;
+  }
+  return data[0];
 }
