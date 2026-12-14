@@ -8,6 +8,7 @@ import { NOTE_TEMPLATES, NOTE_STATUSES } from '../constants.js'
 import { projectColor, relTime } from '../utils.js'
 import { compareText, formatDate, formatDateTime } from '../locale.js'
 import { clearNoteDraft, listNoteDrafts, loadNoteDraft, saveNoteDraft } from '../utils/noteDraftStorage.js'
+import { isNoteUnlinked } from '../services/noteRelationsService.js'
 import DOMPurify from 'dompurify'
 
 const NoteBlockEditor = lazy(() => import('../components/notes/NoteBlockEditor.jsx'));
@@ -1438,7 +1439,7 @@ function NotesAtlasGrid({ notes, onOpenNote, onCreate, projects }) {
   } else if (filter === "pinned") {
     filtered = filtered.filter(n => !n.archived && n.pinned);
   } else if (filter === "free") {
-    filtered = filtered.filter(n => !n.archived && !n.primaryProjectId && !n.primaryTaskId && !(n.extraProjectIds || []).length && !(n.extraTaskIds || []).length);
+    filtered = filtered.filter((n) => !n.archived && isNoteUnlinked(n));
   } else if (filter === "today") {
     filtered = filtered.filter(n => !n.archived && n.updatedAt >= todayStart);
   } else if (filter === "week") {
@@ -1458,7 +1459,7 @@ function NotesAtlasGrid({ notes, onOpenNote, onCreate, projects }) {
   const chips = [
     { key: "all", label: "Všechny", count: activeNotes.length },
     { key: "pinned", label: "Připnuté", count: activeNotes.filter(n => n.pinned).length },
-    { key: "free", label: "Bez projektu", count: activeNotes.filter(n => !n.primaryProjectId && !n.primaryTaskId).length },
+    { key: "free", label: "Bez projektu", count: activeNotes.filter(isNoteUnlinked).length },
     { key: "today", label: "Dnes", count: todayCount },
     { key: "week", label: "Tento týden", count: weekCount },
     { key: "archive", label: "Archiv", count: archivedNotes.length },
@@ -1629,7 +1630,7 @@ function NotesSidebar({
     else if (filter === "templates") filtered = filtered.filter(n => noteTemplateLabel(n) !== "Prázdná poznámka");
     else if (filter === "project") filtered = filtered.filter(n => !!n.primaryProjectId || n.extraProjectIds?.length > 0);
     else if (filter === "task")    filtered = filtered.filter(n => !!n.primaryTaskId    || n.extraTaskIds?.length > 0);
-    else if (filter === "free")    filtered = filtered.filter(n => !n.primaryProjectId && !n.primaryTaskId && !n.extraProjectIds?.length && !n.extraTaskIds?.length);
+    else if (filter === "free")    filtered = filtered.filter(isNoteUnlinked);
   }
 
   if (statusFilter !== "all" && filter !== "archive") {

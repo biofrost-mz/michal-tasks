@@ -1,17 +1,20 @@
 import React from 'react'
 import { useApp } from '../context/AppContext.jsx'
 import Icon from './Icon.jsx'
+import { getRelatedNotes, stripNotePlainText } from '../services/noteRelationsService.js'
 
 export default function NotesMiniList({ taskId, projectId }) {
-  const { notes, addNote, openNote } = useApp();
-  const relevant = notes.filter((n) =>
-    (taskId && n.primaryTaskId === taskId) ||
-    (projectId && n.primaryProjectId === projectId)
-  );
+  const { notes, addNote, openNote, activeWorkspaceId } = useApp();
+  const relevant = getRelatedNotes(notes, {
+    taskId,
+    projectId,
+    workspaceId: activeWorkspaceId,
+    includeArchived: false,
+  });
 
   const handleAdd = () => {
     const n = addNote({ primaryTaskId: taskId || null, primaryProjectId: projectId || null });
-    openNote(n.id);
+    if (n?.id) openNote(n.id);
   };
 
   return (
@@ -35,7 +38,7 @@ export default function NotesMiniList({ taskId, projectId }) {
           </div>
           {n.content && (
             <div style={{ fontSize: 12, color: "var(--text-3)", marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-              {n.content.split("\n")[0]}
+              {stripNotePlainText(n.content)}
             </div>
           )}
         </div>
