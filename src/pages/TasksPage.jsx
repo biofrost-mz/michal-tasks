@@ -13,6 +13,7 @@ import { STATUSES } from "../constants.js";
 import { SectionLabel } from "../components/ui/index.js";
 import { startOfToday, triggerConfettiBurst } from "../utils.js";
 import QuickAdd from "../components/QuickAdd.jsx";
+import Icon from "../components/Icon.jsx";
 import EmptyState from "../components/EmptyState.jsx";
 import { useTaskKeyboard } from "../hooks/useTaskKeyboard.js";
 import { formatDateKey } from "../locale.js";
