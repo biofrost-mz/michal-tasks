@@ -57,7 +57,7 @@ Snímky jsou v `scratch/etapa8-admin/`. Dále prošlo: lint (0 chyb), 347 testů
 
 **Známé.** Přepočet probíhá na klientu z načtených dat aktivního prostoru, což pro jednoho uživatele stačí. Starší karta Diagnostika při otevření Administrace měří latenci DB a ukazuje toast; řeší se v technické části.
 
-## Správa uživatelů (hotovo v kódu 18. 12. 2026; Edge funkce čeká na nasazení)
+## Správa uživatelů (nasazeno 18. 12. 2026)
 
 **Nálezy:**
 - **Mazání účtu ničilo data.** `tasks.owner`, `projects.owner`, `tags.owner`, `task_tags.owner` a `attachments.owner` mají `ON DELETE CASCADE` na `auth.users`. Smazání účtu by tedy smazalo všechny úkoly a projekty, které účet vytvořil, i ve sdílených prostorech. Hláška přitom tvrdila „aplikační data se nemažou“. U účtu s poznámkami, Rychlým seznamem nebo přiřazenými úkoly zase mazání skončilo chybou cizího klíče (`NO ACTION`). Prostor, jehož jediný vlastník by byl smazán, by zůstal bez vlastníka.
@@ -95,7 +95,18 @@ Snímky jsou v `scratch/etapa8-admin/`. Dále prošlo: lint (0 chyb), 347 testů
   - hledání a konzoli bez chyb.
 - Dále 356 testů, lint, build, `test:admin` 45/45 (i opravené vystředění dialogu) a `test:shell` 109/109.
 
-**Nasazení:** Edge funkci `admin-users` je potřeba nasadit na produkci se schválením (`supabase functions deploy admin-users`, JWT zůstává ověřované). Do té doby stránka na produkci volá starou funkci.
+**Nasazení.** Edge funkce `admin-users` je nasazená na produkci se schválením 18. 12. 2026. JWT se dál ověřuje.
+
+**Živá kontrola** `scripts/rls-live/check-admin-users-live.mjs` prošla **26/26**. Testovací účet A je během ní dočasně systémovým správcem a v `finally` se mu to vždy odebere. Pracuje jen s dočasnými účty D a E a dočasným prostorem. Ověřuje:
+- bez přihlášení 401 a neadmin 403;
+- seznam přes POST bez těla i přes `action:list`, s členstvím, rolemi a příznakem správce;
+- odmítnuté smazání účtu s úkolem a jediným vlastnictvím (409 s důvody, úkol zůstal);
+- ochranu vlastního účtu a vlastníka prostoru, zákaz role `owner`;
+- přidání, změnu role a odebrání z prostoru;
+- zakázání, povolení a smazání prázdného účtu;
+- odpověď 405 na jinou metodu.
+
+Po běhu je správcem jen Michalův účet a nezůstal žádný dočasný účet, prostor ani úkol.
 
 **Zvážit později:** změnit `ON DELETE CASCADE` u `owner` na `SET NULL` nebo převod vlastnictví. To je změna schématu se schválením. Pro jednoho uživatele stačí pravidla výše.
 

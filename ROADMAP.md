@@ -121,7 +121,7 @@ Po schválení rozšíření pilotu přibylo sedm předvoleb, správa vlastních
   - **Problém:** mazání účtu by kaskádou smazalo jeho úkoly a projekty i ve sdílených prostorech.
   - **Oprava:** smazat jde jen prázdný účet. Správce a vlastník prostoru jsou chránění. U účtu jsou vidět jeho prostory a role a jde je měnit. Funkční je i přidání do prostoru.
   - **Kontrola:** `npm run test:admin-users`, 30/30.
-  - **Čeká:** nasazení Edge funkce `admin-users`.
+  - **Nasazeno:** Edge funkce `admin-users` je na produkci, živá kontrola prošla 26/26.
 - **Zbývá:** technická administrace (export bez obsahu AI zadání).
 
 ### Etapa 4 · Rychlý seznam
