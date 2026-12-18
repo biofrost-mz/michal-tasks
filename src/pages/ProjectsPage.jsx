@@ -1,3 +1,4 @@
+import ProjectStudio from "./projects/ProjectStudio.jsx";
 import React, { useMemo, useRef, useState, useEffect, useCallback } from "react";
 import { useApp } from "../context/AppContext.jsx";
 import { useToast } from "../components/Toast.jsx";
@@ -136,7 +137,7 @@ function SortableKCard({ t, tagsById }) {
   );
 }
 
-export function ProjectDetailPage() {
+function LegacyProjectDetailPage() {
   const {
     projects,
     tasks,
@@ -551,7 +552,7 @@ export function ProjectDetailPage() {
   );
 }
 
-export default function ProjectsPage() {
+function LegacyProjectsPage() {
   const { projects, tasks, addProject, openProject, updateProject, isMobile, loaded } = useApp();
   const toast = useToast();
 
@@ -1832,4 +1833,23 @@ function AIProjectGeneratorModal({ onClose }) {
       </div>
     </div>
   );
+}
+
+const pilot = import.meta.env.VITE_PROJECTS_PILOT === "true" || (
+  import.meta.env.DEV && import.meta.env.VITE_PROJECTS_PILOT !== "false" &&
+  new URLSearchParams(globalThis.location?.search).get("projects") !== "0"
+);
+
+function Studio({ detail }) {
+  const app = useApp();
+  return <ProjectStudio key={JSON.stringify([app.userId, app.activeWorkspaceId, detail && app.selProject])}
+    app={app} detail={detail} renderGenerator={onClose => <AIProjectGeneratorModal onClose={onClose} />} />;
+}
+
+export default function ProjectsPage() {
+  return pilot ? <Studio /> : <LegacyProjectsPage />;
+}
+
+export function ProjectDetailPage() {
+  return pilot ? <Studio detail /> : <LegacyProjectDetailPage />;
 }

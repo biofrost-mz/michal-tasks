@@ -169,3 +169,7 @@ Mazání projektů je sjednoceno s migrací 20261219150000: owner/admin, editor 
 ### Etapa 5 · Moje úkoly
 
 [Seznam, tabulka a karty](docs/design-system/etapa-5-ukoly.md) jsou implementované ve vývojovém pilotu. Zahrnují hlavní úkol, týdenní souhrn, filtry podle odhadu a osoby, uložení rozložení pro prostor a hromadné změny. Produkční aktivace čeká na schválení. Další částí etapy jsou Projekty a projektový AI chat.
+
+### Etapa 5 · Projekty
+
+[Přehled, detail a Kanban](docs/design-system/etapa-5-projekty.md) používají stávající projektové odkazy, úkoly a poznámky. Vývojový pilot se zapíná pro sestavení pomocí `VITE_PROJECTS_PILOT=true`. Před vydáním zbývá kontrola zápisů po obnovení stránky na skutečném účtu a dotykového přesunu na iPhonu.

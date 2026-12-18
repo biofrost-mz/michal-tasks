@@ -30,7 +30,8 @@
     "test:boot": "node scripts/check-boot.mjs",
     "test:auth": "node scripts/check-auth.mjs",
     "test:onboarding": "node scripts/check-onboarding.mjs",
-    "test:tasks": "node scripts/check-tasks.mjs"
+    "test:tasks": "node scripts/check-tasks.mjs",
+    "test:projects": "node scripts/check-projects.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

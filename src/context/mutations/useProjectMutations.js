@@ -42,14 +42,14 @@ export function useProjectMutations({
       setProjects((prev) => [...prev, proj]);
       return proj;
     }
-    runOptimisticMutation({
+    const persistPromise = runOptimisticMutation({
       apply: () => setProjects((prev) => [...prev, proj]),
       persist: () => projectService.insertProject({ ...proj, description: fullDesc }, userId, activeWorkspaceId),
       rollback: () => { if (scope.current === requestScope) setProjects((prev) => prev.filter((x) => x.id !== proj.id)); },
       onError: reportError,
       errorMessage: "Projekt se nepodařilo uložit",
     });
-    return proj;
+    return { ...proj, persistPromise };
   }, [userId, activeWorkspaceId, setProjects, reportError, guardContentEdit, inScope]);
 
   const updateProject = useCallback((id, u) => {
@@ -70,7 +70,7 @@ export function useProjectMutations({
     if (u.status !== undefined) payload.status = u.status;
     if (!userId || !Object.keys(payload).length) return;
 
-    runOptimisticMutation({
+    return runOptimisticMutation({
       persist: () => projectService.updateProjectDB(id, payload, activeWorkspaceId),
       rollback: () => { if (scope.current === requestScope && prevProject) setProjects((p) => p.map((x) => x.id === id ? prevProject : x)); },
       onError: reportError,

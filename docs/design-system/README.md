@@ -80,7 +80,7 @@ Ve složce `scratch` bylo před vznikem vzorníku 32 souborů `zentero-*/preview
 | 4 | Šablony | `zentero-sablony` | Výběr a předvyplnění položky | QuickAdd · NoteBlockEditor · ověřit rozsah dat |
 | 5 | Detail úkolu · B | `zentero-03-1-green` | Čekání, lidé, přílohy, komunikace a AI | TaskDrawer · TaskContextSheet |
 | 5 | Úkoly | `zentero-ukoly` | Stavové kolečko, pořadí sloupců a karty | TasksPage · AtlasTaskCard · SwipeTaskCard |
-| 5 | Projekty | `zentero-projekty` | Projektové ikony, detail a Kanban | ProjectsPage · useProjectMutations |
+| 5 | [Projekty](etapa-5-projekty.md) | `zentero-projekty` | Pilot přehledu, detailu, poznámek a Kanbanu | ProjectStudio · ProjectContent · `test:projects` |
 | 5 | Projektový AI chat | `zentero-chat` | Kontext projektu, zdroje a potvrzení akce | ProjectChatPanel |
 | 6 | Plán | `zentero-plan` | Kalendář, posuny a kapacita | TimelinePage |
 | 6 | Týdenní revize | `zentero-revize` | Výsledek revize a další kroky | WeeklyCleanup |

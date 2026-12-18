@@ -640,24 +640,26 @@ export function AppProvider({ children }) {
   });
 
   // Přeuspořádání úkolů — přijme nové pole úkolů v požadovaném pořadí
-  const reorderTasks = useCallback((orderedTasks) => {
-    if (!guardContentEdit()) return;
-    const prevTasks = tasksRef.current;
-    const updated = orderedTasks.map((tk, i) => ({ ...tk, position: (i + 1) * 1000 }));
-    setTasks((prev) => {
-      const updatedMap = new Map(updated.map((tk) => [tk.id, tk]));
-      return prev.map((tk) => updatedMap.has(tk.id) ? updatedMap.get(tk.id) : tk);
-    });
-    (async () => {
-      try {
-        await taskService.updateTaskPositions(updated);
-      } catch {
-        // Rollback na původní pořadí + hlášení; jinak by se UI tiše rozešlo s DB.
-        setTasks(prevTasks);
-        reportError("Pořadí úkolů se nepodařilo uložit");
-      }
-    })();
-  }, [reportError, guardContentEdit]);
+  const reorderTasks = useCallback(async (orderedTasks) => {
+    if (!guardContentEdit() || (userId && (!activeWorkspaceId ||
+        loadedContextRef.current.workspaceId !== activeWorkspaceId))) return { ok: false };
+    const epoch = mutationContextEpochRef.current;
+    const ids = new Set(tasksRef.current.map(t => t.id));
+    if (orderedTasks.some(t => !ids.has(t.id))) return { ok: false };
+    const updated = orderedTasks.map(({ id }, i) => ({ id, position: (i + 1) * 1000 }));
+    const positions = new Map(updated.map(t => [t.id, t.position]));
+    try {
+      if (userId) await taskService.updateTaskPositions(updated);
+      if (epoch !== mutationContextEpochRef.current) return { ok: false };
+      setTasks(prev => prev.map(t => positions.has(t.id) ? { ...t, position: positions.get(t.id) } : t));
+      return { ok: true };
+    } catch {
+      // Rollback na původní pořadí + hlášení; jinak by se UI tiše rozešlo s DB.
+      // Pořadí nyní zveřejníme až po potvrzení, takže souběžné editace zůstanou zachované.
+      if (epoch === mutationContextEpochRef.current) reportError("Pořadí úkolů se nepodařilo uložit");
+      return { ok: false };
+    }
+  }, [reportError, guardContentEdit, userId, activeWorkspaceId]);
 
   const reorderProjects = useCallback((orderedProjects) => {
     if (!guardContentEdit()) return;
@@ -714,7 +716,7 @@ export function AppProvider({ children }) {
       position: Date.now(),
       createdAt: Date.now(),
       updatedAt: Date.now(),
-      completedAt: null,
+      completedAt: task?.status === "done" ? Date.now() : null,
       starred: !!task?.starred,
       recurrence: task?.recurrence ?? null,
       remindAt: task?.remindAt ?? null,
