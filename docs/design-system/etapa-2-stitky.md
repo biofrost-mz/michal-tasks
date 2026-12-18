@@ -18,3 +18,11 @@ Při úspěšném přepnutí dvou pracovních prostorů na simulovaných datech 
 ## Kontroly po začlenění main
 
 Návratový kód 0 pro npm run lint (dvě původní upozornění), npm test (274 testů, 39 souborů), npm run build, test:tags, test:team, test:workspace, test:delivery, test:profile, test:appearance a test:design. Sestavení se všemi šesti piloty také prošlo. Samostatně sestaveny předchozí etapy 0, 1, profil, prostor, doručování a tým. Výpisy jsou v scratch/etapa2-tags/final-checks a stage-builds. Závada z cíleného testu přepnutí zůstává otevřená, standardní testy ji nepokrývají.
+
+## Dokončení rozšířených funkcí
+
+Doplněno transakční sloučení bez duplicit, obnova smazaných štítků s přímými vazbami v rámci otevřené relace, přesun tažením v ručním řazení, výlučné skupiny, hromadná změna skupiny/barvy/oblíbených, osobní vazby k projektům, poznámkám, rychlým položkám a členům, vytvoření úkolu s přímým štítkem, přehled podobných a nepoužitých štítků a nastavení vzhledu na kartách úkolů i v seznamu a Přehledu. Automatizace priority, řešitele, připomínky a podúkolů se potvrzuje při přiřazení ve Štítcích. Zpracování platnosti a dokončených úkolů je explicitní dávková akce. Místní preference jsou oddělené podle účtu a prostoru. Výlučnost a automatizace se v dalších vstupech úkolů sjednotí v etapě 5. Skutečné odhady práce nejsou součástí nynějšího sdíleného modelu.
+
+Migrace 20261219120000_tag_studio_transactions.sql přidává SECURITY INVOKER RPC pro sloučení a snapshot/obnovu. Žádné původní RLS politiky nemění. Test proti izolovanému PostgreSQL (PGlite) ověřil deduplikaci, zachování vazeb i na úkol v koši, obnovu, odmítnutí duplicity, odmítnutí sloučení do jiného prostoru a pozorovatele. Rollback odstraňuje pouze novou funkci. Původní nevratné smazání zůstává dostupné. Nové návrhy jsou místní heuristiky s potvrzením, žádné externí AI volání.
+
+Koš a Štítky byly ověřeny v samostatném worktree. Prohlížečový test check-tags-advanced.mjs používá náhradu Supabase pro sloučení, obnovu, výlučné skupiny, akce a hromadný výběr na šířkách 1440 a 390 px.

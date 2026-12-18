@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Pencil, Plus, ChevronDown, Zap, ArrowUpRight } from "lucide-react";
 import { SegmentedControl } from "../../design/Controls.jsx";
 import { Button } from "../../components/ui/index.js";
-import { rules } from "../../context/tagStudio.js";
+import { rules, personalLinks } from "../../context/tagStudio.js";
 import { Artwork } from "./Artwork.jsx";
 import { useStudio, Pin, Chip, Task, colorVars } from "./Elements.jsx";
 export default function Detail({ row }) {
@@ -104,6 +104,15 @@ export default function Detail({ row }) {
                   </Button>
                 )}
               </div>
+              {canEdit && !row.archived && app.addTask && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => show("newtask", row)}
+                >
+                  <Plus size={15} /> Nový úkol
+                </Button>
+              )}
               {open.map((t) => (
                 <Task task={t} tag={row} key={t.id} />
               ))}
@@ -155,6 +164,14 @@ export default function Detail({ row }) {
               {tasks.filter((t) => t.tagIds.includes(row.id)).length} z{" "}
               {tasks.length}
             </small>
+            <small>
+              Poslední změna přiřazeného úkolu ·{" "}
+              {tasks.some((t) => t.updatedAt)
+                ? new Date(
+                    Math.max(...tasks.map((t) => t.updatedAt || 0)),
+                  ).toLocaleDateString("cs-CZ")
+                : "Nedostupná"}
+            </small>
             {meta.until && (
               <p>
                 Platnost do{" "}
@@ -193,6 +210,33 @@ export default function Detail({ row }) {
                 </small>
               </>
             )}
+            <div className="tg-between">
+              <h3>Osobní vazby</h3>
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => show("personal-links", row)}
+              >
+                Upravit
+              </Button>
+            </div>
+            {personalLinks(meta).map((l) => {
+              const items = app[l.type] || [];
+              const item = items.find(
+                (t) =>
+                  (l.type === "workspaceMembers" ? t.userId : t.id) === l.id,
+              );
+              return (
+                <div key={l.type + l.id} className="tg-between">
+                  {item?.name ||
+                    item?.title ||
+                    item?.text ||
+                    item?.displayName ||
+                    item?.email ||
+                    "Nedostupná položka"}
+                </div>
+              );
+            })}
             <h3>Často spolu</h3>
             {related.map(([t, n]) => (
               <button

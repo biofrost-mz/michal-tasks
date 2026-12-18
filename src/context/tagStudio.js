@@ -1,3 +1,4 @@
+import { uuid4 } from "../utils.js";
 export const foldTag = (s) =>
   s
     .trim()
@@ -170,4 +171,121 @@ export function duplicate(tags, name, id) {
 }
 export function expiredMeta(meta) {
   return { ...meta, archived: false, until: "" };
+}
+
+export function conflictingTags(rows, prefs, tagId, task) {
+  const group = prefs.meta[tagId]?.group;
+  if (!group || !prefs.groups.find((g) => g.id === group)?.exclusive) return [];
+  return rows.filter(
+    (t) =>
+      t.id !== tagId && t.meta.group === group && task.tagIds.includes(t.id),
+  );
+}
+export function actionPatch(
+  meta,
+  task,
+  members,
+  now = Date.now(),
+  makeId = uuid4,
+) {
+  switch (meta.action) {
+    case "priority":
+      return ["low", "medium", "high"].includes(meta.actionValue)
+        ? { priority: meta.actionValue }
+        : null;
+    case "assignee":
+      return members.some(
+        (m) => m.userId === meta.actionValue && m.role !== "viewer",
+      )
+        ? { assigneeUserId: meta.actionValue }
+        : null;
+    case "steps": {
+      const existing = task.subtasks || [];
+      const names = [
+        ...new Set(
+          String(meta.actionValue || "")
+            .split("\n")
+            .map((t) => t.trim())
+            .filter(Boolean),
+        ),
+      ].filter(
+        (t) =>
+          !existing.some(
+            (s) => foldTag(s.text || s.title || "") === foldTag(t),
+          ),
+      );
+      return names.length
+        ? {
+            subtasks: [
+              ...existing,
+              ...names.map((text) => ({ id: makeId(), text, done: false })),
+            ],
+          }
+        : null;
+    }
+    case "remind": {
+      const days = Number(meta.actionValue);
+      return Number.isInteger(days) && days > 0 && days <= 365
+        ? { remindAt: new Date(now + days * 86400000).toISOString() }
+        : null;
+    }
+    default:
+      return null;
+  }
+}
+export function expirationChanges(rows, today) {
+  return rows.flatMap((t) =>
+    t.tasks
+      .filter(
+        (task) =>
+          task.tagIds.includes(t.id) &&
+          ((t.meta.detach && t.meta.until && t.meta.until < today) ||
+            (t.meta.finish && task.status === "done")),
+      )
+      .map((task) => ({
+        type: "link",
+        id: t.id,
+        taskId: task.id,
+        attach: false,
+      })),
+  );
+}
+
+export function personalLinks(meta) {
+  try {
+    const values = JSON.parse(meta?.links || "[]");
+    return Array.isArray(values)
+      ? values.filter(
+          (v) =>
+            v &&
+            ["projects", "notes", "quickTodos", "workspaceMembers"].includes(
+              v.type,
+            ) &&
+            typeof v.id === "string",
+        )
+      : [];
+  } catch {
+    return [];
+  }
+}
+export function similarTags(rows) {
+  const pairs = [];
+  for (let i = 0; i < rows.length; i++)
+    for (let j = i + 1; j < rows.length; j++) {
+      const a = rows[i],
+        b = rows[j];
+      if (a.archived || b.archived) continue;
+      const left = foldTag(a.name),
+        right = foldTag(b.name);
+      const both = a.tasks.filter((t) =>
+        b.tasks.some((x) => x.id === t.id),
+      ).length;
+      if (
+        (Math.min(left.length, right.length) >= 3 &&
+          (left.includes(right) || right.includes(left))) ||
+        (both >= 2 && both / Math.min(a.tasks.length, b.tasks.length) >= 0.75)
+      )
+        pairs.push({ a, b, both });
+    }
+  return pairs.sort((a, b) => b.both - a.both).slice(0, 6);
 }

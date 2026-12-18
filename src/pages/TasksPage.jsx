@@ -1,3 +1,4 @@
+import CardTags from "../components/atlas/CardTags.jsx";
 import React, { useMemo, useState, useCallback, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useApp } from "../context/AppContext.jsx";
@@ -6,7 +7,6 @@ import {
   mapTaskForAtlas,
   ProjectPill,
   PrioChip,
-  TagPill,
   CLASS_TO_STATUS,
 } from "../components/atlas/AtlasTaskCard.jsx";
 import { STATUSES } from "../constants.js";
@@ -1019,7 +1019,7 @@ export default function TasksPage() {
                           <PrioChip priority={t.priority} />
                           {t.due ? <span className={`due ${t.overdue ? "overdue" : ""}`}>{t.due}</span> : null}
                           {t.recurrence ? <span title="Opakující se" style={{ fontSize: 11, color: "var(--text-3)" }}>↺</span> : null}
-                          {(t.tagObjects || []).map((tg) => <TagPill key={tg.id} name={tg.name} color={tg.color} />)}
+                          <CardTags tags={t.tagObjects||[]}/>
                         </div>
                       </div>
                       <div className="tcard-acts" onClick={(e) => e.stopPropagation()}>
@@ -1092,7 +1092,7 @@ export default function TasksPage() {
                 <div><ProjectPill projectId={t.project} projectsById={projectsById} /></div>
                 <div><span className={`due ${t.overdue ? "overdue" : ""}`}>{t.due || "—"}</span></div>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
-                  {(t.tagObjects || []).map((tg) => <TagPill key={tg.id} name={tg.name} color={tg.color} />)}
+                  <CardTags tags={t.tagObjects||[]}/>
                 </div>
               </div>
             );
@@ -1144,7 +1144,7 @@ export default function TasksPage() {
                     {t.due ? <span className={`due ${t.overdue ? "overdue" : ""}`}>{t.due}</span> : null}
                     {t.hasSubtasks > 0 ? <span style={{ fontFamily: "var(--mono)", fontSize: 11, color: t.doneSubtasks === t.hasSubtasks ? "var(--green)" : "var(--text-3)" }}>≡ {t.doneSubtasks}/{t.hasSubtasks}</span> : null}
                     {t.recurrence ? <span title="Opakující se úkol" style={{ fontSize: 11, color: "var(--text-3)" }}>↺</span> : null}
-                    {(t.tagObjects || []).map((tg) => <TagPill key={tg.id} name={tg.name} color={tg.color} />)}
+                    <CardTags tags={t.tagObjects||[]}/>
                   </div>
                 </div>
                 <div className="tcard-acts" onClick={(e) => e.stopPropagation()}>

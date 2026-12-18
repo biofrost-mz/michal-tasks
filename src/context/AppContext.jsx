@@ -718,7 +718,7 @@ export function AppProvider({ children }) {
         let tagsPersisted = true;
         if (tsk.tagIds?.length) {
           try {
-            await taskService.insertTaskTags(tsk.id, tsk.tagIds, userId);
+            tagsPersisted = (await taskService.insertTaskTags(tsk.id, tsk.tagIds, userId)) !== false;
           } catch (tagErr) {
             tagsPersisted = false;
             console.warn("insertTaskTags failed after task insert:", tagErr);

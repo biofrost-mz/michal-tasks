@@ -97,3 +97,7 @@ Po schválení rozšíření pilotu přibylo sedm předvoleb, správa vlastních
 ### Etapa 2 · Štítky
 
 [Implementace a audit](docs/design-system/etapa-2-stitky.md). Při odmítnutí načtení prostoru zůstávají zobrazená stará data. Závada blokuje vydání.
+
+### Etapa 2 · Koš a rozšíření Štítků
+
+[Koš](docs/design-system/etapa-2-kos.md) a [Štítky](docs/design-system/etapa-2-stitky.md) mají nový pilot a doplněné ověřování zápisů. Sloučení a obnova používají samostatnou migraci po Claudově RLS.

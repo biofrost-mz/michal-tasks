@@ -1,3 +1,4 @@
+import CardTags from "../components/atlas/CardTags.jsx";
 import React, { useCallback, useMemo, useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useApp } from "../context/AppContext.jsx";
@@ -17,7 +18,6 @@ import {
   ProjectPill,
   PrioChip,
   Stepper,
-  TagPill,
 } from "../components/atlas/AtlasTaskCard.jsx";
 import { SkeletonCard } from "../components/Skeleton.jsx";
 import { getNoteProjectIds, stripNotePlainText } from "../services/noteRelationsService.js";
@@ -94,7 +94,7 @@ function TaskCard({ task, onOpen, onStatusChange, onStar, projectsById }) {
             <ProjectPill projectId={task.project} projectsById={projectsById} />
             <PrioChip priority={task.priority} />
             {task.due ? <span className={`due ${task.overdue ? "overdue" : ""}`}>{task.overdue ? "⚠ " : ""}{task.due}</span> : null}
-            {(task.tagObjects || task.tags.map((n) => ({ id: n, name: n }))).map((tg) => <TagPill key={tg.id} name={tg.name} color={tg.color} />)}
+            <CardTags tags={task.tagObjects || task.tags.map(n=>({id:n,name:n}))}/>
             {task.hasSubtasks > 0 ? <span style={{ fontFamily: "var(--mono)", fontSize: 11, color: task.doneSubtasks === task.hasSubtasks ? "var(--green)" : "var(--text-3)" }}>≡ {task.doneSubtasks}/{task.hasSubtasks}</span> : null}
             {task.recurrence ? <span title="Opakující se úkol" style={{ fontSize: 11, color: "var(--text-3)" }}>↺</span> : null}
           </div>

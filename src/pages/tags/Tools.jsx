@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
+import { Notice } from "../../design/Feedback.jsx";
 import {
   Pencil,
   Trash2,
@@ -14,6 +15,7 @@ import {
   SegmentedControl,
   IconButton,
   Switch,
+  Select,
 } from "../../design/Controls.jsx";
 import { uuid4 } from "../../utils.js";
 import {
@@ -21,6 +23,7 @@ import {
   combination,
   duplicate,
   foldTag,
+  personalLinks,
 } from "../../context/tagStudio.js";
 import { useStudio, Sheet, Chip, Task, Glyph, Project } from "./Elements.jsx";
 import { styles } from "./Editor.jsx";
@@ -324,6 +327,9 @@ export function Rules() {
   );
   return (
     <Sheet title="Automatizace">
+      <Button variant="secondary" onClick={() => show("expiry")}>
+        Zpracovat platnost a dokončení
+      </Button>
       <small>
         Vyber štítek a nastav pravidlo pro automatické zobrazení úkolů nebo
         datum archivace v tomto prohlížeči.
@@ -414,6 +420,11 @@ export function Actions({ row }) {
         {row.archived ? "Vrátit z archivu" : "Archivovat u mě"}
       </Button>
       {canEdit && (
+        <Button variant="secondary" onClick={() => show("merge", row)}>
+          Sloučit s jiným štítkem
+        </Button>
+      )}
+      {canEdit && (
         <Button
           variant="ghost"
           className="tg-danger"
@@ -423,6 +434,292 @@ export function Actions({ row }) {
           Smazat štítek
         </Button>
       )}
+    </Sheet>
+  );
+}
+
+export function Merge({ row }) {
+  const { rows, run } = useStudio();
+  const [target, set] = useState("");
+  const dest = rows.find((t) => t.id === target);
+  const count = dest
+    ? new Set([...row.tasks, ...dest.tasks].map((t) => t.id)).size
+    : 0;
+  return (
+    <Sheet
+      title="Sloučit štítky"
+      disabled={!dest}
+      label="Sloučit"
+      action={() =>
+        run({ type: "merge", id: row.id, targetId: target }, "Štítky sloučeny.")
+      }
+    >
+      <Chip row={row} />
+      <Field label="Cílový štítek">
+        <Select
+          value={target}
+          onChange={set}
+          placeholder="Vybrat"
+          options={rows
+            .filter((t) => t.id !== row.id && !t.archived)
+            .map((t) => ({ value: t.id, label: t.name }))}
+        />
+      </Field>
+      {dest && (
+        <>
+          <Chip row={dest} />
+          <small>Výsledek mimo koš · až {count} úkolů.</small>
+        </>
+      )}
+      <small>
+        Všechny přímé vazby se přenesou bez duplicit. Původní štítek se
+        odstraní. Textové štítky u poznámek zůstanou.
+      </small>
+    </Sheet>
+  );
+}
+export function Bulk({ items }) {
+  const { prefs, local, close, runBatch, canEdit } = useStudio();
+  const [group, setGroup] = useState("none");
+  const [color, setColor] = useState("#64748b");
+  const [mode, setMode] = useState("group");
+  function save() {
+    if (mode === "group") {
+      const meta = { ...prefs.meta };
+      for (const t of items) meta[t.id] = { ...t.meta, group };
+      if (local({ ...prefs, meta })) close();
+    } else if (mode === "pin") {
+      const meta = { ...prefs.meta };
+      for (const t of items) meta[t.id] = { ...t.meta, pin: true };
+      if (local({ ...prefs, meta })) close();
+    } else
+      runBatch(
+        items.map((t) => ({
+          type: "edit",
+          id: t.id,
+          items: [{ name: t.name, color }],
+        })),
+        "Barvy upraveny.",
+      );
+  }
+  return (
+    <Sheet title={"Upravit " + items.length + " štítků"} action={save}>
+      <SegmentedControl
+        label="Změna"
+        value={mode}
+        onChange={setMode}
+        options={[
+          { value: "group", label: "Skupina" },
+          { value: "pin", label: "Připnout" },
+          ...(canEdit ? [{ value: "color", label: "Barva" }] : []),
+        ]}
+      />
+      {mode === "group" && (
+        <Field label="Skupina">
+          <Select
+            value={group}
+            onChange={setGroup}
+            options={[
+              { value: "none", label: "Bez skupiny" },
+              ...prefs.groups.map((g) => ({ value: g.id, label: g.name })),
+            ]}
+          />
+        </Field>
+      )}
+      {mode === "color" && (
+        <Field label="Barva">
+          <input
+            type="color"
+            value={color}
+            onChange={(e) => setColor(e.target.value)}
+          />
+        </Field>
+      )}
+      <div className="tg-wrap">
+        {items.map((t) => (
+          <Chip row={t} key={t.id} />
+        ))}
+      </div>
+    </Sheet>
+  );
+}
+export function Recovery() {
+  const { recoveries, run, prefs } = useStudio();
+  return (
+    <Sheet title="Nedávno smazané">
+      <small>
+        Obnova je dostupná do zavření stránky. Pokud se mezitím změnila data,
+        server ji může odmítnout.
+      </small>
+      {recoveries.map(({ snapshot, meta }) => (
+        <div key={snapshot.id} className="tg-between">
+          <Chip row={{ ...snapshot, meta }} />
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() =>
+              run(
+                { type: "recover", id: snapshot.id, snapshot },
+                "Štítek byl obnoven.",
+                { ...prefs, meta: { ...prefs.meta, [snapshot.id]: meta } },
+              )
+            }
+          >
+            Obnovit
+          </Button>
+        </div>
+      ))}
+    </Sheet>
+  );
+}
+
+export function NewTask({ row }) {
+  const { app, close } = useStudio();
+  const [title, setTitle] = useState(""),
+    [project, setProject] = useState("none"),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState("");
+  const lock = useRef(false);
+  async function submit() {
+    if (!title.trim() || lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    try {
+      const task = app.addTask(
+        {
+          title: title.trim(),
+          projectId: project === "none" ? null : project,
+          tagIds: [row.id],
+        },
+        { silent: true },
+      );
+      const result = await task?.persistPromise;
+      if (!result?.ok) throw Error("Úkol se nepodařilo uložit.");
+      if (result.data?.tagsPersisted === false) {
+        app.setTaskDetail?.(task.id);
+        throw Error(
+          "Úkol vznikl, štítek se nepodařilo přiřadit. Otevři detail úkolu.",
+        );
+      }
+      close();
+      app.setTaskDetail?.(task.id);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+  return (
+    <Sheet
+      title="Nový úkol se štítkem"
+      action={submit}
+      disabled={!title.trim() || busy || !!error}
+      label="Vytvořit úkol"
+    >
+      <Chip row={row} />
+      <Field label="Název úkolu">
+        <input
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          disabled={busy}
+        />
+      </Field>
+      <Field label="Projekt">
+        <Select
+          value={project}
+          onChange={setProject}
+          options={[
+            { value: "none", label: "Bez projektu" },
+            ...app.projects.map((p) => ({ value: p.id, label: p.name })),
+          ]}
+          disabled={busy}
+        />
+      </Field>
+      {error && <Notice type="error" title={error} />}
+    </Sheet>
+  );
+}
+const entityLabels = {
+  projects: "Projekty",
+  notes: "Poznámky",
+  quickTodos: "Rychlý seznam",
+  workspaceMembers: "Lidé",
+};
+const entityId = (type, item) =>
+  type === "workspaceMembers" ? item.userId : item.id;
+const entityName = (item) =>
+  item.name ||
+  item.title ||
+  item.text ||
+  item.displayName ||
+  item.email ||
+  "Bez názvu";
+export function PersonalLinks({ row }) {
+  const { app, prefs, local, close } = useStudio();
+  const [type, setType] = useState("projects");
+  const [links, setLinks] = useState(() => personalLinks(row.meta));
+  const [term, search] = useState("");
+  const list = (app[type] || []).filter((t) =>
+    foldTag(entityName(t)).includes(foldTag(term)),
+  );
+  const picked = (id) => links.some((l) => l.type === type && l.id === id);
+  return (
+    <Sheet
+      title="Osobní vazby"
+      action={() => {
+        if (
+          local({
+            ...prefs,
+            meta: {
+              ...prefs.meta,
+              [row.id]: { ...row.meta, links: JSON.stringify(links) },
+            },
+          })
+        )
+          close();
+      }}
+    >
+      <small>
+        Vazby jsou uložené v tomto prohlížeči pro aktuální pracovní prostor.
+      </small>
+      <Field label="Typ položky">
+        <Select
+          value={type}
+          onChange={setType}
+          options={Object.entries(entityLabels).map(([value, label]) => ({
+            value,
+            label,
+          }))}
+        />
+      </Field>
+      <input
+        className="tg-input"
+        aria-label="Hledat položku"
+        value={term}
+        onChange={(e) => search(e.target.value)}
+        placeholder="Hledat položku"
+      />
+      {list.map((t) => {
+        const id = entityId(type, t);
+        return (
+          <label className="tg-between" key={id}>
+            {entityName(t)}
+            <input
+              type="checkbox"
+              checked={picked(id)}
+              onChange={() =>
+                setLinks((old) =>
+                  picked(id)
+                    ? old.filter((l) => l.id !== id || l.type !== type)
+                    : [...old, { id, type }],
+                )
+              }
+            />
+          </label>
+        );
+      })}
+      {!list.length && <small>Žádné položky.</small>}
     </Sheet>
   );
 }

@@ -1,3 +1,4 @@
+import { uuid4 } from "../utils.js";
 import { useState } from "react";
 import { Moon, Sun, RotateCcw } from "lucide-react";
 import { useUiPreferences } from "../context/useUiPreferences.js";
@@ -81,8 +82,44 @@ export default function TagsDemo() {
     tagDefaults,
     uiSettings,
     projects: projects.map((name, i) => ({ name, id: String(i) })),
-    async commitTags({ id, type, taskId, attach, items }) {
+    async commitTags({ id, type, taskId, attach, items, targetId, snapshot }) {
       const next = { ...model };
+      let result;
+      if (["deleteRecoverable", "merge"].includes(type)) {
+        const source = model.tags.find((t) => t.id === id);
+        result = {
+          ...source,
+          workspaceId: activeWorkspaceId,
+          taskIds: model.tasks
+            .filter((t) => t.tagIds.includes(id))
+            .map((t) => t.id),
+        };
+        next.tags = model.tags.filter((t) => t.id !== id);
+        next.tasks = model.tasks.map((t) => ({
+          ...t,
+          tagIds: t.tagIds.includes(id)
+            ? [
+                ...new Set([
+                  ...t.tagIds.filter((x) => x !== id),
+                  ...(type === "merge" ? [targetId] : []),
+                ]),
+              ]
+            : t.tagIds,
+        }));
+      }
+      if (type === "recover") {
+        result = snapshot;
+        next.tags = [
+          ...model.tags,
+          { id, name: snapshot.name, color: snapshot.color },
+        ];
+        next.tasks = model.tasks.map((t) => ({
+          ...t,
+          tagIds: snapshot.taskIds.includes(t.id)
+            ? [...new Set([...t.tagIds, id])]
+            : t.tagIds,
+        }));
+      }
       if (type === "create") next.tags = model.tags.concat(items);
       if (type === "edit")
         next.tags = model.tags.map((t) => (t.id === id ? items[0] : t));
@@ -100,6 +137,19 @@ export default function TagsDemo() {
         );
       localStorage.setItem(key, JSON.stringify(next));
       set(next);
+      return result || { ok: true };
+    },
+    async updateTask(id,patch){
+      set(old=>{
+        const next={...old,tasks:old.tasks.map(t=>t.id===id?{...t,...(typeof patch==="function"?patch(t):patch)}:t)};
+        localStorage.setItem(key,JSON.stringify(next));return next;
+      });
+      return {ok:true};
+    },
+    addTask(task){
+      const item={id:uuid4(),status:"todo",...task};
+      set(old=>{const next={...old,tasks:[...old.tasks,item]};localStorage.setItem(key,JSON.stringify(next));return next});
+      return {...item,persistPromise:Promise.resolve({ok:true,data:{tagsPersisted:true}})};
     },
   };
   return (
