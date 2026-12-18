@@ -19,9 +19,16 @@ export default function Badge({
   children,
   style,
   t: tProp,
+  tone,
 }) {
   const ctx = useApp();
   const t = tProp || ctx?.t;
+
+  if (tone) {
+    return <span className="zt-badge" data-tone={tone} style={style}>
+      {icon && <Icon name={icon} size={14} />}{children}
+    </span>;
+  }
 
   const fs = size === "sm" ? 12 : 12;
   const iconSz = size === "sm" ? 10 : 11;

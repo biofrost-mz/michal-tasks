@@ -1,0 +1,231 @@
+[
+  {
+    "id": 0,
+    "title": "Základy a kontrolní snímky",
+    "goal": "Nejdřív změřit současné chování a oddělit styly. Náhledy se smějí lišit daty, nemají se lišit významem ovládání.",
+    "exit": "Stejný úkol ve dvou motivech. S vypnutým redesignem se vzhled a chování aplikace nezmění.",
+    "items": [
+      {
+        "slug": "stavy",
+        "name": "Systémové stavy",
+        "scope": "Načítání, prázdno, oprávnění a chyby stránky",
+        "target": "App.jsx · ErrorBoundary · Skeleton · EmptyState"
+      },
+      {
+        "slug": "hlasky",
+        "name": "Hlášky a zpětná vazba",
+        "scope": "Chyba u položky, vrácení akce a potvrzení",
+        "target": "Toast · Confirm · formuláře"
+      }
+    ]
+  },
+  {
+    "id": 1,
+    "title": "Pilot v nastavení vzhledu",
+    "goal": "Oddělit nové komponenty v jediné sekci a ověřit zachování nastavení. První verze pracuje jen s lokálními preferencemi.",
+    "exit": "Po obnovení zůstane volba motivu. Návrat ke starému vzhledu zachová uložená data i původní volby.",
+    "items": [
+      {
+        "slug": "vzhled",
+        "name": "Vzhled",
+        "scope": "Motivy, typografie, hustota a přístupnost",
+        "target": "WorkspaceSettingsPage · AppContext · theme.js"
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "title": "Nastavení a správa dat",
+    "goal": "Ověřit formuláře, výběry, vyhledávání a potvrzování na různých typech položek. Zachovat oprávnění a validace.",
+    "exit": "Čtenář nemůže měnit data. Obnova z koše, pozvánky i správa štítků odpovídají současným pravidlům.",
+    "items": [
+      {
+        "slug": "profil",
+        "name": "Můj profil",
+        "scope": "Identita a preference účtu",
+        "target": "WorkspaceSettingsPage"
+      },
+      {
+        "slug": "prostor",
+        "name": "Pracovní prostor",
+        "scope": "Výchozí hodnoty úkolů, kalendář a personalizace",
+        "target": "WorkspaceSettingsPage"
+      },
+      {
+        "slug": "upozorneni",
+        "name": "Doručování upozornění",
+        "scope": "Kanály a oprávnění zařízení",
+        "target": "WorkspaceSettingsPage · usePushNotifications"
+      },
+      {
+        "slug": "tym-final",
+        "name": "Členové týmu",
+        "scope": "Role, pozvání a profil člena",
+        "target": "WorkspaceSettingsPage"
+      },
+      {
+        "slug": "stitky-studio",
+        "name": "Štítky",
+        "scope": "Barva, ikona, nabídka a úprava štítku",
+        "target": "TagsPage · useTagMutations"
+      },
+      {
+        "slug": "kos",
+        "name": "Koš",
+        "scope": "Obnova, kontext položky a potvrzení smazání",
+        "target": "AdminPage · TrashSection"
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "title": "Navigace a hledání",
+    "goal": "Sjednotit obal aplikace, hledání, centrum upozornění a otevírání odkazů. Udržet staré stránky funkční uvnitř nového obalu.",
+    "exit": "Přepnutí prostoru odstraní výsledky předchozího. Funguje návrat, klávesnice i bezpečná oblast na iOS.",
+    "items": [
+      {
+        "slug": "navigace",
+        "name": "Navigace a hledání",
+        "scope": "Postranní panel, mobilní lišta, hledání a příchozí zprávy",
+        "target": "AtlasSidebar · AtlasTopBar · MobileNav · CommandPalette · NotificationBell"
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "title": "Rychlý seznam a poznámky",
+    "goal": "Ověřit gesta, práci s koncepty, dlouhé texty a přílohy. Neměnit pořadí zápisů ani podobu uloženého obsahu.",
+    "exit": "Převod vytvoří jediný úkol. Chybný zápis nepřepíše novější poznámku. Koncept zůstane obnovitelný.",
+    "items": [
+      {
+        "slug": "rychle",
+        "name": "Rychlý seznam",
+        "scope": "Gesta a rychlé zadání",
+        "target": "QuickTodosPage · quickTodoPromoteService"
+      },
+      {
+        "slug": "poznamky",
+        "name": "Poznámky",
+        "scope": "Editor, seznam a obnova konceptu",
+        "target": "NotesPage · NoteBlockEditor"
+      },
+      {
+        "slug": "sablony",
+        "name": "Šablony",
+        "scope": "Výběr a předvyplnění položky",
+        "target": "QuickAdd · NoteBlockEditor · ověřit rozsah dat"
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "title": "Úkoly a projekty",
+    "goal": "Nejdřív sjednotit stav, prioritu, termín a výběr lidí. Potom detail, seznam, karty a Kanban nad jedním datovým modelem.",
+    "exit": "Změna se projeví ve všech zobrazeních. Selhání přesunu vrátí příslušný krok. Detail zachová neuložené úpravy.",
+    "items": [
+      {
+        "slug": "03-1-green",
+        "name": "Detail úkolu · B",
+        "scope": "Čekání, lidé, přílohy, komunikace a AI",
+        "target": "TaskDrawer · TaskContextSheet"
+      },
+      {
+        "slug": "ukoly",
+        "name": "Úkoly",
+        "scope": "Stavové kolečko, pořadí sloupců a karty",
+        "target": "TasksPage · AtlasTaskCard · SwipeTaskCard"
+      },
+      {
+        "slug": "projekty",
+        "name": "Projekty",
+        "scope": "Projektové ikony, detail a Kanban",
+        "target": "ProjectsPage · useProjectMutations"
+      },
+      {
+        "slug": "chat",
+        "name": "Projektový AI chat",
+        "scope": "Kontext projektu, zdroje a potvrzení akce",
+        "target": "ProjectChatPanel"
+      }
+    ]
+  },
+  {
+    "id": 6,
+    "title": "Plánování a Přehled",
+    "goal": "Sestavit hlavní obrazovku ze stejných položek jako v seznamech. Porovnat výpočty a odkazy mezi pohledy.",
+    "exit": "Datum, stav, zpoždění i počty souhlasí pro stejný filtr a den. Zařazení do Top nemění termín.",
+    "items": [
+      {
+        "slug": "plan",
+        "name": "Plán",
+        "scope": "Kalendář, posuny a kapacita",
+        "target": "TimelinePage"
+      },
+      {
+        "slug": "revize",
+        "name": "Týdenní revize",
+        "scope": "Výsledek revize a další kroky",
+        "target": "WeeklyCleanup"
+      },
+      {
+        "slug": "prehled",
+        "name": "Přehled",
+        "scope": "Dnes, klasické rozložení, statistiky a doporučení",
+        "target": "DashboardPage · AIDailyPlan"
+      }
+    ]
+  },
+  {
+    "id": 7,
+    "title": "Vstup do aplikace",
+    "goal": "Ověřit přihlášení i nové účty přes celý průchod do hotového pracovního prostoru.",
+    "exit": "Přihlášení, obnova hesla, pozvánka i návrat na původní odkaz fungují na telefonu a počítači.",
+    "items": [
+      {
+        "slug": "prihlaseni",
+        "name": "Přístup k účtu",
+        "scope": "Přihlášení, registrace a obnova hesla",
+        "target": "AuthGate"
+      },
+      {
+        "slug": "start",
+        "name": "První spuštění",
+        "scope": "První kroky a přeskočení průvodce",
+        "target": "OnboardingWizard · GettingStartedCard"
+      }
+    ]
+  },
+  {
+    "id": 8,
+    "title": "Administrace",
+    "goal": "Připojit skutečná data, odlišit globální účty od členů prostoru a zkontrolovat rozsah exportů.",
+    "exit": "Oprávnění platí i při přímém otevření. Grafy přesně odpovídají detailu a export neobsahuje obsah AI zadání.",
+    "items": [
+      {
+        "slug": "admin",
+        "name": "Administrace a statistiky",
+        "scope": "Filtry, porovnání, rizika a grafy",
+        "target": "AdminPage"
+      },
+      {
+        "slug": "ucty",
+        "name": "Správa uživatelů",
+        "scope": "Globální účty a přístupy",
+        "target": "AdminUsersPage"
+      },
+      {
+        "slug": "technika",
+        "name": "Technická administrace",
+        "scope": "Diagnostika, testy, záznamy a hlášení",
+        "target": "SystemHealthPanel · AiTestConsolePanel · RemoteErrorLogsPanel"
+      }
+    ]
+  },
+  {
+    "id": 9,
+    "title": "Přechod na nový vzhled",
+    "goal": "Projít všechny cesty v jednom sestavení, ověřit aktualizaci PWA a vyzkoušet návrat. Staré styly odstraňovat po jednotlivých skupinách.",
+    "exit": "Žádné blokující regrese. Kontrolní seznam, výsledky a postup návratu jsou u konkrétní verze. Staré rozhraní lze vypnout až po stabilizaci.",
+    "items": []
+  }
+]

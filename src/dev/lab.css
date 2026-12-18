@@ -1,0 +1,200 @@
+.lab {
+  min-height: 100dvh;
+  background: var(--zt-canvas);
+  & .lab-page {
+    max-width: 1120px;
+    width: 94%;
+    margin: auto;
+    padding: 0 0 110px;
+  }
+  & .lab-header {
+    height: 74px;
+  }
+  & .lab-header strong,
+  & .lab-header a,
+  & .lab-hero span,
+  & .panel__title,
+  & .lab-tabs button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  & .lab-header strong {
+    font-size: 21px;
+    letter-spacing: -0.9px;
+  }
+  & .lab-header a {
+    color: var(--zt-muted);
+    font-size: 13px;
+    font-weight: 650;
+    text-decoration: none;
+  }
+  & .lab-header a:hover {
+    color: var(--zt-action);
+  }
+  & svg:not(.btn__spinner svg) {
+    width: 18px;
+    height: 18px;
+    stroke-width: 1.75;
+    flex: none;
+  }
+  & .lab-hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(115deg, #04352d, #045843 60%, #002b30);
+    border-radius: 23px;
+    padding: 27px 30px;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  & .lab-hero:before {
+    content: "";
+    position: absolute;
+    inset: -170% -22% -60% 19%;
+    transform: rotate(-13deg);
+    background: repeating-radial-gradient(
+      ellipse at 70% 8%,
+      transparent 0 5px,
+      #9effd629 5.5px 6px
+    );
+    mask-image: linear-gradient(90deg, transparent 0%, black 55%, transparent);
+  }
+  & .lab-hero > div {
+    position: relative;
+  }
+  & .lab-hero span {
+    font-size: 13px;
+    font-weight: 600;
+    color: #ddffeb;
+  }
+  & h1 {
+    font: 700 clamp(28px, 4vw, 40px)/1.15 var(--zt-font);
+    letter-spacing: -0.05em;
+    margin: 10px 0 0;
+    color: white;
+  }
+  & .lab-hero .lab-wrap {
+    color: #bfffdc;
+    border: 1px solid #ffffff3b;
+    background: #032b27b0;
+    border-radius: 13px;
+    padding: 11px 15px;
+  }
+  & .lab-tabs {
+    display: flex;
+    gap: 23px;
+    margin: 10px 0 18px;
+    border-bottom: 1px solid var(--zt-line);
+  }
+  & .lab-tabs button {
+    font-weight: 650;
+    color: var(--zt-muted);
+    font-size: 14px;
+    min-height: 51px;
+    border-bottom: 3px solid transparent;
+  }
+  & .lab-tabs button[aria-pressed="true"] {
+    color: var(--zt-action);
+    border-color: currentColor;
+  }
+  & .lab-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.8fr) minmax(320px, 1fr);
+    align-items: start;
+    gap: var(--zt-gap);
+  }
+  & .lab-stack:not([hidden]),
+  & .lab-pair {
+    display: grid;
+    gap: var(--zt-gap);
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+  }
+  & .lab-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  & .panel__title svg {
+    color: var(--zt-action);
+  }
+  & .lab-divider {
+    padding-top: var(--zt-gap);
+    border-top: 1px solid var(--zt-line);
+  }
+  & .lab-caption {
+    color: var(--zt-muted);
+    font-size: 12px;
+    text-align: center;
+    margin: 20px auto;
+  }
+  & .lab-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  & .zt-switch + .zt-switch {
+    border-top: 1px solid var(--zt-line);
+  }
+}
+.lab-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.lab-original {
+  width: min(94%, 600px);
+  margin: 7vh auto;
+}
+.lab-original .lab-stack {
+  display: grid;
+  gap: 16px;
+}
+@media (max-width: 850px) {
+  .lab .lab-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lab .lab-hero .lab-wrap {
+    display: none;
+  }
+}
+@media (max-width: 560px) {
+  .lab .lab-header {
+    height: 62px;
+  }
+  .lab .lab-hero {
+    padding: 18px 20px;
+  }
+  .lab .lab-tabs {
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .lab .lab-tabs button {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .lab .lab-tabs button svg {
+    display: none;
+  }
+  .lab .lab-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lab .panel__header {
+    flex-wrap: wrap;
+  }
+  .lab .lab-header a {
+    font-size: 12px;
+    gap: 4px;
+  }
+}
+@media (max-width: 355px) {
+  .lab .lab-tabs button {
+    font-size: 11px;
+  }
+  .lab .zt-segments span {
+    font-size: 12px;
+  }
+}

@@ -27,12 +27,17 @@ export default function Button({
   className = "",
   // t prop přijat ale ignorován — zachování zpětné kompatibility
   t: _t,
+  ref,
+  ...attributes
 }) {
   const isDisabled = disabled || loading;
   const iconSize = size === "sm" ? 13 : size === "lg" ? 16 : 14;
 
   return (
     <button
+      {...attributes}
+      ref={ref}
+      aria-busy={loading || undefined}
       type={type}
       title={title}
       disabled={isDisabled}

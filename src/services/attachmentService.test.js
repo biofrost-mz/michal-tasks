@@ -50,6 +50,11 @@ describe("attachmentService", () => {
     expect(weirdExt).toEqual({ ext: "tar1" });
   });
 
+  it("povolí soubor přesně na sdíleném limitu", () => {
+    expect(validateAttachmentFile({ name: "limit.pdf", size: MAX_ATTACHMENT_BYTES, type: "application/pdf" }))
+      .toEqual({ ext: "pdf" });
+  });
+
   it("odmítne prázdný soubor a soubor nad 10 MB", () => {
     expect(() => validateAttachmentFile({ name: "a.txt", size: 0, type: "text/plain" }))
       .toThrow("Soubor je prázdný.");

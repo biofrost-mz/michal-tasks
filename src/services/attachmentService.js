@@ -20,7 +20,7 @@ export function validateAttachmentFile(file) {
     throw new Error("Soubor je prázdný.");
   }
   if (file.size > MAX_ATTACHMENT_BYTES) {
-    throw new Error("Soubor je příliš velký (max 10 MB).");
+    throw new Error(`Soubor je příliš velký (max ${MAX_ATTACHMENT_BYTES / (1024 * 1024)} MB).`);
   }
 
   const name = typeof file.name === "string" ? file.name : "";

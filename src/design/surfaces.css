@@ -1,0 +1,121 @@
+/* Application chrome and the draft preview use independent layers. */
+[data-ui-background="warm"] {
+  --paper-bg: light-dark(#f5f0e8, #191612);
+  --paper-panel: light-dark(#fffdfa, #26221d);
+}
+[data-ui-background="cool"] {
+  --paper-bg: light-dark(#eff4fa, #10151e);
+  --paper-panel: light-dark(#fdfefe, #1c2330);
+}
+[data-ui-background="ink"] {
+  --paper-bg: light-dark(#f3f3f3, #000);
+  --paper-panel: light-dark(white, #161619);
+}
+[data-ui-background="tint"] {
+  --paper-bg: color-mix(
+    in srgb,
+    var(--paper-action) 9%,
+    light-dark(#f9fafb, #0d1010)
+  );
+  --paper-panel: light-dark(white, #1b2521);
+}
+:root[data-ui-background] {
+  --paper-action: var(--accent);
+}
+:root[data-ui-background].dark {
+  color-scheme: dark;
+}
+:root[data-ui-background].light {
+  color-scheme: light;
+}
+:root[data-ui-background]:not([data-ui-background="neutral"]) {
+  --bg: var(--paper-bg);
+  --surface: var(--paper-panel);
+  --bg-2: var(--paper-panel);
+}
+[data-zt][data-ui-background] {
+  --paper-action: var(--zt-action);
+}
+[data-zt][data-ui-background]:not([data-ui-background="neutral"]) {
+  --zt-canvas: var(--paper-bg);
+  --zt-panel: var(--paper-panel);
+  --zt-quiet: color-mix(in srgb, var(--zt-text) 7%, var(--zt-panel));
+  --zt-line: color-mix(in srgb, var(--zt-text) 15%, var(--zt-panel));
+}
+[data-ui-pattern="none"] {
+  --paper-pattern: none;
+}
+[data-ui-pattern="waves"] {
+  --paper-pattern: repeating-radial-gradient(
+    ellipse 96% 60% at 75% 14%,
+    transparent 0 7px,
+    currentColor 7.5px,
+    transparent 8px
+  );
+}
+[data-ui-pattern="contour"] {
+  --paper-pattern: repeating-radial-gradient(
+    ellipse 55% 135% at 94% 10%,
+    transparent 0 10px,
+    currentColor 10.5px,
+    transparent 11px
+  );
+}
+[data-ui-pattern="dots"] {
+  --paper-pattern: radial-gradient(
+      circle,
+      currentColor 1.15px,
+      transparent 1.5px
+    )
+    center/13px 13px;
+}
+[data-ui-pattern="grid"] {
+  --paper-pattern:
+    linear-gradient(90deg, currentColor 0.75px, transparent 1px) center/17px
+      17px,
+    linear-gradient(currentColor 0.75px, transparent 1px) center/17px 17px;
+}
+[data-ui-pattern="rays"] {
+  --paper-pattern: repeating-conic-gradient(
+    from 25deg at 83% 6%,
+    transparent 0 3deg,
+    currentColor 3.18deg,
+    transparent 3.36deg
+  );
+}
+:root[data-ui-pattern] .headline::before {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--paper-pattern);
+  color: var(--accent);
+  opacity: calc(var(--ui-intensity) * 0.22);
+}
+[data-ui-material="glass"] {
+  --paper-blur: blur(16px) saturate(135%);
+  --paper-opacity: 79%;
+}
+[data-ui-material="matte"] {
+  --paper-blur: blur(28px);
+  --paper-opacity: 91%;
+}
+[data-ui-material="plain"],
+[data-ui-material][data-transparency="reduced"] {
+  --paper-blur: none;
+  --paper-opacity: 100%;
+}
+@media (prefers-reduced-transparency: reduce) {
+  [data-ui-material][data-ui-material] {
+    --paper-blur: none;
+    --paper-opacity: 100%;
+  }
+}
+:root[data-ui-material] .tb {
+  background: color-mix(
+    in srgb,
+    var(--surface) var(--paper-opacity),
+    transparent
+  );
+  backdrop-filter: var(--paper-blur);
+  -webkit-backdrop-filter: var(--paper-blur);
+}

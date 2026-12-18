@@ -1,5 +1,5 @@
 // SW Force-rebuild hash: 2026-06-22-v6
-import { StrictMode } from 'react'
+import { StrictMode, lazy, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
@@ -8,13 +8,23 @@ import './styles/tokens.css'
 import './styles/ui.css'
 
 
-initGlobalErrorLogging();
-
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+// Vite removes the development entry and its dependencies from release builds.
+const root = createRoot(document.getElementById('root'))
+if (import.meta.env.DEV && new URLSearchParams(location.search).get('design-system') === '1') {
+  const DesignLab = lazy(() => import('./dev/DesignLab.jsx'))
+  root.render(
+    <StrictMode>
+      <Suspense fallback={null}><DesignLab /></Suspense>
+    </StrictMode>,
+  )
+} else {
+  initGlobalErrorLogging()
+  root.render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  )
+}
 
 /* Emergency SW reset: visiting ?reset-sw clears all caches + unregisters SW */
 if ('serviceWorker' in navigator && new URLSearchParams(location.search).has('reset-sw')) {

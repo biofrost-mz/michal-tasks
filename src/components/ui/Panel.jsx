@@ -13,7 +13,7 @@ import React from "react";
 export default function Panel({
   children,
   style,
-  padding = "var(--space-4)",
+  padding = "var(--zt-pad, var(--space-4))",
   title,
   headerRight,
   className = "",

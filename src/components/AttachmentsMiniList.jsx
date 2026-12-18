@@ -4,6 +4,7 @@ import { useToast } from './Toast.jsx'
 import { useConfirm } from './Confirm.jsx'
 import Icon from './Icon.jsx'
 import { supabase } from '../supabase.js'
+import { validateAttachmentFile } from "../services/attachmentService.js"
 import { getFriendlyErrorMessage } from '../services/errorMessageService.js'
 
 // Allowlist of safe MIME types — executable/scriptable formats are blocked.
@@ -77,7 +78,12 @@ export default function AttachmentsMiniList({ taskId, projectId }) {
   const handleFiles = async (files) => {
     const file = files[0];
     if (!file) return;
-    if (file.size > 25 * 1024 * 1024) { toast("Max 25 MB na soubor", "error"); return; }
+    try {
+      validateAttachmentFile(file);
+    } catch (error) {
+      toast(error.message, "error");
+      return;
+    }
     if (!ALLOWED_MIME.has(file.type)) {
       toast(`Typ souboru "${file.type || "neznámý"}" není povolen.`, "error");
       return;

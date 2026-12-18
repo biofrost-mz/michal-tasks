@@ -1,0 +1,107 @@
+/* Shared theme, scoped to DesignRoot. Keep legacy :root and portal hosts independent. */
+[data-zt] {
+  color-scheme: light;
+  --zt-canvas: light-dark(#f4f7f5, #101614);
+  --zt-panel: light-dark(#ffffff, #1b2521);
+  --zt-quiet: light-dark(#ebf1ed, #29362f);
+  --zt-text: light-dark(#14241f, #eef6f2);
+  --zt-muted: light-dark(#526760, #b0bfb7);
+  --zt-line: light-dark(#dce5df, #35463d);
+  --zt-action: light-dark(#00783d, #49e68a);
+  --zt-on-action: light-dark(#ffffff, #102019);
+  --zt-focus: var(--zt-action);
+  --zt-neutral: light-dark(#576a72, #becdd6);
+  --zt-info: light-dark(#225ac8, #8cb4ff);
+  --zt-warning: light-dark(#925309, #ffbd54);
+  --zt-success: light-dark(#007741, #59df99);
+  --zt-danger: light-dark(#b32941, #ff91a1);
+  --zt-ai: light-dark(#7041b5, #c9a1ff);
+  --zt-todo: var(--zt-neutral);
+  --zt-doing: var(--zt-info);
+  --zt-waiting: var(--zt-warning);
+  --zt-done: var(--zt-success);
+  --zt-none: var(--zt-neutral);
+  --zt-low: light-dark(#087846, #73ddb0);
+  --zt-medium: var(--zt-warning);
+  --zt-high: var(--zt-danger);
+  --zt-font: "Space Grotesk Variable", system-ui, sans-serif;
+  --zt-unit: 4px;
+  --zt-gap: 16px;
+  --zt-pad: 20px;
+  --zt-control: 40px;
+  --zt-target: 44px;
+  --zt-button-radius: 10px;
+  --zt-field-radius: 12px;
+  --zt-card-radius: 20px;
+  --zt-modal-radius: 24px;
+  --zt-fast: 140ms;
+  --zt-enter: 220ms;
+}
+[data-zt][data-mode="dark"] {
+  color-scheme: dark;
+}
+[data-zt][data-accent="yellow"] {
+  --zt-action: light-dark(#795800, #ffdb37);
+}
+[data-zt][data-accent="blue"] {
+  --zt-action: light-dark(#03649c, #52caff);
+}
+[data-zt][data-accent="violet"] {
+  --zt-action: light-dark(#6536c9, #c9a1ff);
+}
+[data-zt][data-font="inter"] {
+  --zt-font: "Inter Variable", system-ui, sans-serif;
+}
+[data-zt][data-font="outfit"] {
+  --zt-font: "Outfit Variable", system-ui, sans-serif;
+}
+[data-zt][data-density="compact"] {
+  --zt-gap: 12px;
+  --zt-pad: 16px;
+  --zt-control: 36px;
+}
+[data-zt][data-motion="reduced"] {
+  --zt-fast: 0ms;
+  --zt-enter: 0ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-zt] {
+    --zt-fast: 0ms;
+    --zt-enter: 0ms;
+  }
+}
+@media (max-width: 600px) {
+  [data-zt] {
+    --zt-gap: 12px;
+    --zt-pad: 15px;
+  }
+}
+
+[data-zt][data-accent="amber"] {
+  --zt-action: light-dark(#92560b, #f9b555);
+}
+[data-zt][data-accent="emerald"] {
+  --zt-action: light-dark(#007258, #40deb0);
+}
+[data-zt][data-accent="rose"] {
+  --zt-action: light-dark(#b71448, #ff8fad);
+}
+[data-zt][data-accent="slate"] {
+  --zt-action: light-dark(#455268, #c5d0dc);
+}
+[data-zt] {
+  --zt-glass: blur(18px);
+}
+[data-zt][data-transparency="reduced"] {
+  --zt-glass: none;
+}
+@media (prefers-reduced-transparency: reduce) {
+  [data-zt] {
+    --zt-glass: none;
+  }
+}
+@media (pointer: coarse) {
+  [data-zt][data-density] {
+    --zt-control: var(--zt-target);
+  }
+}

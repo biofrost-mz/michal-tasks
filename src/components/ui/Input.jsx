@@ -30,6 +30,8 @@ export default function Input({
   className = "",
   // t prop přijat ale ignorován
   t: _t,
+  ref,
+  ...attributes
 }) {
   const iconSize = size === "lg" ? 16 : 14;
 
@@ -45,6 +47,8 @@ export default function Input({
       )}
 
       <input
+        {...attributes}
+        ref={ref}
         type={type}
         value={value}
         onChange={onChange}

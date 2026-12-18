@@ -2,6 +2,7 @@ import React from 'react'
 
 export default function Icon({ name, size = 14, color = "currentColor", strokeWidth = 1.75, fill = "none" }) {
   const p = {
+    loader:         "M21 12a9 9 0 1 1-9-9",
     home:           ["M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z", "M9 22V12h6v10"],
     folder:         "M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z",
     "check-square": ["M9 11l3 3L22 4", "M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"],
