@@ -153,6 +153,7 @@ export function ProjectDetailPage() {
     addNote,
     openNote,
     canEditContent,
+    canDeleteProject,
     activeWorkspaceId,
   } = useApp();
 
@@ -326,16 +327,15 @@ export function ProjectDetailPage() {
             <Icon name={project.status === "archived" ? "refresh-cw" : "archive"} size={13} color="currentColor" strokeWidth={1.8} />
             {project.status === "archived" ? "Obnovit" : "Archivovat"}
           </button>
-          <button
+          {canDeleteProject && <button
             className="btn danger"
             onClick={async () => {
-              if (!(await confirm("Opravdu smazat projekt? Úkoly přejdou do Inboxu."))) return;
+              if (!(await confirm("Přesunout projekt do koše? Úkoly zůstanou propojené až do trvalého odstranění projektu."))) return;
               await deleteProject(project.id);
-              setPage("projects");
             }}
           >
             Smazat
-          </button>
+          </button>}
         </div>
       </div>
 

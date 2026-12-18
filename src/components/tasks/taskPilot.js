@@ -1,2 +1,1 @@
 export const taskDetailPilot = import.meta.env.VITE_TASK_DETAIL_PILOT === "true" || (import.meta.env.DEV && import.meta.env.VITE_TASK_DETAIL_PILOT !== "false" && new URLSearchParams(globalThis.location?.search).get("task-detail") !== "0");
-export const tasksPilot = import.meta.env.VITE_TASKS_PILOT === "true" || (import.meta.env.DEV && import.meta.env.VITE_TASKS_PILOT !== "false" && new URLSearchParams(globalThis.location?.search).get("tasks") !== "0");

@@ -89,9 +89,10 @@ export async function insertProject(proj, userId, workspaceId) {
   if (!result.ok) throw new Error(formatDbError(result.error, "Projekt se nepodařilo uložit"));
 }
 
-export async function updateProjectDB(id, payload) {
-  const { error } = await supabase.from("projects").update(toProjectUpdatePayload(payload)).eq("id", id);
-  if (error) throw error;
+export async function updateProjectDB(id, payload, workspaceId) {
+  if (!workspaceId) throw new Error("Chybí pracovní prostor.");
+  const { data, error } = await supabase.from("projects").update(toProjectUpdatePayload(payload)).eq("id", id).eq("workspace_id", workspaceId).select("id").single();
+  if (error || data?.id !== id) throw error || new Error("Zápis projektu nebyl potvrzen.");
 }
 
 export async function updateProjectPositions(projects) {
@@ -104,8 +105,8 @@ export async function updateProjectPositions(projects) {
   if (failed) throw failed.error;
 }
 
-export async function deleteProjectDB(id) {
-  await supabase.from("tasks").update({ project_id: null }).eq("project_id", id);
-  const { error } = await supabase.from("projects").delete().eq("id", id);
-  if (error) throw error;
+export async function deleteProjectDB(id, workspaceId) {
+  if (!workspaceId) throw new Error("Chybí pracovní prostor.");
+  const { data, error } = await supabase.from("projects").delete().eq("id", id).eq("workspace_id", workspaceId).eq("status", "deleted").select("id").single();
+  if (error || data?.id !== id) throw error || new Error("Smazání projektu nebylo potvrzeno.");
 }

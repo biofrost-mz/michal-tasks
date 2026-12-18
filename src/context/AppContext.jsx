@@ -277,6 +277,16 @@ export function AppProvider({ children }) {
     return false;
   }, [toast]);
 
+  const canDeleteProject = !userId || ["owner", "admin"].includes(myMembership?.role);
+  const canDeleteProjectRef = useRef(canDeleteProject);
+  canDeleteProjectRef.current = canDeleteProject;
+  const guardProjectDelete = useCallback(() => {
+    if (!guardContentEdit()) return false;
+    if (canDeleteProjectRef.current) return true;
+    toast("Projekty může smazat jen vlastník nebo správce prostoru.", "error");
+    return false;
+  }, [guardContentEdit, toast]);
+
   // Monotónní token pro všechna workspace-load načítání (initial load i switch).
   // Každé nové načtení token zvýší; starší (pomalejší) odpověď se zahodí a
   // nepřepíše novější stav — jinak by rychlé A→B→A přepínání ukázalo cizí data.
@@ -616,6 +626,7 @@ export function AppProvider({ children }) {
     activeWorkspaceId,
     reportError,
     guardContentEdit,
+    guardProjectDelete,
   });
 
   // Přeuspořádání úkolů — přijme nové pole úkolů v požadovaném pořadí
@@ -1072,6 +1083,7 @@ export function AppProvider({ children }) {
     if (!isSystemAdmin || !guardContentEdit() || !activeWorkspaceId || loadedContextRef.current.workspaceId !== activeWorkspaceId) throw new Error("Koš není dostupný.");
     const epoch = mutationContextEpochRef.current;
     const { type, id, action } = command;
+    if (type === "projects" && action !== "restore" && !guardProjectDelete()) throw new Error("Projekt může smazat jen vlastník nebo správce prostoru.");
     const collections = {
       tasks: [tasks, deletedTasks, setTasks, setDeletedTasks],
       projects: [projects, deletedProjects, setProjects, setDeletedProjects],
@@ -1093,7 +1105,7 @@ export function AppProvider({ children }) {
     if (type === "notes") acceptTrashNote(id, action);
     if (type === "tasks") tasksRef.current = action === "restore" ? add(tasksRef.current) : remove(tasksRef.current);
     return result;
-  }, [activeWorkspaceId, isSystemAdmin, guardContentEdit, tasks, deletedTasks, projects, deletedProjects,
+  }, [activeWorkspaceId, isSystemAdmin, guardContentEdit, guardProjectDelete, tasks, deletedTasks, projects, deletedProjects,
     notes, deletedNotes, acceptTrashNote]);
 
   const restoreTask = useCallback((id) => {
@@ -1467,6 +1479,7 @@ export function AppProvider({ children }) {
     workspaceMembers,
     workspaceRole: workspaceMembers.find((m) => m.userId === userId)?.role ?? "viewer",
     canEditContent,
+    canDeleteProject,
     switchWorkspace,
     createWorkspace,
     generateInviteLink,
@@ -1495,7 +1508,7 @@ export function AppProvider({ children }) {
   }), [t, dk, uiSettings, loaded, loadError, notesLoadError, projects, deletedProjects, tasks, deletedTasks, tags,
     notes, deletedNotes, quickTodos, attachments, workspaces, activeWorkspaceId, workspaceMembers,
     page, selProject, taskDetail, search, dashFilter, tasksPageFilter, openNoteId, cmdOpen,
-    isMobile, errorQueue, userId, userEmail, isSystemAdmin, undoAvailable, canEditContent,
+    isMobile, errorQueue, userId, userEmail, isSystemAdmin, undoAvailable, canEditContent, canDeleteProject,
     setDk, updateUiSettings, saveAppearance, settingsStatus, reloadSettings, setLoadError, setLoaded, updateProfileDisplayName, pushUndo, popUndo,
     addProject, updateProject, deleteProject, restoreProject, hardDeleteProject, reorderProjects,
     pushUndo, popUndo, undoAvailable,

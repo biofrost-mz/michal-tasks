@@ -503,7 +503,7 @@ export default function AdminPage() {
         <div style={{ display: "grid", gap: 16 }}>
           <Card title={`Koš (${trashTotal})`} subtitle="Obnova nebo trvalé odstranění smazaných položek." icon="trash-2" />
           <TrashSection title="Úkoly" items={trash?.tasks || []} onRestore={restoreTask} onDelete={permanentlyDeleteTask} />
-          <TrashSection title="Projekty" items={trash?.projects || []} onRestore={restoreProject} onDelete={permanentlyDeleteProject} />
+          <TrashSection title="Projekty" items={trash?.projects || []} onRestore={restoreProject} onDelete={app.canDeleteProject ? permanentlyDeleteProject : undefined} />
           <TrashSection title="Poznámky" items={trash?.notes || []} onRestore={restoreNote} onDelete={permanentlyDeleteNote} />
         </div>
       )}
@@ -564,7 +564,7 @@ function TrashSection({ title, items, onRestore, onDelete }) {
               <div className="admin-trash-title">{item.title || item.name || "Bez názvu"}</div>
               <div className="admin-trash-actions">
                 <SmallButton onClick={() => onRestore(item.id)}>Obnovit</SmallButton>
-                <SmallButton onClick={() => handleDelete(item)} tone="danger">Smazat</SmallButton>
+                {onDelete && <SmallButton onClick={() => handleDelete(item)} tone="danger">Smazat</SmallButton>}
               </div>
             </div>
           ))}

@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useLayoutEffect, useRef } from "react";
 import { uuid4 } from "../../utils.js";
 import { runOptimisticMutation } from "../../utils/optimistic.js";
 import * as projectService from "../../services/projectService.js";
@@ -16,9 +16,14 @@ export function useProjectMutations({
   activeWorkspaceId,
   reportError,
   guardContentEdit = () => true,
+  guardProjectDelete = guardContentEdit,
 }) {
+  const scope = useRef({ userId, activeWorkspaceId });
+  useLayoutEffect(() => { scope.current = { userId, activeWorkspaceId }; }, [userId, activeWorkspaceId]);
+  const inScope = useCallback(() => (!userId || !!activeWorkspaceId) && scope.current.userId === userId && scope.current.activeWorkspaceId === activeWorkspaceId, [userId, activeWorkspaceId]);
   const addProject = useCallback((p) => {
-    if (!guardContentEdit()) return null;
+    if (!inScope() || !guardContentEdit()) return null;
+    const requestScope = scope.current;
     const rawDesc = (p?.description || "").trim();
     const color = p?.color || null;
     const fullDesc = color ? `${rawDesc} [color:${color}]`.trim() : rawDesc;
@@ -40,15 +45,17 @@ export function useProjectMutations({
     runOptimisticMutation({
       apply: () => setProjects((prev) => [...prev, proj]),
       persist: () => projectService.insertProject({ ...proj, description: fullDesc }, userId, activeWorkspaceId),
-      rollback: () => setProjects((prev) => prev.filter((x) => x.id !== proj.id)),
+      rollback: () => { if (scope.current === requestScope) setProjects((prev) => prev.filter((x) => x.id !== proj.id)); },
       onError: reportError,
       errorMessage: "Projekt se nepodařilo uložit",
     });
     return proj;
-  }, [userId, activeWorkspaceId, setProjects, reportError, guardContentEdit]);
+  }, [userId, activeWorkspaceId, setProjects, reportError, guardContentEdit, inScope]);
 
   const updateProject = useCallback((id, u) => {
-    if (!guardContentEdit()) return;
+    if (!inScope() || !guardContentEdit()) return;
+    if (u.status === "deleted" && !guardProjectDelete()) return;
+    const requestScope = scope.current;
     const prevProject = projects.find((x) => x.id === id) ?? null;
     if (!prevProject) return;
     const nextColor = u.color !== undefined ? u.color : prevProject.color;
@@ -61,47 +68,51 @@ export function useProjectMutations({
     if (u.name !== undefined) payload.name = u.name;
     if (u.description !== undefined || u.color !== undefined) payload.description = fullDesc;
     if (u.status !== undefined) payload.status = u.status;
-    if (!Object.keys(payload).length) return;
+    if (!userId || !Object.keys(payload).length) return;
 
     runOptimisticMutation({
-      persist: () => projectService.updateProjectDB(id, payload),
-      rollback: () => { if (prevProject) setProjects((p) => p.map((x) => x.id === id ? prevProject : x)); },
+      persist: () => projectService.updateProjectDB(id, payload, activeWorkspaceId),
+      rollback: () => { if (scope.current === requestScope && prevProject) setProjects((p) => p.map((x) => x.id === id ? prevProject : x)); },
       onError: reportError,
       errorMessage: "Projekt se nepodařilo aktualizovat",
     });
-  }, [projects, setProjects, reportError, guardContentEdit]);
+  }, [projects, setProjects, reportError, guardContentEdit, guardProjectDelete, inScope, userId, activeWorkspaceId]);
 
   const deleteProject = useCallback(
-    (id) => {
-      if (!guardContentEdit()) return;
+    async (id) => {
+      if (!inScope() || !guardProjectDelete()) return { ok: false };
+      const requestScope = scope.current;
       const target = projects.find((x) => x.id === id);
       if (!target) return;
       const updated = { ...target, status: "deleted", updatedAt: Date.now() };
 
-      runOptimisticMutation({
+      const result = await runOptimisticMutation({
         apply: () => {
           setProjects((p) => p.filter((x) => x.id !== id));
           setDeletedProjects((prev) => [...prev, updated]);
         },
         persist: () =>
-          projectService.updateProjectDB(id, { status: "deleted", updated_at: new Date().toISOString() }),
+          userId ? projectService.updateProjectDB(id, { status: "deleted", updated_at: new Date().toISOString() }, activeWorkspaceId) : Promise.resolve(),
         rollback: () => {
+          if (scope.current !== requestScope) return;
           setProjects((p) => [...p, target]);
           setDeletedProjects((prev) => prev.filter((x) => x.id !== id));
         },
         onError: reportError,
         errorMessage: "Projekt se nepodařilo přesunout do koše",
       });
-      if (selProject === id) {
+      if (result.ok && scope.current === requestScope && selProject === id) {
         setPage("projects");
         setSelProject(null);
       }
+      return { ...result, contextChanged: scope.current !== requestScope };
     },
-    [selProject, projects, setProjects, setDeletedProjects, setSelProject, setPage, reportError, guardContentEdit]
+    [selProject, projects, setProjects, setDeletedProjects, setSelProject, setPage, reportError, guardProjectDelete, inScope, userId, activeWorkspaceId]
   );
 
   const restoreProject = useCallback((id) => {
-    if (!guardContentEdit()) return;
+    if (!inScope() || !guardContentEdit()) return;
+    const requestScope = scope.current;
     const target = deletedProjects.find((x) => x.id === id);
     if (!target) return;
     const restored = { ...target, status: "active", updatedAt: Date.now() };
@@ -112,27 +123,30 @@ export function useProjectMutations({
         setProjects((prev) => [...prev, restored]);
       },
       persist: () =>
-        projectService.updateProjectDB(id, { status: "active", updated_at: new Date().toISOString() }),
+        userId ? projectService.updateProjectDB(id, { status: "active", updated_at: new Date().toISOString() }, activeWorkspaceId) : Promise.resolve(),
       rollback: () => {
+        if (scope.current !== requestScope) return;
         setDeletedProjects((prev) => [...prev, target]);
         setProjects((prev) => prev.filter((x) => x.id !== id));
       },
       onError: reportError,
       errorMessage: "Projekt se nepodařilo obnovit",
     });
-  }, [deletedProjects, setDeletedProjects, setProjects, reportError, guardContentEdit]);
+  }, [deletedProjects, setDeletedProjects, setProjects, reportError, guardContentEdit, inScope, userId, activeWorkspaceId]);
 
   const hardDeleteProject = useCallback((id) => {
-    if (!guardContentEdit()) return;
+    if (!inScope() || !guardProjectDelete()) return;
+    const requestScope = scope.current;
     const target = deletedProjects.find((x) => x.id === id);
-    runOptimisticMutation({
+    if (!target) return;
+    return runOptimisticMutation({
       apply: () => setDeletedProjects((prev) => prev.filter((x) => x.id !== id)),
-      persist: () => projectService.deleteProjectDB(id),
-      rollback: () => { if (target) setDeletedProjects((prev) => [...prev, target]); },
+      persist: () => userId ? projectService.deleteProjectDB(id, activeWorkspaceId) : Promise.resolve(),
+      rollback: () => { if (scope.current === requestScope && target) setDeletedProjects((prev) => [...prev, target]); },
       onError: reportError,
       errorMessage: "Projekt se nepodařilo permanentně smazat",
     });
-  }, [deletedProjects, setDeletedProjects, reportError, guardContentEdit]);
+  }, [deletedProjects, setDeletedProjects, reportError, guardProjectDelete, inScope, userId, activeWorkspaceId]);
 
   return { addProject, updateProject, deleteProject, restoreProject, hardDeleteProject };
 }

@@ -133,6 +133,7 @@ function TrashContent({ app }) {
   const lock = useRef(false);
   const toast = useToast();
   const allowed = app.canEditContent !== false;
+  const canDestroy = (items) => app.canDeleteProject !== false || !items.some((item) => item.type === "projects");
   const matches = (
     filter === "restored"
       ? history.filter((h) => !all.some((t) => key(t) === key(h)))
@@ -157,7 +158,7 @@ function TrashContent({ app }) {
     (t) => selected.includes(key(t)) && matches.some((m) => key(m) === key(t)),
   );
   function open(kind, items) {
-    if (lock.current) return;
+    if (lock.current || (["delete", "undo"].includes(kind) && !canDestroy(items))) return;
     warn("");
     selectRelated([]);
     show({ kind, items });
@@ -176,7 +177,7 @@ function TrashContent({ app }) {
     );
   }
   async function execute(action, items) {
-    if (lock.current || !items.length || !allowed) return;
+    if (lock.current || !items.length || !allowed || (action !== "restore" && !canDestroy(items))) return;
     lock.current = true;
     wait(true);
     warn("");
@@ -345,7 +346,7 @@ function TrashContent({ app }) {
           <Button
             size="sm"
             variant="danger"
-            disabled={!chosen.length}
+            disabled={!chosen.length || !canDestroy(chosen)}
             onClick={() => open("delete", chosen)}
           >
             Smazat
@@ -408,7 +409,7 @@ function TrashContent({ app }) {
                       {kinds[item.type].label}
                     </span>
                     <small className="tr-date">{date(item.updatedAt)}</small>
-                    {!selecting && allowed && (
+                    {!selecting && allowed && (filter !== "restored" || canDestroy([item])) && (
                       <>
                         <Button
                           size="sm"
@@ -471,13 +472,13 @@ function TrashContent({ app }) {
             ) : modal.kind === "detail" ? (
               allowed ? (
                 <>
-                  <Button
+                  {canDestroy(modal.items) && <Button
                     variant="ghost"
                     className="tr-danger"
                     onClick={() => open("delete", modal.items)}
                   >
                     <Trash2 size={16} /> Trvale smazat
-                  </Button>
+                  </Button>}
                   <Button onClick={() => open("restore", modal.items)}>
                     <RotateCcw size={16} /> Obnovit
                   </Button>
