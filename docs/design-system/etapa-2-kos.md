@@ -7,3 +7,5 @@ Používá existující smazané úkoly, projekty a poznámky. Obsahuje hledán�
 Nové zápisy kontrolují workspace_id, id a původní status. Vrácení obnovy navíc očekává přesné updated_at potvrzené serverem. Trvalé odstranění používá existující kaskádové vazby databáze. U projektu se odpojí úkoly a poznámky, projektový chat a záznamy příloh se odstraní. Přímé smazání samostatných objektů ze Storage není součástí Koše. Hromadné akce jsou postupné a při selhání se zastaví s počtem dokončených operací.
 
 Ověření pomocí scripts/check-trash.mjs na 1440, 390 a 320 px s náhradou Supabase. Ověřena hromadná obnova projektu a jeho souvisejících položek, návrat obnovy, vyhledávání a skutečný vstup do administrace s kontrolou scope zápisu. Živé mutace vyžadují izolované syntetické položky.
+
+Živý integrační test scripts/rls-live/tag-trash.mjs ověřil spolu se štítky 50 kontrol, včetně zachování úkolu při trvalém odstranění projektu, ochrany proti zastaralému vrácení obnovy a odmítnutí zápisu mimo prostor. Dočasné testovací prostory byly odstraněny.

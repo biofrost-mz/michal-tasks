@@ -1,3 +1,4 @@
+import { useTagAssignment } from "../hooks/useTagAssignment.js";
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import { allowed, quickPreset, useSpaceSettings, workspacePilot } from '../context/workspacePreferences.js'
@@ -18,6 +19,8 @@ export default function QuickAdd({ defaultProjectId = null }) {
   const { value: space } = useSpaceSettings(userId, activeWorkspaceId);
   const presetContext = useMemo(() => ({ userId, projects, members: workspaceMembers || [] }), [userId, projects, workspaceMembers]);
   const toast = useToast();
+  const prepareTagAssignment=useTagAssignment(userId,activeWorkspaceId,tags,workspaceMembers);
+  const tagSubmitLock=useRef(false);
 
   const [val, setVal] = useState("");
   const inputRef = useRef(null);
@@ -106,20 +109,27 @@ export default function QuickAdd({ defaultProjectId = null }) {
   }, [defaultProjectId, projects, smartParsed, tags, val, presetContext, space, dismissedTokens]);
 
   // Instant smart capture on Enter without opening the heavy modal
-  const handleInstantAdd = useCallback(() => {
+  const handleInstantAdd = useCallback(async () => {
     const raw = val.trim();
     if (!raw) {
       handleOpenModal();
       return;
     }
     const finalTitle = (smartParsed.title || raw).trim();
-    const created = addTask({
+    if(tagSubmitLock.current)return;
+    tagSubmitLock.current=true;
+    const payload={
       title: finalTitle,
       description: "",
       status: "todo",
       ...quickPreset(space, presetContext, smartParsed, dismissedTokens, defaultProjectId),
       tagIds: smartParsed.tagIds || [],
-    });
+    };
+    let planned;
+    try{planned=await prepareTagAssignment(payload);}finally{tagSubmitLock.current=false;}
+    if(!planned)return;
+    const created=addTask(planned);
+    if(!created)return;
     navigator.vibrate?.([15, 25]);
     setVal("");
     setDismissedTokens({});
@@ -147,7 +157,7 @@ export default function QuickAdd({ defaultProjectId = null }) {
         "success",
       );
     }
-  }, [addTask, defaultProjectId, handleOpenModal, setTaskDetail, smartParsed, toast, val, space, presetContext, dismissedTokens]);
+  }, [addTask, defaultProjectId, handleOpenModal, setTaskDetail, smartParsed, toast, val, space, presetContext, dismissedTokens, prepareTagAssignment]);
 
   const handleOpenAiBar = useCallback(() => {
     const seed = val.trim();
@@ -357,17 +367,31 @@ export default function QuickAdd({ defaultProjectId = null }) {
   };
 
   // Saves multiple parsed AI tasks or merges them with existing ones
-  const handleSaveMultipleAiTasks = () => {
+  const handleSaveMultipleAiTasks = async () => {
     const selectedTasks = (aiSuggestedTasks || []).filter(t => t.selected);
     if (selectedTasks.length === 0) {
       toast("Vyber alespoň jeden úkol k uložení", "error");
       return;
     }
 
+    if(tagSubmitLock.current)return;
+    tagSubmitLock.current=true;
+    const plans=new Map();
+    try{
+      for(const proposal of selectedTasks.filter(t=>t.action!=="skip")){
+        const existing=proposal.action==="merge"?tasks.find(t=>t.id===proposal.duplicateOfTaskId):null;
+        const oldIds=existing?.tagIds||[];
+        const initial={...existing,...proposal,tagIds:[...new Set([...oldIds,...(proposal.tagIds||[])])],subtasks:existing?[...(existing.subtasks||[]),...(proposal.subtasks||[]).filter(s=>!(existing.subtasks||[]).some(e=>e.text.trim().toLowerCase()===s.text.trim().toLowerCase()))]:proposal.subtasks};
+        const planned=await prepareTagAssignment(initial,oldIds);
+        if(!planned)return;
+        plans.set(proposal.id,Object.fromEntries(["priority","assigneeUserId","remindAt","subtasks"].filter(field=>Object.hasOwn(planned,field)&&planned[field]!==initial[field]).map(field=>[field,planned[field]])));
+      }
+    }finally{tagSubmitLock.current=false;}
     let createdCount = 0;
     let mergedCount = 0;
 
     selectedTasks.forEach(t => {
+      const tagActions=plans.get(t.id)||{};
       if (t.action === "merge" && t.duplicateOfTaskId) {
         // Find existing task
         const existing = tasks.find(ex => ex.id === t.duplicateOfTaskId);
@@ -403,6 +427,7 @@ export default function QuickAdd({ defaultProjectId = null }) {
             ...(mergedCollabs.length > existingCollabs.length ? { collaborators: mergedCollabs } : {}),
             ...(mergedSubs.length > existingSubs.length ? { subtasks: mergedSubs } : {}),
             ...(!existing.waitingFor && t.waitingFor ? { waitingFor: t.waitingFor } : {}),
+            ...tagActions,
           };
 
           updateTask(t.duplicateOfTaskId, mergePatch, { silent: true });
@@ -420,6 +445,7 @@ export default function QuickAdd({ defaultProjectId = null }) {
             waitingFor: t.waitingFor || null,
             collaborators: t.collaborators || [],
             subtasks: t.subtasks || [],
+            ...tagActions,
           });
           createdCount++;
         }
@@ -435,6 +461,7 @@ export default function QuickAdd({ defaultProjectId = null }) {
           waitingFor: t.waitingFor || null,
           collaborators: t.collaborators || [],
           subtasks: t.subtasks || [],
+            ...tagActions,
         });
         createdCount++;
       }
@@ -540,14 +567,16 @@ export default function QuickAdd({ defaultProjectId = null }) {
   };
 
   // Saves the task and closes modal
-  const handleCreate = (openDetailAfter = false) => {
+  const handleCreate = async (openDetailAfter = false) => {
     const title = modalTitle.trim();
     if (!title) {
       toast("Název úkolu nesmí být prázdný", "error");
       return;
     }
 
-    const tsk = addTask({
+    if(tagSubmitLock.current)return;
+    tagSubmitLock.current=true;
+    const payload={
       title,
       description: description.trim(),
       status,
@@ -558,7 +587,12 @@ export default function QuickAdd({ defaultProjectId = null }) {
       assigneeUserId: assignee,
       tagIds,
       subtasks: draftSubtasks,
-    });
+    };
+    let planned;
+    try{planned=await prepareTagAssignment(payload);}finally{tagSubmitLock.current=false;}
+    if(!planned)return;
+    const tsk=addTask(planned);
+    if(!tsk)return;
     navigator.vibrate?.([20, 30, 60]);
 
     setDraftSubtasks([]);

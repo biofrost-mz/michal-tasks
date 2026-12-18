@@ -289,3 +289,29 @@ export function similarTags(rows) {
     }
   return pairs.sort((a, b) => b.both - a.both).slice(0, 6);
 }
+
+export function planTagAssignments(prefs,tags,task,previousIds=[],members=[]){
+ const selected=[...new Set(task.tagIds||[])];
+ const added=selected.filter(id=>!previousIds.includes(id));
+ const active=tags.filter(t=>selected.includes(t.id)).map(t=>({...t,meta:prefs.meta[t.id]||{}}));
+ for(const id of added){
+  const conflicts=conflictingTags(active,prefs,id,{tagIds:selected});
+  if(conflicts.length)return {error:"Výlučná skupina: odeber "+conflicts.map(t=>t.name).join(", ")+".",patch:{},actions:[]};
+ }
+ const patch={},actions=[];
+ const now=Date.now();
+ for(const id of added){
+   const meta=prefs.meta[id]||{};
+   const next=actionPatch(meta,{...task,...patch},members,now);
+   if(!next)continue;
+   for(const [field,value] of Object.entries(next)){
+     if(field!=="subtasks"&&Object.hasOwn(patch,field)&&patch[field]!==value)
+       return {error:"Vybrané štítky mají konfliktní akce. Vyber jeden z nich.",patch:{},actions:[]};
+     patch[field]=value;
+   }
+   const name=tags.find(t=>t.id===id)?.name||"Štítek";
+   const detail=next.priority?"priorita "+({low:"nízká",medium:"střední",high:"vysoká"}[next.priority]):next.assigneeUserId?"řešitel "+(members.find(m=>m.userId===next.assigneeUserId)?.displayName||"vybraný člen"):next.remindAt?"připomínka "+new Date(next.remindAt).toLocaleString("cs-CZ"):"doplnění podúkolů";
+   actions.push(name+" – "+detail);
+ }
+ return {patch,actions,error:""};
+}

@@ -98,8 +98,8 @@ Po schválení rozšíření pilotu přibylo sedm předvoleb, správa vlastních
 
 ### Etapa 2 · Štítky
 
-[Implementace a audit](docs/design-system/etapa-2-stitky.md). Při odmítnutí načtení prostoru zůstávají zobrazená stará data. Závada blokuje vydání.
+[Implementace a audit](docs/design-system/etapa-2-stitky.md). Při odmítnutí načtení prostoru zůstávají zobrazená stará data. Závada blokovala vydání, opravu načítání dodal Claude v commitu `7368bf5` a změna byla začleněna do této větve.
 
 ### Etapa 2 · Koš a rozšíření Štítků
 
-[Koš](docs/design-system/etapa-2-kos.md) a [Štítky](docs/design-system/etapa-2-stitky.md) mají nový pilot a doplněné ověřování zápisů. Sloučení a obnova používají samostatnou migraci po Claudově RLS.
+[Koš](docs/design-system/etapa-2-kos.md) a [Štítky](docs/design-system/etapa-2-stitky.md) mají nový pilot a doplněné ověřování zápisů. Sloučení a obnova používají samostatnou migraci `20261219120000_tag_studio_transactions.sql`, aplikovanou po Claudově RLS. Živý integrační test Koše a Štítků prošel 50 kontrolami nad oddělenými dočasnými prostory, které byly následně odstraněny.

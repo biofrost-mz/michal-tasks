@@ -1,0 +1,69 @@
+// Isolated fixture space, existing test identities. Never touches their RLS space
+// or Michal's real items. Cleanup is scoped to the generated fixture ID.
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { admin, as, findUserByEmail, setMember, signIn, TEST_USERS } from "./lib.mjs";
+
+const owner=await findUserByEmail(TEST_USERS.a);
+const viewer=await findUserByEmail(TEST_USERS.b);
+assert(owner&&viewer,"Run the RLS test account setup first.");
+const A=as(await signIn(TEST_USERS.a)),B=as(await signIn(TEST_USERS.b));
+const space=randomUUID(),other=randomUUID(),project=randomUUID(),note=randomUUID(),task=randomUUID(),deleted=randomUUID(),source=randomUUID(),target=randomUUID(),foreign=randomUUID();
+const fixtureName="Zentero test tag-trash "+space;
+const representation={Prefer:"return=representation"};
+let checks=0;
+function ok(result,message){
+  assert(result.status>=200&&result.status<300,message+" ("+result.status+" "+(result.data?.code||"")+")");
+  checks++;return result.data;
+}
+function equal(actual,expected,message){assert.deepEqual(actual,expected,message);checks++}
+const scoped={owner:owner.id,created_by:owner.id,workspace_id:space};
+const rpc=(client,action,id,targetId=null,snapshot=null,ws=space)=>client.rpc("tag_studio_change",{p_workspace_id:ws,p_action:action,p_tag_id:id,p_target_id:targetId,p_snapshot:snapshot});
+const read=(table,id)=>A.rest(table+"?id=eq."+id+"&workspace_id=eq."+space);
+const patch=(table,id,from,to,stamp)=>A.rest(table+"?id=eq."+id+"&workspace_id=eq."+space+"&status=eq."+from+(stamp?"&updated_at=eq."+encodeURIComponent(stamp):""),{method:"PATCH",headers:representation,body:{status:to,updated_at:new Date().toISOString()}});
+const erase=(table,id)=>A.rest(table+"?id=eq."+id+"&workspace_id=eq."+space+"&status=eq.deleted",{method:"DELETE",headers:representation});
+try{
+ for(const [id,name]of [[space,fixtureName],[other,fixtureName+" other"]]){
+  ok(await A.rest("workspaces",{method:"POST",body:{id,name,created_by:owner.id}}),"create fixture");
+  ok(await A.rest("workspace_members",{method:"POST",body:{workspace_id:id,user_id:owner.id,role:"owner"}}),"claim fixture");
+ }
+ ok(await setMember(space,viewer.id,"viewer"),"viewer membership in own fixture");
+ ok(await A.rest("projects",{method:"POST",body:{...scoped,id:project,name:"Fixture project",status:"deleted"}}),"seed project");
+ ok(await A.rest("tasks",{method:"POST",body:[{...scoped,id:task,title:"Fixture task",status:"todo",project_id:project},{...scoped,id:deleted,title:"Fixture deleted",status:"deleted",project_id:project}]}),"seed tasks");
+ ok(await A.rest("notes",{method:"POST",body:{...scoped,id:note,title:"Fixture note",content:"Synthetic",status:"deleted",primary_project_id:project}}),"seed note");
+ ok(await A.rest("tags",{method:"POST",body:[{...scoped,id:source,name:"Source",color:"#123456"},{...scoped,id:target,name:"Target",color:"#345678"},{...scoped,workspace_id:other,id:foreign,name:"Foreign",color:"#123456"}]}),"seed tags");
+ ok(await A.rest("task_tags",{method:"POST",body:[{task_id:task,tag_id:source,owner:owner.id},{task_id:deleted,tag_id:source,owner:owner.id},{task_id:task,tag_id:target,owner:owner.id}]}),"seed links");
+ equal((await rpc(B,"delete",source)).status,403,"viewer must be denied");
+ assert((await rpc(A,"merge",source,foreign)).status>=400,"cross workspace target must be denied");checks++;
+ const merged=ok(await rpc(A,"merge",source,target),"atomic merge");
+ equal(merged.taskIds.length,2,"snapshot includes deleted task");
+ equal(ok(await read("tags",source),"check source").length,0,"source gone");
+ equal(ok(await A.rest("task_tags?tag_id=eq."+target),"target links").length,2,"deduplicated links");
+ const snapshot=ok(await rpc(A,"delete",target),"recoverable delete");
+ equal(snapshot.taskIds.length,2,"snapshot links");
+ ok(await rpc(A,"restore",target,null,snapshot),"restore tag and relations");
+ equal(ok(await A.rest("task_tags?tag_id=eq."+target),"restored links").length,2,"restore all direct links");
+ assert((await rpc(A,"restore",target,null,snapshot)).status>=400,"duplicate recovery denied");checks++;
+ for(const [table,id,status]of [["tasks",deleted,"todo"],["projects",project,"active"],["notes",note,"draft"]]){
+  const restored=ok(await patch(table,id,"deleted",status),"restore "+table);
+  equal(restored.length,1,"confirmed restore "+table);
+  const stale=ok(await patch(table,id,status,"deleted","2000-01-01T00:00:00Z"),"stale undo "+table);
+  equal(stale.length,0,"stale undo refused "+table);
+  equal(ok(await patch(table,id,status,"deleted",restored[0].updated_at),"exact undo "+table).length,1,"confirmed undo "+table);
+  equal(ok(await erase(table,id),"permanent delete "+table).length,1,"confirmed delete "+table);
+ }
+ const survivor=ok(await read("tasks",task),"project FK");
+ equal(survivor[0]?.project_id,null,"active task retained and project detached");
+ console.log("TAG/TRASH LIVE OK",checks,"checks");
+}finally{
+ // IDs are generated by this invocation and never reused.
+ for(const ws of [space,other]){
+  for(const table of ["task_tags"]){ // link cleanup by fixture task IDs only
+   for(const id of [task,deleted])await admin("/rest/v1/"+table+"?task_id=eq."+id,{method:"DELETE"});
+  }
+  for(const table of ["notes","tasks","tags","projects","workspace_members"])await admin("/rest/v1/"+table+"?workspace_id=eq."+ws,{method:"DELETE"});
+  const result=await admin("/rest/v1/workspaces?id=eq."+ws,{method:"DELETE"});
+  assert(result.status<300,"fixture cleanup failed");
+ }
+ console.log("Fixture spaces cleaned");
+}

@@ -1,4 +1,4 @@
-import {conflictingTags, actionPatch, expirationChanges} from "./tagStudio.js";
+import {conflictingTags, actionPatch, expirationChanges, planTagAssignments} from "./tagStudio.js";
 import { describe, it, expect } from "vitest";
 import {
   defaults,
@@ -149,3 +149,15 @@ describe("Rozšířené volby štítků",()=>{
   expect(actionPatch({action:"assignee",actionValue:"v"},{},[{userId:"v",role:"viewer"}])).toBeNull();
  });
 });
+
+  describe("Přiřazení štítků v úkolech",()=>{
+    it("odmítne konflikt ve výlučné skupině",()=>{
+      const prefs={groups:[{id:"g",exclusive:true}],meta:{0:{group:"g"},1:{group:"g"}}};
+      expect(planTagAssignments(prefs,tags,{tagIds:["0","1"]},["0"]).error).toContain("Výlučná skupina");
+    });
+    it("potvrzuje pouze akce nově přiřazených štítků",()=>{
+      const prefs={groups:[],meta:{0:{action:"priority",actionValue:"high"},1:{action:"priority",actionValue:"low"}}};
+      expect(planTagAssignments(prefs,tags,{tagIds:["0","1"]},["0"]).patch).toEqual({priority:"low"});
+      expect(planTagAssignments(prefs,tags,{tagIds:["0","1"]}).error).toContain("konfliktní");
+    });
+  });
