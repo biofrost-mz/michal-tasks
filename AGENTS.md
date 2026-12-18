@@ -1,13 +1,14 @@
 # Pokyny pro AI agenty (AGENTS.md)
 
-Tento soubor je závazným technickým a provozním návodem pro všechny AI asistenty (Claude Code, Cursor, Antigravity, GitHub Copilot) pracující na projektu **Zentero**.
+Tento soubor je závazným technickým a provozním návodem pro všechny AI asistenty (Claude Code, Codex, Cursor, Gemini, Antigravity, GitHub Copilot) pracující na projektu **Zentero**.
 
 ---
 
 ## 1. Důležitý kontext projektu a pracovní adresář
 
-- **Aktivní čistý repozitář:** Pracuj výhradně v **`/Users/michalzich/Projects/michal-tasks`** (větev `main`, remote `https://github.com/biofrost-mz/michal-tasks.git`).
-  - *Pozor:* Starší složka na Desktopu v iCloud Drive může obsahovat `dataless` soubory — nikdy do ní nezapisuj ani z ní nenasazuj.
+- **Správný repozitář:** `https://github.com/biofrost-mz/michal-tasks.git`. Na Michalově Macu je aktivní checkout v `~/Projects/michal-tasks`; v Codexu, cloudu nebo izolovaném worktree ověř kořen, remote a větev místo spoléhání na pevnou cestu. Ze staré kopie v Desktopu/iCloudu nepracuj ani nenasazuj.
+- **Více agentů:** Nejdřív zkontroluj `git status --short --branch` a existující změny. Nepřepisuj ani nezahrnuj cizí rozpracované změny. Pokud pracují dva agenti, jeden implementuje v samostatné větvi nebo worktree, druhý kontroluje konkrétní commit a diff. Předávej větev, commit, rozsah, výsledky testů a neověřené kroky.
+- **CI:** Pro automatické kontroly při pushi do pracovní větve použij `fix/*`, `feature/*` nebo `codex/*` podle `.github/workflows/ci.yml`. Pull request do `main` má samostatný CI trigger.
 - **Supabase projekt:** `kdzztkclpfgnjjqovkns` (`https://kdzztkclpfgnjjqovkns.supabase.co`).
 - **Produkční frontend:** `https://tasks.zichmichal.cz` (nasazováno automaticky z `main` přes Vercel; `dist/` není v Gitu).
 - **Režim používání:** Aplikace je primárně určená pro **jednoho hlavního uživatele (solo produktivita)** — při návrzích preferuj praktickou rychlost, nízké tření a čistou automatizaci před zbytečnou týmovou režií. Zachovej ale existující RLS a RBAC izolaci na úrovni databáze.
@@ -18,7 +19,7 @@ Tento soubor je závazným technickým a provozním návodem pro všechny AI asi
 
 - **Frontend:** JavaScript (JSX, bez TypeScriptu), React 19, Vite 7, Custom CSS tokeny (`src/styles/tokens.css`, `src/styles/atlas-shell.css`), `@dnd-kit`, `DOMPurify`.
 - **Stav & mutace:** `src/context/AppContext.jsx` + vyčleněné mutation hooky v `src/context/mutations/` (`useNoteMutations.js`, `useProjectMutations.js`, `useTagMutations.js`) + doménové služby v `src/services/`.
-- **Backend:** Supabase PostgreSQL (RLS podle `workspace_id`) + 11 Deno Edge funkcí v `supabase/functions/` se sdílenou vrstvou `_shared/ai.ts`, `_shared/validate.ts`, `_shared/email.ts`.
+- **Backend:** Supabase PostgreSQL (RLS podle `workspace_id`) + Deno Edge funkce v `supabase/functions/` se sdílenou vrstvou `_shared/ai.ts`, `_shared/validate.ts`, `_shared/email.ts`.
 - **Autoritativní dokumenty:**
   - [`README.md`](./README.md) — aktuální přehled funkcí, architektury, Edge funkcí a nasazení.
   - [`ROADMAP.md`](./ROADMAP.md) — aktuální stav hotových a zbývajících úkolů.
@@ -27,7 +28,7 @@ Tento soubor je závazným technickým a provozním návodem pro všechny AI asi
 
 ## 3. Povinné verifikační příkazy (Definition of Done)
 
-Po jakékoli změně v aplikačním kódu musíš spustit a ověřit návratový kód `0`:
+Po jakékoli změně aplikačního kódu spusť repozitářové npm skripty (zachovávají konfiguraci Vite/Vitest) a ověř návratový kód `0`:
 
 ```bash
 npm run lint    # ESLint kontrola (src/)
@@ -35,14 +36,22 @@ npm test        # Vitest unit testy
 npm run build   # Produkční build + PWA service worker (dist/sw.js)
 ```
 
+U čistě dokumentační změny zkontroluj Markdown, odkazy, dotčené instrukce proti aktuálnímu kódu a rozsah diffu. Jasně uveď, které kontroly opravdu proběhly.
+
 Pokud měníš DB schéma nebo Edge funkce:
-1. Změny DB ukládej výhradně jako nové inkrementální migrace v `supabase/migrations/<timestamp>_<popis>.sql` a aplikuj přes `supabase db push < /dev/null`.
-2. Upravené Edge funkce vždy nasaď na `kdzztkclpfgnjjqovkns` (funkce `daily-reminders`, `task-reminders`, `push-notify` a `inbox-webhook` vždy s `--no-verify-jwt`).
-3. Pokud změníš `supabase/functions/_shared/*`, znovu nasaď všechny Edge funkce, které daný helper importují.
+1. Připrav novou inkrementální migraci v `supabase/migrations/<timestamp>_<popis>.sql`; dříve aplikované migrace nepřepisuj.
+2. Změny oprávnění prověř v izolovaném prostředí podle `supabase/tests/RLS_CHECKLIST.md`: druhý workspace, role `viewer` a oprávněný uživatel. U významné změny přidej regresní test a popiš bezpečný návrat. Neopakuj historické SQL soubory jako migrační postup.
+3. Pro případ schváleného nasazení uveď dotčené Edge funkce, včetně těch, které importují změněné sdílené moduly. Režim JWT ověř v aktuálním `supabase/config.toml` a zachovej ho; vypnutí JWT nikdy nepoužívej jako náhradu autorizace.
+
+**Produkční brzda:** Příprava změny ani otevření PR nejsou souhlas s nasazením. Bez výslovného souhlasu s daným krokem neprováděj přímý push ani merge do `main`, změnu produkčních dat či oprávnění, `supabase db push` proti produkci ani produkční deploy Edge funkcí. Neprováděj force push ani destruktivní SQL bez konkrétního schválení, zálohy a ověřeného plánu návratu.
 
 ---
 
 ## 4. Závazná bezpečnostní a technická pravidla (Guardrails)
+
+- **Frontend:** Nové DB operace patří do existujících služeb či mutačních hooků, ne přímo do stránek a komponent. Používej stávající UI primitiva a designové tokeny; větší funkci vyčleň mimo už velký soubor. Nové uživatelské texty sjednoť s českým UI.
+- **Oprávnění:** Dokud nejsou práva potvrzená, neumožňuj zápis; `viewer` nesmí měnit data. UI není zdroj autorizace. Kontrolu oprávnění nesmí nahrazovat ani klientská konfigurační proměnná.
+- **Ukládání a HTML:** Respektuj stávající mechanismy pro souběžné mutace, aby chyba staršího požadavku nepřepsala novější změnu. Nevkládej neošetřené HTML. Necommituj tajemství ani skutečná uživatelská data; `.env.example` smí obsahovat jen zástupné hodnoty.
 
 1. **AI integrace:**
    - Nikdy nevolej Gemini nebo Anthropic přímo z konkrétní funkce přes vlastní `fetch` — vždy používej `callAi` a `checkDbRateLimit` ze `supabase/functions/_shared/ai.ts` (API klíč Gemini patří výhradně do hlavičky `x-goog-api-key`, nikoli do URL `?key=`).
