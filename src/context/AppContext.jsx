@@ -435,7 +435,12 @@ export function AppProvider({ children }) {
         const wsId = savedWsId && wsList.find((w) => w.id === savedWsId) ? savedWsId : personalWsId;
         const normalized = await workspaceService.fetchMembers(wsId);
         if (isStale()) return;
-        await workspaceService.seedIfEmpty(userId, wsId);
+        // Ukázková data jsou jen pohodlí: jejich selhání nesmí zablokovat načtení prostoru.
+        try {
+          await workspaceService.seedIfEmpty(userId, wsId);
+        } catch (seedError) {
+          console.warn("seedIfEmpty:", seedError?.message || seedError);
+        }
         if (isStale()) return;
         const data = await dbFetchAll(userId, wsId);
         if (isStale()) return;

@@ -1,6 +1,7 @@
 import { supabase } from "../supabase.js";
 import { canChangeMemberRole, canEditWorkspace, canInviteMembers } from "./permissionService.js";
 import { uuid4 } from "../utils.js";
+import { derivePromotedTaskId } from "./quickTodoPromoteService.js";
 
 const WORKSPACE_ROLES = new Set(["owner", "admin", "member", "viewer"]);
 const INVITE_ROLES = new Set(["admin", "member", "viewer"]);
@@ -240,8 +241,11 @@ const SEED = {
   TASK_TEST: "seed-task-test",
 };
 
-function sid(workspaceId, key) {
-  return `${workspaceId.slice(0, 8)}-${key}`;
+// Deterministické UUID seedovaných řádků (sloupce id jsou typu uuid). Dřívější
+// `${workspaceId.slice(0, 8)}-${key}` nebylo platné UUID → první načtení každého
+// prázdného prostoru padalo na 22P02.
+export function sid(workspaceId, key) {
+  return derivePromotedTaskId(`seed:${key}`, workspaceId);
 }
 
 export async function seedIfEmpty(userId, workspaceId) {

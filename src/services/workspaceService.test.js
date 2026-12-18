@@ -7,6 +7,7 @@ import {
   createWorkspace,
   generateWorkspaceInviteLink,
   renameWorkspace,
+  sid,
   updateMemberRole,
 } from "./workspaceService.js";
 
@@ -206,5 +207,16 @@ describe("workspaceService invites", () => {
     await expect(acceptWorkspaceInvite("token-2")).rejects.toThrow(
       "Přijímání pozvánek vyžaduje nasazenou RPC funkci accept_workspace_invite."
     );
+  });
+});
+
+describe("workspaceService seed ids", () => {
+  it("vytváří platná a stabilní UUID pro každý prostor zvlášť", () => {
+    const ws = "ba038d10-6814-4e30-b754-afe696dca5dc";
+    const id = sid(ws, "seed-proj-test");
+    expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(sid(ws, "seed-proj-test")).toBe(id);
+    expect(sid(ws, "seed-tag-it")).not.toBe(id);
+    expect(sid("ffffffff-6814-4e30-b754-afe696dca5dc", "seed-proj-test")).not.toBe(id);
   });
 });

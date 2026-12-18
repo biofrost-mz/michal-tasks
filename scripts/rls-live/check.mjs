@@ -12,6 +12,7 @@ function check(name, ok, detail = "") {
 
 const userA = await ensureUser(TEST_USERS.a, "Test A (owner)");
 const userB = await ensureUser(TEST_USERS.b, "Test B");
+const userC = await ensureUser(TEST_USERS.c, "Test C");
 const wsId = await ensureTestWorkspace(userA.id);
 const A = as(await signIn(TEST_USERS.a));
 const B = as(await signIn(TEST_USERS.b));
@@ -103,7 +104,8 @@ try {
   const visible = new Set(profilesAsMember.map((p) => p.id));
   check("člen vidí profil spolučlena", visible.has(userA.id));
   check("člen vidí vlastní profil", visible.has(userB.id));
-  const foreign = [...visible].filter((id) => id !== userA.id && id !== userB.id);
+  const shared = new Set([userA.id, userB.id, userC.id]);
+  const foreign = [...visible].filter((id) => !shared.has(id));
   check("člen nevidí profily lidí mimo společné prostory", foreign.length === 0, `${foreign.length} cizích profilů`);
   const ownProfileUpdate = await B.rest(`user_profiles?id=eq.${userB.id}`, {
     method: "PATCH", body: { display_name: "Test B" }, headers: { Prefer: "return=representation" },

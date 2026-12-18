@@ -79,6 +79,7 @@ vi.mock("../supabase.js", () => {
   };
 });
 
+import * as workspaceService from "../services/workspaceService.js";
 import { AppProvider, useApp } from "./AppContext.jsx";
 
 const WS = ["ws-1", "ws-2", "ws-3"];
@@ -256,6 +257,15 @@ describe("AppContext.switchWorkspace – izolace prostorů", () => {
     expect(ctx.loaded).toBe(true);
     expectWorkspace(ctx, "ws-1");
     expect(localStorage.getItem("lastWorkspaceId")).not.toBe("ws-2");
+  });
+
+  it("selhání ukázkových dat (seedIfEmpty) nezablokuje načtení prostoru", async () => {
+    await unmount();
+    workspaceService.seedIfEmpty.mockRejectedValueOnce({ code: "22P02", message: "invalid input syntax for type uuid" });
+    await mount();
+    expect(ctx.loaded).toBe(true);
+    expect(ctx.loadError).toBeNull();
+    expectWorkspace(ctx, "ws-1");
   });
 
   it("opožděné selhání staršího přepnutí neovlivní novější úspěšné přepnutí", async () => {

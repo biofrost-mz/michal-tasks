@@ -18,6 +18,7 @@ if (!ANON || !SERVICE) {
 export const TEST_USERS = {
   a: "zentero-test-a@example.invalid",
   b: "zentero-test-b@example.invalid",
+  c: "zentero-test-c@example.invalid",
 };
 export const TEST_WORKSPACE_NAME = "Zentero – test RLS";
 
@@ -81,7 +82,7 @@ export async function signIn(email) {
     body: { type: "magiclink", token_hash: hash },
   });
   if (!verify.data?.access_token) throw new Error(`verify selhal: ${verify.status}`);
-  return { token: verify.data.access_token, userId: verify.data.user.id };
+  return { token: verify.data.access_token, userId: verify.data.user.id, session: verify.data };
 }
 
 /** Klient s identitou přihlášeného uživatele (respektuje RLS). */
