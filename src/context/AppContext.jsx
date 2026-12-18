@@ -895,7 +895,7 @@ export function AppProvider({ children }) {
               // Optimistický update už proběhl výše; zde zápisy stejného úkolu běží
               // sériově ve frontě a při chybě vrátí tracker pouze neúspěšná pole.
               const res = await runOptimisticMutation({
-                persist: () => taskService.updateTaskDB(id, effectiveDbPayload),
+                persist: () => taskService.updateTaskDB(id, effectiveDbPayload, options.handoff),
                 rollback: () => {
                   if (mutationContextEpochRef.current !== contextEpoch) return;
                   const reconciled = rollbackTaskMutation(taskMutationTrackerRef.current, id, mutationSeq);
@@ -1206,7 +1206,7 @@ export function AppProvider({ children }) {
       throw new Error("Na tuto změnu role nemáš oprávnění.");
     }
     const role = await workspaceService.updateMemberRole(activeWorkspaceId, memberUserId, newRole, currentRole, targetMember.role);
-    setWorkspaceMembers((prev) => prev.map((m) => m.userId === memberUserId ? { ...m, role } : m));
+    if (loadedContextRef.current.workspaceId === activeWorkspaceId) setWorkspaceMembers((prev) => prev.map((m) => m.userId === memberUserId ? { ...m, role } : m));
   }, [activeWorkspaceId, myMembership?.role, workspaceMembers]);
 
   const removeMember = useCallback(async (memberUserId) => {
@@ -1215,8 +1215,8 @@ export function AppProvider({ children }) {
     if (!targetMember || !canRemoveMember(myMembership?.role, targetMember.role, { isSelf: memberUserId === userId })) {
       throw new Error("Na odebrání tohoto člena nemáš oprávnění.");
     }
-    await workspaceService.removeWorkspaceMember(activeWorkspaceId, memberUserId);
-    setWorkspaceMembers((prev) => prev.filter((m) => m.userId !== memberUserId));
+    await workspaceService.removeWorkspaceMember(activeWorkspaceId, memberUserId, targetMember.role);
+    if (loadedContextRef.current.workspaceId === activeWorkspaceId) setWorkspaceMembers((prev) => prev.filter((m) => m.userId !== memberUserId));
   }, [activeWorkspaceId, myMembership?.role, userId, workspaceMembers]);
 
   const leaveWorkspace = useCallback(async () => {
@@ -1234,14 +1234,14 @@ export function AppProvider({ children }) {
     }
   }, [activeWorkspaceId, userId, workspaces, switchWorkspace]);
 
-  const fetchWorkspaceInvites = useCallback(async () => {
+  const fetchWorkspaceInvites = useCallback(async (includeExpired = false) => {
     if (!activeWorkspaceId) return [];
-    return workspaceService.fetchWorkspaceInvites(activeWorkspaceId);
+    return workspaceService.fetchWorkspaceInvites(activeWorkspaceId, includeExpired);
   }, [activeWorkspaceId]);
 
   const revokeInvite = useCallback(async (inviteId) => {
-    await workspaceService.revokeWorkspaceInvite(inviteId);
-  }, []);
+    await workspaceService.revokeWorkspaceInvite(inviteId, activeWorkspaceId);
+  }, [activeWorkspaceId]);
 
   const createWorkspace = useCallback(async (name) => {
     const newWs = await workspaceService.createWorkspace(name, userId);

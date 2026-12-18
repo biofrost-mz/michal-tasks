@@ -1,5 +1,5 @@
 import { supabase } from "../supabase.js";
-import { canChangeMemberRole, canEditWorkspace } from "./permissionService.js";
+import { canChangeMemberRole, canEditWorkspace, canInviteMembers } from "./permissionService.js";
 import { uuid4 } from "../utils.js";
 
 const WORKSPACE_ROLES = new Set(["owner", "admin", "member", "viewer"]);
@@ -95,16 +95,20 @@ export async function updateMemberRole(workspaceId, memberUserId, role, currentU
   const { error } = await supabase.from("workspace_members")
     .update({ role: nextRole })
     .eq("workspace_id", workspaceId)
-    .eq("user_id", memberUserId);
+    .eq("user_id", memberUserId)
+    .eq("role", currentTargetRole)
+    .select("user_id").single();
   if (error) throw error;
   return nextRole;
 }
 
-export async function removeWorkspaceMember(workspaceId, memberUserId) {
-  const { error } = await supabase.from("workspace_members")
+export async function removeWorkspaceMember(workspaceId, memberUserId, expectedRole) {
+  let query = supabase.from("workspace_members")
     .delete()
     .eq("workspace_id", workspaceId)
     .eq("user_id", memberUserId);
+  if (expectedRole) query = query.eq("role", expectedRole).select("user_id").single();
+  const { error } = await query;
   if (error) throw error;
 }
 
@@ -112,22 +116,38 @@ export async function leaveWorkspace(workspaceId, userId) {
   await removeWorkspaceMember(workspaceId, userId);
 }
 
-export async function fetchWorkspaceInvites(workspaceId) {
-  const { data, error } = await supabase.from("workspace_invites")
+export async function checkOpenAssignments(workspaceId, userId) {
+  const { data, error } = await supabase.from("tasks").select("id")
+    .eq("workspace_id", workspaceId).eq("assignee_user_id", userId)
+    .neq("status", "done").neq("status", "deleted").limit(1);
+  if (error) throw error;
+  if (!Array.isArray(data)) throw new Error("Otevřené úkoly se nepodařilo ověřit.");
+  if (data.length) {
+    const pending = new Error("Zkontroluj otevřené úkoly člena.");
+    pending.code = "OPEN_ASSIGNMENTS";
+    throw pending;
+  }
+}
+
+export async function fetchWorkspaceInvites(workspaceId, includeExpired = false) {
+  const query = supabase.from("workspace_invites")
     .select("id, workspace_id, role, invited_by, expires_at, created_at, accepted_at, revoked_at")
     .eq("workspace_id", workspaceId)
     .is("accepted_at", null)
-    .is("revoked_at", null)
-    .gt("expires_at", new Date().toISOString())
-    .order("created_at", { ascending: false });
+    .is("revoked_at", null);
+  if (!includeExpired) query.gt("expires_at", new Date().toISOString());
+  const { data, error } = await query.order("created_at", { ascending: false });
   if (error) throw error;
   return data || [];
 }
 
-export async function revokeWorkspaceInvite(inviteId) {
+export async function revokeWorkspaceInvite(inviteId, workspaceId) {
   const { error } = await supabase.from("workspace_invites")
     .update({ revoked_at: new Date().toISOString() })
-    .eq("id", inviteId);
+    .eq("id", inviteId)
+    .eq("workspace_id", workspaceId)
+    .is("accepted_at", null).is("revoked_at", null)
+    .select("id").single();
   if (error) throw error;
 }
 
@@ -157,6 +177,7 @@ export async function generateWorkspaceInviteLink({
 }) {
   const inviteRole = assertInviteRole(role);
   const normalizedCurrentRole = normalizeWorkspaceRoleLocal(currentUserRole);
+  if (!canInviteMembers(normalizedCurrentRole)) throw new Error("Nemáš oprávnění zvát členy.");
   if (inviteRole === "admin" && normalizedCurrentRole !== "owner") {
     throw new Error("Admin pozvánky může vytvářet jen owner workspace.");
   }

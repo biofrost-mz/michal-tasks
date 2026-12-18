@@ -241,13 +241,15 @@ export async function insertTask(tsk, userId, workspaceId) {
  * (`syncTaskTags`) a vytváření navazujících opakovaných úkolů probíhají v AppContextu
  * jako samostatné operace.
  */
-export async function updateTaskDB(id, payload) {
+export async function updateTaskDB(id, payload, handoff) {
   const dbPayload = toTaskUpdatePayload(payload);
-  const { data, error } = await supabase
-    .from("tasks")
-    .update(dbPayload)
-    .eq("id", id)
-    .select("id");
+  let query = supabase.from("tasks").update(dbPayload).eq("id", id);
+  if (handoff) {
+    query = query.eq("workspace_id", handoff.workspaceId)
+      .eq("assignee_user_id", handoff.from)
+      .neq("status", "done").neq("status", "deleted");
+  }
+  const { data, error } = await query.select("id");
   if (error) throw error;
   if (!Array.isArray(data) || data.length === 0) {
     const notUpdatedError = new Error(

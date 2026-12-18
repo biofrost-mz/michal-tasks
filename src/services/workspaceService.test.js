@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   acceptWorkspaceInvite,
+  checkOpenAssignments,
+  fetchWorkspaceInvites,
+  revokeWorkspaceInvite,
   createWorkspace,
   generateWorkspaceInviteLink,
   renameWorkspace,
@@ -9,11 +12,13 @@ import {
 
 const mocks = vi.hoisted(() => {
   const query = {};
+  query.single = vi.fn(() => ({ data: { user_id: "user-2" }, error: null }));
   query.select = vi.fn(() => query);
   query.update = vi.fn(() => query);
   query.insert = vi.fn(() => query);
   query.delete = vi.fn(() => query);
   query.eq = vi.fn(() => query);
+  query.neq = vi.fn(() => query);
   query.is = vi.fn(() => query);
   query.gt = vi.fn(() => query);
   query.order = vi.fn(() => ({ data: [], error: null }));
@@ -43,6 +48,33 @@ describe("workspaceService collaboration writes", () => {
     mocks.from.mockClear();
     mocks.rpc.mockReset();
     mocks.uuid4.mockClear();
+  });
+
+  it("zastaví změnu oprávnění i při jediném novém úkolu", async () => {
+    mocks.query.limit.mockResolvedValueOnce({ data: [{ id: "new" }] });
+    await expect(checkOpenAssignments("ws-1", "u")).rejects.toThrow("otevřené úkoly");
+    expect(mocks.query.eq).toHaveBeenCalledWith("workspace_id", "ws-1");
+    expect(mocks.query.eq).toHaveBeenCalledWith("assignee_user_id", "u");
+    expect(mocks.query.neq).toHaveBeenCalledWith("status", "done");
+    expect(mocks.query.neq).toHaveBeenCalledWith("status", "deleted");
+    mocks.query.limit.mockResolvedValueOnce({ data: [] });
+    await expect(checkOpenAssignments("ws-1", "u")).resolves.toBeUndefined();
+  });
+
+  it("načte propadlé odkazy jen na vyžádání, bez tokenů", async () => {
+    await fetchWorkspaceInvites("ws-1", true);
+    expect(mocks.query.gt).not.toHaveBeenCalled();
+    expect(mocks.query.select.mock.calls[0][0]).not.toMatch(/token|\*/);
+    await fetchWorkspaceInvites("ws-1");
+    expect(mocks.query.gt).toHaveBeenCalledWith("expires_at", expect.any(String));
+  });
+
+  it("nehlásí úspěch při zrušení odkazu bez změněného řádku", async () => {
+    mocks.query.single.mockResolvedValueOnce({ error: new Error("no row") });
+    await expect(revokeWorkspaceInvite("link", "ws-1")).rejects.toThrow("no row");
+    expect(mocks.query.eq).toHaveBeenCalledWith("workspace_id", "ws-1");
+    expect(mocks.query.is).toHaveBeenCalledWith("accepted_at", null);
+    expect(mocks.query.is).toHaveBeenCalledWith("revoked_at", null);
   });
 
   it("přejmenuje workspace oříznutým názvem jen ownerovi", async () => {

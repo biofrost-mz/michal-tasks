@@ -22,7 +22,12 @@ const AppearanceSettings = import.meta.env.DEV || import.meta.env.VITE_APPEARANC
   ? React.lazy(() => import('./AppearanceSettings.jsx'))
   : null
 
-const teamPilot = false
+const teamPilot = import.meta.env.VITE_TEAM_PILOT === 'true' ||
+  (import.meta.env.DEV && import.meta.env.VITE_TEAM_PILOT !== 'false' &&
+    new URLSearchParams(location.search).get('team') !== '0')
+const TeamSettings = import.meta.env.DEV || import.meta.env.VITE_TEAM_PILOT === 'true'
+  ? React.lazy(() => import('./TeamSettings.jsx'))
+  : null
 const deliveryPilot = import.meta.env.VITE_DELIVERY_PILOT === 'true' ||
   (import.meta.env.DEV && import.meta.env.VITE_DELIVERY_PILOT !== 'false' &&
     new URLSearchParams(location.search).get('delivery') !== '0')
@@ -953,6 +958,11 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
             </>
           )}
 
+          {showTeam && (
+            <React.Suspense fallback={<div role="status">Načítám členy týmu…</div>}>
+              <TeamSettings app={preferences} />
+            </React.Suspense>
+          )}
           {!showTeam && activeTab === 'members' && (
             <>
               <Section label={`Členové (${workspaceMembers.length})`} title="Tým workspace" description="Správa rolí a přístupů v aktuálním workspace." icon="users">
