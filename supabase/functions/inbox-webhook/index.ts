@@ -14,6 +14,8 @@ import {
 
 const VALID_PRIORITIES = new Set(["low", "medium", "high"]);
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+// Stejné role jako v create_inbox_webhook_token a v pravidlech pro zápis obsahu.
+const WRITER_ROLES = new Set(["owner", "admin", "member"]);
 
 async function sha256Hex(value: string): Promise<string> {
   const bytes = new TextEncoder().encode(value);
@@ -79,6 +81,23 @@ Deno.serve(async (req: Request) => {
   }
   if (!tokenRow) {
     return jsonResponse(req, { error: "Unauthorized" }, 401);
+  }
+
+  // Role se ověřuje jen při vytvoření tokenu (create_inbox_webhook_token).
+  // Servisní klient obchází RLS, proto při každém požadavku znovu ověř aktuální
+  // členství: odebraný člen ani pozorovatel nesmí přes starý token zapisovat.
+  const { data: membership, error: membershipErr } = await admin
+    .from("workspace_members")
+    .select("role")
+    .eq("workspace_id", tokenRow.workspace_id)
+    .eq("user_id", tokenRow.user_id)
+    .maybeSingle();
+
+  if (membershipErr) {
+    return jsonResponse(req, { error: "Token verification failed" }, 500);
+  }
+  if (!membership || !WRITER_ROLES.has(membership.role)) {
+    return jsonResponse(req, { error: "Workspace access denied" }, 403);
   }
 
   const allowed = await checkDbRateLimit(admin, tokenRow.user_id, "inbox-webhook", 120);
