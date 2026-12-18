@@ -1,0 +1,62 @@
+name: Browser checks
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    name: Browser check (${{ matrix.suite }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: tags
+            screenshots: scratch/etapa2-tags
+          - suite: notes
+            screenshots: scratch/etapa4-notes
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+      CI: "true"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run browser check against local fixtures
+        id: browser-check
+        env:
+          BROWSER_SUITE: ${{ matrix.suite }}
+        run: npm run "test:${BROWSER_SUITE}"
+
+      - name: Upload available screenshots on test failure
+        if: failure() && steps.browser-check.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-${{ matrix.suite }}-screenshots
+          path: ${{ matrix.screenshots }}/
+          if-no-files-found: warn
+          retention-days: 7
