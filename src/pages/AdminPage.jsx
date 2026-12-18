@@ -6,6 +6,9 @@ import AiTestConsolePanel from "../components/admin/AiTestConsolePanel.jsx";
 import RemoteErrorLogsPanel from "../components/admin/RemoteErrorLogsPanel.jsx";
 import SystemHealthPanel from "../components/admin/SystemHealthPanel.jsx";
 import AdminStats from "./admin/AdminStats.jsx";
+import { buildDiagnostics } from "./admin/diagnostics.js";
+import { getAiHistory } from "../services/aiHistoryService.js";
+import { safeUrl } from "../utils/redact.js";
 import { APP_RELEASE_DATE, APP_VERSION } from "../appMeta.js";
 import { getErrorLogs, clearErrorLogs } from "../utils/errorLogger.js";
 import { supabase } from "../supabase.js";
@@ -210,14 +213,15 @@ export default function AdminPage() {
     refreshProductionErrorStatus();
   }, [refreshProductionErrorStatus]);
 
-  const measureLatency = useCallback(async () => {
+  // Měření při otevření je tiché; hlášku ukáže jen ruční test.
+  const measureLatency = useCallback(async ({ silent = false } = {}) => {
     setPinging(true);
     const start = performance.now();
     try {
       const { error } = await supabase.from("tasks").select("id", { count: "exact", head: true }).limit(1);
       if (error) throw error;
       setDbLatency(Math.round(performance.now() - start));
-      toast("Databázové spojení OK", "success");
+      if (!silent) toast("Databázové spojení OK", "success");
     } catch (error) {
       toast(`Chyba spojení: ${error.message}`, "error");
     } finally {
@@ -226,33 +230,15 @@ export default function AdminPage() {
   }, [toast]);
 
   useEffect(() => {
-    measureLatency();
+    measureLatency({ silent: true });
   }, [measureLatency]);
 
-  const taskMetrics = useMemo(() => {
-    const active = tasks.filter((task) => task.status !== "done");
-    const done = tasks.filter((task) => task.status === "done");
-    const overdue = active.filter((task) => task.dueDate && new Date(task.dueDate) < new Date()).length;
-    const highPriority = active.filter((task) => task.priority === "high").length;
-    return { total: tasks.length, active: active.length, done: done.length, overdue, highPriority };
-  }, [tasks]);
-
-  const projectMetrics = useMemo(() => {
-    const active = projects.filter((project) => project.status !== "archived");
-    return { total: projects.length, active: active.length, archived: projects.length - active.length };
-  }, [projects]);
-
-  const noteSize = useMemo(() => notes.reduce((sum, note) => sum + (note.content?.length || 0), 0), [notes]);
+  // Skutečná velikost textu (UTF-8) a přílohy z tabulky attachments (dřív z notes.attachments, kde nejsou).
+  const noteBytes = useMemo(() => notes.reduce((sum, note) => sum + new TextEncoder().encode(note.content || "").length, 0), [notes]);
   const attachmentMetrics = useMemo(() => {
-    const attachments = notes.flatMap((note) => note.attachments || []);
-    const totalSize = attachments.reduce((sum, attachment) => sum + (attachment.size || 0), 0);
-    return { count: attachments.length, size: totalSize };
-  }, [notes]);
-  const quickTodoMetrics = useMemo(() => ({
-    total: quickTodos.length,
-    open: quickTodos.filter((item) => !item.done).length,
-    done: quickTodos.filter((item) => item.done).length,
-  }), [quickTodos]);
+    const list = app.attachments || [];
+    return { count: list.length, size: list.reduce((sum, a) => sum + (Number(a.size) || 0), 0) };
+  }, [app.attachments]);
   const trashMetrics = useMemo(() => ({
     tasks: trash?.tasks?.length || 0,
     projects: trash?.projects?.length || 0,
@@ -284,7 +270,11 @@ export default function AdminPage() {
   }, [dbLatency, errorLogs.length, productionErrors24h, productionErrorsStatus, swStatus]);
 
   const exportDiagnostics = () => {
-    const data = { exportedAt: new Date().toISOString(), workspaceId: activeWorkspaceId, appVersion: APP_VERSION, dbLatency, swStatus, storageSize, productionErrors24h, metrics: { taskMetrics, projectMetrics, notes: notes.length, noteSize, quickTodoMetrics, attachmentMetrics, trashMetrics }, errorLogs };
+    // Výčet povolených polí: počty a technický stav, žádné texty ani obsah AI zadání (etapa 8).
+    const data = buildDiagnostics({
+      workspaceId: activeWorkspaceId, appVersion: APP_VERSION, dbLatency, swStatus, storageSize, productionErrors24h,
+      tasks, projects, notes, attachments: app.attachments || [], quickTodos, trash, errorLogs, aiHistory: getAiHistory(),
+    });
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -302,7 +292,7 @@ export default function AdminPage() {
   };
 
   const simulateError = () => {
-    const errorLog = { id: Date.now(), type: "simulated", message: "Testovací chyba vyvolaná z administrace", stack: "AdminPage.simulateError → test", timestamp: new Date().toISOString(), url: window.location.href };
+    const errorLog = { id: Date.now(), type: "simulated", message: "Testovací chyba vyvolaná z administrace", stack: "AdminPage.simulateError → test", timestamp: new Date().toISOString(), url: safeUrl(window.location.href) };
     const updated = [errorLog, ...getErrorLogs()].slice(0, 50);
     localStorage.setItem("mt3:system_errors", JSON.stringify(updated));
     window.dispatchEvent(new CustomEvent("mt3:error_logged", { detail: errorLog }));
@@ -420,7 +410,7 @@ export default function AdminPage() {
 
       {activeTab === "diagnostics" && (
         <div className="admin-diagnostics-grid">
-          <Card title="Latence databáze Supabase" subtitle="Rychlý test dostupnosti databáze." icon="database" action={<SmallButton onClick={measureLatency} disabled={pinging}>{pinging ? "Měřím…" : "Testovat"}</SmallButton>}>
+          <Card title="Latence databáze Supabase" subtitle="Rychlý test dostupnosti databáze." icon="database" action={<SmallButton onClick={() => measureLatency()} disabled={pinging}>{pinging ? "Měřím…" : "Testovat"}</SmallButton>}>
             <div style={{ fontSize: 34, fontWeight: 850, fontFamily: "var(--mono)", color: dbLatency && dbLatency > 300 ? "var(--red)" : dbLatency && dbLatency > 120 ? "var(--orange)" : "var(--green)" }}>{dbLatency ?? "—"} <span style={{ fontSize: 13, color: "var(--text-3)" }}>ms</span></div>
           </Card>
           <Card title="PWA & prostředí" subtitle="Service Worker, verze aplikace a režim buildu." icon="smartphone">
@@ -436,7 +426,7 @@ export default function AdminPage() {
           <Card title="Úložiště & data" subtitle="Lokální cache, poznámky a přílohy v aktuálním workspace." icon="hard-drive">
             <KeyValue label="LocalStorage" value={formatBytes(storageSize)} />
             <KeyValue label="Poznámky" value={`${notes.length} položek`} />
-            <KeyValue label="Text poznámek" value={formatBytes(noteSize * 2)} />
+            <KeyValue label="Text poznámek" value={formatBytes(noteBytes)} />
             <KeyValue label="Přílohy" value={`${attachmentMetrics.count} · ${formatBytes(attachmentMetrics.size)}`} />
           </Card>
         </div>

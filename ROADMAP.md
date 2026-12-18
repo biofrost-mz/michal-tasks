@@ -122,7 +122,11 @@ Po schválení rozšíření pilotu přibylo sedm předvoleb, správa vlastních
   - **Oprava:** smazat jde jen prázdný účet. Správce a vlastník prostoru jsou chránění. U účtu jsou vidět jeho prostory a role a jde je měnit. Funkční je i přidání do prostoru.
   - **Kontrola:** `npm run test:admin-users`, 30/30.
   - **Nasazeno:** Edge funkce `admin-users` je na produkci, živá kontrola prošla 26/26.
-- **Zbývá:** technická administrace (export bez obsahu AI zadání).
+- **Technická administrace:**
+  - **Problém:** chybové logy ukládaly celou adresu stránky, takže by do logu i exportu mohly dostat přihlašovací token nebo token pozvánky.
+  - **Oprava:** z adres, zpráv a stacku logů mizí tokeny na klientu i na serveru. Export diagnostiky obsahuje jen počty a technický stav, žádné AI zadání ani texty. Hláška o latenci se ukáže jen při ručním testu.
+  - **Kontrola:** `test:admin` 48/48.
+  - **Čeká:** nasazení `client-error-log`.
 
 ### Etapa 4 · Rychlý seznam
 

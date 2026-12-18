@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { sanitizeRemoteLogs } from "../../pages/admin/diagnostics.js";
 import {
   deleteRemoteErrorLogsByIds,
   deleteRemoteErrorLogsOlderThan,
@@ -77,7 +78,7 @@ export default function RemoteErrorLogsPanel({ embedded = false }) {
       toast("Nejsou dostupné žádné produkční logy k exportu", "warning");
       return;
     }
-    downloadJson(`zentero_remote_error_logs_${new Date().toISOString().slice(0, 10)}.json`, logs);
+    downloadJson(`zentero_remote_error_logs_${new Date().toISOString().slice(0, 10)}.json`, sanitizeRemoteLogs(logs));
     toast("Produkční logy byly exportovány", "success");
   };
 

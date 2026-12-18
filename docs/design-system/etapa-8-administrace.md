@@ -110,8 +110,38 @@ Po běhu je správcem jen Michalův účet a nezůstal žádný dočasný účet
 
 **Zvážit později:** změnit `ON DELETE CASCADE` u `owner` na `SET NULL` nebo převod vlastnictví. To je změna schématu se schválením. Pro jednoho uživatele stačí pravidla výše.
 
+## Technická administrace (hotovo v kódu 18. 12. 2026; `client-error-log` čeká na nasazení)
+
+**Nálezy:**
+- **Tokeny v logu.** Chybové logy ukládaly celou adresu (`location.href`). Chyba během přihlášení z e-mailového odkazu (`#access_token=…`) nebo při přijímání pozvánky (`?invite=…`) by token uložila do `app_error_logs`, do lokálních logů i do exportu. Produkční tabulka je teď prázdná, nic neuniklo.
+- **Export diagnostiky.** Posílal surové lokální logy a počítal přílohy z `notes.attachments` (vždy 0). Obsah AI zadání v něm nebyl, ale chránila ho jen náhoda složení dat, žádné pravidlo.
+- **Hláška při otevření.** Při každém otevření Administrace vyskočila hláška „Databázové spojení OK“ (v StrictMode dvakrát).
+
+**Oprava:**
+- **`src/utils/redact.js`** (`redactSecrets`, `safeUrl`): z adresy zůstane jen původ, cesta a název stránky (`#tasks`). Ze zpráv, stacku a metadat zmizí tokeny v parametrech, `Bearer …`, JWT a `znt_*`.
+  - Používá ho `errorLogsService` při ukládání lokálně i při odesílání.
+  - Na serveru dělá totéž `supabase/functions/client-error-log/redact.ts`. Test `redact.test.ts` hlídá, že server i klient skrývají stejně.
+- **`src/pages/admin/diagnostics.js`** sestavuje export z výčtu povolených polí:
+  - verze, prostor a technický stav;
+  - počty (úkoly, projekty, poznámky a jejich bajty, přílohy z tabulky `attachments`, Rychlý seznam, Koš);
+  - AI jen jako počty volání podle funkce a výsledku a průměrnou dobu;
+  - nejvýš 50 chybových záznamů bez tokenů.
+  
+  Žádné názvy, texty ani AI zadání a odpovědi. Export produkčních logů jde přes `sanitizeRemoteLogs`.
+- **Měření latence při otevření je tiché**, hlášku ukáže jen tlačítko *Testovat*. Karta Diagnostika ukazuje skutečnou velikost textu poznámek (UTF-8) a přílohy z tabulky.
+
+**Ověření:**
+- Testy `redact.test.js`, `diagnostics.test.js` (export bez AI zadání, odpovědí, názvů a tokenů), `errorLogsService.test.js` (adresa a zprávy bez tokenů) a serverový `redact.test.ts`. Celkem 365 testů.
+- `npm run test:admin` prošel **48/48**. Nově:
+  - otevření bez hlášky;
+  - skutečné stažení exportu s podstrčeným AI zadáním, odpovědí, tokenem a pozvánkou, kde nic z toho v souboru není;
+  - přílohy 3 (6,2 MB) a ruční test latence.
+- `test:admin-users` 30/30, `test:shell` 109/109, lint a build.
+
+**Nasazení.** Edge funkci `client-error-log` je potřeba nasadit se schválením. Frontend funguje i se starou verzí, klient tokeny skrývá už před odesláním.
+
 ## Plán zbytku etapy
 
 1. ~~Statistiky~~ hotovo (viz výše).
 2. ~~Správa uživatelů~~ hotovo v kódu (viz výše); čeká nasazení Edge funkce.
-3. Technická administrace: export diagnostiky a záznamy chyb bez obsahu AI zadání.
+3. ~~Technická administrace~~ hotovo v kódu (viz výše); čeká nasazení `client-error-log`.

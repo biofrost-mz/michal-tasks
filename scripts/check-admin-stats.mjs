@@ -117,6 +117,39 @@ try {
     await context.close();
   }
 
+  // 2) Export diagnostiky: bez obsahu AI zadání a bez textů; žádná hláška při otevření
+  {
+    const { context, page } = await open(1240, true);
+    await page.locator(".as-root").waitFor();
+    await page.waitForTimeout(1500);
+    assert.equal(await page.getByText("Databázové spojení OK").count(), 0, "hláška o latenci při otevření");
+    ok("otevření Administrace bez hlášky o latenci");
+    await page.evaluate(() => {
+      localStorage.setItem("zentero:ai_history", JSON.stringify([
+        { id: "h1", functionName: "ai-task-assist", status: "success", durationMs: 900, summary: "ODPOVED-AI-TAJNA", metadata: { inputPreview: "ZADANI-AI-TAJNE" } },
+        { id: "h2", functionName: "ai-task-assist", status: "error", error: "chyba ZADANI-AI-TAJNE" },
+      ]));
+      localStorage.setItem("mt3:system_errors", JSON.stringify([{ id: 1, type: "x", message: "verify?token_hash=TOKEN-TAJNY", timestamp: "t", url: "https://a.cz/?invite=POZVANKA-TAJNA" }]));
+    });
+    const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Export diagnostiky" }).click()]);
+    const json = await readFile(await download.path(), "utf8");
+    const data = JSON.parse(json);
+    for (const secret of ["ZADANI-AI-TAJNE", "ODPOVED-AI-TAJNA", "TOKEN-TAJNY", "POZVANKA-TAJNA", "Úkol a1", "Web Forma", "Brief webu", "Fotografie.jpg", "Zavolat účetní"]) {
+      assert.ok(!json.includes(secret), `export obsahuje ${secret}`);
+    }
+    assert.equal(data.counts.attachments, 3);
+    assert.equal(data.counts.attachmentBytes, 5 * 1048576 + 1048576 + 204800);
+    assert.equal(data.counts.tasks, 13);
+    assert.deepEqual(data.ai.byFunction["ai-task-assist"], { success: 1, warning: 0, error: 1, other: 0 });
+    ok("export diagnostiky bez AI zadání, textů a tokenů; přílohy ze skutečné tabulky");
+    await page.getByRole("button", { name: /Diagnostika systému/ }).click();
+    await page.getByText("6,2 MB").or(page.getByText("6.20 MB")).first().waitFor();
+    await page.getByRole("button", { name: "Testovat" }).click();
+    await page.getByText("Databázové spojení OK").waitFor();
+    ok("Diagnostika: přílohy ze skutečné tabulky, ruční test latence ohlásí výsledek");
+    await context.close();
+  }
+
   for (const width of [1440, 1240, 900, 768, 390, 320]) {
     const { context, page } = await open(width, true);
     const root = page.locator(".as-root");
