@@ -1,7 +1,7 @@
 import React, { useRef, useState } from "react";
 import { ArrowLeft, ChevronDown, Keyboard, LogOut, Moon, Search, Settings, Shield, Sun, User } from "lucide-react";
 import { useApp } from "../context/AppContext.jsx";
-import NotificationBell from "../components/NotificationBell.jsx";
+import Bell from "./Bell.jsx";
 import { useConfirm } from "../components/Confirm.jsx";
 import { returnPointFor } from "../navigation/model.js";
 import { clearReturn, useReturnPoint } from "../navigation/returnStore.js";
@@ -88,7 +88,7 @@ export default function TopBar({ navigate }) {
           title="Změnit motiv" onClick={() => setDk(!dk)}>
           {dk ? <Sun size={18} /> : <Moon size={18} />}
         </button>
-        <NotificationBell variant="atlas" />
+        <Bell navigate={navigate} />
         <div className="zs-anchor">
           <button ref={userRef} type="button" className="zs-avatar" aria-label="Účet a nastavení" aria-haspopup="dialog"
             aria-expanded={pop === "user"} onClick={() => setPop(pop === "user" ? null : "user")}>

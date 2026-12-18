@@ -300,3 +300,61 @@
 /* Otevřené hledání: mobilní lišta pod ním nesmí zůstat klikatelná. */
 body:has(.zs-palette-backdrop) .zs-dock { display: none; }
 .zs-chips { mask-image: linear-gradient(90deg, #000 88%, transparent); -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); padding-right: 18px; }
+
+/* Upozornění: zvonek, náhled a stránka */
+.zs-bell { position: relative; }
+.zs-bell .zs-badge { top: -4px; right: -4px; background: var(--zt-danger, #d92d20); color: #fff; box-shadow: 0 0 0 2px var(--zt-panel, var(--surface)); }
+.zs-peek { left: auto; right: 0; width: min(400px, calc(100vw - 24px)); padding: 6px; }
+.zs-peek-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; }
+.zs-peek-head button { border: none; background: none; color: var(--zt-action, var(--accent)); font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; min-height: 32px; }
+.zs-peek-empty { margin: 0; padding: 14px 12px 18px; color: var(--zt-muted, var(--text-3)); font-size: 13.5px; line-height: 1.45; }
+.zs-peek-all { justify-content: center; margin-top: 4px; border-top: 1px solid var(--zt-line, var(--border)); border-radius: 0 0 10px 10px; color: var(--zt-action, var(--accent)); }
+.zs-notif-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.zs-notif-list.page { gap: 8px; }
+.zs-notif { display: flex; align-items: center; gap: 4px; border-radius: 12px; }
+.zs-notif-list.page .zs-notif { border: 1px solid var(--zt-line, var(--border)); background: var(--zt-panel, var(--surface)); padding-right: 6px; }
+.zs-notif-main {
+  display: flex; align-items: flex-start; gap: 12px; flex: 1; min-width: 0; padding: 10px 12px; border: none; background: none; border-radius: 12px;
+  color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.zs-notif-main:hover { background: var(--zt-quiet, var(--input)); }
+.zs-notif-icon {
+  display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 10px;
+  background: var(--zt-quiet, var(--input)); color: var(--zt-muted, var(--text-2));
+}
+.zs-notif.sev-high .zs-notif-icon { background: color-mix(in srgb, var(--zt-danger, #d92d20) 12%, transparent); color: var(--zt-danger, #d92d20); }
+.zs-notif.sev-medium .zs-notif-icon { background: color-mix(in srgb, #c98a10 14%, transparent); color: #b07400; }
+.zs-notif-text { display: grid; gap: 1px; min-width: 0; flex: 1; }
+.zs-notif-text small { font-size: 12px; font-weight: 700; color: var(--zt-muted, var(--text-3)); }
+.zs-notif.sev-high .zs-notif-text small { color: var(--zt-danger, #d92d20); }
+.zs-notif-text b { font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zs-notif.read .zs-notif-text b { font-weight: 500; color: var(--zt-muted, var(--text-2)); }
+.zs-notif-meta { font-size: 12.5px; color: var(--zt-muted, var(--text-3)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zs-unread-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--zt-action, var(--accent)); flex: none; margin-top: 6px; }
+.zs-notif-actions { display: flex; flex: none; }
+.zs-notif-actions .zs-icon-btn { width: 36px; height: 36px; }
+.zs-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.zs-notif-page { max-width: 860px; margin: 0 auto; padding: 28px 32px 48px; color: var(--zt-text, var(--text)); font-family: var(--zt-font, inherit); }
+.zs-notif-page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+.zs-notif-page-head h1 { margin: 0 0 4px; font-size: clamp(28px, 4vw, 40px); letter-spacing: -.02em; }
+.zs-notif-page-head p { margin: 0; color: var(--zt-muted, var(--text-3)); }
+.zs-notif-filters { margin-bottom: 16px; mask-image: none; -webkit-mask-image: none; flex-wrap: wrap; }
+.zs-notif-filters small { opacity: .7; font-variant-numeric: tabular-nums; }
+.zs-notif-empty { display: grid; justify-items: center; gap: 6px; padding: 56px 16px; text-align: center; color: var(--zt-muted, var(--text-3)); border: 1px dashed var(--zt-line, var(--border)); border-radius: 16px; }
+.zs-notif-empty b { color: var(--zt-text, var(--text)); font-size: 17px; }
+@media (max-width: 767px) {
+  .zs-notif-page { padding: 18px 12px 32px; }
+  .zs-notif-list.page .zs-notif { flex-wrap: wrap; padding: 0 4px 4px; }
+  .zs-notif-list.page .zs-notif-actions { width: 100%; justify-content: flex-end; border-top: 1px solid var(--zt-line, var(--border)); padding-top: 2px; }
+  .zs-notif-filters { flex-wrap: nowrap; }
+}
+.zs-act-label { display: none; }
+@media (max-width: 767px) {
+  .zs-notif-list.page .zs-notif-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; }
+  .zs-notif-list.page .zs-notif-actions .zs-icon-btn {
+    width: 100%; min-width: 0; display: inline-flex; justify-content: center; gap: 4px; padding: 0 4px;
+    font-family: var(--zt-font, inherit); font-size: 12px; font-weight: 600;
+  }
+  .zs-notif-list.page .zs-notif-actions .zs-icon-btn svg { flex: none; }
+  .zs-act-label { display: inline; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}

@@ -29,7 +29,7 @@ export const supabase = {
  from(table) {
    const f={};
    const rows=()=>{
-     if(f.in){
+     if(f.in&&f.ilike){
        const col=f.ilike?.[0]; const re=f.ilike?new RegExp(f.ilike[1].replace(/^%|%$/g,"").replace(/[.*+?^\${}()|[\]\\]/g,"\\$&"),"i"):null;
        return f.in.flatMap(ws=>data[ws]?.[table]||[]).filter(r=>r.status!=="deleted"&&(!re||re.test(r[col]||"")));
      }
@@ -85,7 +85,7 @@ try {
     });
     page.on("pageerror", (e) => errors.push(`${width}: ${e.message}`));
     const overflow = () => page.evaluate(() => {
-      const bad = [...document.querySelectorAll(".zs-rail,.zs-top,.zs-mtop,.zs-dock,.zs-pop,.zs-sheet")]
+      const bad = [...document.querySelectorAll(".zs-rail,.zs-top,.zs-mtop,.zs-dock,.zs-pop,.zs-sheet,.zs-palette,.zs-notif-page,.zs-notif,.zs-notif-actions")]
         .filter((e) => e.getBoundingClientRect().right > innerWidth + 1 || (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX !== "auto"))
         .map((e) => e.className);
       return { bad, doc: document.documentElement.scrollWidth > innerWidth + 1 };
@@ -106,6 +106,37 @@ try {
     await page.getByRole("button", { name: /Studio Forma/ }).first().waitFor();
     await snap("dashboard");
     ok(`${width}: obal se vykreslí bez přetečení`);
+
+    // Upozornění: termín dnes (t1) + Rychlý seznam (q1) = 2 nepřečtená
+    const bell = page.getByRole("button", { name: /^Upozornění/ }).first();
+    assert.equal(await bell.getAttribute("aria-label"), "Upozornění, 2 nepřečtených");
+    if (!mobile) {
+      await bell.click();
+      const peek = page.getByRole("dialog", { name: "Upozornění" });
+      await peek.getByText("Odeslat nabídku").waitFor();
+      await peek.getByText("1 položka k roztřídění").waitFor();
+      await snap("peek");
+      await peek.getByRole("button", { name: "Označit vše jako přečtené" }).click();
+      assert.equal(await bell.getAttribute("aria-label"), "Upozornění");
+      await peek.getByRole("button", { name: /Zobrazit všechna upozornění/ }).click();
+    } else {
+      await bell.click();
+    }
+    await page.waitForFunction(() => location.hash.startsWith("#notifications"));
+    const npage = page.getByRole("region", { name: "Upozornění" });
+    await npage.getByRole("heading", { name: "Upozornění" }).waitFor();
+    await snap("notifications");
+    await npage.getByRole("button", { name: "Vyřízeno: Odeslat nabídku" }).click();
+    await npage.getByText("Odeslat nabídku").waitFor({ state: "detached" });
+    await page.reload();
+    await page.getByRole("region", { name: "Upozornění" }).getByText("1 položka k roztřídění").waitFor();
+    assert.equal(await page.getByRole("region", { name: "Upozornění" }).getByText("Odeslat nabídku").count(), 0, "vyřízené zůstane skryté po obnovení");
+    await page.getByRole("region", { name: "Upozornění" }).locator(".zs-notif-main", { hasText: "k roztřídění" }).click();
+    await page.waitForFunction(() => location.hash.startsWith("#quick-todos"));
+    await page.getByRole("button", { name: "Zpět na Upozornění" }).first().waitFor();
+    ok(`${width}: zvonek, náhled, stránka Upozornění, vyřízení a návrat fungují a přežijí obnovení`);
+    await page.goto(origin + "/?r=" + Date.now() + "#dashboard");
+    await page.getByRole("button", { name: /Studio Forma/ }).first().waitFor();
 
     // Navigace
     if (!mobile) {

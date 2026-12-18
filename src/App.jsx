@@ -42,6 +42,7 @@ const AdminUsersPage = lazy(() => import("./pages/AdminUsersPage.jsx"));
 const OnboardingWizard = lazy(() => import("./components/OnboardingWizard.jsx"));
 const WeeklyCleanup = lazy(() => import("./components/WeeklyCleanup.jsx"));
 const AIInboxTriage = lazy(() => import("./components/AIInboxTriage.jsx"));
+const NotificationsPage = lazy(() => import("./shell/NotificationsPage.jsx"));
 
 function OfflineBanner() {
   const [online, setOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine));
@@ -486,6 +487,8 @@ function AppShell() {
     if ((page === "admin" || page === "admin-users") && !isSystemAdmin) {
       setPage("dashboard");
     }
+    // Stránky nového obalu bez pilota nemají co ukázat.
+    if (!navPilot && (page === "notifications" || page === "team")) setPage("dashboard");
   }, [page, isSystemAdmin, setPage]);
 
   useEffect(() => {
@@ -832,6 +835,7 @@ function AppShell() {
                 {page === "tags" && <PageErrorBoundary label={tagsTitle}><TagsPage /></PageErrorBoundary>}
                 {page === "notes" && <PageErrorBoundary label="Poznámky"><NotesPage /></PageErrorBoundary>}
                 {page === "workspace-settings" && <PageErrorBoundary label="Nastavení"><WorkspaceSettingsPage initialTab="workspace" /></PageErrorBoundary>}
+                {page === "notifications" && navPilot && <PageErrorBoundary label="Upozornění"><NotificationsPage /></PageErrorBoundary>}
                 {page === "team" && <PageErrorBoundary label="Tým"><WorkspaceSettingsPage initialTab="members" /></PageErrorBoundary>}
                 {page === "user-profile" && <PageErrorBoundary label="Nastavení"><WorkspaceSettingsPage initialTab="account" /></PageErrorBoundary>}
                 {page === "quick-todos" && <PageErrorBoundary label="Rychlý seznam"><QuickTodosPage /></PageErrorBoundary>}

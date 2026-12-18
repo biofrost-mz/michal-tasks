@@ -1,7 +1,7 @@
 import React, { useRef, useState } from "react";
 import { ChevronDown, Search } from "lucide-react";
 import { useApp } from "../context/AppContext.jsx";
-import NotificationBell from "../components/NotificationBell.jsx";
+import Bell from "./Bell.jsx";
 import SpaceMenu from "./SpaceMenu.jsx";
 import { SpaceTile } from "./parts.jsx";
 import { ReturnChip } from "./TopBar.jsx";
@@ -27,7 +27,7 @@ export default function MobileTop({ navigate }) {
       <button type="button" className="zs-round" aria-label="Hledat" onClick={() => setCmdOpen(true)}>
         <Search size={18} />
       </button>
-      <NotificationBell variant="atlas" compact />
+      <Bell navigate={navigate} />
     </header>
   );
 }

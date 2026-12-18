@@ -56,6 +56,7 @@ export function normalizeTask(t, tagIds = []) {
     starred: !!t.starred,
     recurrence: t.recurrence ?? null,
     assigneeUserId: t.assignee_user_id ?? null,
+    createdBy: t.created_by ?? t.owner ?? null,
     remindAt: t.remind_at ?? null,
     waitingFor: t.waiting_for ?? null,
     collaborators: Array.isArray(t.collaborators) ? t.collaborators : [],
