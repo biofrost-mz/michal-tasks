@@ -9,6 +9,15 @@ import { projectColor, relTime } from '../utils.js'
 import { compareText, formatDate, formatDateTime } from '../locale.js'
 import { clearNoteDraft, listNoteDrafts, loadNoteDraft, saveNoteDraft } from '../utils/noteDraftStorage.js'
 import { isNoteUnlinked } from '../services/noteRelationsService.js'
+import { DesignRoot } from '../design/DesignRoot.jsx'
+import { Dialog, Field } from '../design/Controls.jsx'
+import { Button } from '../components/ui/index.js'
+import { ArrowLeft, CalendarClock, Link2, Palette, History, LayoutTemplate } from 'lucide-react'
+import NotesLibrary from './notes/NotesLibrary.jsx'
+import TemplateDialog, { FormattingToolbar } from './notes/TemplateDialog.jsx'
+import { Cover, hues, marks, NoteMark, noteCover } from './notes/Cover.jsx'
+import { notesPilot, notesKey, readNotePrefs, relatedNotes, cleanTemplateHtml, noteDay, checklistItems, toggleChecklistItem } from './notes/model.js'
+import './notes/notes.css'
 import DOMPurify from 'dompurify'
 
 const NoteBlockEditor = lazy(() => import('../components/notes/NoteBlockEditor.jsx'));
@@ -335,7 +344,7 @@ function initEditorContent(content) {
   const html = /<[a-z]/i.test(content) ? content : mdToHtml(content);
   return DOMPurify.sanitize(html, {
     ALLOWED_TAGS: [
-      "p", "br", "strong", "em", "del", "s", "code", "pre", "blockquote",
+      "p", "br", "strong", "b", "em", "i", "del", "s", "strike", "code", "pre", "blockquote",
       "h1", "h2", "h3", "h4", "ul", "ol", "li", "a", "img", "hr", "div", "span",
       "table", "thead", "tbody", "tr", "th", "td", "input"
     ],
@@ -505,7 +514,7 @@ function linkedItemsForNote(note, projects, tasks) {
 }
 
 /* ─── NoteEditor ────────────────────────────── */
-function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDelete, onTogglePin, projects, tasks, addTask }) {
+function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDelete, onTogglePin, projects, tasks, addTask, onBack, cover, noteTools, relatedPanel, onLook }) {
   const { tags: globalTags, userId, activeWorkspaceId, canEditContent } = useApp();
   const blockEditorRef = useRef(null);
   const titleRef = useRef(null);
@@ -766,16 +775,16 @@ function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDe
   return (
     <div style={{ display:"flex", flexDirection:"column", height:"100%", overflow:"hidden", position:"relative" }}>
       {/* Topbar */}
-      <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", borderBottom:"1px solid var(--border)", padding:"0 20px", height:54, flexShrink:0, background:"var(--bg-2)" }}>
+      <div className={notesPilot ? "nl-editor-top" : undefined} style={{ display:"flex", alignItems:"center", justifyContent:"space-between", borderBottom:"1px solid var(--border)", padding:"0 20px", height:54, flexShrink:0, background:"var(--bg-2)" }}>
         <div style={{ display:"flex", alignItems:"center", gap:7, fontSize:13, color:"var(--text-3)", minWidth:0 }}>
-          {isMobile && (
-            <button onClick={() => window.dispatchEvent(new CustomEvent("notes:open-list"))} style={{ display:"flex", alignItems:"center", justifyContent:"center", width:30, height:30, borderRadius:9, border:"1px solid var(--border)", background:"transparent", color:"var(--text-3)", cursor:"pointer" }} aria-label="Otevřít seznam poznámek">
-              <Icon name="menu" size={14} color="currentColor" strokeWidth={2} />
+          {(isMobile || notesPilot) && (
+            <button onClick={onBack || (() => window.dispatchEvent(new CustomEvent("notes:open-list")))} style={{ display:"flex", alignItems:"center", justifyContent:"center", width:30, height:30, borderRadius:9, border:"1px solid var(--border)", background:"transparent", color:"var(--text-3)", cursor:"pointer" }} aria-label="Otevřít seznam poznámek">
+              {notesPilot ? <ArrowLeft size={16}/> : <Icon name="menu" size={14} color="currentColor" strokeWidth={2} />}
             </button>
           )}
-          <span>Poznámky</span>
-          <span style={{ opacity:.5 }}>›</span>
-          <span style={{ color:"var(--text)", fontWeight:600, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{note.title || "Bez názvu"}</span>
+          <span className="nl-breadcrumb">Poznámky</span>
+          <span className="nl-breadcrumb" style={{ opacity:.5 }}>›</span>
+          <span className="nl-breadcrumb" style={{ color:"var(--text)", fontWeight:600, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{note.title || "Bez názvu"}</span>
           <span style={{
             width: 7, height: 7, borderRadius: "50%", flexShrink: 0,
             background: saveState === "error" ? "#ef4444" : (saveState === "saving" || saveState === "dirty") ? "#f59e0b" : "#22c55e",
@@ -831,7 +840,7 @@ function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDe
                 : "Uložení se nezdařilo · Zkusit znovu"}
             </button>
           )}
-          <button onClick={()=>setAiOpen(v=>!v)} style={{ display:"flex", alignItems:"center", gap:5, padding:"5px 10px", borderRadius:8, border:`1px solid ${aiOpen ? "rgba(var(--accent-rgb),0.38)" : "var(--border)"}`, background:aiOpen ? "rgba(var(--accent-rgb),0.094)" : "rgba(245,158,11,.1)", color:"#fde68a", fontSize:12, fontWeight:700, cursor:"pointer" }}>
+          <button disabled={!canEditContent} onClick={()=>setAiOpen(v=>!v)} style={{ display:"flex", alignItems:"center", gap:5, padding:"5px 10px", borderRadius:8, border:`1px solid ${aiOpen ? "rgba(var(--accent-rgb),0.38)" : "var(--border)"}`, background:aiOpen ? "rgba(var(--accent-rgb),0.094)" : "rgba(245,158,11,.1)", color:"#fde68a", fontSize:12, fontWeight:700, cursor:"pointer" }}>
             ✨ AI
           </button>
           {!isMobile && (
@@ -844,7 +853,7 @@ function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDe
               </button>
             </>
           )}
-          <button onClick={onTogglePin} style={{ display:"flex", alignItems:"center", gap:5, padding:"5px 10px", borderRadius:8, border:`1px solid ${note.pinned ? "#f59e0b" : "var(--border)"}`, background:note.pinned ? "#f59e0b18" : "transparent", color:note.pinned ? "#f59e0b" : "var(--text-3)", fontSize:12, fontWeight:700, cursor:"pointer" }}>
+          <button disabled={!canEditContent} onClick={onTogglePin} style={{ display:"flex", alignItems:"center", gap:5, padding:"5px 10px", borderRadius:8, border:`1px solid ${note.pinned ? "#f59e0b" : "var(--border)"}`, background:note.pinned ? "#f59e0b18" : "transparent", color:note.pinned ? "#f59e0b" : "var(--text-3)", fontSize:12, fontWeight:700, cursor:"pointer" }}>
             <PinIcon size={13} filled={note.pinned} color="currentColor" />
           </button>
           <button onClick={onToggleProps} style={{ display:"flex", alignItems:"center", gap:5, padding:"5px 10px", borderRadius:8, border:`1px solid ${showProps ? "rgba(var(--accent-rgb),0.38)" : "var(--border)"}`, background:showProps ? "var(--accent-soft)" : "transparent", color:showProps ? "var(--accent)" : "var(--text-3)", fontSize:12, fontWeight:700, cursor:"pointer" }}>
@@ -901,23 +910,28 @@ function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDe
       {/* Scrollable editor area */}
       <div style={{ flex:1, overflow:"auto", position:"relative" }}>
         {/* Page content */}
-        <div style={{ width:"min(1040px, calc(100% - 72px))", margin:"0 auto", padding:"24px 0 100px" }}>
+        <div className={notesPilot ? "nl-editor" : undefined} style={{ width:"min(1040px, calc(100% - 72px))", margin:"0 auto", padding:"24px 0 100px" }}>
+          <div className={notesPilot ? "nl-editor-heading" : undefined}>
+          {notesPilot && <Cover color={cover?.color||0}/>}
           {/* Page icon */}
           <div
             style={{ width:44, height:44, borderRadius:12, display:"grid", placeItems:"center", fontSize:23, background:"rgba(255,255,255,.045)", border:"1px solid var(--border)", marginBottom:16, cursor:"text" }}
             title="Klikni pro změnu ikony / emoji"
             onClick={() => {
+              if(notesPilot){onLook?.();return;}
+              if(!canEditContent)return;
               const em = prompt("Emoji nebo ikona:", note.icon || "📝");
               if (em !== null) onSave({ icon: em.trim().slice(0, 2) || null });
             }}
           >
-            {note.icon || "📝"}
+            {notesPilot ? <NoteMark note={note} cover={cover}/> : note.icon || "📝"}
           </div>
 
           {/* Title */}
           <input
             ref={titleRef}
             defaultValue={initialTitle}
+            readOnly={!canEditContent}
             onChange={handleTitleChange}
             placeholder="Nová poznámka"
             style={{
@@ -928,6 +942,7 @@ function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDe
             }}
           />
 
+          </div>
           {/* Meta-line */}
           <div style={{ display:"flex", gap:10, alignItems:"center", flexWrap:"wrap", color:"var(--text-3)", fontSize:12, paddingBottom:20, borderBottom:"1px solid var(--border)", marginBottom:26 }}>
             <span>Upraveno {formatDateTime(note.updatedAt)}</span>
@@ -942,7 +957,7 @@ function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDe
               </span>
             )}
             <span style={{ position:"relative", display:"inline-flex" }}>
-              <button onClick={() => setStatusMenu(v => !v)} title="Změnit stav" style={{ display:"inline-flex", alignItems:"center", gap:5, background:statusInfo.bg, color:statusInfo.color, border:`1px solid ${statusInfo.color}40`, padding:"3px 9px", borderRadius:999, fontWeight:700, fontSize:12, cursor:"pointer" }}>
+              <button disabled={!canEditContent} onClick={() => setStatusMenu(v => !v)} title="Změnit stav" style={{ display:"inline-flex", alignItems:"center", gap:5, background:statusInfo.bg, color:statusInfo.color, border:`1px solid ${statusInfo.color}40`, padding:"3px 9px", borderRadius:999, fontWeight:700, fontSize:12, cursor:"pointer" }}>
                 <span style={{ width:6, height:6, borderRadius:"50%", background:statusInfo.color }} />
                 {statusInfo.label}
                 <span style={{ opacity:.7, fontSize:9 }}>▾</span>
@@ -971,6 +986,8 @@ function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDe
             })}
           </div>
 
+          {notesPilot && noteTools?.(["idle","saved"].includes(saveState) && !dirtyRef.current)}
+          {notesPilot && canEditContent && <FormattingToolbar editorRef={blockEditorRef}/>}
           <div className="note-blocknote">
             <Suspense fallback={
               <div style={{ minHeight: 260, display: "grid", placeItems: "center", color: "var(--text-3)", fontSize: 13, fontWeight: 700 }}>
@@ -982,6 +999,7 @@ function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDe
                 noteId={note.id}
                 content={initialContent}
                 dk={dk}
+                editable={canEditContent !== false}
                 onContentChange={handleEditorContentChange}
               />
             </Suspense>
@@ -1008,6 +1026,7 @@ function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDe
               + Připojit další vazbu
             </button>
           </div>
+          {notesPilot && relatedPanel}
 
         </div>
 
@@ -1931,6 +1950,12 @@ function NotesSidebar({
 
 /* ─── NotesPage ─────────────────────────────── */
 export default function NotesPage() {
+  const {userId,activeWorkspaceId,uiSettings}=useApp();
+  const content=<NotesWorkspace key={notesKey(userId,activeWorkspaceId)}/>;
+  return notesPilot ? <DesignRoot className="nl-root" settings={uiSettings}>{content}</DesignRoot> : content;
+}
+
+function NotesWorkspace() {
   const {
     dk,
     notes,
@@ -1959,7 +1984,35 @@ export default function NotesPage() {
   const [mobileView,     setMobileView]     = useState("list");
   const [templatePicker, setTemplatePicker] = useState(false);
   const [showProps,      setShowProps]      = useState(false);
-  const [notesView,      setNotesView]      = useState("editor"); // "editor" | "gallery"
+  const [notesView,      setNotesView]      = useState(notesPilot ? "gallery" : "editor"); // "editor" | "gallery"
+  const [prefs,setPrefs] = useState(()=>readNotePrefs(notesKey(userId,activeWorkspaceId)));
+  const prefsRef=useRef(prefs);
+  const prefsKey=notesKey(userId,activeWorkspaceId);
+  const [sourceTemplate,setSourceTemplate]=useState(null);
+  const [noteDialog,setNoteDialog]=useState("");
+  const [editorVersion,setEditorVersion]=useState(0);
+  const alive=useRef(true);
+  useEffect(()=>{alive.current=true;return()=>{alive.current=false}},[]);
+  const savePrefs=useCallback(next=>{
+    try {localStorage.setItem(prefsKey,JSON.stringify(next));prefsRef.current=next;if(alive.current)setPrefs(next);return true;}
+    catch {if(alive.current)toast("Osobní nastavení poznámek se nepodařilo uložit.","error");return false;}
+  },[prefsKey,toast]);
+  const openNote=(id)=>{
+    if(!notes.some(n=>n.id===id))return;
+    setSelId(id);setNotesView("editor");setMobileView("detail");setShowProps(false);
+    if(notesPilot){const current=prefsRef.current;savePrefs({...current,recent:[id,...current.recent.filter(x=>x!==id)].slice(0,10)});}
+  };
+  const backToLibrary=()=>{setNotesView("gallery");setMobileView("list");setShowProps(false);};
+  const saveNote=async(id,payload)=>{
+    const previous=notes.find(n=>n.id===id);
+    const recordVersion=notesPilot && previous?.persisted!==false && !previous?.hasUnsavedContent && previous && (Object.hasOwn(payload,"content") && previous.content!==payload.content || Object.hasOwn(payload,"title") && previous.title!==payload.title);
+    const result=await updateNote(id,payload);
+    if(recordVersion&&result?.ok&&!result.contentDirty){
+      const current=readNotePrefs(prefsKey),versions=current.versions[id]||[];
+      if(!versions.some(v=>v.title===previous.title&&v.content===previous.content))savePrefs({...current,versions:{...current.versions,[id]:[{title:previous.title,content:previous.content,at:previous.updatedAt||Date.now()},...versions].slice(0,5)}});
+    }
+    return result;
+  };
   const [dismissedDraftIds, setDismissedDraftIds] = useState([]);
   const [draftRefreshTick, setDraftRefreshTick] = useState(0);
 
@@ -2002,6 +2055,7 @@ export default function NotesPage() {
   useEffect(() => {
     if (openNoteId) {
       setSelId(openNoteId);
+      setNotesView("editor");
       setOpenNoteId(null);
       if (isMobile) {
         setMobileView("detail");
@@ -2021,18 +2075,22 @@ export default function NotesPage() {
     const handler = e => {
       const tag = document.activeElement?.tagName;
       if (tag==="INPUT"||tag==="TEXTAREA") return;
-      if ((e.ctrlKey||e.metaKey)&&e.key==="n") { e.preventDefault(); setTemplatePicker(true); }
+      if ((e.ctrlKey||e.metaKey)&&e.key==="n"&&canEditContent) { e.preventDefault(); setSourceTemplate(null);setTemplatePicker(true); }
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, []);
+  }, [canEditContent]);
 
-  const handleCreate = () => setTemplatePicker(true);
+  const handleCreate = () => { if(canEditContent){setSourceTemplate(null);setTemplatePicker(true);} };
 
   const handleCreateFromTemplate = (tpl) => {
-    const n = addNote({ title: tpl.title, content: mdToHtml(tpl.content) });
+    if (!canEditContent) return;
+    const n = addNote({ title: tpl.title, content: tpl.html ? initEditorContent(tpl.content) : mdToHtml(tpl.content) });
+    if (!n?.id) return;
     setSelId(n.id);
+    setNotesView("editor");
     setTemplatePicker(false);
+    setSourceTemplate(null);
     if (isMobile) {
       setMobileView("detail");
       setShowProps(false);
@@ -2040,7 +2098,7 @@ export default function NotesPage() {
   };
 
   const handleDelete = async (id) => {
-    if (!await confirm("Smazat poznámku?")) return;
+    if (!canEditContent || !await confirm("Smazat poznámku?") || !alive.current) return;
     deleteNote(id);
     const remaining = notes.filter(n => n.id !== id);
     if (isMobile) {
@@ -2049,10 +2107,31 @@ export default function NotesPage() {
     } else {
       setSelId(null);
     }
+    if(notesPilot)backToLibrary();
     toast("Poznámka smazána", "success");
   };
 
   const selNote = notes.find(n => n.id === selId) || null;
+  const templateModal = templatePicker && (notesPilot ? <TemplateDialog prefs={prefs} savePrefs={savePrefs} source={sourceTemplate} canEdit={canEditContent} convert={mdToHtml} onSelect={handleCreateFromTemplate} onClose={()=>{setTemplatePicker(false);setSourceTemplate(null);}}/> : <TemplatePickerModal onSelect={handleCreateFromTemplate} onClose={()=>setTemplatePicker(false)}/>);
+  const noteAction = (action,n) => {
+    if(!n||!canEditContent)return;
+    if(action==="pin")updateNote(n.id,{pinned:!n.pinned});
+    if(action==="archive")updateNote(n.id,{archived:!n.archived});
+    if(action==="duplicate"){const copy=addNote({title:`${n.title||"Poznámka"} · kopie`,content:cleanTemplateHtml(initEditorContent(n.content)),tags:n.tags,icon:n.icon,status:"draft"});if(copy?.id){setSelId(copy.id);setNotesView("editor");setMobileView("detail");}}
+    if(action==="template"){setSourceTemplate({...n,content:initEditorContent(n.content)});setTemplatePicker(true);}
+    if(action==="delete")handleDelete(n.id);
+  };
+  const related=relatedNotes(selNote,notes,prefs.links[selId]||[]);
+  const noteTools=(saved)=>selNote&&<div className="nl-editor-tools"><Button variant="secondary" onClick={()=>setNoteDialog("review")}><CalendarClock size={15}/>{prefs.review[selId]?`Revize ${prefs.review[selId]}`:"Vrátit se"}</Button><Button variant="secondary" onClick={()=>setNoteDialog("links")}><Link2 size={15}/> Souvislosti</Button><Button variant="secondary" onClick={()=>setNoteDialog("cover")}><Palette size={15}/> Vzhled</Button><Button variant="secondary" disabled={!saved} onClick={()=>setNoteDialog("versions")}><History size={15}/> Historie</Button>{canEditContent&&<Button variant="secondary" disabled={!saved} onClick={()=>noteAction("template",selNote)}><LayoutTemplate size={15}/> Šablona</Button>}</div>;
+  const relatedPanel=selNote&&related.length>0&&<div className="nl-related"><strong>Podobné poznámky</strong>{related.map(({note,reasons})=><button type="button" key={note.id} onClick={()=>openNote(note.id)}><Link2 size={16}/><span>{note.title||"Bez názvu"}<small>{reasons.join(" · ")}</small></span></button>)}</div>;
+  const noteModal = selNote && noteDialog && <Dialog open title={{review:"Vrátit se k poznámce",links:"Souvislosti",cover:"Vzhled poznámky",versions:"Historie verzí"}[noteDialog]} onClose={()=>setNoteDialog("")} footer={<Button onClick={()=>setNoteDialog("")}>Hotovo</Button>}><div className="nl-dialog-actions">
+    {noteDialog==="review"&&<><Field label="Datum revize"><input type="date" className="detail-input" value={prefs.review[selId]||""} onChange={e=>savePrefs({...prefs,review:{...prefs.review,[selId]:e.target.value}})}/></Field><Button variant="secondary" onClick={()=>savePrefs({...prefs,review:{...prefs.review,[selId]:noteDay()}})}>Dnes</Button><Button variant="secondary" onClick={()=>savePrefs({...prefs,review:{...prefs.review,[selId]:""}})}>Zrušit termín</Button><small>Osobní připomenutí v přehledu poznámek.</small></>}
+    {noteDialog==="links"&&notes.filter(n=>n.id!==selId&&!n.archived).map(n=><label key={n.id} className="nl-checkbox"><input type="checkbox" checked={(prefs.links[selId]||[]).includes(n.id)} onChange={e=>{const links={...prefs.links};const change=(id,other)=>links[id]=e.target.checked?[...new Set([...(links[id]||[]),other])]:(links[id]||[]).filter(x=>x!==other);change(selId,n.id);change(n.id,selId);savePrefs({...prefs,links});}}/>{n.title||"Bez názvu"}</label>)}
+    {noteDialog==="cover"&&<div className="nl-colors">{hues.map((color,i)=><button key={color} type="button" aria-label={`Barva obálky ${i+1}`} aria-pressed={noteCover(selNote,prefs).color===i} style={{background:color}} onClick={()=>savePrefs({...prefs,covers:{...prefs.covers,[selId]:{...noteCover(selNote,prefs),color:i}}})}/>)}</div>}
+    {noteDialog==="cover"&&<div className="nl-colors">{Object.entries(marks).map(([key,_Glyph])=><button type="button" key={key} aria-label={`Ikona ${key}`} aria-pressed={noteCover(selNote,prefs).icon===key} onClick={()=>savePrefs({...prefs,covers:{...prefs.covers,[selId]:{...noteCover(selNote,prefs),icon:key}}})}><_Glyph size={20}/></button>)}</div>}
+    {noteDialog==="versions"&&((prefs.versions[selId]||[]).length?(prefs.versions[selId]||[]).map((v,i)=><div className="nl-version" key={i}><strong>{v.title||"Bez názvu"}</strong><small>{new Date(v.at).toLocaleString("cs-CZ")}</small><Button variant="secondary" disabled={!canEditContent||selNote.hasUnsavedContent} onClick={async()=>{setNoteDialog("");if(!await confirm("Obnovit tuto verzi poznámky?",{confirmLabel:"Obnovit",confirmColor:"var(--accent)"})||!alive.current)return;const result=await saveNote(selId,{title:v.title,content:v.content});if(result?.ok&&!result.contentDirty){setNoteDialog("");setEditorVersion(n=>n+1);}}}>Obnovit verzi</Button></div>):<p>Zatím nejsou uložené předchozí verze v tomto prohlížeči.</p>)}
+  </div></Dialog>;
+
 
   const handleExportMD = useCallback(() => {
     if (!selNote) return;
@@ -2064,9 +2143,9 @@ export default function NotesPage() {
   }, [selNote]);
 
   useEffect(() => {
-    const createHandler = () => setTemplatePicker(true);
+    const createHandler = () => {if(canEditContent){setSourceTemplate(null);setTemplatePicker(true);}};
     const exportHandler = () => handleExportMD();
-    const listHandler = () => setMobileView("list");
+    const listHandler = () => {setMobileView("list");if(notesPilot)setNotesView("gallery");};
     window.addEventListener("notes:create", createHandler);
     window.addEventListener("notes:export-md", exportHandler);
     window.addEventListener("notes:open-list", listHandler);
@@ -2075,7 +2154,7 @@ export default function NotesPage() {
       window.removeEventListener("notes:export-md", exportHandler);
       window.removeEventListener("notes:open-list", listHandler);
     };
-  }, [handleExportMD]);
+  }, [handleExportMD, canEditContent]);
 
   const showList = mobileView === "list";
   const showDetail = mobileView === "detail";
@@ -2098,19 +2177,19 @@ export default function NotesPage() {
     );
   }
 
+  if(notesPilot && (notesView==="gallery" || !selNote || (isMobile && showList))) return <>{templateModal}<NotesLibrary notes={notes} projects={projects} onOpen={openNote} onCreate={handleCreate} canEdit={canEditContent} prefs={prefs} savePrefs={savePrefs} onAction={noteAction} notesLoadError={notesLoadError} onRetry={refetchAll} orphanDrafts={orphanDrafts} onRestore={handleRestoreOrphanDraft} onDismiss={handleDismissOrphanDraft} getChecklist={note=>checklistItems(initEditorContent(note.content))} onChecklist={async(note,item)=>{if(!canEditContent||note.hasUnsavedContent)return;const content=toggleChecklistItem(initEditorContent(note.content),item.index,true);if(content!==null)await saveNote(note.id,{content});}}/></>;
   if (!isMobile) {
     return (
       <div style={{ height: "100%", minHeight: 0, position: "relative" }}>
-        {templatePicker && (
-          <TemplatePickerModal onSelect={handleCreateFromTemplate} onClose={() => setTemplatePicker(false)} />
-        )}
+        {templateModal}
+        {notesPilot && noteModal}
 
         <div className={`notes-workspace ${showProps && selNote && notesView !== "gallery" ? "" : "no-props"}`}>
           <div className="notes-workspace-panel">
             <NotesSidebar
               notes={notes}
               selId={selId}
-              onSelect={(id) => { setSelId(id); setShowProps(true); setNotesView("editor"); }}
+              onSelect={(id) => notesPilot ? openNote(id) : (setSelId(id),setShowProps(true),setNotesView("editor"))}
               onCreate={handleCreate}
               projects={projects}
               view={notesView}
@@ -2139,9 +2218,14 @@ export default function NotesPage() {
             <div className="notes-editor-shell">
               <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", minWidth: 0, background: "var(--bg)" }}>
                 <NoteEditor
-                  key={selNote.id}
+                  key={selNote.id+":"+editorVersion}
                   note={selNote}
-                  onSave={upd => updateNote(selNote.id, upd)}
+                  onSave={upd => notesPilot ? saveNote(selNote.id,upd) : updateNote(selNote.id,upd)}
+                  onBack={notesPilot?backToLibrary:undefined}
+                  cover={noteCover(selNote,prefs)}
+                  onLook={()=>setNoteDialog("cover")}
+                  noteTools={noteTools}
+                  relatedPanel={relatedPanel}
                   dk={dk}
                   isMobile={false}
                   showProps={showProps}
@@ -2186,9 +2270,8 @@ export default function NotesPage() {
 
   return (
     <div style={{ display: "flex", height: "100%", overflow: "hidden" }}>
-      {templatePicker && (
-        <TemplatePickerModal onSelect={handleCreateFromTemplate} onClose={() => setTemplatePicker(false)} />
-      )}
+      {templateModal}
+      {notesPilot && noteModal}
 
       {showList && (
         <div style={{ width: "100%", minWidth: "auto", overflow: "hidden", flex: 1 }}>
@@ -2223,9 +2306,14 @@ export default function NotesPage() {
           <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", minWidth: 0, background: "var(--bg)" }}>
             {selNote ? (
               <NoteEditor
-                key={selNote.id}
+                key={selNote.id+":"+editorVersion}
                 note={selNote}
-                onSave={upd => updateNote(selNote.id, upd)}
+                onSave={upd => notesPilot ? saveNote(selNote.id,upd) : updateNote(selNote.id,upd)}
+                onBack={notesPilot?backToLibrary:undefined}
+                cover={noteCover(selNote,prefs)}
+                onLook={()=>setNoteDialog("cover")}
+                noteTools={noteTools}
+                relatedPanel={relatedPanel}
                 dk={dk}
                 isMobile
                 showProps={showProps}

@@ -1,7 +1,7 @@
 import { useTagAssignment } from "../hooks/useTagAssignment.js";
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import { createPortal } from 'react-dom'
-import { allowed, quickPreset, useSpaceSettings, workspacePilot } from '../context/workspacePreferences.js'
+import { allowed, quickPreset, taskPreset, useSpaceSettings, workspacePilot } from '../context/workspacePreferences.js'
 import { reminderAt } from '../context/workCalendar.js'
 import { useApp } from '../context/AppContext.jsx'
 import { useToast } from './Toast.jsx'
@@ -28,6 +28,7 @@ export default function QuickAdd({ defaultProjectId = null }) {
   // Modal States
   const [modalOpen, setModalOpen] = useState(false);
   const [modalTitle, setModalTitle] = useState("");
+  const [templateOpen, setTemplateOpen] = useState(false);
   const [status, setStatus] = useState("todo");
   const [priority, setPriority] = useState(null);
   const [projectId, setProjectId] = useState(defaultProjectId);
@@ -82,6 +83,7 @@ export default function QuickAdd({ defaultProjectId = null }) {
       ? parseSmartTaskInput(prefTitle, { projects, tags })
       : smartParsed;
     setModalTitle(parsed.title || prefTitle || val.trim());
+    setTemplateOpen(false);
     setStatus("todo");
     const preset = quickPreset(space, presetContext, parsed, dismissedTokens, defaultProjectId);
     setAssignee(preset.assigneeUserId);
@@ -107,6 +109,19 @@ export default function QuickAdd({ defaultProjectId = null }) {
     setVal("");
     setDismissedTokens({});
   }, [defaultProjectId, projects, smartParsed, tags, val, presetContext, space, dismissedTokens]);
+
+  const applyTaskTemplate = (template) => {
+    const preset=taskPreset(space,presetContext,template);
+    setModalTitle(template.title);
+    setPriority(preset.priority);
+    setProjectId(preset.projectId);
+    setDueDate(preset.dueDate||"");
+    setAssignee(preset.assigneeUserId);
+    setAutoReminder(false);
+    setRemindAt(preset.remindAt||null);
+    setDraftSubtasks(template.steps.map(text=>({id:uuid4(),text,done:false})));
+    setTemplateOpen(false);
+  };
 
   // Instant smart capture on Enter without opening the heavy modal
   const handleInstantAdd = useCallback(async () => {
@@ -1200,6 +1215,10 @@ export default function QuickAdd({ defaultProjectId = null }) {
             ) : (
               /* ================= STANDARD MANUAL INPUTS ================= */
               <>
+                {workspacePilot && space.features.templates && space.templates.length > 0 && <div style={{display:"grid",gap:7}}>
+                  <button type="button" className="btn btn--secondary" aria-expanded={templateOpen} onClick={()=>setTemplateOpen(v=>!v)}><Icon name="clipboard" size={15}/> Použít šablonu <Icon name={templateOpen?"chevron-up":"chevron-down"} size={14}/></button>
+                  {templateOpen && <div style={{display:"grid",gap:5,padding:8,borderRadius:12,border:"1px solid var(--border-soft)",background:"var(--surface)"}}>{space.templates.map(template=><button type="button" key={template.id} className="btn" style={{display:"flex",justifyContent:"space-between",gap:8,textAlign:"left",padding:"10px 12px"}} onClick={()=>applyTaskTemplate(template)}><span>{template.title}</span><small>{template.steps.length} podúkolů</small></button>)}</div>}
+                </div>}
                 {/* Task Title Input */}
                 <div style={{ display: "flex", flexDirection: "column" }}>
                   <input

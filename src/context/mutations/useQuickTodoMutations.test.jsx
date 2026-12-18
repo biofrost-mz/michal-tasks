@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import React, { act, useState } from "react";
+import React, { act, useState, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useQuickTodoMutations } from "./useQuickTodoMutations.js";
@@ -14,7 +14,8 @@ const reportError = vi.fn();
 const toast = vi.fn();
 function Harness({ workspace }) {
   const [quickTodos, setQuickTodos] = useState([{id:"old",text:"Initially here",done:false}]);
-  latest = {...useQuickTodoMutations({quickTodos,setQuickTodos,userId:"editor",activeWorkspaceId:workspace,reportError,toast}),quickTodos,setQuickTodos};
+  const mutations=useQuickTodoMutations({quickTodos,setQuickTodos,userId:"editor",activeWorkspaceId:workspace,reportError,toast});
+  useLayoutEffect(()=>{latest={...mutations,quickTodos,setQuickTodos};},[mutations,quickTodos,setQuickTodos]);
   return null;
 }
 function deferred() {
