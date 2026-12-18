@@ -173,6 +173,21 @@ try {
       assert.ok(dockBox.height >= 44 && dockBox.y + dockBox.height <= 900 + 1 && dockBox.y + dockBox.height >= 900 - 40, `lišta musí být dole a celá vidět ${JSON.stringify(dockBox)}`);
       assert.equal(await page.locator(".zs-dock").evaluate((e) => getComputedStyle(e).position), "fixed");
       ok(`${width}: mobilní lišta je celá v okně`);
+      // iOS PWA (AGENTS.md §4): neprůhledná lišta a nulový overdraw i v režimu standalone.
+      const pwa = await page.evaluate(() => {
+        document.documentElement.classList.add("pwa-standalone");
+        const root = getComputedStyle(document.documentElement);
+        const dock = document.querySelector(".zs-dock");
+        const surface = document.querySelector(".zs-dock-surface");
+        const bg = getComputedStyle(surface).backgroundColor;
+        return {
+          overdraw: root.getPropertyValue("--nav-system-overdraw").trim() || "0px",
+          bottom: getComputedStyle(dock).bottom,
+          opaque: !/rgba\(.*,\s*0(\.\d+)?\)$/.test(bg) && bg !== "transparent",
+        };
+      });
+      assert.deepEqual(pwa, { overdraw: "0px", bottom: "0px", opaque: true }, JSON.stringify(pwa));
+      ok(`${width}: v PWA zůstává lišta neprůhledná a bez přesahu pod okraj`);
     }
 
     // Přepnutí prostoru

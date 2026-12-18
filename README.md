@@ -38,7 +38,8 @@ Osobní webová a mobilní PWA aplikace pro správu úkolů, rychlých poznámek
 - **AI Projektový plánovač & Chat (`ai-project-planner`, `gemini-project-chat`):** Vygenerování struktury nového projektu a kontextový chat nad existujícím projektem (včetně `waitingFor`, `collaborators` a popisů úkolů).
 
 ### 3. Rychlé ovládání a automatizace
-- **Paleta příkazů (`Cmd+K` / `CommandPalette.jsx`):** Vyhledávání úkolů, projektů, poznámek, tagů, **lidí** (skupina *Lidé* vyfiltruje vše pro konkrétní osobu), spuštění **AI Brain Dump** (delší text rovnou do AI generátoru úkolů) a **AI roztřídění Inboxu**.
+- **Nový obal a hledání (pilot `VITE_NAV_PILOT`, `src/shell/`, `src/navigation/`):** postranní panel, přepínač prostoru, mobilní lišta, hledání `⌘K` / `/` s rozsahy, prefixy `>` `@` `#`, nedávnými a uloženými dotazy a serverovým rozsahem *Všechny prostory* (RLS), centrum upozornění (`#notifications`) a zkratky `g` + klávesa. Viz [etapa 3](docs/design-system/etapa-3-navigace.md).
+- **Paleta příkazů (starý obal, `CommandPalette.jsx`):** Vyhledávání úkolů, projektů, poznámek, tagů, **lidí** (skupina *Lidé* vyfiltruje vše pro konkrétní osobu), spuštění **AI Brain Dump** (delší text rovnou do AI generátoru úkolů) a **AI roztřídění Inboxu**.
 - **Apple Shortcuts / Externí Webhook (`inbox-webhook`):**
   - V **Nastavení → Workspace → Integrace (Inbox Webhook & Apple Shortcuts)** lze generovat a rušit osobní API tokeny (`znt_...`, v DB uložen pouze SHA-256 hash v `user_api_tokens`).
   - Endpoint `POST https://kdzztkclpfgnjjqovkns.supabase.co/functions/v1/inbox-webhook` (hlavička `x-api-key: <token>`) ukládá výchozím směrem do **Rychlého seznamu (`quick_todos`)**, nebo při `"target": "task"` do `tasks`.
@@ -91,7 +92,7 @@ supabase/
 npm install
 npm run dev      # Lokální vývojový server
 npm run lint     # ESLint kontrola (src/)
-npm test         # Vitest unit testy (30 souborů / 198 testů)
+npm test         # Vitest unit testy (43 souborů / 325 testů)
 npm run build    # Produkční build + PWA service worker (dist/sw.js)
 ```
 
@@ -126,6 +127,7 @@ npm run build    # Produkční build + PWA service worker (dist/sw.js)
 - [Etapa 2 · Členové týmu](docs/design-system/etapa-2-tym.md) — seznam a profil člena, pozvánky, role a předání práce. Vývojová ukázka na `/?team-demo=1`. Kontrola přes `npm run test:team`.
 
 - [Etapa 2 · Štítky](docs/design-system/etapa-2-stitky.md) — pilot správy štítků a výsledky kontroly. Ukázka na `/?tags-demo=1`. Kontrola přes `npm run test:tags`.
+- [Etapa 3 · Navigace a hledání](docs/design-system/etapa-3-navigace.md) — nový obal, hledání, upozornění a návrat (pilot `VITE_NAV_PILOT`, ve vývoji zapnutý, vypnout `?nav=0`). Kontrola přes `npm run test:shell`; živá kontrola izolace serverového hledání `node scripts/rls-live/check-search.mjs`.
 
 - [`AGENTS.md`](AGENTS.md) — pravidla, konvence a guardrails pro AI asistenty pracující v tomto repozitáři
 - [`ROADMAP.md`](ROADMAP.md) — stav dokončených sprintů (P0–P3) a otevřené náměty do budoucna

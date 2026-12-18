@@ -104,3 +104,8 @@ Po schválení rozšíření pilotu přibylo sedm předvoleb, správa vlastních
 ### Etapa 2 · Koš a rozšíření Štítků
 
 [Koš](docs/design-system/etapa-2-kos.md) a [Štítky](docs/design-system/etapa-2-stitky.md) mají nový pilot a doplněné ověřování zápisů. Sloučení a obnova používají samostatnou migraci `20261219120000_tag_studio_transactions.sql`, aplikovanou po Claudově RLS. Živý integrační test Koše a Štítků prošel 50 kontrolami nad oddělenými dočasnými prostory, které byly následně odstraněny.
+
+### Etapa 3 · Navigace a globální hledání · 18. 12. 2026
+
+[Výsledek a ověření](docs/design-system/etapa-3-navigace.md). Hotový je nový obal, tedy postranní panel, horní lišta, přepínač prostoru a mobilní lišta s nabídkou Více. K němu hledání `⌘K` / `/` s rozsahy, prefixy, nedávnými a uloženými dotazy a serverovým rozsahem *Všechny prostory* přes RLS, centrum upozornění odvozené z dat prostoru a návrat na původní stránku. Vše běží za pilotem `VITE_NAV_PILOT`: ve vývoji zapnutý, v produkci zatím vypnutý. Opraveny zkratky `g n` / `g t` a doplněna chybějící `⌘K`. Kontroly: 325 unit testů, `npm run test:shell` 105/105 (320–1440 px), živě `check-search.mjs` 10/10. Zbývá rozhodnout o zapnutí pilota v produkci. Volitelně: hledání bez diakritiky na serveru (`unaccent`, migrace) a počty upozornění pro ostatní prostory.
+
