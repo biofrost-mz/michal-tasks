@@ -56,7 +56,7 @@ function initEditorContent(content) {
   const html = /<[a-z]/i.test(content) ? content : mdToHtml(content);
   return DOMPurify.sanitize(html, {
     ALLOWED_TAGS: [
-      "p", "br", "strong", "em", "del", "s", "code", "pre", "blockquote",
+      "p", "br", "strong", "b", "em", "i", "del", "s", "strike", "code", "pre", "blockquote",
       "h1", "h2", "h3", "h4", "ul", "ol", "li", "a", "img", "hr", "div", "span",
       "table", "thead", "tbody", "tr", "th", "td", "input",
     ],
@@ -81,7 +81,7 @@ function focusAtEnd(element) {
   selection.addRange(range);
 }
 
-const NoteBlockEditor = forwardRef(function NoteBlockEditor({ noteId, content, onContentChange }, ref) {
+const NoteBlockEditor = forwardRef(function NoteBlockEditor({ noteId, content, onContentChange, editable = true }, ref) {
   const editorRef = useRef(null);
   const contentPropRef = useRef(content);
   const latestContentRef = useRef(initEditorContent(content));
@@ -91,10 +91,12 @@ const NoteBlockEditor = forwardRef(function NoteBlockEditor({ noteId, content, o
   }, []);
 
   const emitChange = useCallback(() => {
+    if (!editable) return;
     const nextContent = serializeEditor();
+    if (nextContent === latestContentRef.current) return;
     latestContentRef.current = nextContent;
     onContentChange(nextContent);
-  }, [onContentChange, serializeEditor]);
+  }, [editable, onContentChange, serializeEditor]);
 
   useEffect(() => {
     contentPropRef.current = content;
@@ -134,21 +136,39 @@ const NoteBlockEditor = forwardRef(function NoteBlockEditor({ noteId, content, o
     window.requestAnimationFrame(emitChange);
   }, [emitChange]);
 
+  const format = useCallback((command, value) => {
+    const element = editorRef.current;
+    if (!element || !editable) return;
+    const selection = window.getSelection?.();
+    if (!selection?.anchorNode || !element.contains(selection.anchorNode)) focusAtEnd(element);
+    element.focus();
+    document.execCommand(command, false, value);
+    emitChange();
+  }, [editable, emitChange]);
+
   useImperativeHandle(ref, () => ({
+    format,
     appendParagraphs,
     getContent: () => latestContentRef.current,
     getText: () => editorRef.current?.innerText?.trim() || "",
-  }), [appendParagraphs]);
+  }), [appendParagraphs, format]);
 
   return (
     <div
       ref={editorRef}
       className="note-ce"
-      contentEditable
+      contentEditable={editable}
       data-placeholder="Začni psát..."
       onInput={emitChange}
+      onChange={event => {
+        if (event.target.matches?.('input[type="checkbox"]')) {
+          event.target.toggleAttribute("checked", event.target.checked);
+          event.target.closest('[data-type="todo"]')?.classList.toggle("done", event.target.checked);
+          emitChange();
+        }
+      }}
       onBlur={emitChange}
-      onPaste={handlePaste}
+      onPaste={editable ? handlePaste : undefined}
       suppressContentEditableWarning
     />
   );

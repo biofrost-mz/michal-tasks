@@ -13,6 +13,8 @@
     "test:watch": "vitest --configLoader runner",
     "test:coverage": "vitest run --coverage --configLoader runner",
     "test:tags-advanced": "node scripts/check-tags-advanced.mjs",
+    "test:notes": "node scripts/check-notes.mjs",
+    "test:quick": "node scripts/check-quick.mjs",
     "test:trash": "node scripts/check-trash.mjs",
     "test:tags": "node scripts/check-tags.mjs",
     "test:team": "node scripts/check-team.mjs",

@@ -196,6 +196,16 @@ try {
         assert.equal(await row(/Ověření šablony/).count(), 1);
         await page.goto(origin + "/#tasks");
         const quick = page.getByPlaceholder(/^Nový úkol…/).first();
+        await quick.fill("Z šablony");
+        await quick.press("Shift+Enter");
+        await button("Použít šablonu").click();
+        await button(/Ověření šablony/).click();
+        const templateTitle=page.locator('input[name="task-title"]');
+        assert.equal(await templateTitle.inputValue(),"Ověření šablony");
+        await templateTitle.fill("Z šablony");
+        await templateTitle.press("Enter");
+        await page.waitForFunction(()=>window.saved?.title==="Z šablony");
+        assert.equal((await page.evaluate(()=>window.saved)).subtasks.length,2);
         await quick.fill("Rychlé zadání");
         await quick.press("Enter");
         await page.waitForFunction(

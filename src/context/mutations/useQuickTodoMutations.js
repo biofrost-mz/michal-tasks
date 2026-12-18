@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useLayoutEffect, useRef } from "react";
 import { uuid4 } from "../../utils.js";
 import { runOptimisticMutation } from "../../utils/optimistic.js";
 import * as quickTodoService from "../../services/quickTodoService.js";
@@ -20,11 +20,15 @@ export function useQuickTodoMutations({
   guardContentEdit = () => true,
 }) {
   const quickTodosRef = useRef(quickTodos);
-  useEffect(() => {
+  useLayoutEffect(() => {
     quickTodosRef.current = quickTodos;
   }, [quickTodos]);
+  const scope = useRef({ userId, activeWorkspaceId });
+  useLayoutEffect(() => { scope.current = { userId, activeWorkspaceId }; }, [userId, activeWorkspaceId]);
+  const inScope = useCallback(() => (!userId || !!activeWorkspaceId) && scope.current.userId === userId && scope.current.activeWorkspaceId === activeWorkspaceId, [userId, activeWorkspaceId]);
   const addQuickTodo = useCallback((text, extras = {}) => {
-    if (!guardContentEdit()) return null;
+    if (!inScope() || !guardContentEdit()) return null;
+    const requestScope = scope.current;
     const qt = {
       id: uuid4(),
       text: (text || "").trim(),
@@ -35,93 +39,110 @@ export function useQuickTodoMutations({
       tags: extras.tags ?? null,
       description: extras.description ?? null,
     };
-    toast("Položka byla přidána", "success");
     if (!userId) {
       setQuickTodos((prev) => [qt, ...prev]);
-      return qt;
+      toast("Položka byla přidána", "success");
+      return { ...qt, committed: Promise.resolve({ ok: true }) };
     }
-    runOptimisticMutation({
+    const committed = runOptimisticMutation({
       apply: () => setQuickTodos((prev) => [qt, ...prev]),
       persist: () => quickTodoService.insertQuickTodo(qt, userId, activeWorkspaceId),
-      rollback: () => setQuickTodos((prev) => prev.filter((q) => q.id !== qt.id)),
-      onError: reportError,
+      rollback: () => { if (scope.current === requestScope) setQuickTodos((prev) => prev.filter((q) => q.id !== qt.id)); },
+      onError: (message, error) => { if (scope.current === requestScope) reportError(message, error); },
       errorMessage: "Rychlý úkol se nepodařilo uložit",
     });
-    return qt;
-  }, [userId, activeWorkspaceId, setQuickTodos, reportError, toast, guardContentEdit]);
+    committed.then(result => { if (result.ok && scope.current === requestScope) toast("Položka byla přidána", "success"); });
+    return { ...qt, committed };
+  }, [userId, activeWorkspaceId, setQuickTodos, reportError, toast, guardContentEdit, inScope]);
 
   const archiveQuickTodo = useCallback((id, options = {}) => {
-    if (!guardContentEdit()) return Promise.resolve({ ok: false, reason: "forbidden" });
-    const prevTodos = quickTodosRef.current;
-    if (!options.silent) toast("Položka byla dokončena", "success");
+    if (!inScope() || !guardContentEdit()) return Promise.resolve({ ok: false, reason: "forbidden" });
+    const requestScope = scope.current;
+    const prevTodo = quickTodosRef.current.find(q => q.id === id);
+    if (!prevTodo) return Promise.resolve({ ok: false, reason: "missing" });
     if (!userId) {
       setQuickTodos((prev) => prev.map((q) => (q.id === id ? { ...q, done: true } : q)));
+      if (!options.silent) toast("Položka byla dokončena", "success");
       return Promise.resolve({ ok: true });
     }
     return runOptimisticMutation({
       apply: () => setQuickTodos((prev) => prev.map((q) => q.id === id ? { ...q, done: true } : q)),
-      persist: () => quickTodoService.updateQuickTodoDB(id, { done: true }),
-      rollback: () => setQuickTodos(prevTodos),
-      onError: reportError,
+      persist: () => quickTodoService.updateQuickTodoDB(id, { done: true }, activeWorkspaceId),
+      rollback: () => { if (scope.current === requestScope) setQuickTodos(prev => prev.map(q => q.id === id && q.done ? {...q, done: prevTodo.done} : q)); },
+      onError: (message, error) => { if (scope.current === requestScope) reportError(message, error); },
       errorMessage: "Rychlý úkol se nepodařilo archivovat",
+    }).then(result => {
+      if (scope.current !== requestScope) return {...result, ok:false, reason:"context_changed"};
+      if (result.ok && !options.silent) toast("Položka byla dokončena", "success");
+      return result;
     });
-  }, [userId, setQuickTodos, reportError, toast, guardContentEdit]);
+  }, [userId, activeWorkspaceId, setQuickTodos, reportError, toast, guardContentEdit, inScope]);
 
   const restoreQuickTodo = useCallback((id) => {
-    if (!guardContentEdit()) return;
-    const prevTodos = quickTodos;
-    toast("Položka byla obnovena", "success");
-    runOptimisticMutation({
+    if (!inScope() || !guardContentEdit()) return;
+    const requestScope = scope.current;
+    const prevTodo = quickTodosRef.current.find(q => q.id === id);
+    if (!prevTodo) return;
+    return runOptimisticMutation({
       apply: () => setQuickTodos((prev) => prev.map((q) => q.id === id ? { ...q, done: false } : q)),
-      persist: () => quickTodoService.updateQuickTodoDB(id, { done: false }),
-      rollback: () => setQuickTodos(prevTodos),
-      onError: reportError,
+      persist: () => userId ? quickTodoService.updateQuickTodoDB(id, { done: false }, activeWorkspaceId) : Promise.resolve(),
+      rollback: () => { if (scope.current === requestScope) setQuickTodos(prev => prev.map(q => q.id === id && !q.done ? {...q, done: prevTodo.done} : q)); },
+      onError: (message, error) => { if (scope.current === requestScope) reportError(message, error); },
       errorMessage: "Rychlý úkol se nepodařilo obnovit",
-    });
-  }, [quickTodos, setQuickTodos, reportError, toast, guardContentEdit]);
+    }).then(result => { if (result.ok && scope.current === requestScope) toast("Položka byla obnovena", "success"); return result; });
+  }, [userId, activeWorkspaceId, setQuickTodos, reportError, toast, guardContentEdit, inScope]);
 
   const deleteQuickTodo = useCallback((id) => {
-    if (!guardContentEdit()) return;
-    const prevTodo = quickTodos.find((q) => q.id === id) ?? null;
-    toast("Položka byla smazána", "success");
+    if (!inScope() || !guardContentEdit()) return;
+    const requestScope = scope.current;
+    const prevTodo = quickTodosRef.current.find(q => q.id === id);
+    if (!prevTodo) return;
     runOptimisticMutation({
       apply: () => setQuickTodos((prev) => prev.filter((q) => q.id !== id)),
-      persist: () => quickTodoService.deleteQuickTodoDB(id),
-      rollback: () => { if (prevTodo) setQuickTodos((prev) => [...prev, prevTodo]); },
-      onError: reportError,
+      persist: () => userId ? quickTodoService.deleteQuickTodoDB(id, activeWorkspaceId) : Promise.resolve(),
+      rollback: () => { if (scope.current === requestScope) setQuickTodos(prev => prev.some(q => q.id === id) ? prev : [...prev, prevTodo]); },
+      onError: (message, error) => { if (scope.current === requestScope) reportError(message, error); },
       errorMessage: "Rychlý úkol se nepodařilo smazat",
-    });
-  }, [quickTodos, setQuickTodos, reportError, toast, guardContentEdit]);
+    }).then(result => { if (result.ok && scope.current === requestScope) toast("Položka byla smazána", "success"); return result; });
+  }, [userId, activeWorkspaceId, setQuickTodos, reportError, toast, guardContentEdit, inScope]);
 
   const updateQuickTodo = useCallback((id, payload) => {
-    if (!guardContentEdit()) return;
-    const prevTodos = quickTodos;
-    toast("Změny uloženy", "success");
-    runOptimisticMutation({
+    if (!inScope() || !guardContentEdit()) return;
+    const requestScope = scope.current;
+    const prevTodo = quickTodosRef.current.find(q => q.id === id);
+    if (!prevTodo) return;
+    const committed = runOptimisticMutation({
       apply: () => setQuickTodos((prev) => prev.map((q) => q.id === id ? { ...q, ...payload } : q)),
-      persist: () => quickTodoService.updateQuickTodoDB(id, payload),
-      rollback: () => setQuickTodos(prevTodos),
-      onError: reportError,
+      persist: () => userId ? quickTodoService.updateQuickTodoDB(id, payload, activeWorkspaceId) : Promise.resolve(),
+      rollback: () => { if (scope.current === requestScope) setQuickTodos(prev => prev.map(q => q.id !== id ? q : {...q, ...Object.fromEntries(Object.keys(payload).filter(k => q[k] === payload[k]).map(k => [k, prevTodo[k]]))})); },
+      onError: (message, error) => { if (scope.current === requestScope) reportError(message, error); },
       errorMessage: "Rychlý úkol se nepodařilo aktualizovat",
     });
-  }, [quickTodos, setQuickTodos, reportError, toast, guardContentEdit]);
+    committed.then(result => { if (result.ok && scope.current === requestScope) toast("Změny uloženy", "success"); });
+    return committed;
+  }, [userId, activeWorkspaceId, setQuickTodos, reportError, toast, guardContentEdit, inScope]);
 
   const clearArchivedQuickTodos = useCallback(() => {
-    if (!guardContentEdit()) return;
+    if (!inScope() || !guardContentEdit()) return;
+    const requestScope = scope.current;
     const ids = quickTodos.filter((q) => q.done).map((q) => q.id);
     if (!ids.length) return;
     const prevTodos = quickTodos;
+    const removed = new Set();
     runOptimisticMutation({
       apply: () => setQuickTodos((prev) => prev.filter((q) => !q.done)),
       persist: async () => {
-        const { error } = await supabase.from("quick_todos").delete().in("id", ids);
+        if (!userId) return;
+        const { data, error } = await supabase.from("quick_todos").delete().eq("workspace_id", activeWorkspaceId).in("id", ids).select("id");
         if (error) throw error;
+        for (const row of data || []) removed.add(row.id);
+        if (removed.size !== ids.length) throw new Error("Některé archivované položky se nepodařilo smazat.");
       },
-      rollback: () => setQuickTodos(prevTodos),
-      onError: reportError,
+      rollback: () => { if (scope.current === requestScope) setQuickTodos(prev => [...prev, ...prevTodos.filter(q => ids.includes(q.id) && !removed.has(q.id) && !prev.some(item => item.id === q.id))]); },
+      onError: (message, error) => { if (scope.current === requestScope) reportError(message, error); },
       errorMessage: "Archivované úkoly se nepodařilo smazat",
     });
-  }, [quickTodos, setQuickTodos, supabase, reportError, guardContentEdit]);
+  }, [quickTodos, userId, activeWorkspaceId, setQuickTodos, supabase, reportError, guardContentEdit, inScope]);
 
   return {
     addQuickTodo,
