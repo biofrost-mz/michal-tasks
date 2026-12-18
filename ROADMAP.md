@@ -152,6 +152,9 @@ Po schválení rozšíření pilotu přibylo sedm předvoleb, správa vlastních
   - nabídne lištu v novém stylu a rozepsaný text zůstane;
   - ani první instalace stránku nenačte znovu.
 - **Kontrola:** `npm run test:pwa-update` 6/6.
+- **Hotovo · oznámení a potvrzení** v novém stylu pro celou aplikaci beze změny API. Kontrola `npm run test:feedback` 6/6.
+- **Hotovo · úklid** `atlas-shell.css`: −249 řádků nepoužitých tříd.
+- **Připraveno · skupina 1:** Vzhled, Profil, Doručování a Tým jsou zapnuté v produkčním buildu. Prostor zatím ne. Na `main` až po souhlasu.
 
 ### Etapa 8 · Administrace · 18. 12. 2026
 

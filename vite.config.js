@@ -132,15 +132,18 @@ function zenteroPwa() {
 export default defineConfig(({ command, mode }) => {
   // A literal fallback lets Vite discard pilot-only font assets before PWA precaching.
   const env = loadEnv(mode, process.cwd(), ['VITE_APPEARANCE_PILOT', 'VITE_PROFILE_PILOT', 'VITE_WORKSPACE_PILOT', 'VITE_DELIVERY_PILOT', 'VITE_TEAM_PILOT', 'VITE_TAGS_PILOT', 'VITE_TRASH_PILOT'])
+  // Etapa 9 · skupina 1: nastavení účtu (Vzhled, Profil, Doručování, Tým) je v buildu
+  // zapnuté. Nouzové vypnutí: ve Vercelu VITE_<SKUPINA>_PILOT=false a nové nasazení.
+  const on = (value) => JSON.stringify(value ?? 'true')
   return {
     define: command === 'build' ? {
       'import.meta.env.VITE_TRASH_PILOT': JSON.stringify(env.VITE_TRASH_PILOT ?? 'false'),
       'import.meta.env.VITE_TAGS_PILOT': JSON.stringify(env.VITE_TAGS_PILOT ?? 'false'),
-      'import.meta.env.VITE_TEAM_PILOT': JSON.stringify(env.VITE_TEAM_PILOT ?? 'false'),
-      'import.meta.env.VITE_DELIVERY_PILOT': JSON.stringify(env.VITE_DELIVERY_PILOT ?? 'false'),
+      'import.meta.env.VITE_TEAM_PILOT': on(env.VITE_TEAM_PILOT),
+      'import.meta.env.VITE_DELIVERY_PILOT': on(env.VITE_DELIVERY_PILOT),
       'import.meta.env.VITE_WORKSPACE_PILOT': JSON.stringify(env.VITE_WORKSPACE_PILOT ?? 'false'),
-      'import.meta.env.VITE_PROFILE_PILOT': JSON.stringify(env.VITE_PROFILE_PILOT ?? 'false'),
-      'import.meta.env.VITE_APPEARANCE_PILOT': JSON.stringify(env.VITE_APPEARANCE_PILOT ?? 'false'),
+      'import.meta.env.VITE_PROFILE_PILOT': on(env.VITE_PROFILE_PILOT),
+      'import.meta.env.VITE_APPEARANCE_PILOT': on(env.VITE_APPEARANCE_PILOT),
     } : {},
     plugins: [
       react(),

@@ -12,11 +12,11 @@ Ověřeno porovnáním produkčního balíčku s místním buildem bez pilotníc
 | Start, přihlášení, první spuštění (etapa 7) | bez přepínače | **nový** | `test:boot`, `test:auth`, `test:onboarding` | Claude |
 | Administrace, statistiky a uživatelé (etapa 8) | bez přepínače | **nový** | `test:admin`, `test:admin-users` | Claude |
 | Koš v administraci | `VITE_TRASH_PILOT` | starý | `test:trash` | Codex |
-| Nastavení → Vzhled, galerie | `VITE_APPEARANCE_PILOT` | starý | `test:appearance` | Claude |
-| Můj profil | `VITE_PROFILE_PILOT` | starý | `test:profile` | Claude |
+| Nastavení → Vzhled, galerie | `VITE_APPEARANCE_PILOT` | starý → zapnuto v kódu (3c) | `test:appearance` | Claude |
+| Můj profil | `VITE_PROFILE_PILOT` | starý → zapnuto v kódu (3c) | `test:profile` | Claude |
 | Pracovní prostor | `VITE_WORKSPACE_PILOT` (i výchozí hodnoty v QuickAdd a detailu) | starý | `test:workspace` | Claude |
-| Doručování upozornění | `VITE_DELIVERY_PILOT` | starý | `test:delivery` | Claude |
-| Členové týmu | `VITE_TEAM_PILOT` | starý | `test:team` | Claude |
+| Doručování upozornění | `VITE_DELIVERY_PILOT` | starý → zapnuto v kódu (3c) | `test:delivery` | Claude |
+| Členové týmu | `VITE_TEAM_PILOT` | starý → zapnuto v kódu (3c) | `test:team` | Claude |
 | Štítky | `VITE_TAGS_PILOT` | starý („Tagy“) | `test:tags`, `test:tags-advanced` | Codex |
 | Rychlý seznam | `VITE_QUICK_PILOT` | starý | `test:quick` | Codex |
 | Poznámky a šablony | `VITE_NOTES_PILOT` | starý | `test:notes` | Codex |
@@ -70,6 +70,25 @@ U každé skupiny:
 Dva buildy a snímky jsou v `scratch/pwa-update/`.
 
 **Přechod:** okna se starým service workerem dostanou jednou ještě staré chování. Teprve od další verze platí nové.
+
+## 3b. Oznámení, potvrzení a úklid stylů (18. 12.)
+
+- **Oznámení** (`src/components/Toast.jsx`) a **potvrzení** (`src/components/Confirm.jsx`) jsou v novém stylu:
+  - `Notice` a `Dialog` v `DesignRoot`, ikony Lucide, chyba jako `alert`;
+  - mazání má červené tlačítko, ostatní akce hlavní;
+  - Escape zruší a fokus se vrátí na tlačítko, které potvrzení otevřelo.
+- **API se nemění** (`useToast()(zpráva, typ)`, `useConfirm()(zpráva, {confirmLabel, confirmColor, title})`), takže se změnily všechny obrazovky naráz, i Codexovy, bez zásahu do jejich souborů.
+- Oba prvky leží nad `AppProvider`, proto vzhled (motiv a akcent) čtou přímo z `mt3:settings` (`src/feedback/settings.js`).
+- **Kontrola:** `npm run test:feedback` prošel **6/6** na desktopu v tmavém motivu a na iPhonu ve světlém. Prošly i kontroly obrazovek, které potvrzení a oznámení používají: quick, notes, tags, tags-advanced, trash, workspace, appearance, profile, delivery a team.
+- **Úklid `atlas-shell.css`:** odstraněno 42 pravidel s nikde nepoužitými třídami a ze 3 seznamů selektorů jen nepoužitá část, celkem −249 řádků. Třídy `l1`–`l4` zůstávají, skládají se dynamicky v přehledu (`streak-cell`).
+
+## 3c. Skupina 1 zapnutá v kódu (čeká na souhlas s odesláním)
+
+- Ve `vite.config.js` je pro produkční build výchozí hodnota `true` u `VITE_APPEARANCE_PILOT`, `VITE_PROFILE_PILOT`, `VITE_DELIVERY_PILOT` a `VITE_TEAM_PILOT`.
+- `VITE_WORKSPACE_PILOT` zůstává vypnutý, protože mění i výchozí hodnoty v QuickAdd a detailu úkolu, na kterých teď pracuje Codex.
+- Build teď obsahuje `AppearanceSettings`, `ProfileSettings`, `DeliverySettings` a `TeamSettings`. `SpaceSettings` v něm není.
+- **Nouzové vypnutí:** ve Vercelu `VITE_<SKUPINA>_PILOT=false` a nové nasazení.
+- **Před zapnutím ověřit na iPhonu:** Vzhled, Profil, Upozornění a Členy. Hlavně push upozornění, které v testech jde jen simulovat.
 
 ## 4. Postup návratu
 
