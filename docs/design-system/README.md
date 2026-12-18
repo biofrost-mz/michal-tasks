@@ -103,6 +103,28 @@ Ve složce `scratch` bylo před vznikem vzorníku 32 souborů `zentero-*/preview
 | P2 · nové datové funkce | Fronta offline změn, řešení konfliktů po polích, pokračování přenosu, sdílené motivy, trvalá historie, rozšířené role, plánování kapacity a nové AI akce. | Samostatně popsat datový kontrakt, oprávnění, chybové stavy, migraci, náklady a návrat. Do té doby skrýt nedostupné akce nebo vysvětlit skutečné omezení. |
 | P2 · editor a šablony | Znovu použít NoteBlockEditor. Před rozšířením rozhodnout reprezentaci bloků, import Markdownu, čištění vloženého HTML, zachování obsahu a zpětnou kompatibilitu. | Otevření a opětovné uložení historické poznámky nesmí poškodit text, formátování, štítky ani přílohy. |
 
+### Doplněk B · stav podkladů pro etapy 5 a 6
+
+| Bod | Stav a důkaz |
+|---|---|
+| Termín bez povinného vyplnění | **hotovo a ověřeno** — `taskService.normalizeTask`, `due_date` je nepovinný a mapuje se na `dueDate`; zachováno v testech služeb. |
+| Datum další kontroly | **chybí a počká (etapa 5)** — `remind_at` je připomínka, samostatné pole kontroly zatím není. |
+| Událost s časem a pásmem | **chybí a počká (etapa 6)** — `dueDate` a `remindAt` nepředstavují kalendářovou událost. |
+| AI návrh data s typem a zdrojem | **chybí a počká (etapa 5)** — TaskDrawer při analýze e-mailu umí doplnit chybějící termín, ale nerozlišuje tři druhy data a zdroj. |
+| Samostatná připomínka | **hotovo a ověřeno** — `TaskDrawer.jsx`, `remindAt` a `dueDate` jsou různá pole, testy mapování služby. |
+| Záhlaví detailu, změna stavu klávesnicí a dotykem | **v práci** — původní TaskDrawer má stav a termín; nový detail B čeká na etapu 5. |
+| Další krok | **chybí a počká (etapa 5)** — `normalizeTask` nemá samostatné pole, popis a podúkoly jsou dostupné. |
+| Čekám — protistrana, výsledek, datum návratu | **v práci** — `waiting_for`, `collaborators`, `assignee_user_id` existují, očekávaný výsledek a datum kontroly nemají samostatné sloupce. Etapa 5. |
+| Stav teď, Další krok, Důkaz a Historie, návrat do filtru | **chybí a počká (etapy 3 a 5)** — TaskDrawer, nový detail a zachování navigačního kontextu. |
+| Dnes — závazek, kontrola, vlastní výběr | **chybí a počká (etapa 6)** — DashboardPage a AIDailyPlan mají dnešní úkoly a Top, chybí typ kontroly. |
+| Čekám — kontrola a ověřený follow-up | **v práci** — `followupService` a jeho testy oddělují kopírování a evidenci odeslání; řazení podle kontroly čeká na etapu 6. |
+| Týdenní revize — závazky, čekání, další krok, tři priority | **v práci** — `WeeklyCleanup.jsx` obsahuje revizi a AI návrhy, požadované pořadí a další krok čekají na etapu 6. |
+| Inbox — název, další krok a podobnosti | **v práci** — QuickTodosPage umožňuje zachycení a převod, doplnění dalšího kroku a podobnosti čekají na etapu 4. |
+| Konečný projekt a trvalá agenda | **chybí a počká (etapa 5)** — ProjectsPage používá stavy projektů; samostatný typ trvalé agendy není součástí tohoto pilotu. |
+| Zachovat čtyři stavy | **hotovo a ověřeno** — `constants.js` STATUSES a testy stavu a mutací. |
+| Důkaz výsledku v historii, otázka u mimořádných úkolů | **chybí a počká (etapa 5)** — TaskDrawer zatím nemá tento strukturovaný výsledek. |
+| Omezení rozšíření | **hotovo a ověřeno** v etapách 0–2 — žádná migrace dat, povinné termíny, plošné změny stavů, nový AI chat ani gamifikace. Follow-up je připravovaný k potvrzení v existující službě. |
+
 ## 6. Kontrola, nasazování a návrat
 
 **Pro každou změnu** přiložit srovnání před a po, seznam dotčených cest a výsledky `npm run lint`, `npm test`, `npm run build`. Nové interakce doplnit o testy komponent a prohlížeče v repozitáři. Testy samostatného HTML používají své závislosti a samy neprokazují funkčnost React aplikace.
@@ -116,6 +138,15 @@ Ve složce `scratch` bylo před vznikem vzorníku 32 souborů `zentero-*/preview
 | Gesta a data | Přetahování v Kanbanu včetně návratu při chybě RPC, převod rychlé položky jednou, rozlišení akce Top a termínu, potvrzení follow-upu odděleně od kopírování. |
 | Oprávnění | Vlastník, správce, člen, čtenář a systémový správce. Zkusit přímý odkaz i přepnutí prostoru. Žádná data předchozího prostoru v hledání, historii ani AI odpovědi. |
 | Výkon | Porovnat produkční sestavení se základní revizí na stejném zařízení. Zaznamenat JS, CSS, fonty, první použitelný obsah, otevírání detailu a odezvu dlouhého seznamu. Prošetřit regresi nad 10 % proti mediánu pěti stejných běhů. |
+
+| Zápisy na dvou zařízeních (A) | **chybí a blokuje vydání** — ověřit úkol i poznámku, rychlé úpravy dvou polí, změnu karty, reload, druhé zařízení, potvrzení serveru a obnovu konceptu. Testy `useNoteMutations.test.jsx` a `NotesPage.reliability.test.jsx` pokrývají obnovu a chyby, incident P0-8 na účtu vyžaduje ruční ověření. |
+| Souběh (A) | **chybí a blokuje vydání** — `taskMutationTracker.js` řadí lokální zápisy, `useNoteMutations.test.jsx` ověřuje novější koncept. Dva panely, opakování požadavku, serverový konflikt a výpadek zatím bez koncového ověření. |
+| Izolace a odvolání členství (A) | **chybí a blokuje vydání** — migrace P0-12 a test `membership_rls_integration.sql`, webhook P3-4. Úspěšné přepnutí štítků s náhradou Supabase ověřeno, odmítnutí načtení druhého prostoru ponechá staré štítky pod novým názvem. Ověřit i stejně pojmenované objekty, přímé odkazy a odebraného člena přes token. |
+| Pracovní tok (A) | **chybí a blokuje vydání** — `TaskDrawer.followup.test.jsx` a `followupService.test.js` pokrývají přípravu zprávy, celý tok od požadavku po Hotovo včetně kontroly termínu čeká na ověření v etapách 4–6. |
+| Stará data (A) | **chybí a blokuje vydání** — prověřit termín, chybějící termín, historickou duplicitu, dokončenou kartu a archivovaný projekt. `normalizeTask` zachovává dnešní pole; úplný scénář na historických datech dosud neproběhl. |
+| Objem (A) | **chybí a blokuje vydání** — test stovek syntetických karet, návratu do filtru a pozice při etapách 5–6. Snímky pilotů s menší sadou jej nenahrazují. |
+| Vydání a návrat (A) | **chybí a blokuje vydání** — sedm etap samostatně commitováno, build a piloty lokální; ověřit vydaný commit, preview a návrat aplikace i databáze v izolovaném prostředí v etapě 9. |
+| Měření přínosu (A) | **chybí a počká (etapa 9)** — volitelně změřit kroky a čas na kartě, rychlost revize, čekání s dalším krokem, potvrzené zápisy po obnově na desktopu a iPhonu. |
 
 **Postup vydání.** Změny držet na pracovní větvi a v náhledu s testovacími daty. Navrhuji přepínač na úrovni konkrétní sekce, ve výchozím stavu vypnutý. Po testech povolit internímu účtu, potom malému okruhu uživatelů se souhlasem a až následně všem. Přepínač není kontrola oprávnění. Připojit anonymní počty chyb vykreslení a zápisu, bez obsahu poznámek, dotazů nebo osobních údajů. Při potížích ověřit i verzi cachovanou v PWA.
 
