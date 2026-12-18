@@ -23,7 +23,12 @@ const AppearanceSettings = import.meta.env.DEV || import.meta.env.VITE_APPEARANC
 
 const teamPilot = false
 const deliveryPilot = false
-const profilePilot = false
+const ProfileSettings = import.meta.env.DEV || import.meta.env.VITE_PROFILE_PILOT === 'true'
+  ? React.lazy(() => import('./ProfileSettings.jsx'))
+  : null
+const profilePilot = import.meta.env.VITE_PROFILE_PILOT === 'true' ||
+  (import.meta.env.DEV && import.meta.env.VITE_PROFILE_PILOT !== 'false' &&
+    new URLSearchParams(location.search).get('profile') !== '0')
 
 const roleColors = { owner: '#f59e0b', admin: '#3b82f6', member: '#22c55e', viewer: '#8b95a5' }
 
@@ -804,6 +809,18 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
         </aside>
 
         <div className="ws-settings-panels">
+          {showProfile && (
+            <React.Suspense fallback={<div role="status">Načítám profil…</div>}>
+              <ProfileSettings key={JSON.stringify([userId,activeWorkspaceId])}
+                settings={uiSettings} onDirty={setProfileDirty}
+                userId={userId} workspaceId={activeWorkspaceId} workspace={active?.name}
+                name={me?.displayName || ''} email={userEmail} role={roleCz(me?.role ?? workspaceRole)}
+                saveName={updateProfileDisplayName} logout={logout}
+                resetPassword={requestPasswordReset}
+                admin={isSystemAdmin ? () => navigate(() => setPage('admin')) : undefined}
+              />
+            </React.Suspense>
+          )}
           {!showProfile && activeTab === 'account' && (
             <>
               <section className="ws-card ws-profile-card">

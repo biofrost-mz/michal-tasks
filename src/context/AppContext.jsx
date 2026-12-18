@@ -412,7 +412,6 @@ export function AppProvider({ children }) {
             id: userId,
             email: userEmail,
             last_seen_at: new Date().toISOString(),
-            ...(userDisplayName ? { display_name: userDisplayName } : {})
           },
           { onConflict: "id", ignoreDuplicates: false }
         );
@@ -423,6 +422,16 @@ export function AppProvider({ children }) {
           .eq("id", userId)
           .maybeSingle();
         if (profileError) console.warn("profile onboarding state:", profileError.message);
+        // Registration metadata can be older than a name edited in Settings.
+        if (isStale()) return;
+        const initialName = typeof userDisplayName === "string" ? userDisplayName.trim() : "";
+        if (!profileError && profileRow?.display_name === null && initialName) {
+          const { error } = await supabase.from("user_profiles")
+            .update({ display_name: initialName })
+            .eq("id", userId).is("display_name", null);
+          if (error) console.warn("profile name initialization:", error.message);
+          if (isStale()) return;
+        }
         const userOnboardedInDb = hasOwn(profileRow, "onboarded_at") && profileRow.onboarded_at;
         const userOnboardedLocally = localStorage.getItem(`mt3:onboarding_done:${userId}`);
         if (!isStale() && (userOnboardedInDb || userOnboardedLocally)) {
@@ -1286,8 +1295,7 @@ export function AppProvider({ children }) {
 
   const updateProfileDisplayName = useCallback(async (displayName) => {
     const trimmed = displayName.trim();
-    if (!trimmed) return;
-    if (!userId) return;
+    if (!trimmed || !userId) throw new Error("Chybí jméno nebo přihlášený účet.");
     const { error } = await supabase.from("user_profiles").upsert(
       { id: userId, display_name: trimmed, email: session?.user?.email },
       { onConflict: "id" }

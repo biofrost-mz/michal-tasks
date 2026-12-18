@@ -12,6 +12,7 @@
     "test": "vitest run --configLoader runner",
     "test:watch": "vitest --configLoader runner",
     "test:coverage": "vitest run --coverage --configLoader runner",
+    "test:profile": "node scripts/check-profile.mjs",
     "test:appearance": "node scripts/check-appearance.mjs"
   },
   "dependencies": {

@@ -1,0 +1,33 @@
+/* The desktop app and settings each have a sidebar. Below 1100px stack the
+   settings navigation above the editor instead of shrinking the controls. */
+@media (min-width: 768px) and (max-width: 1100px) {
+  .ws-appearance .ws-settings-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ws-appearance .ws-settings-tabs {
+    position: static;
+  }
+  .ws-appearance .ws-settings-tabs-inner {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ws-appearance .ws-tab {
+    padding-inline: 7px;
+    gap: 6px;
+    justify-content: center;
+  }
+  .main:has(.ws-appearance) .tb {
+    padding-inline: 16px;
+  }
+  .main:has(.ws-appearance) .tb-crumbs {
+    display: none;
+  }
+  .main:has(.ws-appearance) .tb-center {
+    min-width: 0;
+  }
+  .main:has(.ws-appearance) .tb-search {
+    max-width: 100%;
+  }
+  .main:has(.ws-appearance) .tb-user-name {
+    display: none;
+  }
+}
