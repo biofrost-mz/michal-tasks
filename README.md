@@ -128,7 +128,7 @@ npm run build    # Produkční build + PWA service worker (dist/sw.js)
 
 - [Etapa 2 · Štítky](docs/design-system/etapa-2-stitky.md) — pilot správy štítků a výsledky kontroly. Ukázka na `/?tags-demo=1`. Kontrola přes `npm run test:tags`.
 - [Etapa 3 · Navigace a hledání](docs/design-system/etapa-3-navigace.md) — nový obal, hledání, upozornění a návrat (výchozí i v produkci; vypnout `VITE_NAV_PILOT=false` nebo `?nav=0`). Kontrola přes `npm run test:shell`; živá kontrola izolace serverového hledání `node scripts/rls-live/check-search.mjs`.
-- [Etapa 7 · Vstup do aplikace](docs/design-system/etapa-7-vstup.md) — startovací obrazovka a stavy startu (přihlášení, data, chyba, offline); kontrola `npm run test:boot`.
+- [Etapa 7 · Vstup do aplikace](docs/design-system/etapa-7-vstup.md) — startovací obrazovka a stavy startu (přihlášení, data, chyba, offline); kontrola `npm run test:boot`; přístup k účtu v novém stylu (`src/auth/`), kontrola `npm run test:auth`.
 - [Etapa 8 · Administrace](docs/design-system/etapa-8-administrace.md) — statistiky ze skutečných dat (filtr projektu, vývoj, stav, K řešení, porovnání, CSV); kontroly `npm run test:admin` a `npm run test:admin-users` (správa účtů s pravidly v `supabase/functions/admin-users/policy.ts`).
 
 - [`AGENTS.md`](AGENTS.md) — pravidla, konvence a guardrails pro AI asistenty pracující v tomto repozitáři

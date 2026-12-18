@@ -1324,24 +1324,40 @@ export function AppProvider({ children }) {
     return workspaceService.acceptWorkspaceInvite(token);
   }, []);
 
-  // Handle invite token from URL on login
+  // Pozvánka z adresy (?invite=…): přijmout jednou po načtení prostoru (etapa 7).
+  // Výsledek uživatel vždy vidí; neplatný token z adresy zmizí, stránka v hashi zůstane.
+  const inviteHandledRef = useRef(null);
   useEffect(() => {
-    if (!userId || !loaded) return;
+    if (!userId || !loaded || !activeWorkspaceId) return;
     const params = new URLSearchParams(window.location.search);
     const token = params.get("invite");
-    if (!token) return;
+    if (!token || inviteHandledRef.current === token) return;
+    inviteHandledRef.current = token;
+    const dropToken = () => {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("invite");
+      const search = url.searchParams.toString();
+      window.history.replaceState(window.history.state, "", `${url.pathname}${search ? `?${search}` : ""}${url.hash}`);
+    };
     (async () => {
       try {
         const wsId = await acceptInvite(token);
+        dropToken();
         const wsList = await workspaceService.fetchWorkspaces(userId);
         setWorkspaces(wsList);
         await switchWorkspace(wsId);
-        window.history.replaceState({}, "", window.location.pathname);
       } catch (e) {
-        console.error("invite accept error:", e);
+        const msg = String(e?.message || "");
+        console.warn("invite accept:", msg);
+        if (/invalid or expired|není platná/i.test(msg)) {
+          dropToken();
+          reportError("Pozvánka už neplatí: vypršela, byla zrušená nebo už byla použita. Požádej o novou.");
+        } else {
+          reportError("Pozvánku se nepodařilo přijmout. Zkontroluj připojení a otevři odkaz z pozvánky znovu.");
+        }
       }
     })();
-  }, [userId, loaded, acceptInvite, switchWorkspace]);
+  }, [userId, loaded, activeWorkspaceId, acceptInvite, switchWorkspace, reportError]);
 
   const openNote = useCallback((id) => {
     setPage("notes");

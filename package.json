@@ -26,7 +26,8 @@
     "test:shell": "node scripts/check-shell.mjs",
     "test:admin": "node scripts/check-admin-stats.mjs",
     "test:admin-users": "node scripts/check-admin-users.mjs",
-    "test:boot": "node scripts/check-boot.mjs"
+    "test:boot": "node scripts/check-boot.mjs",
+    "test:auth": "node scripts/check-auth.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

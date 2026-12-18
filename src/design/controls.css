@@ -61,6 +61,27 @@
     background: transparent;
     color: var(--zt-action);
   }
+  /* Starší ui.css má u :hover vyšší specifitu (gradient, stín, jiné pozadí); nový styl ho tu přebíjí. */
+  & .btn--primary:hover:not(:disabled):not([aria-disabled="true"]) {
+    background: var(--zt-action);
+    box-shadow: none;
+  }
+  & .btn--secondary:hover:not(:disabled):not([aria-disabled="true"]) {
+    background: var(--zt-quiet);
+    color: var(--zt-text);
+  }
+  & .btn--ghost:hover:not(:disabled):not([aria-disabled="true"]) {
+    background: transparent;
+    color: var(--zt-action);
+  }
+  & .btn--ghost.zt-icon:hover:not(:disabled):not([aria-disabled="true"]) {
+    background: var(--zt-quiet);
+  }
+  & .btn--danger:hover:not(:disabled):not([aria-disabled="true"]) {
+    background: var(--zt-danger);
+    color: var(--zt-on-action);
+    box-shadow: none;
+  }
   & .btn:enabled:hover {
     box-shadow: none;
     text-decoration: underline;

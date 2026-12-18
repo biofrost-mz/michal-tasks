@@ -1,0 +1,120 @@
+/* Přístup k účtu (etapa 7). Tokeny --zt-* z DesignRoot, pravidla v docs/design-system/pravidla.md. */
+.ag-root {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(360px, 1fr) minmax(0, 1.1fr);
+  background: var(--zt-canvas);
+  color: var(--zt-text);
+}
+.ag-brand {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 24px;
+  padding: 48px clamp(32px, 6vw, 88px);
+  background: var(--zt-quiet);
+  border-right: 1px solid var(--zt-line);
+}
+.ag-brand-head { display: flex; align-items: center; gap: 12px; }
+.ag-logo { border-radius: 14px; flex: none; }
+.ag-word { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
+.ag-claim { margin: 0; max-width: 34ch; font-size: 20px; font-weight: 600; line-height: 1.4; }
+.ag-features { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 16px; max-width: 420px; }
+.ag-features li { display: flex; gap: 12px; align-items: flex-start; }
+.ag-features li > span:last-child { display: grid; gap: 2px; }
+.ag-features strong { font-size: 15px; font-weight: 650; }
+.ag-features li > span:last-child > span { font-size: 14px; color: var(--zt-muted); line-height: 1.45; }
+.ag-feature-mark {
+  display: grid; place-items: center; width: 40px; height: 40px; flex: none;
+  border-radius: 12px; background: var(--zt-panel); border: 1px solid var(--zt-line); color: var(--zt-action);
+}
+.ag-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 32px 24px;
+  min-width: 0;
+}
+.ag-card {
+  width: 100%;
+  max-width: 420px;
+  box-sizing: border-box;
+  display: grid;
+  gap: 20px;
+  padding: 24px;
+  background: var(--zt-panel);
+  border: 1px solid var(--zt-line);
+  border-radius: var(--zt-card-radius);
+}
+.ag-head { display: grid; gap: 6px; }
+.ag-head h1 { margin: 0; font-size: 24px; font-weight: 700; line-height: 1.25; }
+.ag-root .ag-head h1:focus, .ag-root .ag-head h1:focus-visible { outline: none; }
+.ag-head p { margin: 0; color: var(--zt-muted); font-size: 15px; line-height: 1.5; }
+.ag-stack { display: grid; gap: 16px; }
+.ag-stack-sm { display: grid; gap: 8px; }
+.ag-root .ag-input { background: var(--zt-canvas); }
+.ag-root .ag-input .input-wrap__field { font-size: 16px; min-height: 26px; }
+.ag-root .ag-full { width: 100%; justify-content: center; }
+.ag-root .btn--lg { min-height: 46px; font-size: 15px; }
+.ag-eye {
+  display: grid; place-items: center; width: 32px; height: 32px; margin: -4px -6px -4px 0;
+  border: 0; border-radius: 8px; background: none; color: var(--zt-muted); cursor: pointer;
+}
+.ag-eye:hover { color: var(--zt-text); background: var(--zt-quiet); }
+.ag-rules { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.ag-rules li { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 550; color: var(--zt-muted); }
+.ag-rules li[data-ok] { color: var(--zt-success); }
+.ag-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ag-form-error {
+  display: flex; gap: 8px; align-items: flex-start; margin: 0;
+  padding: 10px 12px; border-radius: var(--zt-field-radius);
+  background: color-mix(in srgb, var(--zt-danger) 10%, transparent);
+  color: var(--zt-danger); font-size: 14px; font-weight: 550; line-height: 1.45;
+}
+.ag-form-error svg { margin-top: 2px; }
+.ag-link {
+  justify-self: start; padding: 4px 0; border: 0; background: none; cursor: pointer;
+  color: var(--zt-action); font: 600 14px/1.4 var(--zt-font); text-decoration: underline; text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, var(--zt-action) 40%, transparent);
+}
+.ag-link:hover { text-decoration-color: currentColor; }
+.ag-right { justify-self: end; }
+.ag-center { justify-self: center; }
+.ag-switch { margin: 0; text-align: center; color: var(--zt-muted); font-size: 14px; }
+.ag-back {
+  justify-self: start; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; margin: -8px 0 -8px -8px; padding: 0 8px;
+  border: 0; border-radius: var(--zt-button-radius); background: none; color: var(--zt-muted); cursor: pointer; font: 600 14px/1 var(--zt-font);
+}
+.ag-back:hover { color: var(--zt-text); background: var(--zt-quiet); }
+.ag-muted { margin: 0; color: var(--zt-muted); font-size: 14px; line-height: 1.5; }
+.ag-sent-mark {
+  display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px;
+  background: color-mix(in srgb, var(--zt-action) 14%, transparent); color: var(--zt-action);
+}
+.ag-email-chip {
+  display: inline-flex; align-items: center; gap: 8px; justify-self: start; margin: 0; padding: 8px 12px;
+  border-radius: var(--zt-field-radius); background: var(--zt-quiet); font-weight: 600; overflow-wrap: anywhere;
+}
+.ag-root .zt-segments { width: 100%; }
+
+@media (max-width: 767px) {
+  .ag-root { display: block; }
+  .ag-main {
+    justify-content: flex-start;
+    gap: 20px;
+    padding: max(32px, calc(env(safe-area-inset-top) + 20px)) 16px max(24px, env(safe-area-inset-bottom));
+  }
+  .ag-card { padding: 16px; gap: 16px; }
+  .ag-head h1 { font-size: 22px; }
+  .ag-root .btn--lg, .ag-link, .ag-back { min-height: 44px; }
+}
+@media (pointer: coarse) {
+  .ag-eye { width: 44px; height: 44px; margin: -12px -12px -12px 0; }
+}
+@media (max-width: 1023px) and (min-width: 768px) {
+  .ag-root { grid-template-columns: minmax(300px, 0.9fr) minmax(0, 1.1fr); }
+  .ag-claim { font-size: 18px; }
+}

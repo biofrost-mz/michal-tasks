@@ -120,7 +120,15 @@ Po schválení rozšíření pilotu přibylo sedm předvoleb, správa vlastních
   - offline lišta s časem dat, bez slibu uložení;
   - opraveno bliknutí přihlašovacího formuláře.
 - **Kontrola:** `npm run test:boot` 18/18.
-- **Zbývá:** přístup k účtu (přihlášení, registrace, obnova hesla, pozvánka, návrat na odkaz) a první spuštění.
+- **Přístup k účtu** v novém stylu, viz [záznam](docs/design-system/etapa-7-vstup.md):
+  - přihlášení heslem i odkazem, registrace, zapomenuté a nové heslo;
+  - chyby u polí česky a vysvětlení vypršelého odkazu;
+  - odkaz e-mailem nezaloží účet pro neznámou adresu;
+  - návrat na původní stránku po přihlášení z e-mailu;
+  - pozvánka hlásí výsledek a neplatný token zmizí;
+  - opraven starý přechod pod myší u tlačítek nového stylu.
+- **Kontrola:** `npm run test:auth` 27/27, živě `check-auth-live.mjs` 16/16.
+- **Zbývá:** první spuštění (průvodce a karta První kroky).
 
 ### Etapa 8 · Administrace · 18. 12. 2026
 
