@@ -22,7 +22,7 @@ try{
  await context.addInitScript(([session,space])=>{if(!localStorage.getItem("sb-kdzztkclpfgnjjqovkns-auth-token"))localStorage.setItem("sb-kdzztkclpfgnjjqovkns-auth-token",JSON.stringify(session));localStorage.setItem("lastWorkspaceId",space);localStorage.setItem("mt3:onboarding_done","1");},[auth.session,workspace]);
  const page=await context.newPage();page.setDefaultTimeout(45000);
  await page.goto(`${origin}/#quick-todos`,{waitUntil:"domcontentloaded",timeout:90000});
- const quick=page.locator(".qq-root");await quick.waitFor();await page.locator(".splash-overlay").waitFor({state:"detached"});
+ const quick=page.locator(".qq-root");await quick.waitFor();await page.locator(".boot").waitFor({state:"detached"});
  const title=`Live quick ${stamp}`;
  await quick.getByRole("textbox",{name:"Co potřebuješ udělat?"}).fill(`${title} zítra !!!`);
  await quick.getByRole("button",{name:"Přidat položky",exact:true}).click();

@@ -1,0 +1,60 @@
+/* První spuštění (etapa 7): průvodce a karta První kroky. Tokeny --zt-*. */
+.ob-root .zt-overlay { z-index: 2000; }
+.ob-root .zt-dialog { z-index: 2001; }
+.ob-root .zt-actions .ob-wide { flex: 1; justify-content: center; }
+.ob-root .zt-actions > .btn--ghost:first-child { margin-right: auto; }
+.ob-stack { display: grid; gap: 16px; }
+.ob-progress { display: grid; gap: 8px; font-size: 13px; font-weight: 600; color: var(--zt-muted); }
+.ob-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.ob-bar i { height: 4px; border-radius: 4px; background: var(--zt-line); }
+.ob-bar i[data-on] { background: var(--zt-action); }
+.ob-lead { margin: 0; font-size: 15px; line-height: 1.5; }
+.ob-muted { margin: 0; color: var(--zt-muted); font-size: 14px; line-height: 1.5; }
+.ob-root .ob-input { font-size: 16px; }
+.ob-themes { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; min-width: 0; }
+.ob-themes legend { padding: 0; margin-bottom: 8px; font-size: 13px; font-weight: 650; }
+.ob-theme-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ob-theme {
+  position: relative; display: grid; justify-items: center; gap: 6px; padding: 12px 6px; min-height: 76px; box-sizing: border-box;
+  border: 1px solid var(--zt-line); border-radius: var(--zt-field-radius); background: var(--zt-canvas);
+  color: var(--zt-muted); font-size: 13px; font-weight: 600; text-align: center; cursor: pointer;
+  transition: border-color var(--zt-fast), color var(--zt-fast);
+}
+.ob-theme input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.ob-theme[data-on] { border-color: var(--zt-action); color: var(--zt-text); box-shadow: inset 0 0 0 1px var(--zt-action); }
+.ob-theme[data-on] svg { color: var(--zt-action); }
+.ob-theme:has(input:focus-visible) { outline: 2px solid var(--zt-focus); outline-offset: 2px; }
+.ob-switches { list-style: none; margin: 0; padding: 0; display: grid; }
+.ob-switches li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--zt-line); }
+.ob-switches li:last-child { border-bottom: 0; }
+.ob-switches li > svg { color: var(--zt-muted); }
+.ob-switch-text { flex: 1; display: grid; gap: 2px; min-width: 0; }
+.ob-switch-text strong { font-size: 15px; font-weight: 600; }
+.ob-switch-text span { font-size: 13px; color: var(--zt-muted); line-height: 1.45; }
+.ob-root .ob-switches .zt-switch { width: auto; flex: none; }
+.ob-done-mark {
+  display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px;
+  background: color-mix(in srgb, var(--zt-success) 16%, transparent); color: var(--zt-success);
+}
+.ob-summary { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 14px; }
+.ob-summary li { display: flex; gap: 8px; align-items: flex-start; }
+.ob-summary svg { color: var(--zt-success); margin-top: 3px; }
+
+/* Karta První kroky na přehledu */
+.gs-root { margin-bottom: 18px; }
+.gs-card { display: grid; gap: 12px; padding: 16px 20px; background: var(--zt-panel); border: 1px solid var(--zt-line); border-radius: var(--zt-card-radius); }
+.gs-head { display: flex; align-items: center; gap: 12px; }
+.gs-head h2 { margin: 0; flex: 1; font-size: 17px; font-weight: 700; }
+.gs-count { font-size: 13px; font-weight: 600; color: var(--zt-muted); font-variant-numeric: tabular-nums; }
+.gs-bar { height: 4px; border-radius: 4px; background: var(--zt-line); overflow: hidden; }
+.gs-bar i { display: block; height: 100%; border-radius: 4px; background: var(--zt-action); transition: width var(--zt-enter); }
+.gs-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.gs-list li { display: flex; align-items: center; gap: 10px; min-height: 44px; border-top: 1px solid var(--zt-line); }
+.gs-list li:first-child { border-top: 0; }
+.gs-mark { display: grid; place-items: center; width: 20px; height: 20px; flex: none; border-radius: 50%; border: 1.75px solid var(--zt-line); }
+.gs-list li[data-done] .gs-mark { background: var(--zt-success); border-color: var(--zt-success); color: var(--zt-on-action); }
+.gs-text { flex: 1; min-width: 0; font-size: 14px; }
+.gs-list li[data-done] .gs-text { color: var(--zt-muted); }
+.gs-done { margin: 0; font-size: 14px; color: var(--zt-muted); }
+@media (max-width: 600px) { .gs-card { padding: 15px; } }
+.gs-root .ag-sr, .ob-root .ag-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

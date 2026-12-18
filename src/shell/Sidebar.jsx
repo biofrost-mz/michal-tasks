@@ -31,7 +31,7 @@ export default function Sidebar({ collapsed, setCollapsed, navigate }) {
       </div>
 
       {canEditContent && (
-        <button type="button" className="zs-btn primary zs-rail-new" aria-label="Nový úkol" title="Nový úkol (N)"
+        <button type="button" className="zs-btn primary zs-rail-new" aria-label="Nový úkol" title="Nový úkol"
           onClick={() => openNewTask(setPage, page)}>
           <Plus size={18} /> <span>Nový úkol</span>
         </button>

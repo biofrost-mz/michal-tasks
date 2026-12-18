@@ -1,334 +1,187 @@
-// src/components/OnboardingWizard.jsx
-import React, { useCallback, useEffect, useState } from "react";
+// První spuštění (etapa 7): krátký průvodce v novém stylu. Tři kroky (prostor a vzhled,
+// e-mailová upozornění, hotovo), dá se kdykoli přeskočit a vrátí se jen účtu, který ho
+// ještě nedokončil (onboarded_at v profilu). Zápisy jdou přes AppContext a služby.
+import React, { useRef, useState } from "react";
+import { Check, Mail, Monitor, Moon, Sun } from "lucide-react";
+import { DesignRoot } from "../design/DesignRoot.jsx";
+import { Dialog, Switch } from "../design/Controls.jsx";
+import { Notice } from "../design/Feedback.jsx";
+import Button from "./ui/Button.jsx";
 import { useApp } from "../context/AppContext.jsx";
-import { useToast } from "./Toast.jsx";
-import Icon from "./Icon.jsx";
-import { supabase } from "../supabase.js";
-import { SectionLabel } from "./ui/index.js";
 import { saveNotificationPreferences } from "../services/notificationPreferencesService.js";
+import "../onboarding/onboarding.css";
 
-export const LS_KEY = "mt3:onboarding_done";
+const THEMES = [
+  { id: "system", label: "Podle zařízení", icon: <Monitor size={20} strokeWidth={1.75} aria-hidden="true" /> },
+  { id: "light", label: "Světlý", icon: <Sun size={20} strokeWidth={1.75} aria-hidden="true" /> },
+  { id: "dark", label: "Tmavý", icon: <Moon size={20} strokeWidth={1.75} aria-hidden="true" /> },
+];
 
-const OVERLAY = {
-  position: "fixed",
-  inset: 0,
-  zIndex: 2000,
-  background: "rgba(0,0,0,0.72)",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  padding: 16,
-};
-
-function Progress({ step }) {
-  return (
-    <div style={{ display: "flex", alignItems: "center", padding: "20px 28px 0", gap: 0 }}>
-      {[1, 2, 3].map((n, i) => (
-        <React.Fragment key={n}>
-          {i > 0 && (
-            <div style={{ flex: 1, height: 2, background: step > n - 1 ? "var(--accent, #fbbf24)" : "rgba(255,255,255,0.08)" }} />
-          )}
-          <div
-            style={{
-              width: 28, height: 28, borderRadius: "50%",
-              display: "flex", alignItems: "center", justifyContent: "center",
-              fontSize: 12, fontWeight: 800, flexShrink: 0,
-              background: step > n ? "var(--accent, #fbbf24)" : step === n ? "rgba(251,191,36,0.15)" : "rgba(255,255,255,0.06)",
-              border: step === n ? "2px solid var(--accent, #fbbf24)" : step > n ? "none" : "2px solid rgba(255,255,255,0.12)",
-              color: step > n ? "#000" : step === n ? "var(--accent, #fbbf24)" : "var(--text-3, #64748b)",
-            }}
-          >
-            {step > n ? "✓" : n}
-          </div>
-        </React.Fragment>
-      ))}
-    </div>
-  );
-}
-
-function Toggle({ on, onToggle, label }) {
-  return (
-    <div
-      role="switch"
-      aria-checked={on}
-      aria-label={label}
-      onClick={onToggle}
-      onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onToggle()}
-      tabIndex={0}
-      style={{
-        width: 40, height: 22, borderRadius: 11, flexShrink: 0, cursor: "pointer",
-        background: on ? "var(--accent, #fbbf24)" : "rgba(255,255,255,0.12)",
-        position: "relative", transition: "background .2s",
-      }}
-    >
-      <div
-        style={{
-          position: "absolute", top: 3,
-          left: on ? 21 : 3,
-          width: 16, height: 16, borderRadius: "50%",
-          background: "#fff", transition: "left .2s",
-        }}
-      />
-    </div>
-  );
-}
-
-const DEFAULT_PREFS = {
-  push_task_reminders: true,
-  email_task_reminders: true,
-  email_daily_digest: true,
-};
-
-const NOTIF_ITEMS = [
-  { key: "push_task_reminders",  name: "Push notifikace", desc: "Připomenutí úkolů v prohlížeči" },
-  { key: "email_task_reminders", name: "E-mail: připomenutí úkolů", desc: "Blížící se termíny e-mailem" },
-  { key: "email_daily_digest",   name: "E-mail: denní souhrn", desc: "Každé ráno plán dne" },
+const EMAIL_ITEMS = [
+  { key: "email_task_reminders", name: "Připomenutí termínů", desc: "E-mail, když se blíží termín úkolu." },
+  { key: "email_daily_digest", name: "Ranní souhrn", desc: "Každé ráno přehled úkolů na den." },
 ];
 
 export default function OnboardingWizard() {
-  const { userId, setDk, renameWorkspace, workspaces, activeWorkspaceId } = useApp();
-  const toast = useToast();
+  const { userId, uiSettings, updateUiSettings, renameWorkspace, workspaces, activeWorkspaceId, workspaceRole, completeOnboarding } = useApp();
+  const active = workspaces.find((w) => w.id === activeWorkspaceId);
+  const canRename = workspaceRole === "owner";
 
   const [step, setStep] = useState(1);
-  const [wsName, setWsName] = useState("Osobní");
-  const [theme, setTheme] = useState(() =>
-    window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
-  );
-  const [prefs, setPrefs] = useState(DEFAULT_PREFS);
-  const [saving, setSaving] = useState(false);
+  const [wsName, setWsName] = useState(active?.name || "Osobní");
+  const [theme, setTheme] = useState(uiSettings?.themeMode || "system");
+  const [prefs, setPrefs] = useState({ email_task_reminders: true, email_daily_digest: true });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const [saved, setSaved] = useState({ name: null, emails: false });
+  const nameRef = useRef(null);
+  const nextRef = useRef(null);
 
-  useEffect(() => {
-    const active = workspaces.find((w) => w.id === activeWorkspaceId);
-    if (active?.name) setWsName(active.name);
-  }, [workspaces, activeWorkspaceId]);
+  const skip = () => { void completeOnboarding(); };
 
-  const close = useCallback(() => {
-    localStorage.setItem(LS_KEY, "1");
-    if (userId) localStorage.setItem(`${LS_KEY}:${userId}`, "1");
-    window.dispatchEvent(new Event("mt3:onboarding_done"));
-    if (!userId) return;
-    void (async () => {
-      const { data: profileRow, error } = await supabase
-        .from("user_profiles")
-        .select("*")
-        .eq("id", userId)
-        .maybeSingle();
-      if (error || !Object.prototype.hasOwnProperty.call(profileRow ?? {}, "onboarded_at")) return;
-      await supabase
-        .from("user_profiles")
-        .upsert({ id: userId, onboarded_at: new Date().toISOString() }, { onConflict: "id" });
-    })();
-  }, [userId]);
+  const pickTheme = (id) => {
+    setTheme(id);
+    updateUiSettings({ themeMode: id }); // náhled hned; volba se ukládá jako v Nastavení
+  };
 
-  // Escape key closes/skips wizard
-  useEffect(() => {
-    const handler = (e) => { if (e.key === "Escape") close(); };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [close]);
-
-  async function handleStep1Continue() {
-    setDk(theme === "dark");
-    const active = workspaces.find((w) => w.id === activeWorkspaceId);
-    if (wsName.trim() && wsName.trim() !== (active?.name ?? "")) {
-      try { await renameWorkspace(wsName.trim()); }
-      catch { toast("Workspace se nepodařilo přejmenovat.", "error"); }
+  const step1 = async (ev) => {
+    ev?.preventDefault();
+    setError(null);
+    const name = wsName.trim();
+    if (canRename && !name) { setError({ field: "name", text: "Vyplň název prostoru." }); nameRef.current?.focus(); return; }
+    if (canRename && name !== (active?.name ?? "")) {
+      setBusy(true);
+      try {
+        await renameWorkspace(name);
+        setSaved((s) => ({ ...s, name }));
+      } catch {
+        setBusy(false);
+        setError({ field: "name", text: "Název se nepodařilo uložit. Zkus to znovu, nebo pokračuj s původním." });
+        return;
+      }
+      setBusy(false);
     }
     setStep(2);
-  }
+  };
 
-  async function handleStep2Continue() {
-    setSaving(true);
+  const step2 = async () => {
+    setError(null);
+    setBusy(true);
     try {
       await saveNotificationPreferences(userId, prefs);
-    } catch {
-      toast("Notifikace se nepodařilo uložit.", "error");
-    } finally {
-      setSaving(false);
+      setSaved((s) => ({ ...s, emails: true }));
       setStep(3);
+    } catch {
+      setError({ text: "Nastavení upozornění se nepodařilo uložit. Zkus to znovu, nebo ho nech na později v Nastavení." });
+    } finally {
+      setBusy(false);
     }
-  }
-
-  const cardStyle = {
-    background: "var(--surface, #141822)",
-    border: "1px solid rgba(251,191,36,0.22)",
-    borderRadius: 20,
-    width: "100%",
-    maxWidth: 480,
-    boxShadow: "0 24px 64px rgba(0,0,0,0.55)",
-    overflow: "hidden",
-    fontFamily: "var(--font-ui, system-ui)",
-    color: "var(--text, #e2e8f0)",
-    position: "relative",
   };
 
-  const bodyStyle = { padding: "24px 28px 28px" };
-
-  const inputStyle = {
-    width: "100%", padding: "11px 14px", borderRadius: 10,
-    background: "var(--surface-2, rgba(255,255,255,0.06))",
-    border: "1px solid var(--border-soft)",
-    color: "var(--text)", fontSize: 14, boxSizing: "border-box", outline: "none",
-  };
-
-  const btnNext = {
-    background: "linear-gradient(135deg, #fbbf24, #d97706)",
-    color: "#000", fontWeight: 800, fontSize: 14,
-    border: "none", borderRadius: 10, padding: "11px 22px", cursor: "pointer",
-  };
-
-  const btnSkip = {
-    background: "none", border: "none", cursor: "pointer",
-    color: "var(--text-3, #64748b)", fontSize: 13,
-  };
-
-  const CloseBtn = () => (
-    <button
-      type="button"
-      onClick={close}
-      style={{
-        position: "absolute", top: 14, right: 14,
-        background: "none", border: "none", cursor: "pointer",
-        color: "var(--text-3, #64748b)",
-      }}
-      title="Přeskočit"
-    >
-      <Icon name="x" size={16} />
-    </button>
+  const titles = { 1: "Vítej v Zenteru", 2: "Upozornění e-mailem", 3: "Hotovo" };
+  const progress = (
+    <div className="ob-progress" aria-label={`Krok ${step} ze 3`}>
+      <span>Krok {step} ze 3</span>
+      <div className="ob-bar" aria-hidden="true">{[1, 2, 3].map((n) => <i key={n} data-on={n <= step || undefined} />)}</div>
+    </div>
   );
 
-  // ── Step 1 ──────────────────────────────────────────────────────────────
+  let body;
+  let footer;
   if (step === 1) {
-    return (
-      <div style={OVERLAY}>
-        <div style={cardStyle}>
-          <CloseBtn />
-          <Progress step={1} />
-          <div style={bodyStyle}>
-            <SectionLabel style={{ marginBottom: 6 }}>Krok 1 ze 3</SectionLabel>
-            <h2 style={{ margin: "0 0 6px", fontSize: 22, fontWeight: 850 }}>Vítej v Zentero! 👋</h2>
-            <p style={{ margin: "0 0 22px", fontSize: 13.5, color: "var(--text-3, #64748b)" }}>
-              Nastavme appku za 2 minuty — začneme s tvým pracovním prostorem.
-            </p>
-
-            <div style={{ marginBottom: 18 }}>
-              <SectionLabel style={{ marginBottom: 7 }}>Název workspace</SectionLabel>
-              <input value={wsName} onChange={(e) => setWsName(e.target.value)} style={inputStyle} />
+    body = (
+      <form id="ob-step1" className="ob-stack" onSubmit={step1} noValidate>
+        {progress}
+        <p className="ob-lead">Nastavíme dvě věci a můžeš začít. Všechno půjde později změnit v Nastavení.</p>
+        {canRename ? (
+          <div className="zt-field">
+            <label htmlFor="ob-ws">Název tvého prostoru</label>
+            <div className="input-wrap">
+              <input id="ob-ws" ref={nameRef} className="input-wrap__field ob-input" value={wsName} maxLength={60}
+                onChange={(e) => setWsName(e.target.value)} aria-invalid={error?.field === "name" || undefined}
+                aria-describedby={error?.field === "name" ? "ob-ws-error" : "ob-ws-hint"} autoComplete="off" />
             </div>
-
-            <div style={{ marginBottom: 24 }}>
-              <SectionLabel style={{ marginBottom: 7 }}>Vzhled</SectionLabel>
-              <div style={{ display: "flex", gap: 10 }}>
-                {[{ id: "dark", icon: "🌙", label: "Tmavý" }, { id: "light", icon: "☀️", label: "Světlý" }].map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setTheme(opt.id)}
-                    style={{
-                      flex: 1, borderRadius: 12, padding: "12px 0", cursor: "pointer", textAlign: "center",
-                      border: `2px solid ${theme === opt.id ? "var(--accent, #fbbf24)" : "var(--border-soft)"}`,
-                      background: theme === opt.id ? "rgba(251,191,36,0.08)" : "transparent",
-                    }}
-                  >
-                    <div style={{ fontSize: 22, marginBottom: 4 }}>{opt.icon}</div>
-                    <div style={{ fontSize: 12, fontWeight: 700, color: theme === opt.id ? "var(--accent, #fbbf24)" : "var(--text-3, #94a3b8)" }}>
-                      {opt.label}
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <button type="button" onClick={close} style={btnSkip}>Přeskočit vše</button>
-              <button type="button" onClick={handleStep1Continue} style={btnNext}>Pokračovat →</button>
-            </div>
+            {error?.field === "name"
+              ? <small id="ob-ws-error" role="alert">{error.text}</small>
+              : <small id="ob-ws-hint">Třeba „Osobní“, „Domácnost“ nebo název firmy.</small>}
           </div>
-        </div>
-      </div>
-    );
-  }
-
-  // ── Step 2 ──────────────────────────────────────────────────────────────
-  if (step === 2) {
-    return (
-      <div style={OVERLAY}>
-        <div style={cardStyle}>
-          <CloseBtn />
-          <Progress step={2} />
-          <div style={bodyStyle}>
-            <SectionLabel style={{ marginBottom: 6 }}>Krok 2 ze 3</SectionLabel>
-            <h2 style={{ margin: "0 0 6px", fontSize: 22, fontWeight: 850 }}>Upozornění 🔔</h2>
-            <p style={{ margin: "0 0 18px", fontSize: 13.5, color: "var(--text-3, #64748b)" }}>
-              Chceš vědět o termínech a denním souhrnu? Kdykoli to změníš v nastavení.
-            </p>
-
-            {NOTIF_ITEMS.map((item, i) => (
-              <div
-                key={item.key}
-                style={{
-                  display: "flex", alignItems: "center", justifyContent: "space-between",
-                  padding: "12px 0",
-                  borderBottom: i < NOTIF_ITEMS.length - 1 ? "1px solid var(--border-soft)" : "none",
-                }}
-              >
-                <div>
-                  <div style={{ fontSize: 13.5, fontWeight: 700, color: "var(--text)" }}>{item.name}</div>
-                  <div style={{ fontSize: 12, color: "var(--text-3, #64748b)", marginTop: 2 }}>{item.desc}</div>
-                </div>
-                <Toggle
-                  on={prefs[item.key]}
-                  onToggle={() => setPrefs((p) => ({ ...p, [item.key]: !p[item.key] }))}
-                  label={item.name}
-                />
-              </div>
+        ) : (
+          <p className="ob-muted">Jsi v prostoru <strong>{active?.name || "—"}</strong>. Jeho název mění vlastník.</p>
+        )}
+        <fieldset className="ob-themes">
+          <legend>Vzhled</legend>
+          <div className="ob-theme-grid">
+            {THEMES.map(({ id, label, icon }) => (
+              <label key={id} className="ob-theme" data-on={theme === id || undefined}>
+                <input type="radio" name="ob-theme" value={id} checked={theme === id} onChange={() => pickTheme(id)} />
+                {icon}
+                <span>{label}</span>
+              </label>
             ))}
-
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 22 }}>
-              <button type="button" onClick={() => setStep(1)} style={btnSkip}>← Zpět</button>
-              <button
-                type="button"
-                onClick={handleStep2Continue}
-                disabled={saving}
-                style={{ ...btnNext, opacity: saving ? 0.6 : 1 }}
-              >
-                {saving ? "Ukládám…" : "Pokračovat →"}
-              </button>
-            </div>
           </div>
-        </div>
+        </fieldset>
+      </form>
+    );
+    footer = (
+      <>
+        <Button variant="ghost" onClick={skip}>Přeskočit průvodce</Button>
+        <Button ref={nextRef} type="submit" form="ob-step1" variant="primary" loading={busy}>{busy ? "Ukládám…" : "Pokračovat"}</Button>
+      </>
+    );
+  } else if (step === 2) {
+    body = (
+      <div className="ob-stack">
+        {progress}
+        <p className="ob-lead">Mám ti posílat e-maily? Upozornění v prohlížeči zapneš v Nastavení, až je prohlížeč povolí.</p>
+        <ul className="ob-switches">
+          {EMAIL_ITEMS.map((item) => (
+            <li key={item.key}>
+              <Mail size={18} strokeWidth={1.75} aria-hidden="true" />
+              <span className="ob-switch-text" id={`ob-${item.key}`}>
+                <strong>{item.name}</strong>
+                <span>{item.desc}</span>
+              </span>
+              <Switch checked={prefs[item.key]} onChange={(v) => setPrefs((p) => ({ ...p, [item.key]: v }))} aria-labelledby={`ob-${item.key}`} />
+            </li>
+          ))}
+        </ul>
+        {error && <Notice type="error" title="Neuloženo">{error.text}</Notice>}
       </div>
     );
+    footer = (
+      <>
+        <Button variant="ghost" onClick={() => { setError(null); setStep(1); }}>Zpět</Button>
+        {error && <Button variant="secondary" onClick={() => { setError(null); setStep(3); }}>Nechat na později</Button>}
+        <Button variant="primary" onClick={step2} loading={busy}>{busy ? "Ukládám…" : error ? "Zkusit znovu" : "Pokračovat"}</Button>
+      </>
+    );
+  } else {
+    const name = saved.name || active?.name || "Osobní";
+    body = (
+      <div className="ob-stack">
+        {progress}
+        <div className="ob-done-mark" aria-hidden="true"><Check size={26} strokeWidth={2} /></div>
+        <p className="ob-lead">Prostor <strong>{name}</strong> je připravený.</p>
+        <ul className="ob-summary">
+          <li><Check size={16} strokeWidth={2} aria-hidden="true" /> Vzhled: {THEMES.find((t) => t.id === theme)?.label}</li>
+          <li>
+            <Check size={16} strokeWidth={2} aria-hidden="true" />
+            {saved.emails
+              ? `E-maily: ${[prefs.email_task_reminders && "připomenutí", prefs.email_daily_digest && "ranní souhrn"].filter(Boolean).join(" a ") || "vypnuté"}`
+              : "E-maily: beze změny, nastavíš je v Nastavení"}
+          </li>
+        </ul>
+        <p className="ob-muted">Na přehledu najdeš kartu První kroky s tím, co vyzkoušet dál.</p>
+      </div>
+    );
+    footer = <Button variant="primary" onClick={skip} className="ob-wide">Začít</Button>;
   }
 
-  // ── Step 3 ──────────────────────────────────────────────────────────────
   return (
-    <div style={OVERLAY}>
-      <div style={cardStyle}>
-        <Progress step={3} />
-        <div style={{ ...bodyStyle, textAlign: "center", paddingTop: 28 }}>
-          <div style={{ fontSize: 56, marginBottom: 14 }}>🚀</div>
-          <h2 style={{ margin: "0 0 8px", fontSize: 26, fontWeight: 850 }}>Vše připraveno!</h2>
-          <p style={{ margin: "0 0 28px", fontSize: 14, color: "var(--text-3, #64748b)", lineHeight: 1.6 }}>
-            Workspace <strong style={{ color: "var(--accent, #fbbf24)" }}>{wsName || "Osobní"}</strong> je nastaven.
-            <br />
-            Na dashboardu najdeš průvodce prvními kroky.
-          </p>
-          <button
-            type="button"
-            onClick={close}
-            style={{
-              ...btnNext,
-              width: "100%",
-              padding: "14px",
-              fontSize: 15,
-              borderRadius: 12,
-            }}
-          >
-            Vstoupit do Zentero
-          </button>
-        </div>
-      </div>
-    </div>
+    <DesignRoot settings={uiSettings} className="ob-root">
+      <Dialog open onClose={skip} title={titles[step]} footer={footer} initialFocus={step === 1 && canRename ? nameRef : undefined}>
+        {body}
+      </Dialog>
+    </DesignRoot>
   );
 }

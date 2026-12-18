@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { ArrowLeft, ChevronDown, Keyboard, LogOut, Moon, Search, Settings, Shield, Sun, User } from "lucide-react";
+import { ArrowLeft, ChevronDown, LogOut, Moon, Search, Settings, Shield, Sun, User } from "lucide-react";
 import { useApp } from "../context/AppContext.jsx";
 import Bell from "./Bell.jsx";
 import { useConfirm } from "../components/Confirm.jsx";
@@ -44,10 +44,6 @@ function UserMenu({ open, close, trigger, navigate }) {
       <button type="button" className="zs-menu-item" onClick={() => setDk(!dk)}>
         {dk ? <Sun size={16} /> : <Moon size={16} />} {dk ? "Světlý režim" : "Tmavý režim"}
       </button>
-      <button type="button" className="zs-menu-item"
-        onClick={() => { close(); window.dispatchEvent(new CustomEvent("openShortcuts")); }}>
-        <Keyboard size={16} /> Klávesové zkratky
-      </button>
       <button type="button" className="zs-menu-item danger" onClick={async () => {
         close();
         if (await confirm("Odhlásit se?", { confirmLabel: "Odhlásit" })) await logout();
@@ -78,10 +74,9 @@ export default function TopBar({ navigate }) {
         <SpaceMenu open={pop === "space"} close={close} trigger={spaceRef} onNavigate={navigate} />
       </div>
       <ReturnChip navigate={navigate} />
-      <button type="button" className="zs-search-pill" aria-label="Hledat a příkazy (⌘K)" onClick={() => setCmdOpen(true)}>
+      <button type="button" className="zs-search-pill" aria-label="Hledat a příkazy" onClick={() => setCmdOpen(true)}>
         <Search size={18} aria-hidden="true" />
         <span>Hledat v Zenteru…</span>
-        <kbd aria-hidden="true">⌘K</kbd>
       </button>
       <div className="zs-top-actions">
         <button type="button" className="zs-round" aria-label={dk ? "Přepnout na světlý režim" : "Přepnout na tmavý režim"}

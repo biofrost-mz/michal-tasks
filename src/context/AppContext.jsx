@@ -9,6 +9,8 @@ import React, {
 } from "react";
 
 import { supabase } from "../supabase.js";
+import { localOnboardedAt, onboardingKey } from "../onboarding/onboarding.js";
+import { markOnboardedDB } from "../services/onboardingService.js";
 import { useUiPreferences } from "./useUiPreferences.js";
 import { ACCENT_THEMES } from "./appearance.js";
 import theme from "../theme.js";
@@ -203,6 +205,9 @@ export function AppProvider({ children }) {
   const userEmail = session?.user?.email ?? null;
   const userDisplayName = session?.user?.user_metadata?.display_name ?? null;
   const [isSystemAdmin, setIsSystemAdmin] = useState(false);
+  // Pro kterého uživatele už ověření správce doběhlo (přímé otevření #admin čeká na výsledek).
+  const [systemAdminCheckedFor, setSystemAdminCheckedFor] = useState(null);
+  const systemAdminKnown = Boolean(userId) && systemAdminCheckedFor === userId;
   const initialRoute = useRef(parseHash().page);
   const [page, setPageRaw] = useState(() => {
     const parsed = parseHash();
@@ -300,6 +305,9 @@ export function AppProvider({ children }) {
 
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState(null);
+  const [dataLoadedAt, setDataLoadedAt] = useState(null);
+  // První spuštění (etapa 7): known = profil načten, at = kdy uživatel dokončil/přeskočil průvodce.
+  const [onboarding, setOnboarding] = useState({ known: false, at: null }); // čas posledního úspěšného načtení (offline lišta)
   const [notesLoadError, setNotesLoadError] = useState(null);
   const [refreshCount, setRefreshCount] = useState(0);
   const refetchAll = useCallback(() => setRefreshCount((c) => c + 1), []);
@@ -335,11 +343,8 @@ export function AppProvider({ children }) {
     (async () => {
       const { data, error } = await supabase.rpc("current_user_is_system_admin");
       if (cancelled) return;
-      if (error) {
-        setIsSystemAdmin(isSystemAdminEmail(userEmail));
-        return;
-      }
-      setIsSystemAdmin(Boolean(data));
+      setIsSystemAdmin(error ? isSystemAdminEmail(userEmail) : Boolean(data));
+      setSystemAdminCheckedFor(userId);
     })();
     return () => { cancelled = true; };
   }, [userId, userEmail]);
@@ -384,6 +389,7 @@ export function AppProvider({ children }) {
   // Load from Supabase after login
   useEffect(() => {
     if (!userId) {
+      setOnboarding({ known: false, at: null });
       loadedContextRef.current = { userId: null, workspaceId: null };
       invalidateTaskMutationContext();
       setNotesLoadError(null);
@@ -397,9 +403,7 @@ export function AppProvider({ children }) {
     let cancelled = false;
     const loadToken = ++wsLoadTokenRef.current;
     const isStale = () => cancelled || loadToken !== wsLoadTokenRef.current;
-    const timeout = setTimeout(() => {
-      if (!isStale()) setLoadError("Načítání trvá déle než obvykle. Data se stále načítají.");
-    }, 10_000);
+    // Pomalý start řeší startovací obrazovka (src/boot); loadError je jen skutečná chyba.
 
     (async () => {
       try {
@@ -431,7 +435,12 @@ export function AppProvider({ children }) {
           if (isStale()) return;
         }
         const userOnboardedInDb = hasOwn(profileRow, "onboarded_at") && profileRow.onboarded_at;
-        const userOnboardedLocally = localStorage.getItem(`mt3:onboarding_done:${userId}`);
+        const userOnboardedLocally = localStorage.getItem(onboardingKey(userId));
+        {
+          const localAt = localOnboardedAt(userOnboardedLocally);
+          // Bez načteného profilu průvodce raději neukážeme (mohl by se vrátit už nastavenému účtu).
+          setOnboarding({ known: !profileError || Boolean(localAt), at: userOnboardedInDb || localAt || null });
+        }
         if (!isStale() && (userOnboardedInDb || userOnboardedLocally)) {
           localStorage.setItem("mt3:onboarding_done", "1");
           window.dispatchEvent(new Event("mt3:onboarding_done"));
@@ -508,19 +517,20 @@ export function AppProvider({ children }) {
 
         setAttachments(data.attachments ?? []);
         setQuickTodos(data.quickTodos ?? []);
+        setDataLoadedAt(Date.now());
       } catch (e) {
         if (isStale()) return;
         console.error("load error:", e);
         setLoadError(e?.message || "Nepodařilo se načíst data");
+        // Už zobrazená data zůstávají; uživatel musí vědět, že se neobnovila.
+        if (loadedContextRef.current.workspaceId) reportError("Data se nepodařilo obnovit. Zobrazuji naposledy načtená.", e);
       } finally {
-        clearTimeout(timeout);
         if (!isStale()) setLoaded(true);
       }
     })();
 
     return () => {
       cancelled = true;
-      clearTimeout(timeout);
     };
   }, [userId, userEmail, userDisplayName, refreshCount, invalidateTaskMutationContext, reportError]);
 
@@ -1250,6 +1260,7 @@ export function AppProvider({ children }) {
 
       setAttachments(data.attachments ?? []);
       setQuickTodos(data.quickTodos ?? []);
+      setDataLoadedAt(Date.now());
     } catch (e) {
       if (isStale()) return;
       console.error("switchWorkspace error:", e);
@@ -1338,24 +1349,53 @@ export function AppProvider({ children }) {
     return workspaceService.acceptWorkspaceInvite(token);
   }, []);
 
-  // Handle invite token from URL on login
+  // Pozvánka z adresy (?invite=…): přijmout jednou po načtení prostoru (etapa 7).
+  // Výsledek uživatel vždy vidí; neplatný token z adresy zmizí, stránka v hashi zůstane.
+  const inviteHandledRef = useRef(null);
   useEffect(() => {
-    if (!userId || !loaded) return;
+    if (!userId || !loaded || !activeWorkspaceId) return;
     const params = new URLSearchParams(window.location.search);
     const token = params.get("invite");
-    if (!token) return;
+    if (!token || inviteHandledRef.current === token) return;
+    inviteHandledRef.current = token;
+    const dropToken = () => {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("invite");
+      const search = url.searchParams.toString();
+      window.history.replaceState(window.history.state, "", `${url.pathname}${search ? `?${search}` : ""}${url.hash}`);
+    };
     (async () => {
       try {
         const wsId = await acceptInvite(token);
+        dropToken();
         const wsList = await workspaceService.fetchWorkspaces(userId);
         setWorkspaces(wsList);
         await switchWorkspace(wsId);
-        window.history.replaceState({}, "", window.location.pathname);
       } catch (e) {
-        console.error("invite accept error:", e);
+        const msg = String(e?.message || "");
+        console.warn("invite accept:", msg);
+        if (/invalid or expired|není platná/i.test(msg)) {
+          dropToken();
+          reportError("Pozvánka už neplatí: vypršela, byla zrušená nebo už byla použita. Požádej o novou.");
+        } else {
+          reportError("Pozvánku se nepodařilo přijmout. Zkontroluj připojení a otevři odkaz z pozvánky znovu.");
+        }
       }
     })();
-  }, [userId, loaded, acceptInvite, switchWorkspace]);
+  }, [userId, loaded, activeWorkspaceId, acceptInvite, switchWorkspace, reportError]);
+
+  // Dokončení nebo přeskočení průvodce: hned lokálně pro tento účet, pak do profilu.
+  const completeOnboarding = useCallback(async () => {
+    if (!userId) return;
+    const at = new Date().toISOString();
+    try { localStorage.setItem(onboardingKey(userId), at); } catch { /* omezený prohlížeč */ }
+    setOnboarding({ known: true, at });
+    try {
+      await markOnboardedDB(userId, at);
+    } catch (e) {
+      console.warn("onboarded_at:", e?.message || e);
+    }
+  }, [userId]);
 
   const openNote = useCallback((id) => {
     setPage("notes");
@@ -1408,6 +1448,9 @@ export function AppProvider({ children }) {
     accentThemes: ACCENT_THEMES,
     loaded,
     loadError,
+    dataLoadedAt,
+    onboarding,
+    completeOnboarding,
     setLoadError,
     setLoaded,
     updateProfileDisplayName,
@@ -1494,6 +1537,7 @@ export function AppProvider({ children }) {
     userId,
     userEmail,
     isSystemAdmin,
+    systemAdminKnown,
     logout,
     // Error queue
     errorQueue,
@@ -1505,10 +1549,10 @@ export function AppProvider({ children }) {
     permanentlyDeleteProject: hardDeleteProject,
     permanentlyDeleteNote: hardDeleteNote,
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [t, dk, uiSettings, loaded, loadError, notesLoadError, projects, deletedProjects, tasks, deletedTasks, tags,
+  }), [t, dk, uiSettings, loaded, loadError, dataLoadedAt, onboarding, completeOnboarding, notesLoadError, projects, deletedProjects, tasks, deletedTasks, tags,
     notes, deletedNotes, quickTodos, attachments, workspaces, activeWorkspaceId, workspaceMembers,
     page, selProject, taskDetail, search, dashFilter, tasksPageFilter, openNoteId, cmdOpen,
-    isMobile, errorQueue, userId, userEmail, isSystemAdmin, undoAvailable, canEditContent, canDeleteProject,
+    isMobile, errorQueue, userId, userEmail, isSystemAdmin, systemAdminKnown, undoAvailable, canEditContent, canDeleteProject,
     setDk, updateUiSettings, saveAppearance, settingsStatus, reloadSettings, setLoadError, setLoaded, updateProfileDisplayName, pushUndo, popUndo,
     addProject, updateProject, deleteProject, restoreProject, hardDeleteProject, reorderProjects,
     pushUndo, popUndo, undoAvailable,

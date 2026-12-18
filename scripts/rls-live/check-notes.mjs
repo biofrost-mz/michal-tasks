@@ -58,7 +58,7 @@ try {
     const openNotes = async () => {
       // Změna query vynutí skutečné načtení stránky (samotná změna #hash nereloaduje).
       await page.goto(`${origin}/?r=${Date.now()}#notes`);
-      await page.locator(".splash-overlay").waitFor({ state: "detached", timeout: 45000 }).catch(() => {});
+      await page.locator(".boot").waitFor({ state: "detached", timeout: 45000 }).catch(() => {});
       try {
         await page.getByRole("button", { name: "Nová poznámka" }).first().waitFor();
       } catch (e) {

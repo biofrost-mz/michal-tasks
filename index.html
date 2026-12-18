@@ -6,7 +6,7 @@
     <link rel="icon" type="image/png" href="/icon-192.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.json" crossorigin="use-credentials" />
-    <meta name="theme-color" content="#0b0f19" />
+    <meta name="theme-color" content="#101614" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -21,10 +21,55 @@
     <link href="https://api.fontshare.com/v2/css?f[]=satoshi@300,400,500,600,700,900&display=swap" rel="stylesheet" />
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
+    <script src="/boot-theme.js"></script>
+    <style>
+      /* Startovací obrazovka (etapa 7) v novém stylu (docs/design-system/pravidla.md, src/design/tokens.css).
+         Sdílí ji statický start i React (src/boot/BootScreen.jsx) a offline lišta. Hodnoty = --zt-* tokeny. */
+      html.dark { --boot-bg: #101614; --boot-panel: #1b2521; --boot-text: #eef6f2; --boot-muted: #b0bfb7; --boot-line: #35463d; --boot-action: #49e68a; --boot-on-action: #102019; --boot-warning: #ffbd54; }
+      html.light { --boot-bg: #f4f7f5; --boot-panel: #ffffff; --boot-text: #14241f; --boot-muted: #526760; --boot-line: #dce5df; --boot-action: #00783d; --boot-on-action: #ffffff; --boot-warning: #925309; }
+      html, body { margin: 0; background: var(--boot-bg, #101614); }
+      .boot { position: fixed; inset: 0; z-index: 10000; display: flex; flex-direction: column; align-items: center; justify-content: center;
+        padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); box-sizing: border-box;
+        background: var(--boot-bg, #101614); color: var(--boot-text, #eef6f2);
+        font-family: "Space Grotesk Variable", system-ui, -apple-system, "Segoe UI", sans-serif; transition: opacity 140ms ease-out; }
+      .boot--hide { opacity: 0; pointer-events: none; }
+      .boot-center { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 400px; transform: translateY(-4vh); }
+      .boot-logo { width: 72px; height: 72px; border-radius: 20px; animation: boot-in 220ms ease-out both; }
+      .boot-word { margin-top: 16px; font-size: 28px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; animation: boot-in 220ms 40ms ease-out both; }
+      .boot--steady .boot-logo, .boot--steady .boot-word { animation: none; }
+      .boot-status { min-height: 96px; margin-top: 24px; width: 100%; display: flex; flex-direction: column; align-items: center; text-align: center; }
+      .boot-bar { width: 128px; height: 4px; border-radius: 4px; background: var(--boot-line, #35463d); overflow: hidden; position: relative; }
+      .boot-bar::after { content: ""; position: absolute; inset: 0; width: 40%; border-radius: 4px; background: var(--boot-action, #49e68a); animation: boot-slide 1.1s ease-in-out infinite; }
+      .boot-label { margin-top: 12px; font-size: 15px; font-weight: 600; line-height: 1.45; }
+      .boot-text { margin: 4px auto 0; font-size: 14px; font-weight: 450; line-height: 1.5; color: var(--boot-muted, #b0bfb7); max-width: 340px; }
+      .boot-fade { animation: boot-in 220ms ease-out both; }
+      .boot-card { width: 100%; box-sizing: border-box; padding: 20px; border-radius: 20px; background: var(--boot-panel, #1b2521); border: 1px solid var(--boot-line, #35463d); }
+      .boot-card h1 { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.3; }
+      .boot-detail { margin: 8px 0 0; font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--boot-muted, #b0bfb7); word-break: break-word; }
+      .boot-actions { display: flex; gap: 8px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
+      .boot-btn { min-height: 40px; padding: 0 16px; border-radius: 10px; font: 650 14px/1 "Space Grotesk Variable", system-ui, sans-serif; cursor: pointer;
+        border: 1px solid var(--boot-line, #35463d); background: transparent; color: var(--boot-text, #eef6f2); transition: filter 140ms, background 140ms; }
+      .boot-btn:hover { background: color-mix(in srgb, var(--boot-text, #eef6f2) 6%, transparent); }
+      .boot-btn--primary { background: var(--boot-action, #49e68a); border-color: transparent; color: var(--boot-on-action, #102019); }
+      .boot-btn--primary:hover { background: var(--boot-action, #49e68a); filter: brightness(1.06); }
+      .boot-btn:focus-visible { outline: 2px solid var(--boot-action, #49e68a); outline-offset: 2px; }
+      @media (pointer: coarse) { .boot-btn { min-height: 44px; } }
+      @media (max-width: 600px) { .boot-card { padding: 16px; } }
+      .boot-foot { position: absolute; bottom: max(16px, env(safe-area-inset-bottom)); font-size: 12px; font-weight: 500; color: var(--boot-muted, #b0bfb7); font-variant-numeric: tabular-nums; }
+      /* Offline lišta: trvalý stav výpadku připojení (pravidla, kap. 3). */
+      .offline-banner { position: fixed; top: 0; left: 0; right: 0; z-index: 99999; display: flex; align-items: center; justify-content: center; gap: 8px;
+        padding: calc(8px + env(safe-area-inset-top)) 16px 8px; background: var(--boot-panel, #1b2521); color: var(--boot-text, #eef6f2);
+        border-bottom: 1px solid var(--boot-line, #35463d); font: 600 13px/1.4 "Space Grotesk Variable", system-ui, sans-serif; text-align: center; }
+      .offline-banner svg { flex: none; color: var(--boot-warning, #ffbd54); }
+      .offline-banner b { color: var(--boot-warning, #ffbd54); font-weight: 650; }
+      @keyframes boot-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+      @keyframes boot-slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+      @media (prefers-reduced-motion: reduce) { .boot *, .boot { animation: none !important; transition: none !important; } }
+    </style>
     <title>Zentero</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="boot" aria-busy="true"><div class="boot-center"><img class="boot-logo" src="/icon-192.png" width="72" height="72" alt="" /><div class="boot-word">Zen<span>tero</span></div><div class="boot-status"></div></div></div></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

@@ -24,7 +24,12 @@
     "test:profile": "node scripts/check-profile.mjs",
     "test:appearance": "node scripts/check-appearance.mjs",
     "test:rls-live": "node scripts/rls-live/check.mjs",
-    "test:shell": "node scripts/check-shell.mjs"
+    "test:shell": "node scripts/check-shell.mjs",
+    "test:admin": "node scripts/check-admin-stats.mjs",
+    "test:admin-users": "node scripts/check-admin-users.mjs",
+    "test:boot": "node scripts/check-boot.mjs",
+    "test:auth": "node scripts/check-auth.mjs",
+    "test:onboarding": "node scripts/check-onboarding.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

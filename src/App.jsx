@@ -12,7 +12,10 @@ import AtlasTopBar from "./layout/atlas/AtlasTopBar.jsx";
 import TaskDrawer from "./components/TaskDrawer.jsx";
 import CommandPalette from "./components/CommandPalette.jsx";
 import ShortcutHelper from "./components/ShortcutHelper.jsx";
-import SplashScreen from "./components/SplashScreen.jsx";
+import BootScreen from "./boot/BootScreen.jsx";
+import { shouldShowWizard } from "./onboarding/onboarding.js";
+import { WifiOff } from "lucide-react";
+import { useOnline } from "./boot/useOnline.js";
 import { applyDocumentMetadata } from "./appMeta.js";
 import { useEdgeSwipe } from "./hooks/useEdgeSwipe.js";
 import "./styles/atlas-shell.css";
@@ -44,41 +47,17 @@ const WeeklyCleanup = lazy(() => import("./components/WeeklyCleanup.jsx"));
 const AIInboxTriage = lazy(() => import("./components/AIInboxTriage.jsx"));
 const NotificationsPage = lazy(() => import("./shell/NotificationsPage.jsx"));
 
-function OfflineBanner() {
-  const [online, setOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine));
-
-  useEffect(() => {
-    const up = () => setOnline(true);
-    const down = () => setOnline(false);
-    window.addEventListener("online", up);
-    window.addEventListener("offline", down);
-    return () => {
-      window.removeEventListener("online", up);
-      window.removeEventListener("offline", down);
-    };
-  }, []);
-
-  if (online) return null;
-
+// Offline lišta (etapa 7): říká, z kdy jsou zobrazená data, a neslibuje uložení.
+// Bez načtených dat ji nahrazuje startovací obrazovka (stav „Jsi offline“).
+function OfflineBanner({ visible }) {
+  const online = useOnline();
+  const { dataLoadedAt } = useApp();
+  if (online || !visible) return null;
+  const time = dataLoadedAt ? new Date(dataLoadedAt).toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" }) : null;
   return (
-    <div
-      style={{
-        position: "fixed",
-        top: 0,
-        left: 0,
-        right: 0,
-        zIndex: 99999,
-        background: "var(--orange, #f97316)",
-        color: "#fff",
-        padding: "7px 16px",
-        textAlign: "center",
-        fontSize: 12.5,
-        fontWeight: 600,
-        letterSpacing: ".02em",
-        fontFamily: "var(--font-ui)",
-      }}
-    >
-      ⚡ Offline — zobrazují se naposledy načtená data
+    <div role="status" className="offline-banner">
+      <WifiOff size={16} strokeWidth={1.75} aria-hidden="true" />
+      <span><b>Bez připojení</b>{time ? ` · data z ${time}` : ""} · změny teď nejde uložit</span>
     </div>
   );
 }
@@ -329,7 +308,7 @@ function usePullToRefresh(enabled, onRefresh) {
 }
 
 function AppShell() {
-  const { dk, setDk, isMobile, page, setPage, taskDetail, cmdOpen, setCmdOpen, isSystemAdmin, loaded, tasks, setTaskDetail, refetchAll, popUndo, userId, canEditContent } = useApp();
+  const { dk, setDk, isMobile, page, setPage, taskDetail, cmdOpen, setCmdOpen, isSystemAdmin, systemAdminKnown, loaded, loadError, activeWorkspaceId, logout, onboarding, tasks, setTaskDetail, refetchAll, popUndo, userId, canEditContent } = useApp();
 
   const handleSwipeLeft = useCallback(() => {
     if (!isMobile) return;
@@ -357,16 +336,15 @@ function AppShell() {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [weeklyCleanupOpen, setWeeklyCleanupOpen] = useState(false);
   const [aiTriageOpen, setAiTriageOpen] = useState(false);
-  const [onboardingDone, setOnboardingDone] = useState(() => {
-    try { return Boolean(localStorage.getItem("mt3:onboarding_done")); } catch { return false; }
-  });
-  const [minTimePassed, setMinTimePassed] = useState(false);
+  // Vstup do aplikace (etapa 7): bez umělé minimální doby. Startovací obrazovka
+  // zmizí, jakmile je prostor načtený; při chybě nebo offline bez dat zůstane
+  // a nabídne nový pokus místo prázdného prostoru.
+  const bootPhase = !userId ? "auth" : loaded ? "done" : "data";
+  const bootReady = bootPhase === "done" && Boolean(activeWorkspaceId);
   const [splashDone, setSplashDone] = useState(false);
-
-  useEffect(() => {
-    const t = setTimeout(() => setMinTimePassed(true), 1200);
-    return () => clearTimeout(t);
-  }, []);
+  const [bootAttempt, setBootAttempt] = useState(0);
+  if (bootReady && !splashDone) setSplashDone(true);
+  const retryBoot = useCallback(() => { setBootAttempt((n) => n + 1); refetchAll(); }, [refetchAll]);
 
   useEffect(() => {
     if (!isMobile) return;
@@ -407,27 +385,7 @@ function AppShell() {
     }
   }, []);
 
-  useEffect(() => {
-    if (loaded && minTimePassed) setSplashDone(true);
-  }, [loaded, minTimePassed]);
 
-  useEffect(() => {
-    const handler = () => setOnboardingDone(true);
-    window.addEventListener("mt3:onboarding_done", handler);
-    return () => window.removeEventListener("mt3:onboarding_done", handler);
-  }, []);
-
-  useEffect(() => {
-    if (!userId || onboardingDone) return;
-    try {
-      if (localStorage.getItem(`mt3:onboarding_done:${userId}`)) {
-        localStorage.setItem("mt3:onboarding_done", "1");
-        setOnboardingDone(true);
-      }
-    } catch {
-      // localStorage can be unavailable in restricted browser modes.
-    }
-  }, [userId, onboardingDone]);
   useEffect(() => {
     const handleOnline = () => { if (loaded) refetchAll(); };
     window.addEventListener("online", handleOnline);
@@ -484,12 +442,13 @@ function AppShell() {
   }, [loaded]);
 
   useEffect(() => {
-    if ((page === "admin" || page === "admin-users") && !isSystemAdmin) {
+    // Přesměrovat až po doběhnutí ověření, jinak by správce při přímém otevření skončil na přehledu.
+    if ((page === "admin" || page === "admin-users") && systemAdminKnown && !isSystemAdmin) {
       setPage("dashboard");
     }
     // Stránky nového obalu bez pilota nemají co ukázat.
     if (!navPilot && (page === "notifications" || page === "team")) setPage("dashboard");
-  }, [page, isSystemAdmin, setPage]);
+  }, [page, isSystemAdmin, systemAdminKnown, setPage]);
 
   useEffect(() => {
     const handler = (e) => {
@@ -708,7 +667,7 @@ function AppShell() {
         .page-enter{animation:pageIn .18s cubic-bezier(.4,0,.2,1)}
       `}</style>
 
-      <SplashScreen visible={!splashDone} />
+      <BootScreen key={bootAttempt} visible={!splashDone} phase={bootPhase} loadError={loadError} hasWorkspace={Boolean(activeWorkspaceId)} onRetry={retryBoot} onLogout={logout} />
       {gHint && !isMobile && (
         <div style={{
           position: "fixed", bottom: 24, left: "50%", transform: "translateX(-50%)",
@@ -728,15 +687,15 @@ function AppShell() {
           ))}
         </div>
       )}
-      <OfflineBanner />
+      <OfflineBanner visible={splashDone} />
       <AppErrorReporter />
       <AppUpdatePrompt />
-      {loaded && !onboardingDone && (
+      {shouldShowWizard({ ready: splashDone, onboarding }) && (
         <Suspense fallback={null}>
           <OnboardingWizard />
         </Suspense>
       )}
-      {!isMobile && <button
+      {!isMobile && !navPilot && <button
         className="shortcuts-fab"
         onClick={() => window.dispatchEvent(new CustomEvent("openShortcuts"))}
         title="Klávesové zkratky"
@@ -841,6 +800,7 @@ function AppShell() {
                 {page === "quick-todos" && <PageErrorBoundary label="Rychlý seznam"><QuickTodosPage /></PageErrorBoundary>}
                 {page === "admin" && isSystemAdmin && <PageErrorBoundary label="Administrace"><AdminPage /></PageErrorBoundary>}
                 {page === "admin-users" && isSystemAdmin && <PageErrorBoundary label="Uživatelé"><AdminUsersPage /></PageErrorBoundary>}
+                {(page === "admin" || page === "admin-users") && !systemAdminKnown && <div className="page-loading" role="status" style={{ padding: 40, color: "var(--text-3)" }}>Ověřuji oprávnění…</div>}
               </Suspense>
             </PageTransition>
           </main>

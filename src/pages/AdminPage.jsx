@@ -5,6 +5,10 @@ import Icon from "../components/Icon.jsx";
 import AiTestConsolePanel from "../components/admin/AiTestConsolePanel.jsx";
 import RemoteErrorLogsPanel from "../components/admin/RemoteErrorLogsPanel.jsx";
 import SystemHealthPanel from "../components/admin/SystemHealthPanel.jsx";
+import AdminStats from "./admin/AdminStats.jsx";
+import { buildDiagnostics } from "./admin/diagnostics.js";
+import { getAiHistory } from "../services/aiHistoryService.js";
+import { safeUrl } from "../utils/redact.js";
 import { APP_RELEASE_DATE, APP_VERSION } from "../appMeta.js";
 import { getErrorLogs, clearErrorLogs } from "../utils/errorLogger.js";
 import { supabase } from "../supabase.js";
@@ -18,7 +22,7 @@ const TAB_DEFS = [
   { id: "diagnostics", label: "Diagnostika systému", icon: "settings" },
   { id: "ai", label: "AI konzole", icon: "sparkles", statusKey: "ai" },
   { id: "logs", label: "Logy & Bug report", icon: "file-warning", statusKey: "logsCombined" },
-  { id: "users", label: "Členové týmu", icon: "users" },
+  { id: "users", label: "Uživatelé", icon: "users" },
   { id: "trash", label: "Koš", icon: "trash-2" },
 ];
 
@@ -124,7 +128,6 @@ export default function AdminPage() {
   const {
     tasks,
     projects,
-    tags,
     notes,
     quickTodos,
     trash,
@@ -210,14 +213,15 @@ export default function AdminPage() {
     refreshProductionErrorStatus();
   }, [refreshProductionErrorStatus]);
 
-  const measureLatency = useCallback(async () => {
+  // Měření při otevření je tiché; hlášku ukáže jen ruční test.
+  const measureLatency = useCallback(async ({ silent = false } = {}) => {
     setPinging(true);
     const start = performance.now();
     try {
       const { error } = await supabase.from("tasks").select("id", { count: "exact", head: true }).limit(1);
       if (error) throw error;
       setDbLatency(Math.round(performance.now() - start));
-      toast("Databázové spojení OK", "success");
+      if (!silent) toast("Databázové spojení OK", "success");
     } catch (error) {
       toast(`Chyba spojení: ${error.message}`, "error");
     } finally {
@@ -226,33 +230,15 @@ export default function AdminPage() {
   }, [toast]);
 
   useEffect(() => {
-    measureLatency();
+    measureLatency({ silent: true });
   }, [measureLatency]);
 
-  const taskMetrics = useMemo(() => {
-    const active = tasks.filter((task) => task.status !== "done");
-    const done = tasks.filter((task) => task.status === "done");
-    const overdue = active.filter((task) => task.dueDate && new Date(task.dueDate) < new Date()).length;
-    const highPriority = active.filter((task) => task.priority === "high").length;
-    return { total: tasks.length, active: active.length, done: done.length, overdue, highPriority };
-  }, [tasks]);
-
-  const projectMetrics = useMemo(() => {
-    const active = projects.filter((project) => project.status !== "archived");
-    return { total: projects.length, active: active.length, archived: projects.length - active.length };
-  }, [projects]);
-
-  const noteSize = useMemo(() => notes.reduce((sum, note) => sum + (note.content?.length || 0), 0), [notes]);
+  // Skutečná velikost textu (UTF-8) a přílohy z tabulky attachments (dřív z notes.attachments, kde nejsou).
+  const noteBytes = useMemo(() => notes.reduce((sum, note) => sum + new TextEncoder().encode(note.content || "").length, 0), [notes]);
   const attachmentMetrics = useMemo(() => {
-    const attachments = notes.flatMap((note) => note.attachments || []);
-    const totalSize = attachments.reduce((sum, attachment) => sum + (attachment.size || 0), 0);
-    return { count: attachments.length, size: totalSize };
-  }, [notes]);
-  const quickTodoMetrics = useMemo(() => ({
-    total: quickTodos.length,
-    open: quickTodos.filter((item) => !item.done).length,
-    done: quickTodos.filter((item) => item.done).length,
-  }), [quickTodos]);
+    const list = app.attachments || [];
+    return { count: list.length, size: list.reduce((sum, a) => sum + (Number(a.size) || 0), 0) };
+  }, [app.attachments]);
   const trashMetrics = useMemo(() => ({
     tasks: trash?.tasks?.length || 0,
     projects: trash?.projects?.length || 0,
@@ -284,7 +270,11 @@ export default function AdminPage() {
   }, [dbLatency, errorLogs.length, productionErrors24h, productionErrorsStatus, swStatus]);
 
   const exportDiagnostics = () => {
-    const data = { exportedAt: new Date().toISOString(), workspaceId: activeWorkspaceId, appVersion: APP_VERSION, dbLatency, swStatus, storageSize, productionErrors24h, metrics: { taskMetrics, projectMetrics, notes: notes.length, noteSize, quickTodoMetrics, attachmentMetrics, trashMetrics }, errorLogs };
+    // Výčet povolených polí: počty a technický stav, žádné texty ani obsah AI zadání (etapa 8).
+    const data = buildDiagnostics({
+      workspaceId: activeWorkspaceId, appVersion: APP_VERSION, dbLatency, swStatus, storageSize, productionErrors24h,
+      tasks, projects, notes, attachments: app.attachments || [], quickTodos, trash, errorLogs, aiHistory: getAiHistory(),
+    });
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -302,7 +292,7 @@ export default function AdminPage() {
   };
 
   const simulateError = () => {
-    const errorLog = { id: Date.now(), type: "simulated", message: "Testovací chyba vyvolaná z administrace", stack: "AdminPage.simulateError → test", timestamp: new Date().toISOString(), url: window.location.href };
+    const errorLog = { id: Date.now(), type: "simulated", message: "Testovací chyba vyvolaná z administrace", stack: "AdminPage.simulateError → test", timestamp: new Date().toISOString(), url: safeUrl(window.location.href) };
     const updated = [errorLog, ...getErrorLogs()].slice(0, 50);
     localStorage.setItem("mt3:system_errors", JSON.stringify(updated));
     window.dispatchEvent(new CustomEvent("mt3:error_logged", { detail: errorLog }));
@@ -404,32 +394,23 @@ export default function AdminPage() {
       </div>
 
       {activeTab === "overview" && (
-        <div style={{ display: "grid", gap: 20 }}>
-          <div className="admin-card-grid">
-            <MetricCard label="Úkoly" value={taskMetrics.total} hint={`${taskMetrics.active} aktivních · ${taskMetrics.done} hotovo`} icon="check-square" />
-            <MetricCard label="Projekty" value={projectMetrics.total} hint={`${projectMetrics.active} aktivních · ${projectMetrics.archived} archiv`} icon="folder" color="var(--blue)" />
-            <MetricCard label="Poznámky" value={notes.length} hint={`${tags.length} tagů · ${formatBytes(noteSize * 2)} textu`} icon="file-text" color="#a855f7" />
-            <MetricCard label="Přílohy" value={attachmentMetrics.count} hint={formatBytes(attachmentMetrics.size)} icon="paperclip" color="var(--green)" />
-          </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 16 }}>
-            <Card title="Stav plnění úkolů" icon="activity">
-              <Progress label="Zpožděné úkoly" value={taskMetrics.overdue} total={Math.max(taskMetrics.total, 1)} color="var(--red)" />
-              <Progress label="Vysoká priorita" value={taskMetrics.highPriority} total={Math.max(taskMetrics.total, 1)} color="var(--orange)" />
-              <Progress label="Dokončeno" value={taskMetrics.done} total={Math.max(taskMetrics.total, 1)} color="var(--green)" />
-            </Card>
-            <Card title="Rychlý seznam" icon="zap">
-              <Progress label="Otevřené položky" value={quickTodoMetrics.open} total={Math.max(quickTodoMetrics.total, 1)} color="var(--accent)" />
-              <Progress label="Odbavené položky" value={quickTodoMetrics.done} total={Math.max(quickTodoMetrics.total, 1)} color="var(--green)" />
-            </Card>
-          </div>
-        </div>
+        <AdminStats
+          tasks={tasks}
+          projects={projects}
+          notes={notes}
+          attachments={app.attachments || []}
+          quickTodos={quickTodos}
+          members={workspaceMembers || []}
+          uiSettings={app.uiSettings}
+          onOpenTask={app.setTaskDetail}
+        />
       )}
 
       {activeTab === "health" && <SystemHealthPanel embedded />}
 
       {activeTab === "diagnostics" && (
         <div className="admin-diagnostics-grid">
-          <Card title="Latence databáze Supabase" subtitle="Rychlý test dostupnosti databáze." icon="database" action={<SmallButton onClick={measureLatency} disabled={pinging}>{pinging ? "Měřím…" : "Testovat"}</SmallButton>}>
+          <Card title="Latence databáze Supabase" subtitle="Rychlý test dostupnosti databáze." icon="database" action={<SmallButton onClick={() => measureLatency()} disabled={pinging}>{pinging ? "Měřím…" : "Testovat"}</SmallButton>}>
             <div style={{ fontSize: 34, fontWeight: 850, fontFamily: "var(--mono)", color: dbLatency && dbLatency > 300 ? "var(--red)" : dbLatency && dbLatency > 120 ? "var(--orange)" : "var(--green)" }}>{dbLatency ?? "—"} <span style={{ fontSize: 13, color: "var(--text-3)" }}>ms</span></div>
           </Card>
           <Card title="PWA & prostředí" subtitle="Service Worker, verze aplikace a režim buildu." icon="smartphone">
@@ -445,7 +426,7 @@ export default function AdminPage() {
           <Card title="Úložiště & data" subtitle="Lokální cache, poznámky a přílohy v aktuálním workspace." icon="hard-drive">
             <KeyValue label="LocalStorage" value={formatBytes(storageSize)} />
             <KeyValue label="Poznámky" value={`${notes.length} položek`} />
-            <KeyValue label="Text poznámek" value={formatBytes(noteSize * 2)} />
+            <KeyValue label="Text poznámek" value={formatBytes(noteBytes)} />
             <KeyValue label="Přílohy" value={`${attachmentMetrics.count} · ${formatBytes(attachmentMetrics.size)}`} />
           </Card>
         </div>
@@ -480,8 +461,8 @@ export default function AdminPage() {
       {activeTab === "users" && (
         <div style={{ display: "grid", gap: 16 }}>
           <Card
-            title="Globální správa uživatelů"
-            subtitle="Přehled všech registrovaných uživatelů aplikace, analytika aktivity a akce (zakázat, smazat, přidat do workspace)."
+            title="Účty celé aplikace"
+            subtitle="Všechny registrované účty, jejich prostory a role. Zakázání, smazání prázdného účtu a přidání do prostoru."
             icon="shield"
             action={
               <SmallButton tone="accent" onClick={() => setPage("admin-users")}>
@@ -489,7 +470,7 @@ export default function AdminPage() {
               </SmallButton>
             }
           />
-          <Card title={`Členové workspace (${workspaceMembers.length})`} subtitle="Uživatelé aktuálního workspace." icon="users">
+          <Card title={`Členové tohoto prostoru (${workspaceMembers.length})`} subtitle="Jen aktivní prostor. Pozvánky a role spravuješ v Týmu." icon="users">
             <div style={{ display: "grid", gap: 10 }}>
               {workspaceMembers.map((member, index) => <UserRow key={member.id || member.userId || index} member={member} />)}
               {!workspaceMembers.length && <EmptyState title="Žádní členové" text="V aktuálním workspace nejsou načtení žádní členové." />}

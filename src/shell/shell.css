@@ -358,3 +358,7 @@ body:has(.zs-palette-backdrop) .zs-dock { display: none; }
   .zs-notif-list.page .zs-notif-actions .zs-icon-btn svg { flex: none; }
   .zs-act-label { display: inline; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
+
+/* Otevřený dialog nového stylu (spodní okno na telefonu) má přednost před lištou:
+   lišta má maximální z-index a jinak by překryla tlačítka dialogu (etapa 7). */
+body:has(.zt-dialog) :is(.zs-dock, .mobile-nav-bar, .fab) { display: none; }

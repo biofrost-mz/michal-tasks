@@ -93,14 +93,14 @@ try {
     const snap = async (label) => {
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(320); // doběh animace nabídek
-      await page.locator(".splash-overlay").waitFor({ state: "detached" }).catch(() => {});
+      await page.locator(".boot").waitFor({ state: "detached" }).catch(() => {});
       await page.screenshot({ path: `${dir}/${label}${width}.png` });
       const o = await overflow();
       assert.deepEqual(o, { bad: [], doc: false }, `${label}${width} přetéká ${JSON.stringify(o)}`);
     };
 
     await page.goto(origin + "/#dashboard");
-    await page.locator(".splash-overlay").waitFor({ state: "detached" }).catch(() => {});
+    await page.locator(".boot").waitFor({ state: "detached" }).catch(() => {});
     const top = page.locator(mobile ? ".zs-mtop" : ".zs-top");
     await top.waitFor();
     await page.getByRole("button", { name: /Studio Forma/ }).first().waitFor();
@@ -221,9 +221,15 @@ try {
       const um = page.getByRole("dialog", { name: "Účet a nastavení" });
       await um.waitFor();
       await snap("user");
-      await um.getByRole("button", { name: /Klávesové zkratky/ }).waitFor();
+      assert.equal(await um.getByRole("button", { name: /Klávesové zkratky/ }).count(), 0, "zkratky jen v levém panelu");
       await page.keyboard.press("Escape");
       ok(`${width}: nabídka účtu se otevře a zavře`);
+      assert.equal(await page.locator(".shortcuts-fab").count(), 0, "plovoucí tlačítko zkratek v pilotu není");
+      assert.equal(await page.locator(".zs-top kbd").count(), 0, "lišta bez klávesových nápověd");
+      await page.locator(".zs-rail-bottom").getByRole("button", { name: /zkratky/i }).click();
+      await page.locator(".shortcut-helper").getByText("Tým").waitFor();
+      await page.keyboard.press("Escape");
+      ok(`${width}: zkratky jsou jen dole v levém panelu a otevřou přehled`);
     }
     // Hledání (⌘K)
     await page.goto(origin + "/?r=" + Date.now() + "#dashboard");
@@ -243,6 +249,7 @@ try {
     await pal.getByRole("option", { name: /Odeslat nabídku/ }).waitFor();
     await snap("search");
     if (mobile) assert.equal(await page.locator(".zs-dock").isVisible(), false, "lišta se při hledání schová");
+    assert.equal(await pal.locator("kbd").count(), 0, "hledání bez klávesových nápověd");
     ok(`${width}: ⌘K otevře hledání a najde text bez diakritiky`);
     await input.fill("#web");
     await pal.getByRole("option", { name: /Web Forma/ }).waitFor();

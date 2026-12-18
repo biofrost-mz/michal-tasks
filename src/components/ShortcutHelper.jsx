@@ -1,17 +1,24 @@
 import React from "react";
 import Icon from "./Icon.jsx";
+import { navPilot } from "../shell/navPilot.js";
 
 const SHORTCUT_GROUPS = [
   {
     title: "Navigace",
     shortcuts: [
       { label: "Vyhledávání / Command Palette", keys: ["⌘", "K"] },
+      ...(navPilot ? [{ label: "Vyhledávání", keys: ["/"] }] : []),
       { label: "Přehled (Dashboard)", keys: ["G", "H"] },
       { label: "Úkoly", keys: ["G", "T"] },
       { label: "Rychlý seznam", keys: ["G", "Q"] },
       { label: "Projekty", keys: ["G", "J"] },
       { label: "Poznámky", keys: ["G", "N"] },
       { label: "Plán (Timeline)", keys: ["G", "P"] },
+      ...(navPilot ? [
+        { label: "Štítky", keys: ["G", "S"] },
+        { label: "Upozornění", keys: ["G", "I"] },
+        { label: "Tým", keys: ["G", "M"] },
+      ] : []),
     ],
   },
   {

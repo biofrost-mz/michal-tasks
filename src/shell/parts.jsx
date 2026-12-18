@@ -33,7 +33,8 @@ export function spaceColor(id) {
 }
 
 export function initials(name) {
-  return String(name || "?").split(/\s+/).filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "?";
+  // Jen slova začínající písmenem nebo číslicí („Zentero – test“ → ZT, ne „Z–“).
+  return String(name || "").split(/\s+/).filter((w) => /^[\p{L}\p{N}]/u.test(w)).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || "?";
 }
 
 export function SpaceTile({ space, size = 24 }) {

@@ -1,4 +1,5 @@
 import { APP_VERSION } from "../appMeta.js";
+import { redactSecrets, safeUrl } from "../utils/redact.js";
 
 const ERR_KEY = "mt3:system_errors";
 const REMOTE_ERROR_LOGGING_ENABLED =
@@ -12,7 +13,8 @@ async function getSupabaseClient() {
 
 function currentUrl() {
   if (typeof window === "undefined") return null;
-  return window.location.href;
+  // Bez dotazu a hashe: přihlašovací odkaz a pozvánka nesou tokeny v adrese.
+  return safeUrl(window.location.href);
 }
 
 function dispatchErrorLogEvent(errorLog = null) {
@@ -24,11 +26,11 @@ export function sanitizeErrorLog(errorLog) {
   return {
     severity: errorLog.severity || "error",
     type: errorLog.type || "client_error",
-    message: String(errorLog.message || "Neznámá chyba").slice(0, 1200),
+    message: redactSecrets(String(errorLog.message || "Neznámá chyba")).slice(0, 1200),
     filename: errorLog.filename || null,
     lineno: Number.isFinite(Number(errorLog.lineno)) ? Number(errorLog.lineno) : null,
     colno: Number.isFinite(Number(errorLog.colno)) ? Number(errorLog.colno) : null,
-    stack: errorLog.stack ? String(errorLog.stack).slice(0, 6000) : null,
+    stack: errorLog.stack ? redactSecrets(String(errorLog.stack)).slice(0, 6000) : null,
     url: currentUrl(),
     appVersion: import.meta.env.VITE_APP_VERSION || APP_VERSION,
     metadata: {
@@ -81,10 +83,21 @@ export function getLocalErrorLogs() {
   }
 }
 
+/** Lokální kopie bez tokenů (zpráva, stack, adresa). */
+export function redactLocalErrorLog(errorLog) {
+  if (!errorLog || typeof errorLog !== "object") return errorLog;
+  return {
+    ...errorLog,
+    ...(errorLog.message != null ? { message: redactSecrets(errorLog.message) } : {}),
+    ...(errorLog.stack != null ? { stack: redactSecrets(errorLog.stack) } : {}),
+    ...(errorLog.url != null ? { url: safeUrl(errorLog.url) } : {}),
+  };
+}
+
 export function saveLocalErrorLog(errorLog) {
   try {
     const list = getLocalErrorLogs();
-    list.unshift(errorLog);
+    list.unshift(redactLocalErrorLog(errorLog));
     if (list.length > 50) list.pop();
     localStorage.setItem(ERR_KEY, JSON.stringify(list));
     dispatchErrorLogEvent(errorLog);

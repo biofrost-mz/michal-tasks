@@ -79,7 +79,7 @@ try {
     const button = (name, p = page) =>
       p.getByRole("button", { name, exact: true });
     const snap = async (label) => {
-      await page.locator(".splash-overlay").waitFor({ state: "detached" });
+      await page.locator(".boot").waitFor({ state: "detached" });
       await page.evaluate(() => document.fonts.ready);
 
       await page.waitForTimeout(180);

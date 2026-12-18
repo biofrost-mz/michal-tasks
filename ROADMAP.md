@@ -25,6 +25,7 @@ Legenda stavů: `✅ Hotovo` | `⏳ Čeká` | `🎨 Odloženo – vizuální`
 | P0-13 | **Transakční přepnutí pracovního prostoru** | ✅ Hotovo (větev `claude/zentero-izolace`) | Kritický | S | `switchWorkspace` v `AppContext.jsx` potvrdí nový prostor (activeWorkspaceId, `lastWorkspaceId`, členy i data) až po úspěšném načtení všeho; při selhání zůstává původní prostor s daty a zobrazí se chyba, zastaralé odpovědi se zahazují (A→B→C, A→B→A), kontext zápisů se zneplatní až při potvrzení. Regresní testy `AppContext.switchWorkspace.test.jsx`, ověření v prohlížeči 1440/390 px. |
 | P0-14 | **RLS pozvánek, profilů a úpravy prostoru + oprava RPC pozvánek** | ✅ Hotovo (aplikováno do živé DB 18. 12. 2026, `test:rls-live` 36/36) | Kritický | S | Migrace `20261218180000_harden_invites_profiles_rls.sql` (+ rollback): RPC `create_workspace_invite`/`accept_workspace_invite` volají `extensions.gen_random_bytes`/`extensions.digest` (v produkci od `20260701120000` padaly na 42883), `invites_select` jen owner/admin, `invites_delete` sjednoceno s `invites_update`, odstraněno `"Profiles readable"` a `"Update workspace"`. Před nasazením ověřeno nanečisto v transakci na živé DB; živé integrační testy `npm run test:rls-live` (viz `docs/design-system/etapa-2-izolace-rls.md`). |
 | P0-15 | **Pravidla `*_own` obcházela členství v prostoru + ukázková data prázdného prostoru** | ✅ Hotovo (aplikováno do živé DB 18. 12. 2026, živé testy 36/36 + 36/36 + 14/14) | Kritický | S | Migrace `20261219130000_drop_owner_bypass_policies.sql` (+ rollback) odstraní 21 pravidel `owner = auth.uid()` na `tasks`/`projects`/`tags`/`task_tags` (vkládání do cizího prostoru, zápisy vieweru a odebraného člena) a větev `workspace_id IS NULL` u `attachments`. `seedIfEmpty` používá platná deterministická UUID a jeho selhání neblokuje načtení. Ověření týmu, tokenů `znt_*` a incidentu P0-8: `docs/design-system/etapa-2-izolace-rls.md`. |
+| P0-16 | **Veřejně spustitelné funkce SECURITY DEFINER** | ✅ Hotovo (aplikováno do živé DB 18. 12. 2026, živé testy 36/36 + 36/36 + 10/10 + 28/28) | Vysoký | S | Anon mohl číst ID všech uživatelů s počty úkolů (`get_admin_task_counts`), vyčerpat AI limit libovolného účtu a spustit noční úklid; `REVOKE FROM PUBLIC` nestačil. Migrace `20261219160000_revoke_public_rpc_execute.sql` (+ rollback). Záznam: `docs/design-system/etapa-8-administrace.md`. |
 
 ---
 
@@ -107,7 +108,53 @@ Po schválení rozšíření pilotu přibylo sedm předvoleb, správa vlastních
 
 ### Etapa 3 · Navigace a globální hledání · 18. 12. 2026
 
-[Výsledek a ověření](docs/design-system/etapa-3-navigace.md). Hotový je nový obal, tedy postranní panel, horní lišta, přepínač prostoru a mobilní lišta s nabídkou Více. K němu hledání `⌘K` / `/` s rozsahy, prefixy, nedávnými a uloženými dotazy a serverovým rozsahem *Všechny prostory* přes RLS, centrum upozornění odvozené z dat prostoru a návrat na původní stránku. Vše běží za pilotem `VITE_NAV_PILOT`: ve vývoji zapnutý, v produkci zatím vypnutý. Opraveny zkratky `g n` / `g t` a doplněna chybějící `⌘K`. Kontroly: 325 unit testů, `npm run test:shell` 105/105 (320–1440 px), živě `check-search.mjs` 10/10. Zbývá rozhodnout o zapnutí pilota v produkci. Volitelně: hledání bez diakritiky na serveru (`unaccent`, migrace) a počty upozornění pro ostatní prostory.
+[Výsledek a ověření](docs/design-system/etapa-3-navigace.md). Hotový je nový obal, tedy postranní panel, horní lišta, přepínač prostoru a mobilní lišta s nabídkou Více. K němu hledání `⌘K` / `/` s rozsahy, prefixy, nedávnými a uloženými dotazy a serverovým rozsahem *Všechny prostory* přes RLS, centrum upozornění odvozené z dat prostoru a návrat na původní stránku. Od 18. 12. 2026 je nový obal výchozí i v produkci; nouzově jde vypnout `VITE_NAV_PILOT=false` nebo `?nav=0`. Klávesové zkratky jsou vypsané jen dole v levém panelu. Opraveny zkratky `g n` / `g t` a doplněna chybějící `⌘K`. Kontroly: 325 unit testů, `npm run test:shell` 105/105 (320–1440 px), živě `check-search.mjs` 10/10. Volitelně: hledání bez diakritiky na serveru (`unaccent`, migrace) a počty upozornění pro ostatní prostory.
+
+### Etapa 7 · Vstup do aplikace · 18. 12. 2026
+- **Startovací obrazovka** pro desktop i iPhone, viz [záznam](docs/design-system/etapa-7-vstup.md):
+  - statický start ještě před JavaScriptem;
+  - rychlý start bez umělých 1,2 s;
+  - odlišené stavy „Ověřuji přihlášení“ a „Načítám tvůj prostor“, po 4 s „trvá déle“ a po 12 s *Načíst znovu*;
+  - chyba načtení s *Zkusit znovu* místo prázdného prostoru;
+  - offline bez dat má vlastní stav a po připojení se načte samo;
+  - offline lišta s časem dat, bez slibu uložení;
+  - opraveno bliknutí přihlašovacího formuláře.
+- **Kontrola:** `npm run test:boot` 18/18.
+- **Přístup k účtu** v novém stylu, viz [záznam](docs/design-system/etapa-7-vstup.md):
+  - přihlášení heslem i odkazem, registrace, zapomenuté a nové heslo;
+  - chyby u polí česky a vysvětlení vypršelého odkazu;
+  - odkaz e-mailem nezaloží účet pro neznámou adresu;
+  - návrat na původní stránku po přihlášení z e-mailu;
+  - pozvánka hlásí výsledek a neplatný token zmizí;
+  - opraven starý přechod pod myší u tlačítek nového stylu.
+- **Kontrola:** `npm run test:auth` 27/27, živě `check-auth-live.mjs` 16/16.
+- **První spuštění** v novém stylu, viz [záznam](docs/design-system/etapa-7-vstup.md):
+  - průvodce ve třech krocích (prostor a vzhled, e-maily, hotovo) jako dialog, na iPhonu spodní okno;
+  - dokončení i přeskočení se ukládá do profilu (`onboarded_at`), takže se nevrací na jiném zařízení ani po smazání prohlížeče;
+  - chyba uložení upozornění už neposune dál a nabídne *Zkusit znovu* i *Nechat na později*;
+  - člen sdíleného prostoru nedostane pole pro přejmenování;
+  - karta První kroky počítá jen vlastní obsah, ne ukázková data, a zobrazuje se 14 dní;
+  - otevřený dialog skryje spodní mobilní lištu, která dřív překrývala jeho tlačítka.
+- **Kontrola:** `npm run test:onboarding` 15/15.
+- **Otevřené (návrh, nedělat bez rozhodnutí):** offline mezipaměť dat a blokování úprav offline.
+
+### Etapa 8 · Administrace · 18. 12. 2026
+
+[Průběžný záznam](docs/design-system/etapa-8-administrace.md).
+- **P0-16:** veřejně spustitelné databázové funkce, nasazeno.
+- **Statistiky** podle předlohy ze skutečných dat prostoru: filtr projektu, vývoj úkolů za 7/14/30 dní s porovnáním, stav úkolů, *K řešení*, porovnání projektů, řešitelé, Rychlý seznam a přílohy ze skutečné tabulky `attachments`. Detaily mají hledání a CSV.
+- **Oprava:** správce při přímém otevření `#admin` / `#admin-users` nebo po obnovení stránky skončil na přehledu. Přesměrování teď čeká na dokončené ověření.
+- **Kontrola:** `npm run test:admin`, 45/45 na 320–1440 px.
+- **Správa uživatelů:**
+  - **Problém:** mazání účtu by kaskádou smazalo jeho úkoly a projekty i ve sdílených prostorech.
+  - **Oprava:** smazat jde jen prázdný účet. Správce a vlastník prostoru jsou chránění. U účtu jsou vidět jeho prostory a role a jde je měnit. Funkční je i přidání do prostoru.
+  - **Kontrola:** `npm run test:admin-users`, 30/30.
+  - **Nasazeno:** Edge funkce `admin-users` je na produkci, živá kontrola prošla 26/26.
+- **Technická administrace:**
+  - **Problém:** chybové logy ukládaly celou adresu stránky, takže by do logu i exportu mohly dostat přihlašovací token nebo token pozvánky.
+  - **Oprava:** z adres, zpráv a stacku logů mizí tokeny na klientu i na serveru. Export diagnostiky obsahuje jen počty a technický stav, žádné AI zadání ani texty. Hláška o latenci se ukáže jen při ručním testu.
+  - **Kontrola:** `test:admin` 48/48.
+  - **Nasazeno:** `client-error-log` je na produkci, živá kontrola prošla 11/11.
 
 ### Etapa 4 · Rychlý seznam
 

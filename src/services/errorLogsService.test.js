@@ -57,6 +57,21 @@ describe("errorLogsService", () => {
     expect(sanitized.metadata).toMatchObject({ source: "global_error_logger", module: "test" });
   });
 
+  it("logy neobsahují tokeny z adresy ani ze zprávy", () => {
+    const original = globalThis.window.location;
+    Object.defineProperty(globalThis.window, "location", { configurable: true, value: { href: "https://tasks.example.test/?invite=pozvanka123#access_token=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.abcdefghijk&type=magiclink" } });
+    try {
+      const s = sanitizeErrorLog({ message: "verify?token_hash=tajny999 selhal", stack: "at x (Bearer abcdefghijklmnopqrstu)" });
+      expect(s.url).toBe("https://tasks.example.test/");
+      expect(JSON.stringify(s)).not.toMatch(/pozvanka123|eyJhbGci|tajny999|abcdefghijklmnopqrstu/);
+      saveLocalErrorLog({ id: 1, message: "code=tajny777", url: "https://x.test/?invite=abc" });
+      const local = JSON.stringify(getLocalErrorLogs());
+      expect(local).not.toMatch(/tajny777|invite=abc/);
+    } finally {
+      Object.defineProperty(globalThis.window, "location", { configurable: true, value: original });
+    }
+  });
+
   it("saves and reads local error logs", () => {
     saveLocalErrorLog({ id: "1", message: "První chyba" });
     saveLocalErrorLog({ id: "2", message: "Druhá chyba" });

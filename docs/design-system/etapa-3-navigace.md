@@ -2,7 +2,9 @@
 
 Větev `claude/zentero-izolace`. Plán a rozhodnutí: [etapa-3-plan.md](etapa-3-plan.md). Předloha: `scratch/zentero-navigace/`.
 
-Nový obal je **za pilotem `VITE_NAV_PILOT`**. Ve vývoji (`npm run dev`) je zapnutý (vypnutí `?nav=0` nebo `VITE_NAV_PILOT=false`), v produkci se zapne až nastavením `VITE_NAV_PILOT=true` ve Vercelu. Starý obal (`AtlasSidebar`, `AtlasTopBar`, `MobileNav`, `CommandPalette`, `NotificationBell`) zůstává beze změny jako výchozí a záložní.
+Nový obal je od 18. 12. 2026 **výchozí ve vývoji i v produkci** (schváleno Michalem). Nouzově jde vypnout buildem s `VITE_NAV_PILOT=false`, v jednom okně přes `?nav=0`. Starý obal (`AtlasSidebar`, `AtlasTopBar`, `MobileNav`, `CommandPalette`, `NotificationBell`) zůstává v kódu jako záloha.
+
+Klávesové zkratky jsou vypsané jen v přehledu, který otevírá položka **Zkratky** dole v levém panelu. Hledání, horní lišta, nabídka účtu ani zvonek je neukazují (úprava `c5df975`).
 
 ## Commity
 
@@ -45,7 +47,7 @@ Nový obal je **za pilotem `VITE_NAV_PILOT`**. Ve vývoji (`npm run dev`) je zap
 | `npm run lint` | 0 chyb (2 starší varování v `TaskDrawer.jsx`, `WeeklyCleanup.jsx`) |
 | `npm test` | 43 souborů / 325 testů. Nové: model 7, hledání + paměť + serverový dotaz 16, upozornění 7 |
 | `npm run build` | OK |
-| `npm run test:shell` (Playwright, falešná Supabase) | **105/105** při 1440, 1240, 900, 768, 767, 390 a 320 px |
+| `npm run test:shell` (Playwright, falešná Supabase) | **109/109** při 1440, 1240, 900, 768, 767, 390 a 320 px |
 | `scripts/rls-live/check-search.mjs` (živá DB, testovací účty, po sobě uklízí) | **10/10** |
 | Stávající prohlížečové kontroly (`test:design`, `tags`, `tags-advanced`, `trash`, `team`, `delivery`, `workspace`, `profile`, `appearance`) | všechny OK s pilotem; `design`, `workspace`, `team` OK i bez pilota |
 
@@ -64,6 +66,15 @@ Co `check-search.mjs` ověřuje živě. Účet C je členem sdíleného prostoru
 - Koš se nehledá a `%_` nevrátí všechno.
 - Po odebrání z prostoru C nenajde nic.
 - A najde vše ve svých prostorech a seznam prostorů výsledky omezuje.
+
+**Živá kontrola obalu** (`scripts/rls-live/check-shell-live.mjs`, 18. 12. 2026, **28/28**). Lokální aplikace běží proti živé DB jako testovací účet C. Účet je členem sdíleného prostoru a vlastní dočasný druhý prostor. Na 1440 a 390 px kontrola ověřuje:
+- upozornění „Termín dnes“ a „Přiřazeno tobě“ ze skutečných úkolů;
+- lokální hledání jen v aktivním prostoru a *Všechny prostory* přes RLS s názvem prostoru;
+- přepnutí prostoru z výsledku, které vydrží i obnovení stránky;
+- izolaci úkolů i hledání po přepnutí a návrat přepínačem;
+- konzoli bez chyb.
+
+Po běhu nezůstala v DB žádná data. Opravena zkratka dlaždice prostoru („Zentero – test“ ukazovalo „Z–“).
 
 Snímky jsou ve `scratch/etapa3-shell/` (mimo Git).
 

@@ -5,6 +5,7 @@ import {
   readJsonLimited,
 } from "../_shared/validate.ts";
 import { buildCorsHeaders, checkDbRateLimit, createServiceClient, jsonResponse } from "../_shared/ai.ts";
+import { redactSecrets, safeUrl } from "./redact.ts";
 
 const SEVERITIES = new Set(["debug", "info", "warning", "error", "fatal"]);
 
@@ -15,7 +16,7 @@ function numberOrNull(value: unknown): number | null {
 
 function sanitizeMetadata(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
-  const json = JSON.stringify(value).slice(0, 2000);
+  const json = redactSecrets(JSON.stringify(value)).slice(0, 2000);
   try {
     return JSON.parse(json);
   } catch {
@@ -62,7 +63,7 @@ Deno.serve(async (req) => {
   }
 
   const severity = SEVERITIES.has(body?.severity) ? body.severity : "error";
-  const message = clampText(body?.message, 1200).trim();
+  const message = redactSecrets(clampText(body?.message, 1200)).trim();
   if (!message) {
     return jsonResponse(req, { error: "message is required" }, 400);
   }
@@ -75,8 +76,8 @@ Deno.serve(async (req) => {
     filename: clampText(body?.filename, 500) || null,
     lineno: numberOrNull(body?.lineno),
     colno: numberOrNull(body?.colno),
-    stack: clampText(body?.stack, 6000) || null,
-    url: clampText(body?.url, 1000) || null,
+    stack: redactSecrets(clampText(body?.stack, 6000)) || null,
+    url: safeUrl(clampText(body?.url, 1000)) || null,
     user_agent: clampText(req.headers.get("user-agent"), 500) || null,
     app_version: clampText(body?.appVersion ?? body?.app_version, 80) || null,
     metadata: sanitizeMetadata(body?.metadata),
