@@ -68,7 +68,7 @@ export default function SearchPalette({ onClose }) {
     const actions = [
       canEditContent && { id: "new-task", title: "Nový úkol", run: () => openNewTask(setPage, page) },
       canEditContent && { id: "new-note", title: "Nová poznámka", run: () => { const n = addNote({}); if (n?.id) openNote(n.id); } },
-      canEditContent && { id: "ai-triage", title: "AI roztřídit Rychlý seznam", run: () => window.dispatchEvent(new CustomEvent("openAiTriage")) },
+      canEditContent && { id: "ai-triage", title: "Roztřídit úkoly pomocí AI", run: () => window.dispatchEvent(new CustomEvent("openAiTriage")) },
       canEditContent && { id: "weekly-cleanup", title: "Týdenní úklid", run: () => window.dispatchEvent(new CustomEvent("openWeeklyCleanup")) },
       { id: "theme", title: dk ? "Přepnout na světlý režim" : "Přepnout na tmavý režim", run: () => setDk(!dk) },
     ].filter(Boolean).map((c) => ({ kind: "command", ...c }));

@@ -73,9 +73,38 @@ try {
     assert.equal(await page.locator("[data-result]").innerText(), "false");
     await page.waitForFunction(() => document.activeElement?.textContent === "confirm-primary", null, { timeout: 3000 });
     ok(`${v.name}: vlastní akce má hlavní tlačítko, Zrušit vrátí fokus`);
+
+    // Chyba v sekci: jen ta sekce, zbytek stránky funguje, záznam v chybovém logu
+    await btn("crash-inline").click();
+    const inline = page.locator(".fb-inline-error [role=alert]");
+    await inline.waitFor();
+    assert.match(await inline.innerText(), /Chyba v sekci „Poznámky“/);
+    await btn("toast-info").click();
+    await page.locator(".toast-item.info").waitFor();
+    const logs = await page.evaluate(() => JSON.parse(localStorage.getItem("mt3:system_errors") || "[]"));
+    const rec = logs.find((l) => l.type === "render_error");
+    assert.ok(rec, "chyba vykreslení není v logu");
+    assert.equal(rec.filename, "Poznámky");
+    assert.ok(!JSON.stringify(rec).includes("abc123secret"), "tajemství se dostalo do logu");
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${dir}/${v.name}-chyba-sekce.png` });
+    ok(`${v.name}: chyba sekce v novém stylu, zbytek stránky funguje, záznam v logu bez tajemství`);
+
+    // Chyba celé aplikace
+    await btn("crash-full").click();
+    const full = page.locator(".fb-full-error [role=alert]");
+    await full.waitFor();
+    await full.getByRole("heading", { name: "Chyba v sekci „Aplikace“" }).waitFor();
+    await full.getByRole("button", { name: "Načíst stránku znovu" }).waitFor();
+    const bg = await page.locator(".fb-full").evaluate((el) => getComputedStyle(el).backgroundColor);
+    assert.equal(bg, v.theme === "dark" ? "rgb(16, 22, 20)" : "rgb(244, 247, 245)");
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${dir}/${v.name}-chyba-aplikace.png` });
+    ok(`${v.name}: chyba aplikace na celou obrazovku v novém stylu podle motivu`);
     await context.close();
   }
-  assert.deepEqual(errors, [], errors.join("\n"));
+  const pageErrors = errors.filter((e) => !e.includes("Simulovaná chyba"));
+  assert.deepEqual(pageErrors, [], pageErrors.join("\n"));
   console.log(`\nOznámení a potvrzení: ${passed.length} kontrol prošlo.`);
 } finally {
   await browser?.close();

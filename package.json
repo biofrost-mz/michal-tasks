@@ -30,7 +30,8 @@
     "test:auth": "node scripts/check-auth.mjs",
     "test:onboarding": "node scripts/check-onboarding.mjs",
     "test:pwa-update": "node scripts/check-pwa-update.mjs",
-    "test:feedback": "node scripts/check-feedback.mjs"
+    "test:feedback": "node scripts/check-feedback.mjs",
+    "test:cleanup": "node scripts/check-cleanup.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

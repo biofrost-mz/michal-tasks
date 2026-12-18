@@ -227,8 +227,13 @@ try {
       assert.equal(await page.locator(".shortcuts-fab").count(), 0, "plovoucí tlačítko zkratek v pilotu není");
       assert.equal(await page.locator(".zs-top kbd").count(), 0, "lišta bez klávesových nápověd");
       await page.locator(".zs-rail-bottom").getByRole("button", { name: /zkratky/i }).click();
-      await page.locator(".shortcut-helper").getByText("Tým").waitFor();
+      const sh = page.getByRole("dialog", { name: "Klávesové zkratky" });
+      await sh.locator(".shortcut-helper").getByText("Tým").waitFor();
+      assert.ok(await sh.locator("kbd").count() > 10, "zkratky jako kbd");
+      assert.equal(await sh.locator(".sh-row", { hasText: "Vyhledávání" }).locator("kbd").innerText(), "/", "klávesa / pro hledání");
+      if (width === 1240) { await page.waitForTimeout(300); await page.screenshot({ path: "scratch/etapa9-oznameni/zkratky-1240.png" }); }
       await page.keyboard.press("Escape");
+      await sh.waitFor({ state: "detached" });
       ok(`${width}: zkratky jsou jen dole v levém panelu a otevřou přehled`);
     }
     // Hledání (⌘K)

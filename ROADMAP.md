@@ -154,6 +154,11 @@ Po schválení rozšíření pilotu přibylo sedm předvoleb, správa vlastních
 - **Kontrola:** `npm run test:pwa-update` 6/6.
 - **Hotovo · oznámení a potvrzení** v novém stylu pro celou aplikaci beze změny API. Kontrola `npm run test:feedback` 6/6.
 - **Hotovo · úklid** `atlas-shell.css`: −249 řádků nepoužitých tříd.
+- **Hotovo · chybové obrazovky, zkratky, týdenní úklid a AI třídění** v novém stylu:
+  - chyby vykreslení se nově zapisují do chybového logu;
+  - týdenní úklid posílá úkoly do koše místo mazání a *Ponechat vše* ukáže jedno oznámení;
+  - AI třídění doplňuje jen chybějící údaje.
+- **Kontrola:** `test:feedback` 10/10, `test:cleanup` 6/6.
 - **Připraveno · skupina 1:** Vzhled, Profil, Doručování a Tým jsou zapnuté v produkčním buildu. Prostor zatím ne. Na `main` až po souhlasu.
 
 ### Etapa 8 · Administrace · 18. 12. 2026

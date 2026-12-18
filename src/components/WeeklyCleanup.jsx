@@ -1,261 +1,152 @@
-import React, { useMemo, useRef, useState } from "react";
+// Týdenní úklid v novém stylu (etapa 9): úkoly bez aktivity 14 dní, rychlé rozhodnutí
+// a volitelná rada AI. Logika v src/cleanup/cleanup.js, volání AI přes aiService.
+import React, { useRef, useState } from "react";
+import { Archive, CalendarClock, Check, Sparkles, ThumbsUp, Trash2 } from "lucide-react";
 import { useApp } from "../context/AppContext.jsx";
 import { useToast } from "./Toast.jsx";
-import Icon from "./Icon.jsx";
+import { DesignRoot } from "../design/DesignRoot.jsx";
+import { Dialog } from "../design/Controls.jsx";
+import { AccessState } from "../design/States.jsx";
+import Button from "./ui/Button.jsx";
 import { formatDateKey } from "../locale.js";
 import { startOfToday } from "../utils.js";
-import { supabase } from "../supabase.js";
+import { invokeAiTaskAssist } from "../services/aiService.js";
 import { parseAiJsonResult } from "../utils/aiErrors.js";
+import { STALE_DAYS, VERDICTS, adviceMap, agoLabel, cleanupPayload, daysAgo, staleTasks } from "../cleanup/cleanup.js";
+import "../cleanup/cleanup.css";
 
-const STALE_DAYS = 14;
-
-const VERDICT_META = {
-  done: { label: "Dokončit", color: "#22c55e" },
-  snooze: { label: "Odložit", color: "#3b82f6" },
-  split: { label: "Rozdělit", color: "#f59e0b" },
-  delete: { label: "Smazat", color: "#ef4444" },
-};
-
-function getDaysAgo(ts) {
-  if (!ts) return null;
-  return Math.floor((Date.now() - ts) / 86400000);
-}
-
-function staleDaysLabel(days) {
-  if (days === null) return "";
-  if (days === 0) return "dnes";
-  if (days === 1) return "včera";
-  if (days < 7) return `${days} d`;
-  if (days < 30) return `${Math.floor(days / 7)} t`;
-  return `${Math.floor(days / 30)} m`;
-}
+const ICON = { size: 15, strokeWidth: 1.75, "aria-hidden": true };
 
 export default function WeeklyCleanup({ onClose }) {
-  const { tasks, updateTask, deleteTask, projects, pushUndo } = useApp();
+  const { tasks, updateTask, deleteTask, projects, pushUndo, canEditContent, uiSettings } = useApp();
   const toast = useToast();
-
-  // eslint-disable-next-line react-hooks/purity
-  const openedAtRef = useRef(Date.now());
-
-  const staleTasks = useMemo(() => {
-    const staleCutoff = openedAtRef.current - STALE_DAYS * 86400000;
-    return tasks
-      .filter((t) => {
-        if (t.status === "done" || t.status === "deleted") return false;
-        const lastActivity = t.updatedAt || t.createdAt || 0;
-        return lastActivity < staleCutoff;
-      })
-      .sort((a, b) => (a.updatedAt || a.createdAt || 0) - (b.updatedAt || b.createdAt || 0));
-  }, [tasks]);
-
-  const [dismissed, setDismissed] = useState(new Set());
-  const [aiAdvice, setAiAdvice] = useState({});
+  // Seznam se počítá k okamžiku otevření, aby úkoly během rozhodování neposkakovaly.
+  const [openedAt] = useState(() => Date.now());
+  const [dismissed, setDismissed] = useState(() => new Set());
+  const [advice, setAdvice] = useState({});
   const [aiLoading, setAiLoading] = useState(false);
+  const busy = useRef(false);
 
-  const visible = staleTasks.filter((t) => !dismissed.has(t.id));
+  const visible = staleTasks(tasks, openedAt).filter((t) => !dismissed.has(t.id));
+  const dismiss = (id) => setDismissed((prev) => new Set(prev).add(id));
+  const short = (t) => `„${(t.title || "Bez názvu").slice(0, 30)}“`;
 
-  const dismiss = (id) => setDismissed((prev) => new Set([...prev, id]));
-
-  const handleDone = (t) => {
+  const done = (t) => {
     updateTask(t.id, { status: "done" });
-    pushUndo(`Hotovo: "${t.title?.slice(0, 30)}"`, () => updateTask(t.id, { status: t.status }));
+    pushUndo(`Hotovo: ${short(t)}`, () => updateTask(t.id, { status: t.status }));
     dismiss(t.id);
   };
-
-  const handleSnooze = (t, days = 7) => {
+  const snooze = (t, days) => {
     const d = startOfToday();
     d.setDate(d.getDate() + days);
     updateTask(t.id, { dueDate: formatDateKey(d) });
     dismiss(t.id);
-    const label = days === 1 ? "na zítra" : `o ${days} dní`;
-    toast(`Odloženo ${label}: "${t.title?.slice(0, 30)}"`, "success");
+    toast(`Odloženo ${days === 1 ? "na zítra" : `o ${days} dní`}: ${short(t)}`, "success");
+  };
+  const trash = (t) => { deleteTask(t.id); dismiss(t.id); };
+  const keep = (t) => { updateTask(t.id, { updatedAt: Date.now() }); dismiss(t.id); };
+
+  const keepAll = () => {
+    const list = visible;
+    list.forEach(keep);
+    const n = list.length;
+    toast(n === 1 ? "Úkol ponechán" : n < 5 ? `Ponechány ${n} úkoly` : `Ponecháno ${n} úkolů`, "success");
   };
 
-  const handleDelete = (t) => {
-    deleteTask(t.id);
-    dismiss(t.id);
-  };
-
-  const handleKeep = (t) => {
-    updateTask(t.id, { updatedAt: Date.now() });
-    dismiss(t.id);
-    toast("Úkol ponechán", "success");
-  };
-
-  const handleAiReview = async () => {
-    if (!visible.length || aiLoading) return;
+  const review = async () => {
+    if (!visible.length || busy.current) return;
+    busy.current = true;
     setAiLoading(true);
     try {
-      const payloadTasks = visible.slice(0, 15).map((t) => ({
-        id: t.id,
-        title: t.title,
-        daysAgo: getDaysAgo(t.updatedAt || t.createdAt) ?? STALE_DAYS,
-        dueDate: t.dueDate || null,
-        priority: t.priority || null,
-      }));
-      const { data, error } = await supabase.functions.invoke("ai-task-assist", {
-        body: { action: "cleanup_review", tasks: payloadTasks },
-      });
+      const { data, error } = await invokeAiTaskAssist({ action: "cleanup_review", tasks: cleanupPayload(visible, openedAt) });
       if (error || data?.error) {
-        toast(data?.error || error?.message || "AI doporučení se nepodařilo načíst", "error");
+        toast(data?.error || error?.message || "Doporučení AI se nepodařilo načíst.", "error");
         return;
       }
-      const parsed = parseAiJsonResult(data?.result || "[]");
-      if (!Array.isArray(parsed)) {
-        toast("AI vrátilo nečekaný formát odpovědi", "error");
-        return;
-      }
-      const nextMap = {};
-      for (const item of parsed) {
-        if (item?.id && item?.verdict) {
-          nextMap[item.id] = { verdict: item.verdict, reason: item.reason || "" };
-        }
-      }
-      setAiAdvice(nextMap);
-      toast("AI doporučení připravena ✨", "success");
+      const map = adviceMap(parseAiJsonResult(data?.result || "[]"), visible.map((t) => t.id));
+      if (!map) { toast("AI vrátila odpověď v nečekaném formátu.", "error"); return; }
+      setAdvice(map);
+      toast(Object.keys(map).length ? "Doporučení AI jsou u úkolů." : "AI nemá k těmto úkolům doporučení.", "success");
     } catch (err) {
-      toast(err?.message || "Chyba při AI revizi", "error");
+      toast(err?.message || "Doporučení AI se nepodařilo načíst.", "error");
     } finally {
+      busy.current = false;
       setAiLoading(false);
     }
   };
 
+  const today = formatDateKey(startOfToday());
   const allDone = visible.length === 0;
+  const description = allDone
+    ? "Žádné úkoly bez aktivity. Vše je vyřešené."
+    : `${visible.length} ${visible.length === 1 ? "úkol je" : visible.length < 5 ? "úkoly jsou" : "úkolů je"} bez aktivity déle než ${STALE_DAYS} dní. Rozhodni, co s nimi.`;
 
   return (
-    <div
-      onClick={onClose}
-      style={{
-        position: "fixed", inset: 0, zIndex: 2000,
-        background: "rgba(0,0,0,0.6)", backdropFilter: "blur(6px)",
-        display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
-      }}
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        style={{
-          background: "var(--surface)", border: "1px solid var(--border)",
-          borderRadius: 20, width: "100%", maxWidth: 580,
-          maxHeight: "min(82vh, 660px)", display: "flex", flexDirection: "column",
-          boxShadow: "0 24px 64px rgba(0,0,0,0.5)", overflow: "hidden",
-        }}
-      >
-        {/* Header */}
-        <div style={{
-          padding: "20px 24px 16px", borderBottom: "1px solid var(--border-soft)",
-          display: "flex", alignItems: "flex-start", justifyContent: "space-between", flexShrink: 0,
-        }}>
-          <div>
-            <div style={{ fontSize: 20, fontWeight: 800, color: "var(--text)", marginBottom: 4 }}>
-              🧹 Týdenní čistka
-            </div>
-            <div style={{ fontSize: 13, color: "var(--text-3)", lineHeight: 1.5 }}>
-              {allDone
-                ? "Vše vyřešeno — systém je čistý."
-                : `${visible.length} úkolů bez aktivity déle než ${STALE_DAYS} dní. Rychle rozhodni, co s nimi.`}
-            </div>
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0, marginLeft: 12 }}>
-            {!allDone && (
-              <button
-                type="button"
-                onClick={handleAiReview}
-                disabled={aiLoading}
-                style={{
-                  padding: "7px 12px", borderRadius: 8,
-                  border: "1px solid var(--accent-soft)", background: "var(--accent-soft)",
-                  color: "var(--accent)", fontSize: 12, fontWeight: 700, cursor: "pointer",
-                  opacity: aiLoading ? 0.6 : 1,
-                }}
-              >
-                {aiLoading ? "Analyzuji…" : "✨ AI doporučení"}
-              </button>
-            )}
-            <button onClick={onClose} style={{ background: "var(--input)", border: "1px solid var(--border)", borderRadius: 8, width: 32, height: 32, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
-              <Icon name="x" size={15} color="var(--text-2)" />
-            </button>
-          </div>
-        </div>
-
-        {/* Task list */}
-        <div style={{ overflowY: "auto", flex: 1, padding: "8px 16px 16px" }}>
-          {allDone ? (
-            <div style={{ textAlign: "center", padding: "40px 0", color: "var(--text-3)" }}>
-              <div style={{ fontSize: 48, marginBottom: 12 }}>✅</div>
-              <div style={{ fontSize: 15, fontWeight: 600, color: "var(--text-2)" }}>Čisto!</div>
-              <div style={{ fontSize: 13, marginTop: 6 }}>Skvělá práce — žádné staré úkoly nezůstaly.</div>
-            </div>
+    <DesignRoot settings={uiSettings} className="wc-root">
+      <Dialog
+        open
+        onClose={onClose}
+        title="Týdenní úklid"
+        description={description}
+        footer={
+          allDone || !canEditContent ? (
+            <Button variant="primary" onClick={onClose}>Zavřít</Button>
           ) : (
-            visible.map((t) => {
-              const proj = projects.find((p) => p.id === t.projectId);
-              const daysAgo = getDaysAgo(t.updatedAt || t.createdAt);
-              const advice = aiAdvice[t.id];
-              const verdictMeta = advice ? VERDICT_META[advice.verdict] || VERDICT_META.snooze : null;
-              return (
-                <div key={t.id} style={{
-                  padding: "12px 4px", borderBottom: "1px solid var(--border-soft)",
-                  display: "flex", flexDirection: "column", gap: 8,
-                }}>
-                  <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 14, fontWeight: 600, color: "var(--text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                        {t.title || "Bez názvu"}
-                      </div>
-                      <div style={{ fontSize: 12, color: "var(--text-3)", marginTop: 2, display: "flex", gap: 8, flexWrap: "wrap" }}>
-                        {proj && <span style={{ color: "var(--accent)", fontWeight: 500 }}>{proj.name}</span>}
-                        {daysAgo !== null && <span>naposledy: {staleDaysLabel(daysAgo)} zpět</span>}
-                        {t.dueDate && <span style={{ color: t.dueDate < formatDateKey(startOfToday()) ? "#ef4444" : "var(--text-3)" }}>termín: {t.dueDate}</span>}
-                      </div>
-                      {advice && verdictMeta && (
-                        <div style={{ marginTop: 6, display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--text-2)" }}>
-                          <span style={{ padding: "1px 7px", borderRadius: 999, fontSize: 11, fontWeight: 700, background: `${verdictMeta.color}18`, color: verdictMeta.color, border: `1px solid ${verdictMeta.color}33` }}>
-                            ✨ {verdictMeta.label}
-                          </span>
-                          <span>{advice.reason}</span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                    <button onClick={() => handleDone(t)} style={actionBtn("#22c55e")}>✓ Hotovo</button>
-                    <button onClick={() => handleSnooze(t, 1)} style={actionBtn("#3b82f6")}>☀️ Zítra</button>
-                    <button onClick={() => handleSnooze(t, 7)} style={actionBtn("#3b82f6")}>😴 +7 dní</button>
-                    <button onClick={() => handleSnooze(t, 30)} style={actionBtn("#3b82f6")}>🗓 +30 dní</button>
-                    <button onClick={() => handleKeep(t)} style={actionBtn("var(--text-2)")}>👍 Ponechat</button>
-                    <button onClick={() => handleDelete(t)} style={actionBtn("#ef4444")}>🗑 Smazat</button>
-                  </div>
-                </div>
-              );
-            })
-          )}
-        </div>
-
-        {/* Footer */}
-        {!allDone && (
-          <div style={{ padding: "12px 24px", borderTop: "1px solid var(--border-soft)", display: "flex", gap: 8, justifyContent: "flex-end", flexShrink: 0 }}>
-            <button
-              onClick={() => {
-                visible.forEach((t) => handleKeep(t));
-                toast("Všechny úkoly ponechány", "success");
-              }}
-              style={{ padding: "8px 16px", borderRadius: 8, border: "1px solid var(--border)", background: "var(--input)", color: "var(--text-2)", fontSize: 13, cursor: "pointer" }}
-            >
-              Ponechat vše
-            </button>
-            <button onClick={onClose} style={{ padding: "8px 16px", borderRadius: 8, border: "none", background: "var(--accent)", color: "var(--bg)", fontSize: 13, fontWeight: 700, cursor: "pointer" }}>
-              Hotovo
-            </button>
+            <>
+              <Button variant="ghost" onClick={review} loading={aiLoading}>
+                <Sparkles {...ICON} /> {aiLoading ? "Ptám se AI…" : "Doporučení AI"}
+              </Button>
+              <span className="wc-spacer" />
+              <Button variant="secondary" onClick={keepAll}>Ponechat vše</Button>
+              <Button variant="primary" onClick={onClose}>Hotovo</Button>
+            </>
+          )
+        }
+      >
+        {!canEditContent && <AccessState />}
+        {allDone ? (
+          <div className="wc-clean">
+            <span className="wc-clean-mark" aria-hidden="true"><Check size={24} strokeWidth={2} /></span>
+            <strong>Čisto</strong>
           </div>
+        ) : (
+          <ul className="wc-list">
+            {visible.map((t) => {
+              const proj = projects.find((p) => p.id === t.projectId);
+              const tip = advice[t.id];
+              return (
+                <li key={t.id} className="wc-item">
+                  <div className="wc-head">
+                    <strong className="wc-title">{t.title || "Bez názvu"}</strong>
+                    <span className="wc-meta">
+                      {proj && <span className="wc-proj">{proj.name}</span>}
+                      <span>naposledy {agoLabel(daysAgo(t.updatedAt || t.createdAt, openedAt))}</span>
+                      {t.dueDate && <span data-late={t.dueDate < today || undefined}>termín {t.dueDate}</span>}
+                    </span>
+                    {tip && (
+                      <span className="wc-tip" data-verdict={tip.verdict}>
+                        <Sparkles size={13} strokeWidth={1.75} aria-hidden="true" />
+                        <b>{VERDICTS[tip.verdict]}</b>{tip.reason && <span> · {tip.reason}</span>}
+                      </span>
+                    )}
+                  </div>
+                  {canEditContent && (
+                    <div className="wc-actions" role="group" aria-label={`Co s úkolem ${t.title || "Bez názvu"}`}>
+                      <Button size="sm" variant="secondary" onClick={() => done(t)}><Check {...ICON} /> Hotovo</Button>
+                      <Button size="sm" variant="secondary" onClick={() => snooze(t, 1)}><CalendarClock {...ICON} /> Zítra</Button>
+                      <Button size="sm" variant="secondary" onClick={() => snooze(t, 7)}>+7 dní</Button>
+                      <Button size="sm" variant="secondary" onClick={() => snooze(t, 30)}>+30 dní</Button>
+                      <Button size="sm" variant="ghost" onClick={() => keep(t)}><ThumbsUp {...ICON} /> Ponechat</Button>
+                      <Button size="sm" variant="ghost" className="wc-trash" onClick={() => trash(t)}><Trash2 {...ICON} /> Do koše</Button>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
         )}
-      </div>
-    </div>
+        <p className="wc-foot"><Archive size={13} strokeWidth={1.75} aria-hidden="true" /> Úkoly v koši jdou obnovit.</p>
+      </Dialog>
+    </DesignRoot>
   );
-}
-
-function actionBtn(color) {
-  return {
-    padding: "6px 11px", borderRadius: 7, border: `1px solid ${color}22`,
-    background: `${color}11`, color, fontSize: 12, fontWeight: 600,
-    cursor: "pointer", transition: "background .15s",
-  };
 }

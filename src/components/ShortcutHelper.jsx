@@ -1,19 +1,22 @@
 import React from "react";
-import Icon from "./Icon.jsx";
+import { DesignRoot } from "../design/DesignRoot.jsx";
+import { Dialog } from "../design/Controls.jsx";
+import { useApp } from "../context/AppContext.jsx";
+import "../feedback/feedback.css";
 import { navPilot } from "../shell/navPilot.js";
 
 const SHORTCUT_GROUPS = [
   {
     title: "Navigace",
     shortcuts: [
-      { label: "Vyhledávání / Command Palette", keys: ["⌘", "K"] },
+      { label: "Hledání a příkazy", keys: ["⌘", "K"] },
       ...(navPilot ? [{ label: "Vyhledávání", keys: ["/"] }] : []),
-      { label: "Přehled (Dashboard)", keys: ["G", "H"] },
+      { label: "Přehled", keys: ["G", "H"] },
       { label: "Úkoly", keys: ["G", "T"] },
       { label: "Rychlý seznam", keys: ["G", "Q"] },
       { label: "Projekty", keys: ["G", "J"] },
       { label: "Poznámky", keys: ["G", "N"] },
-      { label: "Plán (Timeline)", keys: ["G", "P"] },
+      { label: "Plán", keys: ["G", "P"] },
       ...(navPilot ? [
         { label: "Štítky", keys: ["G", "S"] },
         { label: "Upozornění", keys: ["G", "I"] },
@@ -35,7 +38,7 @@ const SHORTCUT_GROUPS = [
       { label: "Další / Předchozí úkol", keys: ["J", "/", "K"] },
       { label: "Otevřít detail", keys: ["Enter"] },
       { label: "Označit jako hotovo", keys: ["D"] },
-      { label: "Hvězdička (top)", keys: ["S"] },
+      { label: "Zařadit do Top", keys: ["S"] },
       { label: "Priorita Nízká / Střední / Vysoká", keys: ["1", "/", "2", "/", "3"] },
       { label: "Termín Dnes / Zítra / +7 dní", keys: ["T", "/", "M", "/", "W"] },
       { label: "Vybrat úkol pro hromadné akce", keys: ["X"] },
@@ -43,49 +46,35 @@ const SHORTCUT_GROUPS = [
   },
 ];
 
+// Etapa 9: přehled zkratek v novém stylu (Dialog v DesignRoot). Escape a křížek zavřou.
 export default function ShortcutHelper({ onClose }) {
+  const { uiSettings } = useApp();
   return (
-    <div
-      className="shortcut-helper-overlay"
-      onClick={onClose}
-    >
-      <div
-        className="shortcut-helper"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="shortcut-helper-head">
-          <div className="shortcut-helper-title">Klávesové zkratky</div>
-          <button className="shortcut-helper-close" onClick={onClose}>
-            <Icon name="x" size={14} color="currentColor" strokeWidth={2} />
-          </button>
-        </div>
-        <div className="shortcut-helper-body">
+    <DesignRoot settings={uiSettings} className="sh-root">
+      <Dialog open onClose={onClose} title="Klávesové zkratky">
+        <div className="shortcut-helper sh-body">
           {SHORTCUT_GROUPS.map((group) => (
-            <div key={group.title} className="shortcut-group">
-              <div className="shortcut-group-title">{group.title}</div>
-              {group.shortcuts.map((s) => (
-                <div key={s.label} className="shortcut-row">
-                  <span className="shortcut-label">{s.label}</span>
-                  <span className="shortcut-keys">
-                    {s.keys.map((k, i) => (
-                      <React.Fragment key={i}>
-                        {i > 0 && k !== "/" && s.keys[i - 1] !== "/" && (
-                          <span className="shortcut-plus">+</span>
-                        )}
-                        {k === "/" ? (
-                          <span className="shortcut-plus" style={{ padding: "0 2px" }}>/</span>
-                        ) : (
-                          <span className="shortcut-key">{k}</span>
-                        )}
-                      </React.Fragment>
-                    ))}
-                  </span>
-                </div>
-              ))}
-            </div>
+            <section key={group.title} className="sh-group" aria-label={group.title}>
+              <h3>{group.title}</h3>
+              <dl>
+                {group.shortcuts.map((s) => (
+                  <div key={s.label} className="sh-row">
+                    <dt>{s.label}</dt>
+                    <dd>
+                      {s.keys.map((k, i) =>
+                        // „/“ mezi dvěma klávesami znamená „nebo“, samotné „/“ je klávesa hledání.
+                        k === "/" && i > 0 && i < s.keys.length - 1
+                          ? <span key={i} className="sh-sep">nebo</span>
+                          : <kbd key={i}>{k}</kbd>,
+                      )}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
           ))}
         </div>
-      </div>
-    </div>
+      </Dialog>
+    </DesignRoot>
   );
 }

@@ -82,6 +82,32 @@ Dva buildy a snímky jsou v `scratch/pwa-update/`.
 - **Kontrola:** `npm run test:feedback` prošel **6/6** na desktopu v tmavém motivu a na iPhonu ve světlém. Prošly i kontroly obrazovek, které potvrzení a oznámení používají: quick, notes, tags, tags-advanced, trash, workspace, appearance, profile, delivery a team.
 - **Úklid `atlas-shell.css`:** odstraněno 42 pravidel s nikde nepoužitými třídami a ze 3 seznamů selektorů jen nepoužitá část, celkem −249 řádků. Třídy `l1`–`l4` zůstávají, skládají se dynamicky v přehledu (`streak-cell`).
 
+## 3d. Chybové obrazovky, zkratky, týdenní úklid a AI třídění (19. 12.)
+
+- **Chybové obrazovky** (`ErrorBoundary`, `src/feedback/ErrorFallback.jsx`) jsou v novém stylu:
+  - chyba sekce je `Notice` uvnitř stránky, ostatní části běží dál;
+  - chyba aplikace zabere celou obrazovku a podle motivu nabídne *Zkusit znovu* a *Načíst stránku znovu*;
+  - technické detaily jsou sbalené.
+- **Nově se chyby zapisují do logu** jako `render_error` se sekcí a stackem. Dřív se chyba zachycená Reactem do chybového logu v Administraci nedostala. Redakce tajemství proběhne v `errorLogsService`.
+- **Klávesové zkratky** (`ShortcutHelper`) jsou `Dialog` s `kbd` a odstraněno je 121 řádků starého CSS. Opraveno zobrazení klávesy „/“ pro hledání.
+- **Týdenní úklid** (`WeeklyCleanup`):
+  - výběr úkolů a čtení odpovědi AI jsou v `src/cleanup/cleanup.js` s testy;
+  - AI se volá přes `aiService` místo přímého `supabase.functions.invoke`;
+  - bez emoji; „Smazat“ je nově „Do koše“, protože úkol jde do koše;
+  - *Ponechat vše* ukáže jedno oznámení místo jednoho za každý úkol;
+  - čtenář prostoru vidí jen stav bez akcí;
+  - AI dostane nejvýš 15 úkolů bez popisu a doporučení přijme jen ke známým úkolům.
+- **AI třídění** (`AIInboxTriage`):
+  - mapování návrhů je v `src/cleanup/triage.js` s testy;
+  - doplňuje jen chybějící údaje a jen existující projekty a štítky; smazané projekty AI nevidí a opakovaný návrh se ignoruje;
+  - nový styl, výběr návrhů zaškrtnutím;
+  - v hledání je opravený popisek z „AI roztřídit Rychlý seznam“ na „Roztřídit úkoly pomocí AI“.
+- **Oznámení na telefonu** se při otevřeném spodním okně zobrazí nahoře, aby nezakryla jeho tlačítka. Dialogy nastavují pevnou šířku jen od 768 px, takže na telefonu zůstávají přes celou šířku.
+- **Kontroly:**
+  - `npm run test:feedback` 10/10 (oznámení, potvrzení, chyba sekce a aplikace, log bez tajemství);
+  - `npm run test:cleanup` 6/6 (úklid a třídění na desktopu i iPhonu, falešná AI);
+  - `test:shell` 109 včetně zkratek.
+
 ## 3c. Skupina 1 zapnutá v kódu (čeká na souhlas s odesláním)
 
 - Ve `vite.config.js` je pro produkční build výchozí hodnota `true` u `VITE_APPEARANCE_PILOT`, `VITE_PROFILE_PILOT`, `VITE_DELIVERY_PILOT` a `VITE_TEAM_PILOT`.
