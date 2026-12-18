@@ -142,7 +142,7 @@
 .as-empty { color: var(--as-muted); font-size: 13px; margin: 12px 0 4px; }
 
 /* Dialog a seznamy */
-.as-dialog { width: min(560px, calc(100vw - 24px)); max-height: min(720px, calc(100dvh - 32px)); padding: 0; border: 1px solid var(--as-line); border-radius: var(--zt-modal-radius); background: var(--as-surface); color: var(--as-fg); box-shadow: 0 24px 60px #00191433; overflow: hidden; }
+.as-dialog { margin: auto; width: min(560px, calc(100vw - 24px)); max-height: min(720px, calc(100dvh - 32px)); padding: 0; border: 1px solid var(--as-line); border-radius: var(--zt-modal-radius); background: var(--as-surface); color: var(--as-fg); box-shadow: 0 24px 60px #00191433; overflow: hidden; }
 .as-dialog::backdrop { background: color-mix(in srgb, #0b1512 44%, transparent); backdrop-filter: blur(3px); }
 .as-dialog-body { padding: 20px 22px 22px; max-height: inherit; overflow: auto; overscroll-behavior: contain; }
 .as-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }

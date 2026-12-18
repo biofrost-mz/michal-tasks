@@ -117,7 +117,12 @@ Po schválení rozšíření pilotu přibylo sedm předvoleb, správa vlastních
 - **Statistiky** podle předlohy ze skutečných dat prostoru: filtr projektu, vývoj úkolů za 7/14/30 dní s porovnáním, stav úkolů, *K řešení*, porovnání projektů, řešitelé, Rychlý seznam a přílohy ze skutečné tabulky `attachments`. Detaily mají hledání a CSV.
 - **Oprava:** správce při přímém otevření `#admin` / `#admin-users` nebo po obnovení stránky skončil na přehledu. Přesměrování teď čeká na dokončené ověření.
 - **Kontrola:** `npm run test:admin`, 45/45 na 320–1440 px.
-- **Zbývá:** správa uživatelů (globální účty vs. členové prostoru) a technická administrace (export bez obsahu AI zadání).
+- **Správa uživatelů:**
+  - **Problém:** mazání účtu by kaskádou smazalo jeho úkoly a projekty i ve sdílených prostorech.
+  - **Oprava:** smazat jde jen prázdný účet. Správce a vlastník prostoru jsou chránění. U účtu jsou vidět jeho prostory a role a jde je měnit. Funkční je i přidání do prostoru.
+  - **Kontrola:** `npm run test:admin-users`, 30/30.
+  - **Čeká:** nasazení Edge funkce `admin-users`.
+- **Zbývá:** technická administrace (export bez obsahu AI zadání).
 
 ### Etapa 4 · Rychlý seznam
 

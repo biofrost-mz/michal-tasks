@@ -57,8 +57,50 @@ Snímky jsou v `scratch/etapa8-admin/`. Dále prošlo: lint (0 chyb), 347 testů
 
 **Známé.** Přepočet probíhá na klientu z načtených dat aktivního prostoru, což pro jednoho uživatele stačí. Starší karta Diagnostika při otevření Administrace měří latenci DB a ukazuje toast; řeší se v technické části.
 
+## Správa uživatelů (hotovo v kódu 18. 12. 2026; Edge funkce čeká na nasazení)
+
+**Nálezy:**
+- **Mazání účtu ničilo data.** `tasks.owner`, `projects.owner`, `tags.owner`, `task_tags.owner` a `attachments.owner` mají `ON DELETE CASCADE` na `auth.users`. Smazání účtu by tedy smazalo všechny úkoly a projekty, které účet vytvořil, i ve sdílených prostorech. Hláška přitom tvrdila „aplikační data se nemažou“. U účtu s poznámkami, Rychlým seznamem nebo přiřazenými úkoly zase mazání skončilo chybou cizího klíče (`NO ACTION`). Prostor, jehož jediný vlastník by byl smazán, by zůstal bez vlastníka.
+- **Seznam účtů nejspíš vůbec nefungoval.** `supabase.functions.invoke` posílá bez těla `POST`, funkce takový požadavek nečekala a `JSON.parse("")` vracel 400. Plyne to z kódu, na produkci jako správce neověřeno.
+- **„Přidat do workspace“ nikdy nenabídl žádný prostor**, protože funkce prostory nevracela.
+- **Ochrana vlastníka chyběla.** `add_to_workspace` přes `upsert` mohl vlastníka prostoru přepsat na člena a role `owner` šla přidělit.
+- **Ikony.** Ikony `ban`, `user-plus`, `trash-2` a `arrow-left` v `Icon.jsx` neexistují, takže se nezobrazovaly.
+
+**Oprava:**
+- **`supabase/functions/admin-users/policy.ts`** obsahuje čistá pravidla s testy `policy.test.ts` ve Vitestu.
+  - Smazat jde jen účet, který není systémový správce, nevlastní úkoly, projekty, poznámky, Rychlý seznam ani přílohy, není řešitelem úkolů a není jediným vlastníkem prostoru. Jinak server vrátí 409 s důvody česky.
+  - Zakázat systémového správce nejde.
+  - Přidělit jde jen role `admin`, `member` a `viewer`. Vlastníka nejde změnit ani odebrat.
+- **`index.ts`:**
+  - Seznam je `{action:"list"}` nebo požadavek bez těla a vrací prostory, členství s rolemi, příznak správce a `me`.
+  - Nová akce `remove_from_workspace`.
+  - Kontrola metody (405) a obecná chyba bez detailů.
+- **`src/services/adminUsersService.js`** volá funkci a čte důvody z odpovědi 409. Má 5 testů.
+- **`AdminUsersPage.jsx`:**
+  - U účtu ukazuje rozbalitelné prostory s rolemi; roli jde změnit a účet z prostoru odebrat.
+  - Přidat do prostoru jde jen do prostorů, kde účet ještě není.
+  - Zakázání a smazání jsou skryté u vlastního účtu a u správců.
+  - Mazání ukáže důvody odmítnutí přímo v dialogu.
+  - Hledá bez diakritiky i podle názvu prostoru.
+  - Používá ikony z `lucide-react` a nativní `<dialog>`.
+- **Karta Administrace → *Uživatelé*** (dřív *Členové týmu*) odděluje účty celé aplikace od členů aktivního prostoru.
+
+**Ověření:**
+- `npm run test:admin-users` prošel **30/30** na 1440/900/390 (tmavý)/320 px. Falešná `admin-users` uplatňuje stejný `policy.ts` jako server. Kontrola pokrývá:
+  - neadmin na `#admin-users` nic nenačte;
+  - prostory a role účtu, ochranu vlastníka;
+  - odmítnuté smazání s důvody;
+  - ochranu správce a vlastního účtu;
+  - přidání a odebrání z prostoru, zakázání a smazání prázdného účtu;
+  - hledání a konzoli bez chyb.
+- Dále 356 testů, lint, build, `test:admin` 45/45 (i opravené vystředění dialogu) a `test:shell` 109/109.
+
+**Nasazení:** Edge funkci `admin-users` je potřeba nasadit na produkci se schválením (`supabase functions deploy admin-users`, JWT zůstává ověřované). Do té doby stránka na produkci volá starou funkci.
+
+**Zvážit později:** změnit `ON DELETE CASCADE` u `owner` na `SET NULL` nebo převod vlastnictví. To je změna schématu se schválením. Pro jednoho uživatele stačí pravidla výše.
+
 ## Plán zbytku etapy
 
 1. ~~Statistiky~~ hotovo (viz výše).
-2. Správa uživatelů: globální účty (`app_admins`, `admin-users`) oddělené od členů prostoru; oprávnění i při přímém otevření `#admin` / `#admin-users`.
+2. ~~Správa uživatelů~~ hotovo v kódu (viz výše); čeká nasazení Edge funkce.
 3. Technická administrace: export diagnostiky a záznamy chyb bez obsahu AI zadání.

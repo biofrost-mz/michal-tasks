@@ -19,7 +19,7 @@ const TAB_DEFS = [
   { id: "diagnostics", label: "Diagnostika systému", icon: "settings" },
   { id: "ai", label: "AI konzole", icon: "sparkles", statusKey: "ai" },
   { id: "logs", label: "Logy & Bug report", icon: "file-warning", statusKey: "logsCombined" },
-  { id: "users", label: "Členové týmu", icon: "users" },
+  { id: "users", label: "Uživatelé", icon: "users" },
   { id: "trash", label: "Koš", icon: "trash-2" },
 ];
 
@@ -471,8 +471,8 @@ export default function AdminPage() {
       {activeTab === "users" && (
         <div style={{ display: "grid", gap: 16 }}>
           <Card
-            title="Globální správa uživatelů"
-            subtitle="Přehled všech registrovaných uživatelů aplikace, analytika aktivity a akce (zakázat, smazat, přidat do workspace)."
+            title="Účty celé aplikace"
+            subtitle="Všechny registrované účty, jejich prostory a role. Zakázání, smazání prázdného účtu a přidání do prostoru."
             icon="shield"
             action={
               <SmallButton tone="accent" onClick={() => setPage("admin-users")}>
@@ -480,7 +480,7 @@ export default function AdminPage() {
               </SmallButton>
             }
           />
-          <Card title={`Členové workspace (${workspaceMembers.length})`} subtitle="Uživatelé aktuálního workspace." icon="users">
+          <Card title={`Členové tohoto prostoru (${workspaceMembers.length})`} subtitle="Jen aktivní prostor. Pozvánky a role spravuješ v Týmu." icon="users">
             <div style={{ display: "grid", gap: 10 }}>
               {workspaceMembers.map((member, index) => <UserRow key={member.id || member.userId || index} member={member} />)}
               {!workspaceMembers.length && <EmptyState title="Žádní členové" text="V aktuálním workspace nejsou načtení žádní členové." />}
