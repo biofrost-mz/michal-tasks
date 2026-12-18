@@ -13,19 +13,8 @@ clientsClaim()
 precacheAndRoute(self.__WB_MANIFEST)
 cleanupOutdatedCaches()
 
-/* Auto-activate new SW immediately on install */
-self.addEventListener('install', () => {
-  self.skipWaiting()
-})
-
-/* Tell all open clients to reload after new SW takes over */
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
-      clients.forEach((client) => client.postMessage({ type: 'FORCE_RELOAD' }))
-    })
-  )
-})
+/* Nová verze čeká, dokud ji uživatel nepotvrdí (zpráva SKIP_WAITING). Dřív se
+   aktivovala hned a otevřená okna se sama načetla znovu: rozepsaný text se ztratil. */
 
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'SKIP_WAITING') {

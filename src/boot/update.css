@@ -1,0 +1,21 @@
+/* Lišta nové verze (etapa 9). Nad spodní lištou na telefonu, tokeny --zt-*. */
+.upd-root .upd-bar {
+  position: fixed; z-index: 2147483647; left: 50%; transform: translateX(-50%);
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  width: min(480px, calc(100vw - 24px)); box-sizing: border-box;
+  display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 14px;
+  background: var(--zt-panel); color: var(--zt-text); border: 1px solid var(--zt-line);
+  border-radius: 16px; box-shadow: 0 18px 50px #00191433;
+  animation: upd-in var(--zt-enter, 220ms) ease-out both;
+}
+.upd-mark { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 10px;
+  background: color-mix(in srgb, var(--zt-action) 14%, transparent); color: var(--zt-action); }
+.upd-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.upd-text strong { font-size: 14px; font-weight: 650; }
+.upd-text span { font-size: 13px; color: var(--zt-muted); line-height: 1.4; }
+.upd-actions { display: flex; gap: 6px; flex: none; }
+@media (max-width: 767px) {
+  .upd-root .upd-bar { bottom: calc(84px + env(safe-area-inset-bottom)); flex-wrap: wrap; }
+  .upd-actions { width: 100%; justify-content: flex-end; }
+}
+@keyframes upd-in { from { opacity: 0; transform: translate(-50%, 8px); } }

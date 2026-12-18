@@ -13,6 +13,7 @@ import TaskDrawer from "./components/TaskDrawer.jsx";
 import CommandPalette from "./components/CommandPalette.jsx";
 import ShortcutHelper from "./components/ShortcutHelper.jsx";
 import BootScreen from "./boot/BootScreen.jsx";
+import AppUpdatePrompt from "./boot/AppUpdatePrompt.jsx";
 import { shouldShowWizard } from "./onboarding/onboarding.js";
 import { WifiOff } from "lucide-react";
 import { useOnline } from "./boot/useOnline.js";
@@ -75,96 +76,6 @@ function AppErrorReporter() {
   return null;
 }
 
-function AppUpdatePrompt() {
-  const toast = useToast();
-  const [updateSW, setUpdateSW] = useState(null);
-  const [updating, setUpdating] = useState(false);
-  const timersRef = useRef([]);
-
-  useEffect(() => {
-    const handleUpdateReady = (event) => {
-      if (event.detail?.updateSW) setUpdateSW(() => event.detail.updateSW);
-    };
-    const handleOfflineReady = () => toast("Aplikace je připravená offline.", "success");
-
-    window.addEventListener("app:update-ready", handleUpdateReady);
-    window.addEventListener("app:offline-ready", handleOfflineReady);
-    return () => {
-      window.removeEventListener("app:update-ready", handleUpdateReady);
-      window.removeEventListener("app:offline-ready", handleOfflineReady);
-      timersRef.current.forEach(clearTimeout);
-      timersRef.current = [];
-    };
-  }, [toast]);
-
-  if (!updateSW) return null;
-
-  const scheduleReload = (ms) => {
-    const id = window.setTimeout(() => window.location.reload(), ms);
-    timersRef.current.push(id);
-  };
-
-  const applyUpdate = async () => {
-    if (updating) return;
-    setUpdating(true);
-    let reloading = false;
-    const fallbackId = window.setTimeout(() => { reloading = true; window.location.reload(); }, 3000);
-    timersRef.current.push(fallbackId);
-    try {
-      navigator.serviceWorker?.addEventListener("controllerchange", () => {
-        if (!reloading) { reloading = true; window.location.reload(); }
-      }, { once: true });
-      await updateSW(true);
-      window.clearTimeout(fallbackId);
-      if (!reloading) scheduleReload(250);
-    } catch (error) {
-      window.clearTimeout(fallbackId);
-      console.warn("SW update failed:", error);
-      toast("Aktualizace se nepodařila spustit, načítám stránku znovu.", "error");
-      scheduleReload(700);
-    }
-  };
-
-  return (
-    <div
-      style={{
-        position: "fixed",
-        left: "50%",
-        bottom: "calc(var(--bottom-nav-height, 40px) + 44px)",
-        transform: "translateX(-50%)",
-        zIndex: 99998,
-        display: "flex",
-        alignItems: "center",
-        gap: 10,
-        width: "min(440px, calc(100vw - 28px))",
-        padding: "10px 12px",
-        borderRadius: 14,
-        border: "1px solid var(--border-soft)",
-        background: "color-mix(in srgb, var(--surface) 94%, transparent)",
-        boxShadow: "0 18px 48px rgba(0,0,0,.28)",
-        backdropFilter: "blur(16px)",
-        WebkitBackdropFilter: "blur(16px)",
-        fontFamily: "var(--font-ui)",
-      }}
-    >
-      <div style={{ width: 30, height: 30, borderRadius: 10, display: "grid", placeItems: "center", background: "var(--accent-soft)", color: "var(--accent)", flex: "0 0 auto" }}>
-        <Icon name="refresh-cw" size={15} color="currentColor" strokeWidth={2.3} />
-      </div>
-      <div style={{ minWidth: 0, flex: 1 }}>
-        <div style={{ color: "var(--text)", fontWeight: 850, fontSize: 13 }}>Je dostupná nová verze</div>
-        <div style={{ color: "var(--text-3)", fontSize: 11.5, marginTop: 2 }}>Aplikace se za chvíli načte v nové verzi.</div>
-      </div>
-      <button
-        type="button"
-        onClick={applyUpdate}
-        disabled={updating}
-        style={{ height: 32, borderRadius: 10, border: 0, background: "var(--accent)", color: "var(--bg)", padding: "0 12px", fontWeight: 900, fontSize: 12, flex: "0 0 auto", opacity: updating ? 0.72 : 1, cursor: updating ? "wait" : "pointer" }}
-      >
-        {updating ? "Aktualizuji..." : "Aktualizovat"}
-      </button>
-    </div>
-  );
-}
 
 function MobileFAB() {
   const { page, setPage } = useApp();
@@ -689,7 +600,6 @@ function AppShell() {
       )}
       <OfflineBanner visible={splashDone} />
       <AppErrorReporter />
-      <AppUpdatePrompt />
       {shouldShowWizard({ ready: splashDone, onboarding }) && (
         <Suspense fallback={null}>
           <OnboardingWizard />
@@ -855,6 +765,7 @@ export default function MichalTasks() {
                 <AppShell />
               </ErrorBoundary>
             </AuthGate>
+            <AppUpdatePrompt />
           </ConfirmProvider>
         </AppProvider>
       </ToastProvider>

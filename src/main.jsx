@@ -62,8 +62,11 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   const swScope = swBase.endsWith('/') ? swBase : `${swBase}/`;
   const swUrl = `${swScope}sw.js`;
 
+  // Znovu načíst jen při výměně verze. První instalace (žádný předchozí worker)
+  // stránku převezme bez načtení, aby se při prvním otevření nic neztratilo.
+  const hadController = Boolean(navigator.serviceWorker.controller);
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (refreshing) return;
+    if (refreshing || !hadController) return;
     refreshing = true;
     window.location.reload();
   });
@@ -74,12 +77,14 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     const updateSW = () => {
       registration.waiting?.postMessage({ type: 'SKIP_WAITING' });
     };
+    window.__appUpdate = updateSW;
     window.dispatchEvent(new CustomEvent('app:update-ready', { detail: { updateSW } }));
   };
 
   navigator.serviceWorker.register(swUrl, { scope: swScope }).then((registration) => {
+    // Nová verze čekala už při startu: nic ještě není rozepsané, použije se hned.
     if (registration.waiting && navigator.serviceWorker.controller) {
-      notifyUpdateReady(registration);
+      registration.waiting.postMessage({ type: 'SKIP_WAITING' });
     }
 
     registration.addEventListener('updatefound', () => {
@@ -97,15 +102,12 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     });
 
     registration.update().catch(() => {});
+    // Dlouho otevřená aplikace (iPhone PWA) zkontroluje novou verzi při návratu do popředí.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') registration.update().catch(() => {});
+    });
   }).catch((error) => {
     console.warn('SW registration failed:', error);
   });
 
-  /* Auto-reload when SW sends FORCE_RELOAD (fired on new SW activate) */
-  navigator.serviceWorker.addEventListener('message', (event) => {
-    if (event.data?.type === 'FORCE_RELOAD' && !refreshing) {
-      refreshing = true;
-      window.location.reload();
-    }
-  });
 }

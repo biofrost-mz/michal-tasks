@@ -28,7 +28,8 @@
     "test:admin-users": "node scripts/check-admin-users.mjs",
     "test:boot": "node scripts/check-boot.mjs",
     "test:auth": "node scripts/check-auth.mjs",
-    "test:onboarding": "node scripts/check-onboarding.mjs"
+    "test:onboarding": "node scripts/check-onboarding.mjs",
+    "test:pwa-update": "node scripts/check-pwa-update.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

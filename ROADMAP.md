@@ -146,8 +146,12 @@ Po schválení rozšíření pilotu přibylo sedm předvoleb, správa vlastních
   - Nastavení, Štítky, Koš, Rychlý seznam a Poznámky běží ve starém vzhledu.
 - **Navrženo:**
   - zapínat po skupinách, od nastavení účtu, s nouzovým vypnutím;
-  - nejdřív upravit aktualizaci PWA, která dnes po nasazení sama načte otevřenou aplikaci znovu;
   - 40 nepoužitých tříd v `atlas-shell.css` jako první úklid.
+- **Hotovo · aktualizace PWA:**
+  - otevřená aplikace se po nasazení už sama nenačte znovu;
+  - nabídne lištu v novém stylu a rozepsaný text zůstane;
+  - ani první instalace stránku nenačte znovu.
+- **Kontrola:** `npm run test:pwa-update` 6/6.
 
 ### Etapa 8 · Administrace · 18. 12. 2026
 

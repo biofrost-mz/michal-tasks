@@ -46,20 +46,30 @@ U každé skupiny:
 3. Den sledovat `client-error-log` v Administraci.
 4. Teprve potom pokračovat další skupinou.
 
-## 3. Aktualizace PWA: nález
+## 3. Aktualizace PWA (opraveno 18. 12.)
 
-Podle kódu (`src/sw.js` a `src/main.jsx`, zatím neověřeno v prohlížeči):
+**Nález ověřený v prohlížeči** dvěma produkčními buildy za sebou:
+- Nový service worker se aktivoval hned při instalaci a všem oknům poslal `FORCE_RELOAD`. Otevřená aplikace se po každém nasazení sama načetla znovu, takže rozepsaný text zmizel. Lišta „Je dostupná nová verze“ se nikdy neukázala.
+- Stránka se sama znovu načetla i při úplně prvním otevření.
 
-- Nový service worker volá `skipWaiting()` hned při instalaci. Po aktivaci pošle všem oknům `FORCE_RELOAD`.
-- Otevřená aplikace se proto po každém nasazení **sama znovu načte bez zeptání**. Rozepsaný text, který ještě není uložený, se může ztratit, třeba koncept poznámky nebo neuložené pole v detailu úkolu.
-- Lišta „Je dostupná nová verze“ (`AppUpdatePrompt`) se tak v praxi téměř neukáže. Navíc je ve starém stylu s vloženými barvami.
+**Oprava:**
+- `src/sw.js`: nová verze čeká na zprávu `SKIP_WAITING`. Okna už nedostávají `FORCE_RELOAD`.
+- `src/main.jsx`:
+  - stránka se znovu načte jen při výměně verze, ne při první instalaci;
+  - nová verze, která čeká už při startu, se použije hned, protože ještě nic není rozepsané;
+  - aplikace kontroluje novou verzi i při návratu do popředí, což se hodí hlavně pro iPhone PWA.
+- `src/boot/AppUpdatePrompt.jsx`: lišta v novém stylu s tlačítky *Později* a *Aktualizovat*. Ukáže se i na přihlašovací obrazovce, protože leží mimo `AuthGate`. Na telefonu je nad spodní lištou.
+- Když verzi potvrdí jiné okno, ostatní okna se načtou znovu. U jednoho uživatele je to vzácné a chrání to před starými soubory, které už nová verze nemá.
+- `?reset-sw` zůstává jako nouzová cesta.
 
-**Návrh (samostatný krok, před zapínáním skupin):**
-- service worker nečeká na `install`, ale na pokyn `SKIP_WAITING`;
-- aplikace nabídne lištu v novém stylu a sama se načte jen ve chvíli, kdy je okno skryté a nic se neukládá;
-- `?reset-sw` zůstane jako nouzová cesta.
+**Kontrola:** `npm run test:pwa-update` prošel **6/6** na desktopu 1280 a iPhonu 390:
+- první instalace nenačte stránku znovu;
+- nová verze ukáže lištu a rozepsaný text zůstane;
+- po potvrzení běží nová verze.
 
-**Ověření:** prohlížečová kontrola se dvěma buildy přes `vite preview`. Druhý build musí ukázat lištu, nesmí načíst stránku sám a po potvrzení musí běžet nová verze.
+Dva buildy a snímky jsou v `scratch/pwa-update/`.
+
+**Přechod:** okna se starým service workerem dostanou jednou ještě staré chování. Teprve od další verze platí nové.
 
 ## 4. Postup návratu
 
@@ -92,6 +102,6 @@ Mazání postupuje po skupinách, vždy až po stabilizaci zapnuté skupiny. Př
 - [ ] Zapnutá skupina, její kontrola a čísla výsledků
 - [ ] `npm run lint`, `npm test`, `npm run build`
 - [ ] `test:shell`, `test:boot`, `test:design`
-- [ ] iPhone PWA: spodní lišta a bezpečná oblast (AGENTS.md §4), aktualizace bez ztráty textu
+- [ ] iPhone PWA: spodní lišta a bezpečná oblast (AGENTS.md §4), `test:pwa-update`
 - [ ] Den bez nových chyb v `client-error-log`
 - [ ] Zapsaný postup návratu pro danou verzi (commit, proměnná)
