@@ -59,6 +59,8 @@ export function normalizeTask(t, tagIds = []) {
     createdBy: t.created_by ?? t.owner ?? null,
     remindAt: t.remind_at ?? null,
     waitingFor: t.waiting_for ?? null,
+    waitingContext: t.waiting_context ?? null,
+    estimateMinutes: t.estimate_minutes ?? null,
     collaborators: Array.isArray(t.collaborators) ? t.collaborators : [],
     workspaceId: t.workspace_id ?? null,
   };
@@ -83,6 +85,8 @@ const MAPPED_TASK_FIELDS = {
   remindAt: "remind_at",
   assigneeUserId: "assignee_user_id",
   waitingFor: "waiting_for",
+  waitingContext: "waiting_context",
+  estimateMinutes: "estimate_minutes",
   completedAt: "completed_at",
   updatedAt: "updated_at",
 };
@@ -181,6 +185,8 @@ export async function insertTask(tsk, userId, workspaceId) {
     ...(tsk.remindAt != null ? { remind_at: tsk.remindAt } : {}),
     ...(tsk.assigneeUserId != null ? { assignee_user_id: tsk.assigneeUserId } : {}),
     ...(tsk.waitingFor != null ? { waiting_for: tsk.waitingFor } : {}),
+    ...(tsk.waitingContext != null ? { waiting_context: tsk.waitingContext } : {}),
+    ...(tsk.estimateMinutes != null ? { estimate_minutes: tsk.estimateMinutes } : {}),
     ...(Array.isArray(tsk.collaborators) && tsk.collaborators.length > 0 ? { collaborators: tsk.collaborators } : {}),
     position: tsk.position,
     starred: tsk.starred,
@@ -242,9 +248,10 @@ export async function insertTask(tsk, userId, workspaceId) {
  * (`syncTaskTags`) a vytváření navazujících opakovaných úkolů probíhají v AppContextu
  * jako samostatné operace.
  */
-export async function updateTaskDB(id, payload, handoff) {
+export async function updateTaskDB(id, payload, handoff, workspaceId) {
   const dbPayload = toTaskUpdatePayload(payload);
   let query = supabase.from("tasks").update(dbPayload).eq("id", id);
+  if (workspaceId && !handoff) query = query.eq("workspace_id", workspaceId);
   if (handoff) {
     query = query.eq("workspace_id", handoff.workspaceId)
       .eq("assignee_user_id", handoff.from)

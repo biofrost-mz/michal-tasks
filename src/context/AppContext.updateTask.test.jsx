@@ -96,9 +96,22 @@ vi.mock("../supabase.js", () => {
               return { data: [payload], error: null };
             }),
             update: (payload) => ({
-              eq: (_col, id) => ({
-                select: async () => taskUpdateHandlerRef.current(id, payload),
-              }),
+              eq: (_col, id) => {
+                const filters={};
+                const chain={
+                  eq: (column,value)=>{filters[column]=value;return chain;},
+                  neq: ()=>chain,
+                  select: async ()=>{
+                    if (filters.workspace_id) {
+                      const rows=[...Object.values(wsRowsByWorkspaceRef.current).flat(),...initialTaskRowsRef.current];
+                      const known=rows.filter(row=>row.id===id);
+                      if(known.length&&!known.some(row=>row.workspace_id===filters.workspace_id))return {data:[],error:null};
+                    }
+                    return taskUpdateHandlerRef.current(id,payload);
+                  },
+                };
+                return chain;
+              },
             }),
           };
         }

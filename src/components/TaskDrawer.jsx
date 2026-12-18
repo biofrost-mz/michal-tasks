@@ -1,5 +1,13 @@
 import { useTagAssignment } from "../hooks/useTagAssignment.js";
 import React, { useState, useEffect, useRef, useCallback } from 'react'
+import { ArrowLeft, MoreHorizontal, Pencil, Trash2, CalendarClock, Clock, Hourglass, ChevronDown, Pin } from 'lucide-react'
+import { DesignRoot } from '../design/DesignRoot.jsx'
+import { Button } from './ui/index.js'
+import { Silk } from '../pages/TeamArt.jsx'
+import { taskDetailPilot } from './tasks/taskPilot.js'
+import { StateControls, WaitingBox, WaitingDialog, EstimateDialog } from './tasks/TaskDetailControls.jsx'
+import { readWaitingContext, formatEstimate, dueUrgency } from '../utils/taskDetailFields.js'
+import './tasks/detail.css'
 import { allowed, useSpaceSettings, workspacePilot } from '../context/workspacePreferences.js'
 import { useApp } from '../context/AppContext.jsx'
 import { useToast } from './Toast.jsx'
@@ -31,7 +39,7 @@ function toLocalDateTimeValue(iso) {
 /* ─────────────────────────────────────────────
    AssigneeSelector — unchanged production component
 ───────────────────────────────────────────── */
-function AssigneeSelector({ currentAssigneeId, onChange }) {
+function AssigneeSelector({ currentAssigneeId, onChange, disabled }) {
   const { workspaceMembers } = useApp();
   const [open, setOpen] = useState(false);
 
@@ -51,6 +59,8 @@ function AssigneeSelector({ currentAssigneeId, onChange }) {
   return (
     <div style={{ position: "relative" }}>
       <button
+        disabled={disabled}
+        aria-label="Změnit řešitele"
         onClick={() => setOpen((v) => !v)}
         className="btn"
         style={{ display: "flex", alignItems: "center", gap: 7, width: "100%" }}
@@ -103,10 +113,13 @@ function AssigneeSelector({ currentAssigneeId, onChange }) {
 /* ─────────────────────────────────────────────
    SubtasksSection — unchanged production logic
 ───────────────────────────────────────────── */
-function SubtasksSection({ task, updateTask }) {
+function SubtasksSection({ task, updateTask, canEdit = true }) {
   const [input, setInput] = useState("");
   const [editingId, setEditingId] = useState(null);
   const [editText, setEditText] = useState("");
+  const [showAll,setShowAll]=useState(false);
+  const [query,setQuery]=useState("");
+  const [filter,setFilter]=useState("all");
   const inputRef = React.useRef(null);
 
   const subtasks = task.subtasks || [];
@@ -114,36 +127,39 @@ function SubtasksSection({ task, updateTask }) {
 
   const addSubtask = () => {
     const text = input.trim();
-    if (!text) return;
-    const next = [...subtasks, { id: crypto.randomUUID(), text, done: false }];
-    updateTask(task.id, { subtasks: next });
+    if (!text || !canEdit) return;
+    const item={id:uuid4(),text,done:false};
+    updateTask(task.id,current=>({subtasks:[...(current.subtasks||[]),item]}));
     setInput("");
     inputRef.current?.focus();
   };
 
   const toggle = (id) => {
-    const next = subtasks.map((s) => s.id === id ? { ...s, done: !s.done } : s);
-    updateTask(task.id, { subtasks: next });
+    if(!canEdit)return;
+    updateTask(task.id,current=>({subtasks:(current.subtasks||[]).map(s=>s.id===id?{...s,done:!s.done,...(!s.done?{pinnedNext:false}:{})}:s)}));
   };
 
   const remove = (id) => {
-    const next = subtasks.filter((s) => s.id !== id);
-    updateTask(task.id, { subtasks: next });
+    if(!canEdit)return;
+    updateTask(task.id,current=>({subtasks:(current.subtasks||[]).filter(s=>s.id!==id)}));
   };
 
   const startEdit = (s) => {
+    if(!canEdit)return;
     setEditingId(s.id);
     setEditText(s.text);
   };
 
   const saveEdit = (id) => {
-    const text = editText.trim();
-    if (!text) { remove(id); setEditingId(null); return; }
-    const next = subtasks.map((s) => s.id === id ? { ...s, text } : s);
-    updateTask(task.id, { subtasks: next });
+    const text=editText.trim();
+    if (!canEdit || !text){setEditingId(null);return;}
+    updateTask(task.id,current=>({subtasks:(current.subtasks||[]).map(s=>s.id===id?{...s,text}:s)}));
     setEditingId(null);
   };
 
+  const filtered=taskDetailPilot&&showAll?subtasks.filter(s=>(filter==="all"||(filter==="done"?s.done:!s.done))&&s.text.toLowerCase().includes(query.toLowerCase())):subtasks;
+  const ordered=[...subtasks.filter(s=>!s.done&&s.pinnedNext),...subtasks.filter(s=>!s.done&&!s.pinnedNext),...subtasks.filter(s=>s.done)];
+  const visible=taskDetailPilot&&!showAll&&subtasks.length>6?ordered.slice(0,3):filtered;
   return (
     <>
       <div className="detail-h">
@@ -158,7 +174,7 @@ function SubtasksSection({ task, updateTask }) {
         )}
       </div>
 
-      <div className="row" style={{ gap: 6 }}>
+      {canEdit&&<div className="row" style={{ gap: 6 }}>
         <input
           ref={inputRef}
           className="detail-input"
@@ -170,19 +186,22 @@ function SubtasksSection({ task, updateTask }) {
         <button className="btn primary" onClick={addSubtask} style={{ flexShrink: 0 }}>
           <Icon name="plus" size={14} color="currentColor" strokeWidth={2.5} />
         </button>
-      </div>
+      </div>}
+      {taskDetailPilot&&showAll&&subtasks.length>6&&<div className="td-sub-filter"><input className="detail-input" aria-label="Hledat podúkol" placeholder="Hledat podúkol…" value={query} onChange={e=>setQuery(e.target.value)}/><div>{[["all","Vše"],["open","Zbývá"],["done","Hotovo"]].map(([key,label])=><button type="button" className={`chip ${filter===key?"active":""}`} key={key} onClick={()=>setFilter(key)}>{label}</button>)}</div></div>}
 
       {subtasks.length > 0 && (
         <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 6 }}>
-          {subtasks.map((s) => (
+          {visible.map((s) => (
             <SubtaskRow
               key={s.id}
               subtask={s}
+              canEdit={canEdit}
               editingId={editingId}
               editText={editText}
               setEditText={setEditText}
               onToggle={toggle}
               onRemove={remove}
+              onPinNext={id=>updateTask(task.id,current=>({subtasks:(current.subtasks||[]).map(s=>({...s,pinnedNext:s.id===id&&!s.pinnedNext&&!s.done}))}))}
               onStartEdit={startEdit}
               onSaveEdit={saveEdit}
               onCancelEdit={() => setEditingId(null)}
@@ -190,16 +209,18 @@ function SubtasksSection({ task, updateTask }) {
           ))}
         </div>
       )}
+      {taskDetailPilot&&subtasks.length>6&&<button type="button" className="td-text-button td-show-more" onClick={()=>setShowAll(!showAll)}>{showAll?"Sbalit podúkoly":`Zobrazit všech ${subtasks.length} podúkolů`}<ChevronDown size={16}/></button>}
     </>
   );
 }
 
-function SubtaskRow({ subtask, editingId, editText, setEditText, onToggle, onRemove, onStartEdit, onSaveEdit, onCancelEdit }) {
+function SubtaskRow({ subtask, editingId, editText, setEditText, onToggle, onRemove, onStartEdit, onSaveEdit, onCancelEdit, canEdit, onPinNext }) {
   const [hovered, setHovered] = useState(false);
+  const [menu,setMenu]=useState(false);
   const isEditing = editingId === subtask.id;
 
   return (
-    <label
+    <label className={taskDetailPilot?"td-sub-row":undefined}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       style={{
@@ -212,6 +233,7 @@ function SubtaskRow({ subtask, editingId, editText, setEditText, onToggle, onRem
       <input
         type="checkbox"
         checked={subtask.done}
+        disabled={!canEdit}
         onChange={() => onToggle(subtask.id)}
         style={{ accentColor: "var(--accent)", cursor: "pointer" }}
       />
@@ -241,11 +263,12 @@ function SubtaskRow({ subtask, editingId, editText, setEditText, onToggle, onRem
             overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
           }}
         >
-          {subtask.text}
+          {subtask.pinnedNext&&!subtask.done&&<Pin size={13} className="td-pin-next"/>}{subtask.text}
         </span>
       )}
 
-      {!isEditing && (
+      {!isEditing && canEdit && taskDetailPilot && <div className="td-sub-menu"><button aria-label={`Možnosti podúkolu ${subtask.text}`} type="button" className="icon-btn" onClick={e=>{e.preventDefault();setMenu(!menu);}}><MoreHorizontal size={17}/></button>{menu&&<div className="td-inline-menu"><button type="button" onClick={e=>{e.preventDefault();setMenu(false);onStartEdit(subtask);}}><Pencil size={14}/> Upravit</button>{!subtask.done&&<button type="button" onClick={e=>{e.preventDefault();setMenu(false);onPinNext(subtask.id);}}><Pin size={14}/> {subtask.pinnedNext?"Odepnout":"Připnout jako další krok"}</button>}<button type="button" onClick={e=>{e.preventDefault();setMenu(false);onRemove(subtask.id);}}><Trash2 size={14}/> Smazat</button></div>}</div>}
+      {!taskDetailPilot && !isEditing && canEdit && (
         <button
           onClick={(e) => { e.preventDefault(); onRemove(subtask.id); }}
           className="icon-btn"
@@ -262,6 +285,12 @@ function SubtaskRow({ subtask, editingId, editText, setEditText, onToggle, onRem
    TaskDrawer — Atlas .overlay + .detail design
 ───────────────────────────────────────────── */
 export default function TaskDrawer() {
+  const {uiSettings,taskDetail,activeWorkspaceId}=useApp();
+  const content=<TaskDrawerContent key={taskDetailPilot?`${activeWorkspaceId}:${taskDetail}`:undefined}/>;
+  return taskDetailPilot ? <DesignRoot className="td-design" settings={uiSettings}>{content}</DesignRoot> : content;
+}
+
+function TaskDrawerContent() {
   const { tasks, projects, tags, addTag, updateTask, deleteTask, addTask, addProject, taskDetail, setTaskDetail, isMobile, canEditContent, userId, activeWorkspaceId, workspaceMembers } = useApp();
   const {value:space} = useSpaceSettings(userId,activeWorkspaceId);
   const toast = useToast();
@@ -272,7 +301,8 @@ export default function TaskDrawer() {
   const [newTagName, setNewTagName] = useState("");
   const [title, setTitle] = useState("");
   const [desc, setDesc] = useState("");
-  const [descPreview, setDescPreview] = useState(false);
+  const [descPreview, setDescPreview] = useState(taskDetailPilot);
+  const [tagsExpanded,setTagsExpanded]=useState(false);
   const [showNewProject, setShowNewProject] = useState(false);
   const [npName, setNpName] = useState("");
   const [newPhase, setNewPhase] = useState("");
@@ -287,6 +317,15 @@ export default function TaskDrawer() {
   const [followupTone, setFollowupTone] = useState("friendly");
   const [followupDraft, setFollowupDraft] = useState(null);
   const [recordingFollowup, setRecordingFollowup] = useState(false);
+  const [detailModal,setDetailModal]=useState("");
+  const [draftError,setDraftError]=useState("");
+  const [draftSaving,setDraftSaving]=useState(false);
+  const [phaseMenu,setPhaseMenu]=useState(null);
+  const [phaseEdit,setPhaseEdit]=useState(null);
+  const [phaseText,setPhaseText]=useState("");
+  const draftFields=useRef({title:null,description:null});
+  const draftPromise=useRef(null);
+  const closingRef=useRef(false);
 
   // Refs pro bezpečné asynchronní operace a prevenci race condition při přepnutí úkolu
   const activeTaskIdRef = useRef(null);
@@ -331,13 +370,11 @@ export default function TaskDrawer() {
 
   useEffect(() => {
     if (!task) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setTitle(task.title);
-    setDesc(task.description || "");
-    setShowNewProject(false);
-    setNpName("");
-    setRemindAtDraft(toLocalDateTimeValue(task?.remindAt));
-    setWaitingForDraft(task?.waitingFor || "");
+    if (!taskDetailPilot || draftFields.current.title===null) setTitle(task.title);
+    if (!taskDetailPilot || draftFields.current.description===null) setDesc(task.description || "");
+    if (!taskDetailPilot) {setShowNewProject(false);setNpName("");}
+    setRemindAtDraft(toLocalDateTimeValue(task.remindAt));
+    setWaitingForDraft(task.waitingFor || "");
   }, [task]);
 
   const onDragStart = useCallback((e) => {
@@ -355,15 +392,39 @@ export default function TaskDrawer() {
   const onDragEnd = useCallback(() => {
     setDragging(false);
     if (dragY > DISMISS_THRESHOLD) {
-      setTaskDetail(null);
+      if(taskDetailPilot)closeRef.current?.();else setTaskDetail(null);
     }
     setDragY(0);
     dragStartRef.current = null;
   }, [dragY, setTaskDetail]);
 
-  const closeDrawer = () => {
-    if (!title.trim() && task) deleteTask(task.id);
-    setTaskDetail(null);
+  const commitDraft = async () => {
+    if (!taskDetailPilot || !canEditContent || !task) return true;
+    if (draftPromise.current) return draftPromise.current;
+    const pending=Object.fromEntries(Object.entries(draftFields.current).filter(([,value])=>value!==null));
+    if(!Object.keys(pending).length)return true;
+    if(Object.hasOwn(pending,"title")&&!pending.title.trim()){setDraftError("Název úkolu nesmí být prázdný.");return false;}
+    setDraftSaving(true);setDraftError("");
+    const work=(async()=>{
+      const result=await updateTask(task.id,pending);
+      if(!mountedRef.current||activeTaskIdRef.current!==task.id)return false;
+      if(!result?.ok){setDraftError("Změny se nepodařilo uložit. Můžeš je upravit nebo zahodit.");return false;}
+      for(const field of Object.keys(pending))if(draftFields.current[field]===pending[field])draftFields.current[field]=null;
+      return true;
+    })();
+    draftPromise.current=work;
+    try{return await work;}finally{draftPromise.current=null;if(mountedRef.current)setDraftSaving(false);}
+  };
+  const closeDrawer = async () => {
+    if (!taskDetailPilot) {if (!title.trim() && task) deleteTask(task.id);setTaskDetail(null);return;}
+    if(closingRef.current)return;
+    closingRef.current=true;
+    try {
+      if(await commitDraft()){
+        if(Object.values(draftFields.current).some(value=>value!==null)&&!await commitDraft())return;
+        if(mountedRef.current&&activeTaskIdRef.current===task?.id)setTaskDetail(null);
+      }
+    }finally{closingRef.current=false;}
   };
   // Drž v refu vždy nejnovější closeDrawer (kvůli ESC handleru níže).
   useEffect(() => { closeRef.current = closeDrawer; });
@@ -379,6 +440,7 @@ export default function TaskDrawer() {
 
     const tid = setTimeout(() => { (visible()[0] || dialog)?.focus?.(); }, 30);
     const onKey = (e) => {
+      if (taskDetailPilot && e.target.closest?.(".zt-dialog,.zt-options")) return;
       if (e.key === "Escape") { e.stopPropagation(); closeRef.current?.(); return; }
       if (e.key === "Tab" && dialog) {
         const els = visible();
@@ -399,12 +461,13 @@ export default function TaskDrawer() {
   if (!task) return null;
 
   const s = (u) => {
-    updateTask(task.id, u);
+    if (!canEditContent) return Promise.resolve({ok:false,reason:"forbidden"});
+    return updateTask(task.id, u);
   };
 
   const addPhase = () => {
     const text = newPhase.trim();
-    if (!text) return;
+    if (!text || !canEditContent) return;
     const next = [
       ...(task.phases || []),
       { id: crypto.randomUUID?.() || String(Date.now()), text, date: Date.now() },
@@ -497,7 +560,8 @@ export default function TaskDrawer() {
 
   const handleAnalyzeEmail = async () => {
     const raw = emailText.trim();
-    if (!raw || emailLoading || !allowed(space,"mail",task.projectId)) return;
+    if (!raw || emailLoading || !canEditContent || !allowed(space,"mail",task.projectId)) return;
+    const session=detailSessionRef.current;
     setEmailLoading(true);
     try {
       const { data, error } = await supabase.functions.invoke("ai-task-assist", {
@@ -513,6 +577,7 @@ export default function TaskDrawer() {
           },
         },
       });
+      if(!mountedRef.current || session!==detailSessionRef.current)return;
       if (error || data?.error) {
         toast(data?.error || error?.message || "Nepodařilo se zpracovat e-mail pomocí AI.", "error");
         return;
@@ -524,14 +589,14 @@ export default function TaskDrawer() {
       }
       setEmailResult(parsed);
     } catch (err) {
-      toast(err?.message || "Chyba při analýze e-mailu", "error");
+      if(mountedRef.current && session===detailSessionRef.current)toast(err?.message || "Chyba při analýze e-mailu", "error");
     } finally {
-      setEmailLoading(false);
+      if(mountedRef.current && session===detailSessionRef.current)setEmailLoading(false);
     }
   };
 
   const handleApplyEmailResult = () => {
-    if (!emailResult) return;
+    if (!emailResult || !canEditContent) return;
     const patch = {};
 
     const summary = typeof emailResult.summary === "string" ? emailResult.summary.trim() : "";
@@ -618,7 +683,7 @@ export default function TaskDrawer() {
 
   const handleCreateTagInline = (name) => {
     const trimmed = name.trim();
-    if (!trimmed) return;
+    if (!trimmed || !canEditContent) return;
     const match = tags.find((tg) => tg.name.trim().toLowerCase() === trimmed.toLowerCase());
     if (match) {
       if (!(task.tagIds || []).includes(match.id)) {
@@ -640,8 +705,9 @@ export default function TaskDrawer() {
   };
 
   const createProjectInline = () => {
-    if (!npName.trim()) return;
+    if (!npName.trim() || !canEditContent) return;
     const p = addProject({ name: npName.trim() });
+    if(!p?.id)return;
     s({ projectId: p.id });
     setNpName("");
     setShowNewProject(false);
@@ -650,129 +716,14 @@ export default function TaskDrawer() {
 
   const taskNumber = String(task.id).slice(0, 8);
   const projectObj = projects.find((p) => p.id === task.projectId);
+  const tomorrow=startOfToday();tomorrow.setDate(tomorrow.getDate()+1);
+  const urgency=dueUrgency(task,formatDateKey(startOfToday()),formatDateKey(tomorrow));
+  const waitPeople=[...new Set([...(workspaceMembers||[]).map(member=>member.displayName||member.email).filter(Boolean),...(task.collaborators||[]),...tasks.flatMap(item=>readWaitingContext(item).people)])];
+  const saveDetailField=async patch=>{const result=await s(patch);if(result?.ok&&Object.hasOwn(patch,"waitingFor"))setWaitingForDraft(patch.waitingFor||"");return !!result?.ok;};
 
-  return (
-    <div
-      className="overlay"
-      onClick={closeDrawer}
-      style={isMobile ? {
-        zIndex: 9999,
-        padding: 0,
-        position: "fixed",
-        inset: 0,
-        background: "var(--bg-2)",
-        display: "block",
-        backdropFilter: "none",
-        WebkitBackdropFilter: "none",
-      } : { zIndex: 9999 }}
-    >
-      <div
-        className="detail"
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-label={`Detail úkolu: ${task.title || "bez názvu"}`}
-        tabIndex={-1}
-        onClick={(e) => e.stopPropagation()}
-        style={isMobile ? {
-          transform: `translateY(${dragY}px)`,
-          transition: dragging ? "none" : "transform .3s cubic-bezier(.4,0,.2,1)",
-          borderRadius: 0,
-          top: 0,
-          position: "fixed",
-          bottom: 0,
-          left: 0,
-          right: 0,
-          width: "100%",
-          maxWidth: "100%",
-          height: "100%",
-          maxHeight: "100%",
-          overflow: "hidden",
-          display: "flex",
-          flexDirection: "column",
-          background: "var(--bg-2)",
-          border: "none",
-          boxShadow: "none",
-          margin: 0,
-        } : undefined}
-      >
-        {/* Mobile drag handle */}
-        {isMobile && (
-          <div
-            onTouchStart={onDragStart}
-            onTouchMove={onDragMove}
-            onTouchEnd={onDragEnd}
-            style={{
-              display: "flex", justifyContent: "center",
-              paddingTop: "calc(10px + env(safe-area-inset-top, 0px))",
-              paddingBottom: "4px",
-              cursor: "grab", touchAction: "none",
-              background: "var(--bg-2)",
-              flexShrink: 0,
-            }}
-          >
-            <div style={{ width: 40, height: 4, borderRadius: 2, background: "var(--border-soft)" }} />
-          </div>
-        )}
-
-        {/* ── Header ── */}
-        <div className="detail-top" style={isMobile ? { background: "var(--bg-2)", flexShrink: 0 } : undefined}>
-          <div className="detail-top-l">Detail úkolu · #{taskNumber}</div>
-          <div className="row">
-            <button className="icon-btn" onClick={closeDrawer}>
-              <Icon name="x" size={14} color="var(--text-2)" strokeWidth={2} />
-            </button>
-          </div>
-        </div>
-
-        {/* ── Body ── */}
-        <div
-          className="detail-body"
-          style={isMobile ? {
-            flex: 1,
-            overflowY: "auto",
-            paddingBottom: "calc(104px + env(safe-area-inset-bottom, 0px))",
-            scrollPaddingBottom: "calc(104px + env(safe-area-inset-bottom, 0px))",
-          } : undefined}
-        >
-
-          {/* Star + Project pill + Priority + Due (top row) */}
-          <div className="row">
-            <button
-              className={`icon-btn star ${task.starred ? "on" : ""}`}
-              onClick={() => s({ starred: !task.starred })}
-              title={task.starred ? "Odebrat z TOP" : "Přidat do TOP"}
-            >
-              <Icon name="star" size={18} color="#eab308" fill={task.starred ? "#eab308" : "none"} strokeWidth={1.75} />
-            </button>
-            {projectObj && (
-              <span className="proj-pill" style={{ "--proj-color": projectColor(projectObj.id) }}>
-                <span className="pp-dot" />
-                {projectObj.name}
-              </span>
-            )}
-            <PrioChip priority={task.priority} />
-            {task.dueDate && (
-              <span className={`due ${task.dueDate < formatDateKey(startOfToday()) ? "overdue" : ""}`}>
-                {task.dueDate}
-              </span>
-            )}
-          </div>
-
-          {/* Title */}
-          <input
-            className="detail-title"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            onBlur={() => s({ title })}
-            placeholder="Název úkolu"
-            autoFocus={!task.title}
-            style={{ border: "none", background: "transparent", outline: "none", width: "100%", cursor: "text", color: "var(--text)" }}
-          />
-
-          {/* ── Grid: Status, Priority, Due, Project, Tags, Assignee ── */}
-          <div className="detail-grid">
-
+  const organizationSection = <>
+<div className={`detail-grid ${taskDetailPilot?"td-organize":""}`}>
+            {!taskDetailPilot&&<>
             <div className="detail-k">Status</div>
             <div className="detail-v">
               {Object.entries(STATUSES).map(([k, v]) => (
@@ -814,7 +765,8 @@ export default function TaskDrawer() {
               ))}
             </div>
 
-            <div className="detail-k">Termín</div>
+            </>}
+            <div className="detail-k" id={taskDetailPilot?"td-due-field":undefined}>Termín</div>
             <div className="detail-v" style={{ flexDirection: "column", alignItems: "flex-start", gap: 6 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                 <div style={{ position: "relative", display: "inline-flex", alignItems: "center" }}>
@@ -823,6 +775,7 @@ export default function TaskDrawer() {
                   </span>
                   <input
                     type="date"
+                    disabled={!canEditContent}
                     className="detail-input"
                     value={task.dueDate || ""}
                     onChange={(e) => s({ dueDate: e.target.value || null })}
@@ -831,7 +784,7 @@ export default function TaskDrawer() {
                     style={{ maxWidth: 180, width: "auto", paddingLeft: 32 }}
                   />
                 </div>
-                {task.dueDate && (
+                {task.dueDate && canEditContent && (
                   <button
                     className="chip"
                     onClick={() => s({ dueDate: null })}
@@ -840,7 +793,7 @@ export default function TaskDrawer() {
                   >✕</button>
                 )}
               </div>
-              <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+              {canEditContent&&<div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
                 {[
                   { label: "Dnes", offset: 0 },
                   { label: "Zítra", offset: 1 },
@@ -858,7 +811,7 @@ export default function TaskDrawer() {
                     >{label}</button>
                   );
                 })}
-              </div>
+              </div>}
               <span style={{ fontFamily: "var(--mono)", fontSize: 11, color: "var(--text-3)" }}>
                 založeno {formatDate(task.createdAt, { day: "numeric", month: "long", year: "numeric" })}
               </span>
@@ -905,18 +858,18 @@ export default function TaskDrawer() {
               )}
             </div>
 
-            <div className="detail-k">Tagy</div>
+            <div className="detail-k">{taskDetailPilot?"Štítky":"Tagy"}</div>
             <div className="detail-v" style={{ flexDirection: "column", alignItems: "stretch", gap: 10 }}>
               {/* Active Task Tags */}
               <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                 {(task.tagIds || []).length > 0 ? (
-                  tags.filter(tg => (task.tagIds || []).includes(tg.id)).map((tg) => {
+                  tags.filter(tg => (task.tagIds || []).includes(tg.id)).slice(0,taskDetailPilot&&!tagsExpanded?4:Infinity).map((tg) => {
                     const c = tg.color;
                     return (
                       <span
                         key={tg.id}
                         className="tag"
-                        onClick={() => s({ tagIds: task.tagIds.filter((id) => id !== tg.id) })}
+                        onClick={canEditContent?() => s({ tagIds: task.tagIds.filter((id) => id !== tg.id) }):undefined}
                         style={{
                           cursor: "pointer",
                           background: c ? `${c}22` : "var(--accent-soft)",
@@ -929,7 +882,7 @@ export default function TaskDrawer() {
                       >
                         {c && <span style={{ width: 7, height: 7, borderRadius: "50%", background: c, flexShrink: 0 }} />}
                         {tg.name}
-                        <Icon name="x" size={10} color={c || "var(--accent)"} strokeWidth={2.5} />
+                        {canEditContent&&<Icon name="x" size={10} color={c || "var(--accent)"} strokeWidth={2.5} />}
                       </span>
                     );
                   })
@@ -938,8 +891,9 @@ export default function TaskDrawer() {
                 )}
               </div>
 
+              {taskDetailPilot&&(task.tagIds||[]).length>4&&<button className="td-text-button td-show-more" onClick={()=>setTagsExpanded(!tagsExpanded)}>{tagsExpanded?"Sbalit štítky":`+${task.tagIds.length-4} dalších štítků`}</button>}
               {/* Tag Search / Add Input */}
-              <div style={{ display: "flex", flexDirection: "column", gap: 6, width: "100%" }}>
+              {canEditContent&&<div style={{ display: "flex", flexDirection: "column", gap: 6, width: "100%" }}>
                 <div style={{ position: "relative" }}>
                   <span style={{
                     position: "absolute", left: 10, top: "50%",
@@ -962,10 +916,10 @@ export default function TaskDrawer() {
                     placeholder="Hledat nebo vytvořit štítek…"
                   />
                 </div>
-              </div>
+              </div>}
 
               {/* Interactive Filtered Tag List */}
-              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              {canEditContent&&<div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                 {(() => {
                   const searchLower = newTagName.trim().toLowerCase();
                   const filteredTags = searchLower
@@ -1050,20 +1004,20 @@ export default function TaskDrawer() {
                     </>
                   );
                 })()}
-              </div>
+              </div>}
             </div>
 
-            <div className="detail-k">Přiřazeno</div>
+            <div className="detail-k">{taskDetailPilot?"Řešitel":"Přiřazeno"}</div>
             <div className="detail-v" style={{ flex: 1 }}>
-              <AssigneeSelector currentAssigneeId={task.assigneeUserId} onChange={(uid) => s({ assigneeUserId: uid })} />
+              <AssigneeSelector currentAssigneeId={task.assigneeUserId} disabled={!canEditContent} onChange={(uid) => s({ assigneeUserId: uid })} />
             </div>
           </div>
-
-          {/* ── Description ── */}
-          <div className="detail-sect">
+  </>;
+  const descriptionSection = <>
+<div className="detail-sect td-description">
             <div className="detail-h" style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
               Popis
-              {desc.trim() && (
+              {desc.trim() && canEditContent && (
                 <button
                   onClick={() => setDescPreview(v => !v)}
                   style={{
@@ -1073,14 +1027,14 @@ export default function TaskDrawer() {
                   }}
                 >
                   {descPreview
-                    ? <><Icon name="edit-3" size={11} color="currentColor" strokeWidth={2.5} /> Upravit</>
+                    ? <><Icon name="edit-3" size={11} color="currentColor" strokeWidth={2.5} /> {taskDetailPilot?"Upravit popis":"Upravit"}</>
                     : <><Icon name="eye" size={11} color="currentColor" strokeWidth={2.5} /> Náhled</>}
                 </button>
               )}
             </div>
             {descPreview && desc.trim() ? (
               <div
-                onClick={() => setDescPreview(false)}
+                onClick={canEditContent ? () => setDescPreview(false) : undefined}
                 title="Klikni pro editaci"
                 style={{
                   cursor: "text", padding: "10px 14px",
@@ -1094,29 +1048,29 @@ export default function TaskDrawer() {
               <textarea
                 className="detail-input"
                 value={desc}
-                onChange={(e) => setDesc(e.target.value)}
-                onBlur={() => s({ description: desc })}
+                readOnly={!canEditContent}
+                onChange={(e) => {setDesc(e.target.value);if(taskDetailPilot)draftFields.current.description=e.target.value;}}
+                onBlur={() => taskDetailPilot?commitDraft():s({ description:desc })}
                 rows={4}
                 placeholder="Poznámky, kontext, odkazy… (podporuje Markdown)"
                 style={{ resize: "vertical", minHeight: 80 }}
               />
             )}
           </div>
-
-          {/* ── AI Assistant ── */}
-          <div className="detail-sect">
-            <AITaskAssist task={task} onTitleChange={setTitle} />
+  </>;
+  const assistantSection = <>
+{canEditContent&&<div className="detail-sect td-ai"><AITaskAssist task={task} onTitleChange={setTitle} /></div>}
+  </>;
+  const subtasksSection = <>
+<div className="detail-sect td-subtasks">
+            <SubtasksSection key={task.id} task={task} updateTask={updateTask} canEdit={canEditContent} />
           </div>
-
-          {/* ── Subtasks ── */}
-          <div className="detail-sect">
-            <SubtasksSection task={task} updateTask={updateTask} />
-          </div>
-
-          {/* ── People & Waiting For ── */}
-          <div className="detail-sect">
-            <div className="detail-h">Lidé &amp; stav čekání</div>
-            <div className="row" style={{ gap: 8, marginBottom: 10 }}>
+  </>;
+  const peopleSection = <>
+<div className="detail-sect td-people">
+            <div className="detail-h">{taskDetailPilot?"Lidé a komunikace":"Lidé & stav čekání"}</div>
+            {taskDetailPilot&&<div className="td-communication"><Button variant="secondary" disabled={!canEditContent} onClick={()=>setDetailModal("waiting")}><Hourglass size={16}/> Upravit čekání</Button></div>}
+            {!taskDetailPilot&&<div className="row" style={{ gap: 8, marginBottom: 10 }}>
               <input
                 className="detail-input"
                 value={waitingForDraft}
@@ -1147,7 +1101,7 @@ export default function TaskDrawer() {
                   ×
                 </button>
               )}
-            </div>
+            </div>}
 
             {(task.collaborators || []).length > 0 && (
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
@@ -1255,9 +1209,9 @@ export default function TaskDrawer() {
               </div>
             )}
           </div>
-
-          {/* ── AI Email Parser ── */}
-          <div className="detail-sect">
+  </>;
+  const emailSection = <>
+<div className="detail-sect">
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: emailOpen ? 10 : 0 }}>
               <div className="detail-h" style={{ marginBottom: 0 }}>Zpracovat e-mail / komunikaci (AI)</div>
               <button
@@ -1345,9 +1299,9 @@ export default function TaskDrawer() {
               </div>
             )}
           </div>
-
-          {/* ── Phases ── */}
-          <div className="detail-sect">
+  </>;
+  const phasesSection = <>
+<div className="detail-sect td-phases">
             <div className="detail-h">Průběh a fáze</div>
 
             {(task.phases || []).length > 0 && (
@@ -1364,12 +1318,13 @@ export default function TaskDrawer() {
                     }}
                   >
                     <div style={{ flex: 1 }}>
-                      <div style={{ fontSize: 13, lineHeight: 1.4 }}>{ph.text}</div>
+                      {taskDetailPilot&&phaseEdit===ph.id?<div className="td-dialog-stack"><textarea className="detail-input" value={phaseText} onChange={e=>setPhaseText(e.target.value)} rows={2}/><div className="row"><Button variant="secondary" onClick={()=>setPhaseEdit(null)}>Zrušit</Button><Button disabled={!phaseText.trim()} onClick={async()=>{const result=await updateTask(task.id,current=>({phases:(current.phases||[]).map(p=>p.id===ph.id?{...p,text:phaseText.trim()}:p)}));if(result?.ok)setPhaseEdit(null);}}>Uložit</Button></div></div>:<div style={{fontSize:13,lineHeight:1.4,overflowWrap:"anywhere"}}>{ph.text}</div>}
                       <div style={{ fontFamily: "var(--mono)", fontSize: 12, color: "var(--text-3)", marginTop: 4 }}>
                         {formatDateTime(ph.date)}
                       </div>
                     </div>
-                    <button
+                    {taskDetailPilot&&canEditContent&&<div className="td-sub-menu"><button type="button" className="icon-btn" aria-label="Možnosti fáze" onClick={()=>setPhaseMenu(phaseMenu===ph.id?null:ph.id)}><MoreHorizontal size={17}/></button>{phaseMenu===ph.id&&<div className="td-inline-menu"><button type="button" onClick={()=>{setPhaseText(ph.text);setPhaseEdit(ph.id);setPhaseMenu(null);}}><Pencil size={14}/> Upravit</button><button type="button" onClick={()=>{setPhaseMenu(null);updateTask(task.id,current=>({phases:(current.phases||[]).filter(x=>x.id!==ph.id)}));}}><Trash2 size={14}/> Smazat</button></div>}</div>}
+                    {!taskDetailPilot&&canEditContent&&<button
                       className="icon-btn"
                       onClick={() => {
                         const next = (task.phases || []).filter((x) => x.id !== ph.id);
@@ -1378,7 +1333,7 @@ export default function TaskDrawer() {
                       title="Smazat"
                     >
                       <Icon name="x" size={14} color="var(--text-3)" strokeWidth={2} />
-                    </button>
+                    </button>}
                   </div>
                 ))}
               </div>
@@ -1395,9 +1350,9 @@ export default function TaskDrawer() {
               <button className="btn primary" onClick={addPhase} style={{ flexShrink: 0 }}>+</button>
             </div>
           </div>
-
-          {/* ── Reminder ── */}
-          <div className="detail-sect">
+  </>;
+  const reminderSection = <>
+<div className="detail-sect td-reminder">
             <div className="detail-h">Připomínka e-mailem</div>
             <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
               <input
@@ -1427,9 +1382,9 @@ export default function TaskDrawer() {
               </div>
             )}
           </div>
-
-          {/* ── Recurrence ── */}
-          <div className="detail-sect">
+  </>;
+  const recurrenceSection = <>
+<div className="detail-sect td-repeat">
             <div className="detail-h">Opakování</div>
             <div className="row" style={{ flexWrap: "wrap", gap: 6 }}>
               {[
@@ -1487,19 +1442,151 @@ export default function TaskDrawer() {
               </>
             )}
           </div>
-
-          {/* ── Attachments ── */}
-          <div className="detail-sect">
+  </>;
+  const attachmentsSection = <>
+<div className="detail-sect td-attachments">
             <div className="detail-h">Přílohy</div>
             <AttachmentsMiniList taskId={task.id} />
           </div>
-
-          {/* ── Notes ── */}
-          <div className="detail-sect">
+  </>;
+  const notesSection = <>
+<div className="detail-sect td-notes">
             <div className="detail-h">Poznámky</div>
             <NotesMiniList taskId={task.id} />
           </div>
+  </>;
 
+  return (
+    <div
+      className={`overlay ${taskDetailPilot?"td-overlay":""}`}
+      onClick={taskDetailPilot?undefined:closeDrawer}
+      style={isMobile ? {
+        zIndex: 9999,
+        padding: 0,
+        position: "fixed",
+        inset: 0,
+        background: "var(--bg-2)",
+        display: "block",
+        backdropFilter: "none",
+        WebkitBackdropFilter: "none",
+      } : { zIndex: 9999 }}
+    >
+      <div
+        className={`detail ${taskDetailPilot?"td-detail":""}`}
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Detail úkolu: ${task.title || "bez názvu"}`}
+        tabIndex={-1}
+        onClick={(e) => e.stopPropagation()}
+        style={isMobile ? {
+          transform: `translateY(${dragY}px)`,
+          transition: dragging ? "none" : "transform .3s cubic-bezier(.4,0,.2,1)",
+          borderRadius: 0,
+          top: 0,
+          position: "fixed",
+          bottom: 0,
+          left: 0,
+          right: 0,
+          width: "100%",
+          maxWidth: "100%",
+          height: "100%",
+          maxHeight: "100%",
+          overflow: "hidden",
+          display: "flex",
+          flexDirection: "column",
+          background: "var(--bg-2)",
+          border: "none",
+          boxShadow: "none",
+          margin: 0,
+        } : undefined}
+      >
+        {/* Mobile drag handle */}
+        {isMobile && !taskDetailPilot && (
+          <div
+            onTouchStart={onDragStart}
+            onTouchMove={onDragMove}
+            onTouchEnd={onDragEnd}
+            style={{
+              display: "flex", justifyContent: "center",
+              paddingTop: "calc(10px + env(safe-area-inset-top, 0px))",
+              paddingBottom: "4px",
+              cursor: "grab", touchAction: "none",
+              background: "var(--bg-2)",
+              flexShrink: 0,
+            }}
+          >
+            <div style={{ width: 40, height: 4, borderRadius: 2, background: "var(--border-soft)" }} />
+          </div>
+        )}
+
+        {/* ── Header ── */}
+        <div className="detail-top" style={isMobile ? { background: "var(--bg-2)", flexShrink: 0 } : undefined}>
+          <div className="detail-top-l">{taskDetailPilot?<button type="button" className="td-back" onClick={closeDrawer}><ArrowLeft size={17}/> Zpět</button>:`Detail úkolu · #${taskNumber}`}</div>
+          {taskDetailPilot&&<span className="td-header-project">{projectObj?.name||"Bez projektu"}</span>}
+          <div className="row">
+            <button className="icon-btn" aria-label="Zavřít detail úkolu" onClick={closeDrawer}>
+              <Icon name="x" size={14} color="var(--text-2)" strokeWidth={2} />
+            </button>
+          </div>
+        </div>
+
+        {/* ── Body ── */}
+        <div
+          className={`detail-body ${taskDetailPilot?"td-body":""}`}
+          style={isMobile ? {
+            flex: 1,
+            overflowY: "auto",
+            paddingBottom: "calc(104px + env(safe-area-inset-bottom, 0px))",
+            scrollPaddingBottom: "calc(104px + env(safe-area-inset-bottom, 0px))",
+          } : undefined}
+        >
+
+          {/* Star + Project pill + Priority + Due (top row) */}
+          <div className={taskDetailPilot?"td-hero":""}>
+          {taskDetailPilot&&<Silk/>}
+          <div className="row td-hero-meta">
+            <button
+              className={`icon-btn star ${task.starred ? "on" : ""}`}
+              disabled={!canEditContent}
+              onClick={() => s({ starred: !task.starred })}
+              title={task.starred ? "Odebrat z TOP" : "Přidat do TOP"}
+            >
+              <Icon name="star" size={18} color="#eab308" fill={task.starred ? "#eab308" : "none"} strokeWidth={1.75} />
+            </button>
+            {projectObj && (
+              <span className="proj-pill" style={{ "--proj-color": projectColor(projectObj.id) }}>
+                <span className="pp-dot" />
+                {projectObj.name}
+              </span>
+            )}
+            {!taskDetailPilot&&<PrioChip priority={task.priority} />}
+            {!taskDetailPilot&&task.dueDate && (
+              <span className={`due ${task.dueDate < formatDateKey(startOfToday()) ? "overdue" : ""}`}>
+                {task.dueDate}
+              </span>
+            )}
+          </div>
+
+          {/* Title */}
+          <input
+            className="detail-title"
+            value={title}
+            readOnly={!canEditContent}
+            onChange={(e) => {setTitle(e.target.value);if(taskDetailPilot)draftFields.current.title=e.target.value;}}
+            onBlur={() => taskDetailPilot?commitDraft():s({ title })}
+            placeholder="Název úkolu"
+            autoFocus={!task.title}
+            style={{ border: "none", background: "transparent", outline: "none", width: "100%", cursor: "text", color: "var(--text)" }}
+          />
+
+          {taskDetailPilot&&<StateControls task={task} update={s} disabled={!canEditContent}/>}
+          </div>
+          {taskDetailPilot&&draftSaving&&<p className="td-save-state" role="status">Ukládám změny…</p>}
+          {taskDetailPilot&&draftError&&<div className="td-draft-error" role="alert"><strong>{draftError}</strong><div><Button variant="secondary" onClick={()=>setDraftError("")}>Pokračovat v úpravách</Button><Button variant="danger" onClick={()=>{draftFields.current={title:null,description:null};setTitle(task.title);setDesc(task.description||"");setDraftError("");}}>Zahodit změny</Button></div></div>}
+          {taskDetailPilot&&<div className="td-quick-meta"><button type="button" data-urgency={urgency} onClick={()=>document.getElementById("td-due-field")?.scrollIntoView({block:"center",behavior:"instant"})}><CalendarClock size={19}/><span><small>Termín</small><strong>{task.dueDate?formatDate(task.dueDate,{day:"numeric",month:"long"}):"Bez termínu"}</strong></span>{urgency!=="normal"&&<small>{urgency==="late"?"Po termínu":urgency==="today"?"Dnes":"Zítra"}</small>}</button><button type="button" disabled={!canEditContent} onClick={()=>setDetailModal("estimate")}><Clock size={19}/><span><small>Odhad práce</small><strong>{formatEstimate(task.estimateMinutes)}</strong></span><ChevronDown size={16}/></button></div>}
+          {taskDetailPilot&&<WaitingBox task={task} onEdit={()=>setDetailModal("waiting")} canEdit={canEditContent}/>}
+          {taskDetailPilot?<div className="td-columns"><div className="td-column">{subtasksSection}{descriptionSection}{notesSection}{attachmentsSection}{assistantSection}{phasesSection}</div><div className="td-column">{organizationSection}{peopleSection}{emailSection}{reminderSection}{recurrenceSection}</div></div>:<>{organizationSection}{descriptionSection}{assistantSection}{subtasksSection}{peopleSection}{emailSection}{phasesSection}{reminderSection}{recurrenceSection}{attachmentsSection}{notesSection}</>}
           {/* ── Footer metadata ── */}
           <div style={{ borderTop: "1px solid var(--border-soft)", paddingTop: 12, marginTop: 28, fontSize: 12, color: "var(--text-3)", fontFamily: "var(--mono)" }}>
             <div>Vytvořeno: {formatDateTime(task.createdAt)}</div>
@@ -1508,7 +1595,7 @@ export default function TaskDrawer() {
           </div>
 
           {/* ── Danger zone ── */}
-          <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
+          {canEditContent&&<div style={{ display: "flex", gap: 8, marginTop: 16 }}>
             <button
               className="btn"
               style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: 13 }}
@@ -1523,6 +1610,7 @@ export default function TaskDrawer() {
                   tagIds: task.tagIds || [],
                   subtasks: (task.subtasks || []).map((st) => ({ ...st, done: false })),
                   recurrence: task.recurrence,
+                  estimateMinutes: task.estimateMinutes,
                   assigneeUserId: task.assigneeUserId ?? null,
                   starred: false,
                 });
@@ -1545,8 +1633,10 @@ export default function TaskDrawer() {
               <Icon name="trash-2" size={13} color="currentColor" strokeWidth={2} />
               Smazat úkol
             </button>
-          </div>
+          </div>}
         </div>
+        {taskDetailPilot && detailModal==="waiting" && canEditContent && <WaitingDialog task={task} people={waitPeople} onClose={()=>setDetailModal("")} onSave={saveDetailField}/>}
+        {taskDetailPilot && detailModal==="estimate" && canEditContent && <EstimateDialog task={task} onClose={()=>setDetailModal("")} onSave={saveDetailField}/>}
       </div>
     </div>
   );

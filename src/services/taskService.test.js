@@ -182,6 +182,7 @@ describe("insertTask — smoke test", () => {
 });
 
 describe("toTaskUpdatePayload", () => {
+  it("maps structured waiting and estimated minutes",()=>{const waitingContext={people:["Eva"],reason:"Potvrzení",summary:"Eva: Potvrzení"};expect(toTaskUpdatePayload({waitingFor:waitingContext.summary,waitingContext,estimateMinutes:45})).toEqual({waiting_for:waitingContext.summary,waiting_context:waitingContext,estimate_minutes:45});});
   it("mapuje frontend pole na DB sloupce a zachová přímá task pole", () => {
     expect(toTaskUpdatePayload({
       title: "Přejmenovaný",
@@ -292,6 +293,15 @@ describe("updateTaskDB — ověření aktualizovaného řádku (R02)", () => {
     });
     expect(mockEq).toHaveBeenCalledWith("id", "task-99");
     expect(mockSelect).toHaveBeenCalledWith("id");
+  });
+
+  it("filters an ordinary task write by its active workspace",async()=>{
+    mockUpdate.mockReturnValueOnce({eq:mockEq});
+    mockEq.mockReturnValueOnce({eq:mockEq}).mockReturnValueOnce({select:mockSelect});
+    mockSelect.mockResolvedValueOnce({data:[{id:"task-99"}],error:null});
+    await updateTaskDB("task-99",{estimateMinutes:45},undefined,"workspace-1");
+    expect(mockEq).toHaveBeenNthCalledWith(1,"id","task-99");
+    expect(mockEq).toHaveBeenNthCalledWith(2,"workspace_id","workspace-1");
   });
 
   it("vyhodí TASK_NOT_UPDATED pokud databáze vrátí 0 aktualizovaných řádků", async () => {

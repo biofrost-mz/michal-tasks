@@ -699,6 +699,8 @@ export function AppProvider({ children }) {
       remindAt: task?.remindAt ?? null,
       assigneeUserId: task?.assigneeUserId ?? null,
       waitingFor: task?.waitingFor ?? null,
+      waitingContext: task?.waitingContext ?? null,
+      estimateMinutes: task?.estimateMinutes ?? null,
       collaborators: Array.isArray(task?.collaborators) ? task.collaborators : [],
       workspaceId: activeWorkspaceId ?? null,
     };
@@ -893,7 +895,7 @@ export function AppProvider({ children }) {
               // Optimistický update už proběhl výše; zde zápisy stejného úkolu běží
               // sériově ve frontě a při chybě vrátí tracker pouze neúspěšná pole.
               const res = await runOptimisticMutation({
-                persist: () => taskService.updateTaskDB(id, effectiveDbPayload, options.handoff),
+                persist: () => taskService.updateTaskDB(id, effectiveDbPayload, options.handoff, activeWorkspaceId),
                 rollback: () => {
                   if (mutationContextEpochRef.current !== contextEpoch) return;
                   const reconciled = rollbackTaskMutation(taskMutationTrackerRef.current, id, mutationSeq);
@@ -943,6 +945,7 @@ export function AppProvider({ children }) {
             const newTask = {
               id: uuid4(),
               title: committedTaskForSideEffects.title,
+              estimateMinutes: committedTaskForSideEffects.estimateMinutes ?? null,
               description: committedTaskForSideEffects.description,
               status: "todo",
               priority: committedTaskForSideEffects.priority,

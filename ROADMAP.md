@@ -112,3 +112,7 @@ Po schválení rozšíření pilotu přibylo sedm předvoleb, správa vlastních
 ### Etapa 4 · Rychlý seznam
 
 [Pilot Rychlého seznamu](docs/design-system/etapa-4-rychly-seznam.md) přidává chytré zadávání, vlastní sady, zkratky a kompaktní karty se zachováním původního převodu na úkol. Opraveno převzetí implicitního dotyku, zajištěna izolace zápisů podle prostoru. [Poznámky a Šablony](docs/design-system/etapa-4-poznamky-sablony.md) doplňují knihovnu, revizi, souvislosti, formátovaný výběr šablon a šablony úkolů v QuickAdd. Živé ověření obou sekcí 5/5 v odděleném testovacím prostoru. Etapa 4 je připravena jako pilot k integraci s navigací.
+
+### Etapa 5 · Detail úkolu
+
+[Pilot detailu](docs/design-system/etapa-5-detail.md) zachovává vstup `setTaskDetail(id)`. Migrace 20261219140000 je nasazená; přidává ukládané čekání a odhad práce, živé ověření 14/14.

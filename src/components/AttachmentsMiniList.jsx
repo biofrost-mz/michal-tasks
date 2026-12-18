@@ -26,7 +26,7 @@ const BLOCKED_EXT = /\.(exe|bat|cmd|sh|ps1|js|jsx|ts|tsx|html|htm|php|py|rb|pl|j
 const SIGNED_URL_EXPIRY_SECS = 3600; // 1 hour
 
 export default function AttachmentsMiniList({ taskId, projectId }) {
-  const { attachments, uploadAttachment, deleteAttachment } = useApp();
+  const { attachments, uploadAttachment, deleteAttachment, canEditContent } = useApp();
   const toast = useToast();
   const confirm = useConfirm();
   const [uploading, setUploading] = useState(false);
@@ -104,6 +104,7 @@ export default function AttachmentsMiniList({ taskId, projectId }) {
   };
 
   const handleDelete = async (att) => {
+    if(canEditContent===false)return;
     if (!await confirm(`Smazat "${att.name}"?`)) return;
     try {
       await deleteAttachment(att);
@@ -125,7 +126,7 @@ export default function AttachmentsMiniList({ taskId, projectId }) {
 
   return (
     <div>
-      <div
+      {canEditContent!==false&&<div className="td-context-add"
         onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
         onDragLeave={() => setDragOver(false)}
         onDrop={(e) => { e.preventDefault(); setDragOver(false); handleFiles(e.dataTransfer.files); }}
@@ -146,7 +147,7 @@ export default function AttachmentsMiniList({ taskId, projectId }) {
           ref={fileRef} type="file" style={{ display: "none" }}
           onChange={(e) => handleFiles(e.target.files)}
         />
-      </div>
+      </div>}
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         {relevant.map((att) => {
           const url = getUrl(att);
@@ -177,12 +178,12 @@ export default function AttachmentsMiniList({ taskId, projectId }) {
                   <Icon name="external-link" size={12} color="var(--text-3)" strokeWidth={2} />
                 </a>
               )}
-              <button
+              {canEditContent!==false&&<button
                 onClick={() => handleDelete(att)}
                 style={{ background: "none", border: "none", color: "var(--text-3)", padding: 4, cursor: "pointer", borderRadius: 4, display: "flex", alignItems: "center" }}
               >
                 <Icon name="trash" size={12} color="var(--text-3)" strokeWidth={2} />
-              </button>
+              </button>}
             </div>
           );
         })}
