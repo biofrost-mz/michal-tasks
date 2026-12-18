@@ -15,7 +15,7 @@
 -- attachments: z "Manage attachments" / "View attachments" se odstraňuje větev
 -- workspace_id IS NULL (přístup kohokoli k přílohám bez prostoru; v DB 0 řádků).
 --
--- Rollback: supabase/rollbacks/20261218190000_drop_owner_bypass_policies.rollback.sql
+-- Rollback: supabase/rollbacks/20261219130000_drop_owner_bypass_policies.rollback.sql
 -- Test: scripts/rls-live/check-team.mjs (sekce „Vlastní obsah autora“)
 
 BEGIN;

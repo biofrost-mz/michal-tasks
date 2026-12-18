@@ -1,4 +1,4 @@
--- Rollback migrace 20261218190000_drop_owner_bypass_policies.sql.
+-- Rollback migrace 20261219130000_drop_owner_bypass_policies.sql.
 -- Obnoví NEBEZPEČNÁ pravidla *_own (zápis do cizího prostoru, obcházení členství).
 -- Použít jen při prokázané regresi a hned připravit náhradní opravu.
 

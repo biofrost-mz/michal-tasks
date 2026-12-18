@@ -71,7 +71,7 @@ Pozn. k P0-8: při „reloadu během pomalého zápisu“ zápis v obou šířk�
 
 `seedIfEmpty` vkládal ukázkový projekt s ID `${workspaceId.slice(0,8)}-seed-proj-test`, což není UUID → 22P02 a **celé úvodní načtení každého nového prázdného prostoru selhalo**. Oprava: `sid()` generuje deterministické UUID (`derivePromotedTaskId`), selhání ukázkových dat už nezablokuje načtení (`AppContext.jsx`). Testy v `workspaceService.test.js` a `AppContext.switchWorkspace.test.jsx`.
 
-### Nalezeno: pravidla `*_own` obcházejí členství (P0-15) – migrace připravena, čeká na schválení
+### Nalezeno a opraveno: pravidla `*_own` obcházela členství (P0-15) – nasazeno 18. 12. 2026
 
 Na `tasks`, `projects`, `tags`, `task_tags` existují permisivní pravidla `owner = auth.uid()` (SELECT/INSERT/UPDATE/DELETE). Živě doloženo (`check-team.mjs`, 23/36 před opravou):
 
@@ -79,9 +79,10 @@ Na `tasks`, `projects`, `tags`, `task_tags` existují permisivní pravidla `owne
 - viewer upravuje vlastní obsah a vkládá úkoly,
 - odebraný člen dál vidí, upravuje a maže obsah, který v prostoru založil.
 
-Migrace `20261218190000_drop_owner_bypass_policies.sql` odstraní 21 pravidel `*_own` a z `attachments` větev `workspace_id IS NULL` (0 řádků). Pravidla podle `workspace_id` zůstávají. Zkouška nanečisto v transakci: member upraví svůj úkol ✓, viewer neupraví ani nevloží ✓ a vidí obsah ✓, odebraný nevidí/neupraví/nesmaže ✓, nečlen nevloží úkol/štítek ani vazbu ✓, owner vidí, štítkuje, upravuje a maže ✓. Řádky bez prostoru (projects 2, tags 10) aplikace stejně nenačítá.
+Migrace `20261219130000_drop_owner_bypass_policies.sql` odstraní 21 pravidel `*_own` a z `attachments` větev `workspace_id IS NULL` (0 řádků). Pravidla podle `workspace_id` zůstávají. Zkouška nanečisto v transakci: member upraví svůj úkol ✓, viewer neupraví ani nevloží ✓ a vidí obsah ✓, odebraný nevidí/neupraví/nesmaže ✓, nečlen nevloží úkol/štítek ani vazbu ✓, owner vidí, štítkuje, upravuje a maže ✓. Řádky bez prostoru (projects 2, tags 10) aplikace stejně nenačítá.
 
 ## Zbývá
 
-- Po schválení nasadit P0-15 a znovu `node scripts/rls-live/check-team.mjs` (očekáváno 36/36).
+Po nasazení (`supabase db push`; migrace přečíslována za Codexovu již nasazenou `20261219120000_tag_studio_transactions`, která je kompatibilní – `SECURITY INVOKER` a zápisy jen v prostoru editora): v DB nezůstalo žádné pravidlo `*_own` na obsahu. `check.mjs` 36/36, `check-team.mjs` 36/36, `check-notes.mjs` 14/14.
+
 - Nekonzistence k rozhodnutí: `projects_delete` povoluje mazání projektů jen owner/admin, ale starší `"Delete projects"` (can_write) ho povoluje i členům; UI omezení nemá.
