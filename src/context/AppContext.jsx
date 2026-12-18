@@ -27,6 +27,7 @@ import {
   updatePendingTaskMutationPatch,
 } from "../utils/taskMutationTracker.js";
 import { useQuickTodoMutations } from "./mutations/useQuickTodoMutations.js";
+import { writeTrash, trashTypes } from "../services/trashService.js";
 import { useTagMutations } from "./mutations/useTagMutations.js";
 import { useProjectMutations } from "./mutations/useProjectMutations.js";
 import { useNoteMutations } from "./mutations/useNoteMutations.js";
@@ -1053,6 +1054,7 @@ export function AppProvider({ children }) {
     deleteNote,
     restoreNote,
     hardDeleteNote,
+    acceptTrashNote,
   } = useNoteMutations({
     notes,
     deletedNotes,
@@ -1063,6 +1065,36 @@ export function AppProvider({ children }) {
     reportError,
     guardContentEdit,
   });
+
+  // Server-confirmed trash actions. A previous workspace response must never
+  // update the current workspace, including when a batch is interrupted.
+  const commitTrash = useCallback(async (command) => {
+    if (!isSystemAdmin || !guardContentEdit() || !activeWorkspaceId || loadedContextRef.current.workspaceId !== activeWorkspaceId) throw new Error("Koš není dostupný.");
+    const epoch = mutationContextEpochRef.current;
+    const { type, id, action } = command;
+    const collections = {
+      tasks: [tasks, deletedTasks, setTasks, setDeletedTasks],
+      projects: [projects, deletedProjects, setProjects, setDeletedProjects],
+      notes: [notes, deletedNotes, setNotes, setDeletedNotes],
+    };
+    const collection = collections[type];
+    const target = collection?.[action === "undo" ? 0 : 1].find(item => item.id === id);
+    if (!target || command.workspaceId !== activeWorkspaceId) throw new Error("Položka již není dostupná v tomto prostoru.");
+    const result = await writeTrash(command);
+    if (epoch !== mutationContextEpochRef.current) return { ...result, contextChanged: true };
+    const [, , setActive, setDeleted] = collection;
+    const next = { ...target, status: action === "undo" ? "deleted" : trashTypes[type].restored,
+      updatedAt: new Date(result.restoredAt).getTime(), ...(type === "tasks" && action === "restore" ? { completedAt: null } : {}) };
+    const remove = list => list.filter(item => item.id !== id);
+    const add = list => [...remove(list), next];
+    if (action === "restore") { setDeleted(remove); setActive(add); }
+    else if (action === "undo") { setActive(remove); setDeleted(add); }
+    else setDeleted(remove);
+    if (type === "notes") acceptTrashNote(id, action);
+    if (type === "tasks") tasksRef.current = action === "restore" ? add(tasksRef.current) : remove(tasksRef.current);
+    return result;
+  }, [activeWorkspaceId, isSystemAdmin, guardContentEdit, tasks, deletedTasks, projects, deletedProjects,
+    notes, deletedNotes, acceptTrashNote]);
 
   const restoreTask = useCallback((id) => {
     if (!guardContentEdit()) return;
@@ -1429,6 +1461,7 @@ export function AppProvider({ children }) {
     errorQueue,
     clearErrors,
     // Koš — AdminPage čte `trash` + `permanentlyDelete*`; mapujeme na interní deleted*/hardDelete*
+    commitTrash,
     trash: { tasks: deletedTasks, projects: deletedProjects, notes: deletedNotes },
     permanentlyDeleteTask: hardDeleteTask,
     permanentlyDeleteProject: hardDeleteProject,
@@ -1449,7 +1482,7 @@ export function AppProvider({ children }) {
     clearArchivedQuickTodos, setCmdOpen, uploadAttachment, deleteAttachment,
     switchWorkspace, createWorkspace, generateInviteLink, acceptInvite, renameWorkspace,
     updateMemberRole, removeMember, leaveWorkspace, fetchWorkspaceInvites, revokeInvite,
-    refetchAll, logout, clearErrors, hardDeleteTask, hardDeleteProject, hardDeleteNote]);
+    commitTrash, refetchAll, logout, clearErrors, hardDeleteTask, hardDeleteProject, hardDeleteNote]);
 
   return (
     <AppContext.Provider value={ctx}>

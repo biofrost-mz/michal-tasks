@@ -9,6 +9,9 @@ import { APP_RELEASE_DATE, APP_VERSION } from "../appMeta.js";
 import { getErrorLogs, clearErrorLogs } from "../utils/errorLogger.js";
 import { supabase } from "../supabase.js";
 
+const TrashStudio = import.meta.env.DEV || import.meta.env.VITE_TRASH_PILOT === "true" ? React.lazy(()=>import("./trash/TrashStudio.jsx")) : null;
+const trashPilot = import.meta.env.VITE_TRASH_PILOT === "true" || (import.meta.env.DEV && import.meta.env.VITE_TRASH_PILOT !== "false" && new URLSearchParams(globalThis.location?.search).get("trash") !== "0");
+
 const TAB_DEFS = [
   { id: "overview", label: "Přehled & Statistiky", icon: "bar-chart-3" },
   { id: "health", label: "Health check", icon: "activity", statusKey: "health" },
@@ -117,6 +120,7 @@ function TabStatus({ status, value }) {
 }
 
 export default function AdminPage() {
+  const app = useApp();
   const {
     tasks,
     projects,
@@ -135,7 +139,7 @@ export default function AdminPage() {
     permanentlyDeleteTask,
     permanentlyDeleteProject,
     permanentlyDeleteNote,
-  } = useApp();
+  } = app;
   const toast = useToast();
   const [activeTab, setActiveTab] = useState("overview");
   const [errorLogs, setErrorLogs] = useState([]);
@@ -494,7 +498,8 @@ export default function AdminPage() {
         </div>
       )}
 
-      {activeTab === "trash" && (
+      {activeTab === "trash" && trashPilot && TrashStudio && <React.Suspense fallback={<div role="status">Načítám koš…</div>}><TrashStudio app={app}/></React.Suspense>}
+      {activeTab === "trash" && !trashPilot && (
         <div style={{ display: "grid", gap: 16 }}>
           <Card title={`Koš (${trashTotal})`} subtitle="Obnova nebo trvalé odstranění smazaných položek." icon="trash-2" />
           <TrashSection title="Úkoly" items={trash?.tasks || []} onRestore={restoreTask} onDelete={permanentlyDeleteTask} />
