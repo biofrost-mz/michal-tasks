@@ -602,5 +602,19 @@ export function useNoteMutations({
     });
   }, [userId, activeWorkspaceId, setDeletedNotes, reportError, guardContentEdit]);
 
-  return { addNote, updateNote, retryNoteSave, restoreOrphanNoteDraft, deleteNote, restoreNote, hardDeleteNote };
+  // Server-confirmed operations from the redesigned trash.
+  const acceptTrashNote = useCallback((id, action) => {
+    if (action === "restore") deletedNoteIdsRef.current.delete(id);
+    else deletedNoteIdsRef.current.add(id);
+    if (action === "delete") {
+      clearNoteDraft(userId, activeWorkspaceId, id);
+      persistedMapRef.current.delete(id);
+      titleDirtyVerRef.current.delete(id);
+      titleSavedVerRef.current.delete(id);
+      contentDirtyVerRef.current.delete(id);
+      contentSavedVerRef.current.delete(id);
+    }
+  }, [userId, activeWorkspaceId]);
+
+  return { addNote, updateNote, retryNoteSave, restoreOrphanNoteDraft, deleteNote, restoreNote, hardDeleteNote, acceptTrashNote };
 }

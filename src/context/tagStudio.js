@@ -1,3 +1,4 @@
+import { uuid4 } from "../utils.js";
 export const foldTag = (s) =>
   s
     .trim()
@@ -170,4 +171,147 @@ export function duplicate(tags, name, id) {
 }
 export function expiredMeta(meta) {
   return { ...meta, archived: false, until: "" };
+}
+
+export function conflictingTags(rows, prefs, tagId, task) {
+  const group = prefs.meta[tagId]?.group;
+  if (!group || !prefs.groups.find((g) => g.id === group)?.exclusive) return [];
+  return rows.filter(
+    (t) =>
+      t.id !== tagId && t.meta.group === group && task.tagIds.includes(t.id),
+  );
+}
+export function actionPatch(
+  meta,
+  task,
+  members,
+  now = Date.now(),
+  makeId = uuid4,
+) {
+  switch (meta.action) {
+    case "priority":
+      return ["low", "medium", "high"].includes(meta.actionValue)
+        ? { priority: meta.actionValue }
+        : null;
+    case "assignee":
+      return members.some(
+        (m) => m.userId === meta.actionValue && m.role !== "viewer",
+      )
+        ? { assigneeUserId: meta.actionValue }
+        : null;
+    case "steps": {
+      const existing = task.subtasks || [];
+      const names = [
+        ...new Set(
+          String(meta.actionValue || "")
+            .split("\n")
+            .map((t) => t.trim())
+            .filter(Boolean),
+        ),
+      ].filter(
+        (t) =>
+          !existing.some(
+            (s) => foldTag(s.text || s.title || "") === foldTag(t),
+          ),
+      );
+      return names.length
+        ? {
+            subtasks: [
+              ...existing,
+              ...names.map((text) => ({ id: makeId(), text, done: false })),
+            ],
+          }
+        : null;
+    }
+    case "remind": {
+      const days = Number(meta.actionValue);
+      return Number.isInteger(days) && days > 0 && days <= 365
+        ? { remindAt: new Date(now + days * 86400000).toISOString() }
+        : null;
+    }
+    default:
+      return null;
+  }
+}
+export function expirationChanges(rows, today) {
+  return rows.flatMap((t) =>
+    t.tasks
+      .filter(
+        (task) =>
+          task.tagIds.includes(t.id) &&
+          ((t.meta.detach && t.meta.until && t.meta.until < today) ||
+            (t.meta.finish && task.status === "done")),
+      )
+      .map((task) => ({
+        type: "link",
+        id: t.id,
+        taskId: task.id,
+        attach: false,
+      })),
+  );
+}
+
+export function personalLinks(meta) {
+  try {
+    const values = JSON.parse(meta?.links || "[]");
+    return Array.isArray(values)
+      ? values.filter(
+          (v) =>
+            v &&
+            ["projects", "notes", "quickTodos", "workspaceMembers"].includes(
+              v.type,
+            ) &&
+            typeof v.id === "string",
+        )
+      : [];
+  } catch {
+    return [];
+  }
+}
+export function similarTags(rows) {
+  const pairs = [];
+  for (let i = 0; i < rows.length; i++)
+    for (let j = i + 1; j < rows.length; j++) {
+      const a = rows[i],
+        b = rows[j];
+      if (a.archived || b.archived) continue;
+      const left = foldTag(a.name),
+        right = foldTag(b.name);
+      const both = a.tasks.filter((t) =>
+        b.tasks.some((x) => x.id === t.id),
+      ).length;
+      if (
+        (Math.min(left.length, right.length) >= 3 &&
+          (left.includes(right) || right.includes(left))) ||
+        (both >= 2 && both / Math.min(a.tasks.length, b.tasks.length) >= 0.75)
+      )
+        pairs.push({ a, b, both });
+    }
+  return pairs.sort((a, b) => b.both - a.both).slice(0, 6);
+}
+
+export function planTagAssignments(prefs,tags,task,previousIds=[],members=[]){
+ const selected=[...new Set(task.tagIds||[])];
+ const added=selected.filter(id=>!previousIds.includes(id));
+ const active=tags.filter(t=>selected.includes(t.id)).map(t=>({...t,meta:prefs.meta[t.id]||{}}));
+ for(const id of added){
+  const conflicts=conflictingTags(active,prefs,id,{tagIds:selected});
+  if(conflicts.length)return {error:"Výlučná skupina: odeber "+conflicts.map(t=>t.name).join(", ")+".",patch:{},actions:[]};
+ }
+ const patch={},actions=[];
+ const now=Date.now();
+ for(const id of added){
+   const meta=prefs.meta[id]||{};
+   const next=actionPatch(meta,{...task,...patch},members,now);
+   if(!next)continue;
+   for(const [field,value] of Object.entries(next)){
+     if(field!=="subtasks"&&Object.hasOwn(patch,field)&&patch[field]!==value)
+       return {error:"Vybrané štítky mají konfliktní akce. Vyber jeden z nich.",patch:{},actions:[]};
+     patch[field]=value;
+   }
+   const name=tags.find(t=>t.id===id)?.name||"Štítek";
+   const detail=next.priority?"priorita "+({low:"nízká",medium:"střední",high:"vysoká"}[next.priority]):next.assigneeUserId?"řešitel "+(members.find(m=>m.userId===next.assigneeUserId)?.displayName||"vybraný člen"):next.remindAt?"připomínka "+new Date(next.remindAt).toLocaleString("cs-CZ"):"doplnění podúkolů";
+   actions.push(name+" – "+detail);
+ }
+ return {patch,actions,error:""};
 }

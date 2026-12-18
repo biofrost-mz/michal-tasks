@@ -1,3 +1,4 @@
+import { useTagAssignment } from "../hooks/useTagAssignment.js";
 import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { allowed, useSpaceSettings, workspacePilot } from '../context/workspacePreferences.js'
 import { useApp } from '../context/AppContext.jsx'
@@ -261,10 +262,11 @@ function SubtaskRow({ subtask, editingId, editText, setEditText, onToggle, onRem
    TaskDrawer — Atlas .overlay + .detail design
 ───────────────────────────────────────────── */
 export default function TaskDrawer() {
-  const { tasks, projects, tags, addTag, updateTask, deleteTask, addTask, addProject, taskDetail, setTaskDetail, isMobile, canEditContent, userId, activeWorkspaceId } = useApp();
+  const { tasks, projects, tags, addTag, updateTask, deleteTask, addTask, addProject, taskDetail, setTaskDetail, isMobile, canEditContent, userId, activeWorkspaceId, workspaceMembers } = useApp();
   const {value:space} = useSpaceSettings(userId,activeWorkspaceId);
   const toast = useToast();
   const confirm = useConfirm();
+  const prepareTagAssignment = useTagAssignment(userId,activeWorkspaceId,tags,workspaceMembers);
 
   // ── All hooks must be declared before any early return ──
   const [newTagName, setNewTagName] = useState("");
@@ -597,15 +599,31 @@ export default function TaskDrawer() {
     setEmailOpen(false);
   };
 
+  const toggleExistingTag = async (id) => {
+    const currentIds=task.tagIds||[];
+    if(currentIds.includes(id)){s({tagIds:currentIds.filter(t=>t!==id)});return;}
+    const taskId=task.id;
+    const session=detailSessionRef.current;
+    const planned=await prepareTagAssignment({...task,tagIds:[...currentIds,id]},currentIds);
+    if(!planned||!mountedRef.current||activeTaskIdRef.current!==taskId||detailSessionRef.current!==session)return;
+    const patch=Object.fromEntries(["priority","assigneeUserId","remindAt","subtasks"].filter(field=>Object.hasOwn(planned,field)&&planned[field]!==task[field]).map(field=>[field,planned[field]]));
+    const result=await updateTask(taskId,current=>{
+      const liveIds=current.tagIds||[];
+      if(liveIds.includes(id)||liveIds.length!==currentIds.length||!currentIds.every(t=>liveIds.includes(t)))return null;
+      if(Object.keys(patch).some(field=>current[field]!==task[field]))return null;
+      return {...patch,tagIds:[...currentIds,id]};
+    });
+    if(!result?.ok)toast("Změnu štítku se nepodařilo potvrdit.","error");
+  };
+
   const handleCreateTagInline = (name) => {
     const trimmed = name.trim();
     if (!trimmed) return;
     const match = tags.find((tg) => tg.name.trim().toLowerCase() === trimmed.toLowerCase());
     if (match) {
       if (!(task.tagIds || []).includes(match.id)) {
-        s({ tagIds: [...(task.tagIds || []), match.id] });
+        toggleExistingTag(match.id);
       }
-      toast("Tag přiřazen", "success");
     } else {
       const BRAND_COLORS = [
         "#e11d48", "#db2777", "#c084fc", "#6366f1", "#3b82f6",
@@ -974,11 +992,7 @@ export default function TaskDrawer() {
                               <span
                                 key={tg.id}
                                 className="tag"
-                                onClick={() =>
-                                  s({
-                                    tagIds: active ? task.tagIds.filter((id) => id !== tg.id) : [...(task.tagIds || []), tg.id],
-                                  })
-                                }
+                                onClick={()=>toggleExistingTag(tg.id)}
                                 style={{
                                   cursor: "pointer",
                                   background: active ? (tg.color ? `${tg.color}22` : "var(--accent-soft)") : "transparent",

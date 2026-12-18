@@ -63,3 +63,15 @@ export async function setTaskTag(taskId, tagId, userId, attach) {
   if (error) throw error;
   if (data?.tag_id !== tagId) throw new Error("Přiřazení nelze ověřit.");
 }
+
+// Atomic operations use a SECURITY INVOKER RPC. Ordinary create/edit/delete
+// remain available to clients before this migration is deployed.
+export async function changeTagTransaction({ workspaceId, action, id, targetId, snapshot }) {
+  const {data,error}=await supabase.rpc("tag_studio_change",{
+    p_workspace_id:workspaceId,p_action:action,p_tag_id:id,
+    p_target_id:targetId||null,p_snapshot:snapshot||null
+  });
+  if(error)throw error;
+  if(data?.id!==id||!Array.isArray(data.taskIds))throw new Error("Změnu štítku se nepodařilo ověřit.");
+  return data;
+}

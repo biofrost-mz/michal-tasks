@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useLayoutEffect, useRef } from "react";
 import { mergeIntoTaskMutationBase } from "../../utils/taskMutationTracker.js";
 import { uuid4 } from "../../utils.js";
 import { runOptimisticMutation } from "../../utils/optimistic.js";
@@ -17,6 +17,8 @@ export function useTagMutations({
   reportError,
   guardContentEdit = () => true,
 }) {
+  const scopeRef = useRef({userId,activeWorkspaceId});
+  useLayoutEffect(()=>{scopeRef.current={userId,activeWorkspaceId};},[userId,activeWorkspaceId]);
   const addTag = useCallback((tag) => {
     if (!guardContentEdit()) return null;
     const now = Date.now();
@@ -71,12 +73,15 @@ export function useTagMutations({
 
   // The studio keeps its draft until the server confirms the write. The synchronous
   // addTag API above is still used by quick entry and the existing task drawer.
-  const commitTags = useCallback(async ({ type, items, id, taskId, attach }) => {
-    if (!guardContentEdit() || !userId || !activeWorkspaceId) throw new Error("Bez oprávnění");
+  const commitTags = useCallback(async ({ type, items, id, taskId, attach, targetId, snapshot }) => {
+    if (!guardContentEdit() || !userId || !activeWorkspaceId || scopeRef.current.userId !== userId || scopeRef.current.activeWorkspaceId !== activeWorkspaceId) throw new Error("Bez oprávnění");
     const epoch = mutationContextEpochRef.current;
     const target = tags.find(t => t.id === id);
-    if (type !== "create" && !target) throw new Error("Štítek chybí");
-    if (type === "create") {
+    if (!["create","recover"].includes(type) && !target) throw new Error("Štítek chybí");
+    let transaction;
+    if (["merge","deleteRecoverable","recover"].includes(type)) {
+      transaction = await tagService.changeTagTransaction({workspaceId:activeWorkspaceId,action:type==="deleteRecoverable"?"delete":type==="recover"?"restore":"merge",id,targetId,snapshot});
+    } else if (type === "create") {
       await tagService.insertTags(items, userId, activeWorkspaceId);
     } else if (type === "edit") {
       await tagService.updateTagDB(id, items[0], activeWorkspaceId);
@@ -87,10 +92,17 @@ export function useTagMutations({
       if (!current || current.tagIds.includes(id) === attach) throw new Error("Neaktuální úkol");
       await tagService.setTaskTag(taskId, id, userId, attach);
     } else throw new Error("Neplatná operace");
-    if (epoch !== mutationContextEpochRef.current) return;
-    if (type === "link" || type === "delete") {
+    if (epoch !== mutationContextEpochRef.current) return {contextChanged:true};
+    if (["link","delete","merge","deleteRecoverable","recover"].includes(type)) {
       const patch = task => {
         if (type === "link" && task.id !== taskId) return task;
+        if (transaction) {
+          const included = transaction.taskIds.includes(task.id);
+          let tagIds = task.tagIds.filter(t => t !== id);
+          if (included && type === "merge") tagIds = [...new Set([...tagIds,targetId])];
+          if (included && type === "recover") tagIds = [...new Set([...tagIds,id])];
+          return { ...task, tagIds };
+        }
         const add = type === "link" && attach;
         if (task.tagIds.includes(id) === add) return task;
         return { ...task, tagIds: add ? [...task.tagIds,id] : task.tagIds.filter(t => t !== id) };
@@ -103,9 +115,11 @@ export function useTagMutations({
       setTasks(list => list.map(patch));
       setDeletedTasks(list => list.map(patch));
     }
-    if (type === "delete") setTags(old => old.filter(t => t.id !== id));
+    if (["delete","merge","deleteRecoverable"].includes(type)) setTags(old => old.filter(t => t.id !== id));
+    if (type === "recover") setTags(old => [...old.filter(t=>t.id!==id),{id,name:transaction.name,color:transaction.color}]);
     if (type === "edit") setTags(old => old.map(t => t.id === id ? {...t,...items[0]} : t));
     if (type === "create") setTags(old => [...old,...items]);
+    return transaction || {ok:true};
   }, [guardContentEdit, userId, activeWorkspaceId, tags, mutationContextEpochRef, tasksRef, taskMutationTrackerRef, setTasks, setDeletedTasks, setTags]);
 
   return { addTag, updateTag, deleteTag, commitTags };

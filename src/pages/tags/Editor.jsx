@@ -63,7 +63,7 @@ export const styles = [
   { value: "dot", label: "Tečka" },
 ];
 export function Editor({ row, initialTab }) {
-  const { prefs, rows, saveTags, today, busy } = useStudio();
+  const { prefs, rows, saveTags, today, busy, app } = useStudio();
   const [name, rename] = useState(row?.name || "");
   const [color, paint] = useState(row?.color || palette[11]);
   const [meta, change] = useState({ icon: "tag", style: "fill", ...row?.meta });
@@ -128,6 +128,7 @@ export function Editor({ row, initialTab }) {
             { value: "look", label: "Vzhled" },
             { value: "group", label: "Zařazení" },
             { value: "rule", label: "Pravidlo" },
+            { value: "action", label: "Akce" },
           ]}
         />
         {tab === "look" && (
@@ -256,6 +257,92 @@ export function Editor({ row, initialTab }) {
             </small>
           </>
         )}
+        {tab === "action" && (
+          <>
+            <Field label="Při přiřazení po potvrzení">
+              <Select
+                value={meta.action || "none"}
+                onChange={(action) => update({ action, actionValue: "" })}
+                options={[
+                  { value: "none", label: "Bez akce" },
+                  { value: "priority", label: "Nastavit prioritu" },
+                  { value: "assignee", label: "Přiřadit řešitele" },
+                  { value: "remind", label: "Nastavit připomínku" },
+                  { value: "steps", label: "Doplnit podúkoly" },
+                ]}
+              />
+            </Field>
+            {meta.action === "priority" && (
+              <Field label="Priorita">
+                <Select
+                  value={meta.actionValue || ""}
+                  placeholder="Vybrat prioritu"
+                  onChange={(actionValue) => update({ actionValue })}
+                  options={[
+                    { value: "low", label: "Nízká" },
+                    { value: "medium", label: "Střední" },
+                    { value: "high", label: "Vysoká" },
+                  ]}
+                />
+              </Field>
+            )}
+            {meta.action === "assignee" && (
+              <Field label="Řešitel">
+                <Select
+                  value={meta.actionValue || ""}
+                  placeholder="Vybrat člena"
+                  onChange={(actionValue) => update({ actionValue })}
+                  options={(app.workspaceMembers || [])
+                    .filter((m) => m.role !== "viewer")
+                    .map((m) => ({
+                      value: m.userId,
+                      label: m.displayName || m.email || m.userId,
+                    }))}
+                />
+              </Field>
+            )}
+            {meta.action === "steps" && (
+              <Field label="Podúkoly, každý na řádek">
+                <textarea
+                  rows={4}
+                  value={meta.actionValue || ""}
+                  onChange={(e) => update({ actionValue: e.target.value })}
+                />
+              </Field>
+            )}
+            {meta.action === "remind" && (
+              <Field label="Připomenout za (dní)">
+                <input
+                  type="number"
+                  min="1"
+                  max="365"
+                  value={meta.actionValue || ""}
+                  onChange={(e) => update({ actionValue: e.target.value })}
+                />
+              </Field>
+            )}
+            <label className="tg-between">
+              Odebrat z úkolů po vypršení platnosti
+              <input
+                type="checkbox"
+                checked={!!meta.detach}
+                onChange={(e) => update({ detach: e.target.checked })}
+              />
+            </label>
+            <label className="tg-between">
+              Odebrat z dokončených úkolů
+              <input
+                type="checkbox"
+                checked={!!meta.finish}
+                onChange={(e) => update({ finish: e.target.checked })}
+              />
+            </label>
+            <small>
+              Akce se provádí po potvrzení ve Štítcích. Zpracování platnosti je
+              dostupné v Automatizacích.
+            </small>
+          </>
+        )}
         <small>
           Název a barvu vidí tým. Ostatní volby zůstanou v tomto prohlížeči.
         </small>
@@ -268,15 +355,17 @@ export function Groups() {
   const [name, rename] = useState("");
   const [id, edit] = useState(null);
   const [pending, remove] = useState(null);
+  const [exclusive, setExclusive] = useState(false);
   const taken = duplicate(prefs.groups, name, id);
   const reset = () => {
     edit(null);
     rename("");
     remove(null);
+    setExclusive(false);
   };
   const save = () => {
     if (!name.trim() || taken) return;
-    const item = { id: id || uuid4(), name: name.trim() };
+    const item = { id: id || uuid4(), name: name.trim(), exclusive };
     if (
       local({
         ...prefs,
@@ -327,6 +416,7 @@ export function Groups() {
                 onClick={() => {
                   edit(g.id);
                   rename(g.name);
+                  setExclusive(!!g.exclusive);
                 }}
               />
               <IconButton
@@ -336,6 +426,18 @@ export function Groups() {
               />
             </div>
           ))}
+          <label className="tg-between">
+            Výlučná skupina
+            <input
+              type="checkbox"
+              checked={exclusive}
+              onChange={(e) => setExclusive(e.target.checked)}
+            />
+          </label>
+          <small>
+            V této sekci lze z výlučné skupiny přiřadit jen jeden štítek.
+            Existující vazby se nemění.
+          </small>
           <Field
             label={id ? "Název skupiny" : "Nová skupina"}
             error={taken ? "Skupina už existuje." : ""}

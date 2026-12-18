@@ -1,3 +1,4 @@
+import {conflictingTags, actionPatch, expirationChanges, planTagAssignments} from "./tagStudio.js";
 import { describe, it, expect } from "vitest";
 import {
   defaults,
@@ -129,3 +130,34 @@ describe("Štítky", () => {
     expect(keyForTags("a", "s")).not.toBe(keyForTags("b", "s"));
   });
 });
+
+describe("Rozšířené volby štítků",()=>{
+ it("výlučná skupina zjistí pouze přímé konflikty",()=>{
+  const prefs={groups:[{id:"g",exclusive:true}],meta:{a:{group:"g"},b:{group:"g"}}};
+  expect(conflictingTags([{id:"a",meta:{group:"g"}},{id:"b",meta:{group:"g"}},{id:"c",meta:{}}],prefs,"a",{tagIds:["b","c"]}).map(t=>t.id)).toEqual(["b"]);
+ });
+ it("doplnění podúkolů zachová hotové a neduplikuje názvy",()=>{
+  const task={subtasks:[{id:"x",text:"Číst",done:true}]};
+  const patch=actionPatch({action:"steps",actionValue:"cist\nPoslat\nPoslat"},task,[],0,()=>"new");
+  expect(patch.subtasks).toEqual([...task.subtasks,{id:"new",text:"Poslat",done:false}]);
+ });
+ it("platnost navrhuje pouze odstranění přímé vazby",()=>{
+  const rows=[{id:"a",meta:{detach:true,until:"2026-12-17"},tasks:[{id:"t",tagIds:["a"],status:"todo"},{id:"fake",tagIds:[],status:"todo"}]}];
+  expect(expirationChanges(rows,"2026-12-18")).toEqual([{type:"link",id:"a",taskId:"t",attach:false}]);
+ });
+ it("pozorovatel není platný řešitel automatizace",()=>{
+  expect(actionPatch({action:"assignee",actionValue:"v"},{},[{userId:"v",role:"viewer"}])).toBeNull();
+ });
+});
+
+  describe("Přiřazení štítků v úkolech",()=>{
+    it("odmítne konflikt ve výlučné skupině",()=>{
+      const prefs={groups:[{id:"g",exclusive:true}],meta:{0:{group:"g"},1:{group:"g"}}};
+      expect(planTagAssignments(prefs,tags,{tagIds:["0","1"]},["0"]).error).toContain("Výlučná skupina");
+    });
+    it("potvrzuje pouze akce nově přiřazených štítků",()=>{
+      const prefs={groups:[],meta:{0:{action:"priority",actionValue:"high"},1:{action:"priority",actionValue:"low"}}};
+      expect(planTagAssignments(prefs,tags,{tagIds:["0","1"]},["0"]).patch).toEqual({priority:"low"});
+      expect(planTagAssignments(prefs,tags,{tagIds:["0","1"]}).error).toContain("konfliktní");
+    });
+  });

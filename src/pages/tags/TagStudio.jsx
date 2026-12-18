@@ -32,6 +32,10 @@ import {
   duplicate,
   expiredMeta,
   foldTag,
+  conflictingTags,
+  actionPatch,
+  expirationChanges,
+  similarTags,
 } from "../../context/tagStudio.js";
 import {
   StudioContext,
@@ -43,13 +47,42 @@ import {
 } from "./Elements.jsx";
 import Detail from "./Detail.jsx";
 import { Editor, Groups } from "./Editor.jsx";
-import { Library, Combos, Rules, Cards, Assign, Actions } from "./Tools.jsx";
+import {
+  Library,
+  Combos,
+  Rules,
+  Cards,
+  Assign,
+  Actions,
+  Merge,
+  Bulk,
+  Recovery,
+  NewTask,
+  PersonalLinks,
+} from "./Tools.jsx";
 import "./tags.css";
 
-function Row({ row, max, active, bulk, toggle, marked, move }) {
+function Row({ row, max, active, bulk, toggle, marked, move, drop }) {
   const { select, show } = useStudio();
   return (
-    <div className="tg-row" style={colorVars(row.color)} data-active={active}>
+    <div
+      className="tg-row"
+      style={colorVars(row.color)}
+      data-active={active}
+      draggable={!!move}
+      onDragStart={(e) => {
+        if (move) e.dataTransfer.setData("text/plain", row.id);
+      }}
+      onDragOver={(e) => {
+        if (move) e.preventDefault();
+      }}
+      onDrop={(e) => {
+        if (move) {
+          e.preventDefault();
+          drop(e.dataTransfer.getData("text/plain"), row.id);
+        }
+      }}
+    >
       <button
         className="tg-main"
         onClick={() => (bulk ? toggle(row.id) : select(row))}
@@ -106,7 +139,19 @@ const tools = [
   ["cards", PanelsTopLeft, "Vzhled na kartě", "Karty", "info"],
 ];
 function Modal({ modal, row }) {
-  const { show, close, run, app, rows, canEdit, error } = useStudio();
+  const [previewTime] = useState(Date.now);
+  const {
+    show,
+    close,
+    run,
+    app,
+    rows,
+    prefs,
+    canEdit,
+    error,
+    runBatch,
+    today,
+  } = useStudio();
   const { kind, task } = modal;
   if (modal.id && !row)
     return (
@@ -120,6 +165,27 @@ function Modal({ modal, row }) {
         <Detail row={row} key={row.id} />
       </Dialog>
     );
+  if (kind === "newtask") return <NewTask row={row} />;
+  if (kind === "personal-links") return <PersonalLinks row={row} />;
+  if (kind === "merge") return <Merge row={row} />;
+  if (kind === "bulk") return <Bulk items={modal.items} />;
+  if (kind === "recover") return <Recovery />;
+  if (kind === "expiry") {
+    const commands = expirationChanges(rows, today);
+    return (
+      <Sheet
+        title="Zpracovat platnost"
+        action={() => runBatch(commands, "Přiřazení odebrána.")}
+        label="Odebrat přiřazení"
+        disabled={!commands.length}
+      >
+        <p>
+          {commands.length} přiřazení splňuje nastavené podmínky. Odebere se
+          pouze vazba, úkoly zůstanou.
+        </p>
+      </Sheet>
+    );
+  }
   if (kind === "actions") return <Actions row={row} />;
   if (kind === "edit")
     return <Editor row={row} initialTab={modal.initialTab} />;
@@ -131,19 +197,55 @@ function Modal({ modal, row }) {
   if (kind === "assign") return <Assign row={row} />;
   if (kind === "link") {
     const attach = !task.tagIds.includes(row.id);
+    const conflicts = attach ? conflictingTags(rows, prefs, row.id, task) : [];
+    const patch = attach
+      ? actionPatch(
+          row.meta,
+          task,
+          app.workspaceMembers || [],
+          previewTime,
+          () => "preview",
+        )
+      : null;
     return (
       <Sheet
         title={attach ? "Přiřadit štítek?" : "Odebrat z úkolu?"}
-        label={attach ? "Přiřadit" : "Odebrat"}
+        label={
+          attach ? (patch ? "Přiřadit a provést akci" : "Přiřadit") : "Odebrat"
+        }
+        disabled={!!conflicts.length}
         action={() =>
           run(
-            { type: "link", id: row.id, taskId: task.id, attach },
+            { type: "link", id: row.id, taskId: task.id, attach, patch },
             attach ? "Štítek byl přiřazen." : "Přiřazení bylo odebráno.",
           )
         }
       >
         <Chip row={row} />
         <strong>{task.title}</strong>
+        {conflicts.length > 0 && (
+          <Notice type="warning" title="Výlučná skupina">
+            Nejdřív odeber {conflicts.map((t) => t.name).join(", ")}.
+          </Notice>
+        )}
+        {patch && (
+          <Notice type="info" title="Akce po přiřazení">
+            {patch.priority
+              ? "Priorita: " +
+                { low: "Nízká", medium: "Střední", high: "Vysoká" }[
+                  patch.priority
+                ]
+              : patch.assigneeUserId
+                ? "Řešitel: " +
+                  (app.workspaceMembers.find(
+                    (m) => m.userId === patch.assigneeUserId,
+                  )?.displayName || "Vybraný člen")
+                : patch.subtasks
+                  ? "Doplnit podúkoly"
+                  : "Připomínka: " +
+                    new Date(patch.remindAt).toLocaleString("cs-CZ")}
+          </Notice>
+        )}
         <small>Uvidí celý tým. Ostatní štítky zůstanou beze změny.</small>
       </Sheet>
     );
@@ -165,6 +267,17 @@ function Modal({ modal, row }) {
           Počet přímých přiřazení mimo koš ·{" "}
           {row.tasks.filter((t) => t.tagIds.includes(row.id)).length}
         </small>
+        <Button
+          variant="secondary"
+          onClick={() =>
+            run(
+              { type: "deleteRecoverable", id: row.id },
+              "Štítek byl smazán. Lze jej obnovit v této relaci.",
+            )
+          }
+        >
+          Smazat s možností obnovy
+        </Button>
       </Sheet>
     );
   if (kind === "tips") {
@@ -199,6 +312,38 @@ function Modal({ modal, row }) {
           </button>
         ))}
         {!suggestions.length && <p>Žádné nové shody.</p>}
+        <h3>Podobné štítky</h3>
+        {similarTags(rows).map(({ a, b, both }) => (
+          <button
+            className="tg-between"
+            key={a.id + b.id}
+            disabled={!canEdit}
+            onClick={() => show("merge", a)}
+          >
+            <span className="tg-wrap">
+              <Chip row={a} />
+              <Chip row={b} />
+            </span>
+            <small>{both} společných úkolů</small>
+          </button>
+        ))}
+        <h3>Úklid</h3>
+        {rows
+          .filter((t) => !t.archived && !t.tasks.length)
+          .slice(0, 6)
+          .map((t) => (
+            <button
+              className="tg-between"
+              key={t.id}
+              onClick={() => show("actions", t)}
+            >
+              <Chip row={t} />
+              <small>Nepoužité</small>
+            </button>
+          ))}
+        <small>
+          Jde o místní doporučení podle názvů a vazeb. Každou změnu potvrzuješ.
+        </small>
       </Sheet>
     );
   }
@@ -224,6 +369,7 @@ function Content({ app }) {
   const [query, search] = useState("");
   const [filter, filterBy] = useState("all");
   const [picked, pick] = useState(null);
+  const [recoveries, setRecoveries] = useState([]);
   const [collapsed, collapse] = useState([]);
   const [bulk, mark] = useState(null);
   const [modal, open] = useState(null);
@@ -283,6 +429,7 @@ function Content({ app }) {
     try {
       localStorage.setItem(key, JSON.stringify(next));
       setPrefs(next);
+      window.dispatchEvent(new Event("zentero:tag-preferences"));
       return true;
     } catch {
       const msg =
@@ -298,10 +445,30 @@ function Content({ app }) {
     wait(true);
     warn("");
     try {
-      await app.commitTags(cmd);
+      const result = await app.commitTags(cmd);
+      if (result?.contextChanged) return;
+      if (cmd.patch) {
+        const changed = await app.updateTask(
+          cmd.taskId,
+          (task) =>
+            actionPatch(
+              prefs.meta[cmd.id] || {},
+              task,
+              app.workspaceMembers || [],
+            ) || {},
+        );
+        if (!changed?.ok) throw new Error("Štítek přiřazen, akce selhala.");
+      }
+      if (cmd.type === "deleteRecoverable" && result?.taskIds)
+        setRecoveries((old) => [
+          { snapshot: result, meta: prefs.meta[cmd.id] || {} },
+          ...old,
+        ]);
+      if (cmd.type === "recover")
+        setRecoveries((old) => old.filter((r) => r.snapshot.id !== cmd.id));
       let ok = true;
       if (next) ok = local(next);
-      if (cmd.type === "delete") {
+      if (["delete", "merge", "deleteRecoverable"].includes(cmd.type)) {
         const meta = { ...prefs.meta };
         delete meta[cmd.id];
         local({
@@ -323,9 +490,39 @@ function Content({ app }) {
           : "Štítky jsou uložené v týmu. Osobní vzhled se nepodařilo uložit.",
         ok ? "success" : "error",
       );
+    } catch (e) {
+      warn(
+        e?.message === "Štítek přiřazen, akce selhala."
+          ? e.message
+          : "Zápis se nepodařilo ověřit. Zkontroluj připojení a oprávnění. Před opakováním obnov data.",
+      );
+    } finally {
+      lock.current = false;
+      wait(false);
+    }
+  }
+  async function runBatch(commands, message) {
+    if (lock.current || !canEdit) return;
+    lock.current = true;
+    wait(true);
+    warn("");
+    let completed = 0;
+    try {
+      for (const command of commands) {
+        const result = await app.commitTags(command);
+        if (result?.contextChanged) throw new Error("Prostor změněn");
+        completed++;
+      }
+      open(null);
+      mark(null);
+      toast(message, "success");
     } catch {
       warn(
-        "Zápis se nepodařilo ověřit. Zkontroluj připojení a oprávnění. Před opakováním obnov data.",
+        "Provedeno " +
+          completed +
+          " z " +
+          commands.length +
+          ". Obnov seznam a zkontroluj zbývající změny.",
       );
     } finally {
       lock.current = false;
@@ -411,6 +608,22 @@ function Content({ app }) {
       local({ ...prefs, order });
     };
   }
+  function drop(from, to) {
+    if (
+      !manual ||
+      from === to ||
+      !visible.some((t) => t.id === from) ||
+      !visible.some((t) => t.id === to)
+    )
+      return;
+    const ids = sections(rows, prefs, "", "all")[0]
+      .items.concat(sections(rows, prefs, "", "archive")[0].items)
+      .map((t) => t.id);
+    const index = ids.indexOf(to);
+    ids.splice(ids.indexOf(from), 1);
+    ids.splice(index, 0, from);
+    local({ ...prefs, order: ids });
+  }
   function openTask(task) {
     if (app.demo) show("sample", null, { task });
     else {
@@ -429,6 +642,8 @@ function Content({ app }) {
     busy,
     error,
     saveTags,
+    recoveries,
+    runBatch,
     show,
     close,
     run,
@@ -482,6 +697,11 @@ function Content({ app }) {
               </button>
             ))}
         </nav>
+        {!!recoveries.length && (
+          <Button variant="secondary" onClick={() => show("recover")}>
+            Nedávno smazané · {recoveries.length}
+          </Button>
+        )}
         {prefs.combos.some((c) => c.pin) && (
           <div className="tg-wrap">
             {prefs.combos
@@ -553,6 +773,14 @@ function Content({ app }) {
             {bulk && (
               <div className="tg-between tg-example">
                 <strong>Vybráno · {selected.length}</strong>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={!selected.length}
+                  onClick={() => show("bulk", null, { items: selected })}
+                >
+                  Upravit vybrané
+                </Button>
                 <Button
                   size="sm"
                   disabled={!selected.length}
@@ -630,6 +858,7 @@ function Content({ app }) {
                             )
                           }
                           active={wide && current === row}
+                          drop={drop}
                           move={
                             manual
                               ? { prev: move(i, i - 1), next: move(i, i + 1) }
