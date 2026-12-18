@@ -281,21 +281,8 @@ export function AppProvider({ children }) {
   // nepřepíše novější stav — jinak by rychlé A→B→A přepínání ukázalo cizí data.
   const wsLoadTokenRef = useRef(0);
 
+  // Cíl právě rozběhnutého přepnutí prostoru (null = žádné neprobíhá).
   const switchingToWsRef = useRef(null);
-  const setActiveWorkspaceId = useCallback(async (wsId) => {
-    setActiveWorkspaceIdRaw(wsId);
-    if (wsId) {
-      localStorage.setItem("lastWorkspaceId", wsId);
-      switchingToWsRef.current = wsId;
-      const normalized = await workspaceService.fetchMembers(wsId);
-      if (switchingToWsRef.current === wsId) {
-        setWorkspaceMembers(normalized);
-      }
-    } else {
-      switchingToWsRef.current = null;
-      setWorkspaceMembers([]);
-    }
-  }, []);
 
   const [openNoteId, setOpenNoteId] = useState(null);
   const [cmdOpen, setCmdOpen] = useState(false);
@@ -446,6 +433,14 @@ export function AppProvider({ children }) {
         setWorkspaces(wsList);
         const savedWsId = localStorage.getItem("lastWorkspaceId");
         const wsId = savedWsId && wsList.find((w) => w.id === savedWsId) ? savedWsId : personalWsId;
+        const normalized = await workspaceService.fetchMembers(wsId);
+        if (isStale()) return;
+        await workspaceService.seedIfEmpty(userId, wsId);
+        if (isStale()) return;
+        const data = await dbFetchAll(userId, wsId);
+        if (isStale()) return;
+        // Prostor, členy i data potvrdíme najednou až po úspěšném načtení,
+        // aby nikdy nebyl aktivní prostor A se zobrazenými daty prostoru B.
         const isSameContext =
           loadedContextRef.current.userId === userId
           && loadedContextRef.current.workspaceId === wsId;
@@ -453,13 +448,10 @@ export function AppProvider({ children }) {
           invalidateTaskMutationContext();
           loadedContextRef.current = { userId, workspaceId: wsId };
         }
+        switchingToWsRef.current = null;
         setActiveWorkspaceIdRaw(wsId);
         if (wsId !== personalWsId) localStorage.setItem("lastWorkspaceId", wsId);
-        const normalized = await workspaceService.fetchMembers(wsId);
         setWorkspaceMembers(normalized);
-        await workspaceService.seedIfEmpty(userId, wsId);
-        const data = await dbFetchAll(userId, wsId);
-        if (isStale()) return;
         setLoadError(null);
         const loadedProjects = data.projects || [];
         const loadedTasks = data.tasks || [];
@@ -1143,21 +1135,40 @@ export function AppProvider({ children }) {
     guardContentEdit,
   });
 
+  // Přepnutí prostoru je transakční: nový prostor se stane aktivním až ve chvíli,
+  // kdy jsou načteni jeho členové i všechna data. Při selhání zůstává aktivní
+  // původní prostor i s jeho daty (dřív se změnilo activeWorkspaceId, ale
+  // zůstala zobrazená data předchozího prostoru). Zápisy během načítání míří
+  // do původního prostoru; jejich kontext se zneplatní až při potvrzení přepnutí.
   const switchWorkspace = useCallback(async (wsId) => {
-    if (wsId === activeWorkspaceId) return;
-    loadedContextRef.current = { userId, workspaceId: wsId };
-    invalidateTaskMutationContext();
+    if (!wsId || !userId) return;
+    if (wsId === loadedContextRef.current.workspaceId) {
+      // Návrat do zobrazeného prostoru zruší případné rozběhnuté přepnutí jinam.
+      if (switchingToWsRef.current) {
+        wsLoadTokenRef.current += 1;
+        switchingToWsRef.current = null;
+        setLoaded(true);
+      }
+      return;
+    }
     const loadToken = ++wsLoadTokenRef.current;
+    // Pomalejší přepnutí zahodíme — jinak by přepsalo novější workspace.
     const isStale = () => loadToken !== wsLoadTokenRef.current;
+    switchingToWsRef.current = wsId;
     setLoaded(false);
-    setNotes([]);
-    setDeletedNotes([]);
-    setNotesLoadError(null);
     try {
-      await setActiveWorkspaceId(wsId);
-      const data = await dbFetchAll(userId, wsId);
-      // Pomalejší přepnutí zahodíme — jinak by přepsalo novější workspace.
+      const [members, data] = await Promise.all([
+        workspaceService.fetchMembers(wsId),
+        dbFetchAll(userId, wsId),
+      ]);
       if (isStale()) return;
+
+      loadedContextRef.current = { userId, workspaceId: wsId };
+      invalidateTaskMutationContext();
+      localStorage.setItem("lastWorkspaceId", wsId);
+      setActiveWorkspaceIdRaw(wsId);
+      setWorkspaceMembers(members);
+
       const loadedProjects = data.projects || [];
       const loadedTasks = data.tasks || [];
       const loadedNotes = data.notes || [];
@@ -1165,7 +1176,9 @@ export function AppProvider({ children }) {
       setProjects(loadedProjects.filter((p) => p.status !== "deleted"));
       setDeletedProjects(loadedProjects.filter((p) => p.status === "deleted"));
 
-      setTasks(loadedTasks.filter((t) => t.status !== "deleted"));
+      const activeLoadedTasks = loadedTasks.filter((t) => t.status !== "deleted");
+      tasksRef.current = activeLoadedTasks;
+      setTasks(activeLoadedTasks);
       setDeletedTasks(loadedTasks.filter((t) => t.status === "deleted"));
       resetTaskMutationTracker(taskMutationTrackerRef.current);
 
@@ -1188,10 +1201,14 @@ export function AppProvider({ children }) {
     } catch (e) {
       if (isStale()) return;
       console.error("switchWorkspace error:", e);
+      reportError("Prostor se nepodařilo otevřít. Zůstáváš v původním prostoru.", e);
     } finally {
-      if (!isStale()) setLoaded(true);
+      if (!isStale()) {
+        switchingToWsRef.current = null;
+        setLoaded(true);
+      }
     }
-  }, [userId, activeWorkspaceId, setActiveWorkspaceId, invalidateTaskMutationContext, reportError]);
+  }, [userId, invalidateTaskMutationContext, reportError]);
 
   const renameWorkspace = useCallback(async (name) => {
     if (!activeWorkspaceId) return;
