@@ -13,6 +13,7 @@ import TaskDrawer from "./components/TaskDrawer.jsx";
 import CommandPalette from "./components/CommandPalette.jsx";
 import ShortcutHelper from "./components/ShortcutHelper.jsx";
 import BootScreen from "./boot/BootScreen.jsx";
+import { WifiOff } from "lucide-react";
 import { useOnline } from "./boot/useOnline.js";
 import { applyDocumentMetadata } from "./appMeta.js";
 import { useEdgeSwipe } from "./hooks/useEdgeSwipe.js";
@@ -53,26 +54,9 @@ function OfflineBanner({ visible }) {
   if (online || !visible) return null;
   const time = dataLoadedAt ? new Date(dataLoadedAt).toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" }) : null;
   return (
-    <div
-      role="status"
-      className="offline-banner"
-      style={{
-        position: "fixed",
-        top: 0,
-        left: 0,
-        right: 0,
-        zIndex: 99999,
-        background: "var(--orange, #f97316)",
-        color: "#fff",
-        padding: "calc(7px + env(safe-area-inset-top)) 16px 7px",
-        textAlign: "center",
-        fontSize: 12.5,
-        fontWeight: 600,
-        letterSpacing: ".02em",
-        fontFamily: "var(--font-ui)",
-      }}
-    >
-      Bez připojení{time ? ` · data z ${time}` : ""} · změny teď nejde uložit
+    <div role="status" className="offline-banner">
+      <WifiOff size={16} strokeWidth={1.75} aria-hidden="true" />
+      <span><b>Bez připojení</b>{time ? ` · data z ${time}` : ""} · změny teď nejde uložit</span>
     </div>
   );
 }

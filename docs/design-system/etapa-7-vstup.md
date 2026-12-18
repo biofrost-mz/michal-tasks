@@ -30,6 +30,16 @@ Cíl: start aplikace na telefonu i počítači má srozumitelné stavy. Rychlý 
 - **`AppContext`** už nevydává pomalý start za chybu a ukládá `dataLoadedAt`. Když se nepovede obnova už zobrazených dat, ohlásí „Data se nepodařilo obnovit. Zobrazuji naposledy načtená.“
 - **Bez umělé minimální doby.** Obrazovka zmizí, jakmile je prostor načtený (prolnutí 180 ms). Animace respektují `prefers-reduced-motion`.
 
+## Nový styl
+
+Startovací obrazovka a offline lišta používají hodnoty tokenů `--zt-*` podle `pravidla.md`:
+- pozadí `#101614`/`#F4F7F5`, karta `#1B2521`/`#FFFFFF` s rádiusem 20 px a vnitřní mezerou 20 px (16 px na telefonu);
+- akce `#49E68A`/`#00783D`, tlačítka 40 px (na dotyk 44 px) s rádiusem 10 px;
+- písmo Space Grotesk, technická podrobnost neproporcionálním písmem;
+- pohyb 140 a 220 ms.
+
+Offline lišta má klidnou plochu, ikonu Lucide `WifiOff` a varovnou barvu jen u slov „Bez připojení“. Statický start nemá tokeny k dispozici, proto hodnoty opakuje jako `--boot-*` v `index.html`.
+
 ## Ověření
 
 - `bootState.test.js` (5 testů).
