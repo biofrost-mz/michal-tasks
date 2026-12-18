@@ -17,7 +17,8 @@ const data = {
     quick_todos:[{id:"q1",text:"Zavolat účetní",done:false,workspace_id:"ws-a",owner:user.id}],
   },
   "ws-b": {
-    projects:[], tasks:[{id:"t9",title:"Koupit mléko",status:"todo",priority:"low",workspace_id:"ws-b",owner:user.id,position:0}], quick_todos:[],
+    projects:[], tasks:[{id:"t9",title:"Koupit mléko",status:"todo",priority:"low",workspace_id:"ws-b",owner:user.id,position:0},
+      {id:"t8",title:"Pomalý úkol",status:"todo",priority:"low",workspace_id:"ws-b",owner:user.id,position:1}], quick_todos:[],
   },
 };
 const members = spaces.map(ws=>({workspaces:{...ws,created_at:"2026-01-01"},workspace_id:ws.id,user_id:user.id,role:ws.id==="ws-a"?"owner":"member",joined_at:"2026-01-01"}));
@@ -28,12 +29,19 @@ export const supabase = {
  from(table) {
    const f={};
    const rows=()=>{
+     if(f.in){
+       const col=f.ilike?.[0]; const re=f.ilike?new RegExp(f.ilike[1].replace(/^%|%$/g,"").replace(/[.*+?^\${}()|[\]\\]/g,"\\$&"),"i"):null;
+       return f.in.flatMap(ws=>data[ws]?.[table]||[]).filter(r=>r.status!=="deleted"&&(!re||re.test(r[col]||"")));
+     }
      if(table==="workspace_members") return f.workspace_id?members.filter(m=>m.workspace_id===f.workspace_id).map(m=>({...m,user_profiles:profile})):members;
      if(table==="user_profiles") return [profile];
      const ws=f.workspace_id; return ws&&data[ws]?.[table]?data[ws][table]:[];
    };
    return new Proxy({}, {get(target,key,chain){
      if(key==="eq") return (k,v)=>{f[k]=v;return chain};
+     if(key==="in") return (k,v)=>{f.in=v;return chain};
+     if(key==="ilike") return (k,v)=>{f.ilike=[k,v];window.searchCalls=(window.searchCalls||0)+1;return chain};
+     if(key==="limit"&&f.ilike) return async()=>{ if(/pomal/i.test(f.ilike[1])) await new Promise(r=>setTimeout(r,1500)); return {data:rows(),error:null}; };
      if(key==="then") return async resolve=>resolve({data:rows(),count:rows().length,error:null});
      if(key==="maybeSingle"||key==="single")return async()=>({data:rows()[0]??null,error:null});
      return ()=>chain;
@@ -85,6 +93,7 @@ try {
     const snap = async (label) => {
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(320); // doběh animace nabídek
+      await page.locator(".splash-overlay").waitFor({ state: "detached" }).catch(() => {});
       await page.screenshot({ path: `${dir}/${label}${width}.png` });
       const o = await overflow();
       assert.deepEqual(o, { bad: [], doc: false }, `${label}${width} přetéká ${JSON.stringify(o)}`);
@@ -170,6 +179,72 @@ try {
       await page.keyboard.press("Escape");
       ok(`${width}: nabídka účtu se otevře a zavře`);
     }
+    // Hledání (⌘K)
+    await page.goto(origin + "/?r=" + Date.now() + "#dashboard");
+    await page.getByRole("button", { name: /Studio Forma/ }).first().waitFor().catch(async () => {
+      // poslední volba byla Domácnost → přepnout zpět
+      await page.getByRole("button", { name: /Domácnost/ }).first().click();
+      await page.getByRole("dialog", { name: "Pracovní prostory" }).getByRole("button", { name: /Studio Forma/ }).click();
+      await page.getByRole("button", { name: /Studio Forma/ }).first().waitFor();
+    });
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.keyboard.press(process.platform === "darwin" ? "Meta+k" : "Control+k");
+    const pal = page.getByRole("dialog", { name: "Hledat a příkazy" });
+    await pal.waitFor();
+    const input = pal.getByRole("combobox", { name: "Hledat" });
+    assert.ok(await input.evaluate((el) => el === document.activeElement), "fokus v poli hledání");
+    await input.fill("nabid");
+    await pal.getByRole("option", { name: /Odeslat nabídku/ }).waitFor();
+    await snap("search");
+    if (mobile) assert.equal(await page.locator(".zs-dock").isVisible(), false, "lišta se při hledání schová");
+    ok(`${width}: ⌘K otevře hledání a najde text bez diakritiky`);
+    await input.fill("#web");
+    await pal.getByRole("option", { name: /Web Forma/ }).waitFor();
+    await page.keyboard.press("Enter");
+    await pal.waitFor({ state: "detached" });
+    await page.waitForFunction(() => location.hash.startsWith("#project-detail"));
+    const back = page.getByRole("button", { name: "Zpět na Přehled" });
+    await back.waitFor();
+    await back.click();
+    await page.waitForFunction(() => location.hash.startsWith("#dashboard"));
+    assert.equal(await back.count(), 0);
+    ok(`${width}: skok z hledání nabídne návrat a vrátí na původní stránku`);
+
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.keyboard.press("/");
+    await pal.waitFor({ timeout: 3000 }).catch(async (e) => { await page.screenshot({ path: `${dir}/slash${width}.png` }); console.log("active:", await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 200))); throw e; });
+    await pal.getByRole("group", { name: "Nedávno otevřené" }).getByRole("option", { name: /Web Forma/ }).waitFor();
+    ok(`${width}: „/“ otevře hledání s nedávno otevřenými`);
+    await input.fill("mléko");
+    await pal.getByRole("option", { name: /Koupit mléko/ }).waitFor({ state: "detached", timeout: 600 }).catch(() => {});
+    assert.equal(await pal.getByRole("option", { name: /Koupit mléko/ }).count(), 0, "bez Všech prostorů nic z jiného prostoru");
+    await pal.getByRole("checkbox", { name: "Všechny prostory" }).check();
+    const remoteRow = pal.getByRole("group", { name: "V ostatních prostorech" }).getByRole("option", { name: /Koupit mléko/ });
+    await remoteRow.waitFor();
+    assert.match(await remoteRow.innerText(), /Domácnost/);
+    ok(`${width}: Všechny prostory najdou položku v jiném prostoru s jeho názvem`);
+    await input.fill("pomal");
+    await page.waitForTimeout(450);
+    await input.fill("mléko");
+    await remoteRow.waitFor();
+    await page.waitForTimeout(1700);
+    assert.equal(await pal.getByRole("option", { name: /Pomalý úkol/ }).count(), 0, "pozdní odpověď staršího dotazu se zahodí");
+    ok(`${width}: pozdní odpověď staršího dotazu se nezobrazí`);
+    await remoteRow.click();
+    await pal.waitFor({ state: "detached" });
+    await page.getByRole("button", { name: /Domácnost/ }).first().waitFor();
+    assert.equal(await page.evaluate(() => localStorage.getItem("lastWorkspaceId")), "ws-b");
+    ok(`${width}: výsledek z jiného prostoru přepne prostor a otevře položku`);
+    await page.keyboard.press("Escape");
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.keyboard.press(process.platform === "darwin" ? "Meta+k" : "Control+k");
+    await pal.waitFor();
+    assert.equal(await pal.getByRole("group", { name: "Nedávno otevřené" }).count(), 0, "nedávné patří jen prostoru, kde vznikly");
+    await input.fill("nabid");
+    await pal.getByText("Nic nenalezeno").waitFor();
+    ok(`${width}: po přepnutí prostoru hledání ani nedávné neukazují data původního prostoru`);
+    await page.keyboard.press("Escape");
+    await pal.waitFor({ state: "detached" });
     await context.close();
   }
   assert.deepEqual(errors, [], "chyby v konzoli:\n" + errors.join("\n"));

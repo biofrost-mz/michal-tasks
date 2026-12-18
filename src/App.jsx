@@ -22,6 +22,7 @@ import ShellTopBar from "./shell/TopBar.jsx";
 import ShellMobileTop from "./shell/MobileTop.jsx";
 import ShellMobileDock from "./shell/MobileDock.jsx";
 import { useShellNavigate } from "./shell/useShellNavigate.js";
+import SearchPalette from "./shell/SearchPalette.jsx";
 import { NAV_SECONDARY, NAV_SECTIONS, goTarget } from "./navigation/model.js";
 import "./shell/shell.css";
 
@@ -492,6 +493,18 @@ function AppShell() {
       const tag = e.target.tagName;
       const editable = e.target.isContentEditable;
 
+      // ⌘K / Ctrl+K otevře nebo zavře hledání odkudkoli (i z pole); „/“ mimo psaní.
+      if (navPilot && (e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCmdOpen((v) => !v);
+        return;
+      }
+      if (navPilot && e.key === "/" && !e.shiftKey && !e.metaKey && !e.ctrlKey && tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT" && !editable && !cmdOpen) {
+        e.preventDefault();
+        setCmdOpen(true);
+        return;
+      }
+
       if ((e.metaKey || e.ctrlKey) && e.key === "z" && !e.shiftKey) {
         if (tag === "INPUT" || tag === "TEXTAREA" || editable) return;
         e.preventDefault();
@@ -571,7 +584,7 @@ function AppShell() {
       window.removeEventListener("keydown", handler);
       clearTimeout(gTimerRef.current);
     };
-  }, [shortcutsOpen, setPage, page, popUndo, isSystemAdmin]);
+  }, [shortcutsOpen, setPage, page, popUndo, isSystemAdmin, cmdOpen, setCmdOpen]);
 
   return (
     <>
@@ -836,7 +849,7 @@ function AppShell() {
 
           {cmdOpen && (
             <ErrorBoundary inline label="Command palette">
-              <CommandPalette onClose={() => setCmdOpen(false)} />
+              {navPilot ? <SearchPalette onClose={() => setCmdOpen(false)} /> : <CommandPalette onClose={() => setCmdOpen(false)} />}
             </ErrorBoundary>
           )}
 
