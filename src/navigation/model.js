@@ -3,11 +3,11 @@
 
 /** Hlavní sekce v pořadí postranního panelu. `count` = klíč počtu, `go` = zkratka „g + klávesa“. */
 export const NAV_SECTIONS = [
-  { id: "dashboard", label: "Přehled", short: "Přehled", icon: "layout-grid", go: "p" },
+  { id: "dashboard", label: "Přehled", short: "Přehled", icon: "layout-grid", go: "h" },
   { id: "quick-todos", label: "Rychlý seznam", short: "Seznam", icon: "zap", go: "q", count: "quick" },
   { id: "projects", label: "Projekty", short: "Projekty", icon: "layers", go: "j" },
-  { id: "tasks", label: "Úkoly", short: "Úkoly", icon: "list-checks", go: "u", count: "tasks" },
-  { id: "timeline", label: "Plán", short: "Plán", icon: "calendar-days", go: "d" },
+  { id: "tasks", label: "Úkoly", short: "Úkoly", icon: "list-checks", go: "t", count: "tasks" },
+  { id: "timeline", label: "Plán", short: "Plán", icon: "calendar-days", go: "p" },
   { id: "tags", label: "Štítky", short: "Štítky", icon: "tags", go: "s" },
   { id: "notes", label: "Poznámky", short: "Poznámky", icon: "notebook-pen", go: "n" },
 ];
@@ -15,6 +15,7 @@ export const NAV_SECTIONS = [
 /** Vedlejší cíle (spodní část panelu, „Více“ na mobilu, příkazy hledání). */
 export const NAV_SECONDARY = [
   { id: "notifications", label: "Upozornění", short: "Upozornění", icon: "bell", go: "i" },
+  { id: "team", label: "Tým", short: "Tým", icon: "users", go: "m" },
   { id: "workspace-settings", label: "Nastavení prostoru", short: "Prostor", icon: "settings" },
   { id: "user-profile", label: "Můj účet", short: "Účet", icon: "user" },
   { id: "admin", label: "Administrace", short: "Admin", icon: "shield", admin: true },

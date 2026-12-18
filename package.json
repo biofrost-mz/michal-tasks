@@ -20,7 +20,8 @@
     "test:workspace": "node scripts/check-workspace.mjs",
     "test:profile": "node scripts/check-profile.mjs",
     "test:appearance": "node scripts/check-appearance.mjs",
-    "test:rls-live": "node scripts/rls-live/check.mjs"
+    "test:rls-live": "node scripts/rls-live/check.mjs",
+    "test:shell": "node scripts/check-shell.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

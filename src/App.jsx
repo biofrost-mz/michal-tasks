@@ -16,6 +16,14 @@ import SplashScreen from "./components/SplashScreen.jsx";
 import { applyDocumentMetadata } from "./appMeta.js";
 import { useEdgeSwipe } from "./hooks/useEdgeSwipe.js";
 import "./styles/atlas-shell.css";
+import { navPilot } from "./shell/navPilot.js";
+import ShellSidebar from "./shell/Sidebar.jsx";
+import ShellTopBar from "./shell/TopBar.jsx";
+import ShellMobileTop from "./shell/MobileTop.jsx";
+import ShellMobileDock from "./shell/MobileDock.jsx";
+import { useShellNavigate } from "./shell/useShellNavigate.js";
+import { NAV_SECONDARY, NAV_SECTIONS, goTarget } from "./navigation/model.js";
+import "./shell/shell.css";
 
 const PRIMARY_PAGES = ["dashboard", "quick-todos", "tasks", "projects"];
 
@@ -343,6 +351,7 @@ function AppShell() {
   });
 
   const [collapsed, setCollapsed] = useState(false);
+  const shellNavigate = useShellNavigate();
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [weeklyCleanupOpen, setWeeklyCleanupOpen] = useState(false);
   const [aiTriageOpen, setAiTriageOpen] = useState(false);
@@ -498,6 +507,29 @@ function AppShell() {
         return;
       }
 
+      // Sekvence g+klávesa má přednost před jednopísmennými zkratkami (jinak g n / g t nefungovaly).
+      if (gPressedRef.current) {
+        gPressedRef.current = false;
+        setGHint(false);
+        clearTimeout(gTimerRef.current);
+        const pilotTarget = navPilot ? goTarget(e.key) : null;
+        if (pilotTarget) {
+          e.preventDefault();
+          if (pilotTarget !== "admin" || isSystemAdmin) setPage(pilotTarget);
+          return;
+        }
+        switch (e.key) {
+          case "h": e.preventDefault(); setPage("dashboard"); break;
+          case "t": e.preventDefault(); setPage("tasks"); break;
+          case "n": e.preventDefault(); setPage("notes"); break;
+          case "p": e.preventDefault(); setPage("timeline"); break;
+          case "q": e.preventDefault(); setPage("quick-todos"); break;
+          case "j": e.preventDefault(); setPage("projects"); break;
+          default: break;
+        }
+        return;
+      }
+
       if (e.key === "n" && !e.metaKey && !e.ctrlKey && !e.altKey) {
         e.preventDefault();
         if (page !== "tasks" && page !== "quick-todos") {
@@ -528,21 +560,6 @@ function AppShell() {
         return;
       }
 
-      if (gPressedRef.current) {
-        gPressedRef.current = false;
-        setGHint(false);
-        clearTimeout(gTimerRef.current);
-        switch (e.key) {
-          case "h": e.preventDefault(); setPage("dashboard"); break;
-          case "t": e.preventDefault(); setPage("tasks"); break;
-          case "n": e.preventDefault(); setPage("notes"); break;
-          case "p": e.preventDefault(); setPage("timeline"); break;
-          case "q": e.preventDefault(); setPage("quick-todos"); break;
-          case "j": e.preventDefault(); setPage("projects"); break;
-          default: break;
-        }
-        return;
-      }
 
       if (e.key === "Escape" && shortcutsOpen) {
         e.preventDefault();
@@ -554,7 +571,7 @@ function AppShell() {
       window.removeEventListener("keydown", handler);
       clearTimeout(gTimerRef.current);
     };
-  }, [shortcutsOpen, setPage, page, popUndo]);
+  }, [shortcutsOpen, setPage, page, popUndo, isSystemAdmin]);
 
   return (
     <>
@@ -687,7 +704,7 @@ function AppShell() {
         }}>
           <kbd style={{ background: "var(--input)", border: "1px solid var(--border)", borderRadius: 5, padding: "1px 7px", fontFamily: "var(--mono)", fontSize: 12, color: "var(--text)" }}>g</kbd>
           <span>pak</span>
-          {[["h","Přehled"],["t","Úkoly"],["q","Rychlý seznam"],["j","Projekty"],["n","Poznámky"],["p","Plán"]].map(([k, label]) => (
+          {(navPilot ? [...NAV_SECTIONS, ...NAV_SECONDARY].filter((t) => t.go && (!t.admin || isSystemAdmin)).map((t) => [t.go, t.label]) : [["h","Přehled"],["t","Úkoly"],["q","Rychlý seznam"],["j","Projekty"],["n","Poznámky"],["p","Plán"]]).map(([k, label]) => (
             <span key={k} style={{ display: "flex", alignItems: "center", gap: 4 }}>
               <kbd style={{ background: "var(--input)", border: "1px solid var(--border)", borderRadius: 5, padding: "1px 7px", fontFamily: "var(--mono)", fontSize: 12, color: "var(--accent)" }}>{k}</kbd>
               <span style={{ fontSize: 12, color: "var(--text-3)" }}>{label}</span>
@@ -715,11 +732,14 @@ function AppShell() {
         </svg>
       </button>}
 
-      <div className={isMobile ? "mobile-app-container" : `app ${collapsed ? "collapsed" : ""}`} style={isMobile ? { display: "flex", flexDirection: "column", width: "100%", height: "100%", overflow: "hidden", position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } : undefined}>
-        {!isMobile && <AtlasSidebar collapsed={collapsed} setCollapsed={setCollapsed} />}
+      <div className={isMobile ? "mobile-app-container" : `app ${navPilot ? "zs-app " : ""}${collapsed ? "collapsed" : ""}`} style={isMobile ? { display: "flex", flexDirection: "column", width: "100%", height: "100%", overflow: "hidden", position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } : undefined}>
+        {!isMobile && (navPilot
+          ? <ShellSidebar collapsed={collapsed} setCollapsed={setCollapsed} navigate={shellNavigate} />
+          : <AtlasSidebar collapsed={collapsed} setCollapsed={setCollapsed} />)}
         <div className={isMobile ? "mobile-main-container" : (!isMobile ? "main" : undefined)} style={isMobile ? { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", overflow: "hidden", height: "100%" } : undefined}>
-          {!isMobile && <AtlasTopBar />}
-          {isMobile && (() => {
+          {!isMobile && (navPilot ? <ShellTopBar navigate={shellNavigate} /> : <AtlasTopBar />)}
+          {isMobile && navPilot && <ShellMobileTop navigate={shellNavigate} />}
+          {isMobile && !navPilot && (() => {
             const now = new Date();
             const days = ["Ne", "Po", "Út", "St", "Čt", "Pá", "So"];
             const months = ["ledna", "února", "března", "dubna", "května", "června", "července", "srpna", "září", "října", "listopadu", "prosince"];
@@ -799,6 +819,7 @@ function AppShell() {
                 {page === "tags" && <PageErrorBoundary label={tagsTitle}><TagsPage /></PageErrorBoundary>}
                 {page === "notes" && <PageErrorBoundary label="Poznámky"><NotesPage /></PageErrorBoundary>}
                 {page === "workspace-settings" && <PageErrorBoundary label="Nastavení"><WorkspaceSettingsPage initialTab="workspace" /></PageErrorBoundary>}
+                {page === "team" && <PageErrorBoundary label="Tým"><WorkspaceSettingsPage initialTab="members" /></PageErrorBoundary>}
                 {page === "user-profile" && <PageErrorBoundary label="Nastavení"><WorkspaceSettingsPage initialTab="account" /></PageErrorBoundary>}
                 {page === "quick-todos" && <PageErrorBoundary label="Rychlý seznam"><QuickTodosPage /></PageErrorBoundary>}
                 {page === "admin" && isSystemAdmin && <PageErrorBoundary label="Administrace"><AdminPage /></PageErrorBoundary>}
@@ -837,8 +858,10 @@ function AppShell() {
             </Suspense>
           )}
         </div>
-        {isMobile && splashDone && !hideMobileFab && canEditContent && <MobileFAB />}
-        {isMobile && splashDone && <MobileNav toggleDk={() => setDk(!dk)} />}
+        {isMobile && splashDone && !navPilot && !hideMobileFab && canEditContent && <MobileFAB />}
+        {isMobile && splashDone && (navPilot
+          ? <ShellMobileDock navigate={shellNavigate} />
+          : <MobileNav toggleDk={() => setDk(!dk)} />)}
       </div>
     </>
   );

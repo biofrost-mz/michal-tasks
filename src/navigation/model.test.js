@@ -19,8 +19,11 @@ describe("navigační model", () => {
   });
 
   it("zkratky g + klávesa", () => {
-    expect(goTarget("u")).toBe("tasks");
-    expect(goTarget("U")).toBe("tasks");
+    expect(goTarget("t")).toBe("tasks");
+    expect(goTarget("T")).toBe("tasks");
+    expect(goTarget("h")).toBe("dashboard");
+    expect(goTarget("p")).toBe("timeline");
+    expect(goTarget("m")).toBe("team");
     expect(goTarget("i")).toBe("notifications");
     expect(goTarget("x")).toBeNull();
   });
