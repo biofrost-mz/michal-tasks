@@ -1016,41 +1016,51 @@ export function AppProvider({ children }) {
   );
 
   const deleteTask = useCallback(
-    (id) => {
-      if (!guardContentEdit()) return;
+    async (id) => {
+      const epoch = mutationContextEpochRef.current;
+      const inScope = () => epoch === mutationContextEpochRef.current &&
+        (!userId || (activeWorkspaceId && loadedContextRef.current.workspaceId === activeWorkspaceId && loadedContextRef.current.userId === userId));
+      if (!inScope() || !guardContentEdit()) return { ok: false };
       const target = tasksRef.current.find((x) => x.id === id) ?? null;
-      if (!target) return;
+      if (!target) return { ok: false };
       const updated = { ...target, status: "deleted", updatedAt: Date.now() };
 
       if (taskDetail === id) setTaskDetail(null);
-      runOptimisticMutation({
+      const result = await runOptimisticMutation({
         apply: () => {
           setTasks((p) => p.filter((x) => x.id !== id));
           setDeletedTasks((prev) => [...prev, updated]);
         },
         persist: () =>
-          taskService.updateTaskDB(id, { status: "deleted", updated_at: new Date().toISOString() }),
+          userId ? taskService.updateTaskDB(id, { status: "deleted", updated_at: new Date().toISOString() }, null, activeWorkspaceId) : Promise.resolve(),
         rollback: () => {
-          setTasks((p) => [...p, target]);
+          if (!inScope()) return;
+          setTasks((p) => [...p.filter(t => t.id !== id), target]);
           setDeletedTasks((prev) => prev.filter((x) => x.id !== id));
         },
         onError: reportError,
         errorMessage: "Úkol se nepodařilo přesunout do koše",
       });
 
+      if (!result.ok || !inScope()) return result;
       const snapshot = { ...target };
-      pushUndo(`"${snapshot.title?.slice(0, 40) || "Bez názvu"}"`, () => runOptimisticMutation({
+      pushUndo(`"${snapshot.title?.slice(0, 40) || "Bez názvu"}"`, () => inScope() && guardContentEdit() && runOptimisticMutation({
         apply: () => {
           setDeletedTasks((prev) => prev.filter((x) => x.id !== snapshot.id));
-          setTasks((prev) => [...prev, { ...snapshot, status: "todo", updatedAt: Date.now() }]);
+          setTasks((prev) => [...prev, { ...snapshot, updatedAt: Date.now() }]);
         },
-        persist: () => taskService.updateTaskDB(snapshot.id, { status: "todo", updated_at: new Date().toISOString() }),
-        rollback: () => setTasks((prev) => prev.filter((t) => t.id !== snapshot.id)),
+        persist: () => userId ? taskService.updateTaskDB(snapshot.id, { status: snapshot.status, updated_at: new Date().toISOString() }, null, activeWorkspaceId) : Promise.resolve(),
+        rollback: () => {
+          if (!inScope()) return;
+          setTasks((prev) => prev.filter((t) => t.id !== snapshot.id));
+          setDeletedTasks((prev) => [...prev.filter(t => t.id !== id), updated]);
+        },
         onError: reportError,
       }));
       toast("Úkol přesunut do koše · Cmd+Z pro vrácení", "success");
+      return result;
     },
-    [taskDetail, reportError, toast, pushUndo, guardContentEdit]
+    [taskDetail, reportError, toast, pushUndo, guardContentEdit, activeWorkspaceId, userId]
   );
 
   // CRUD — Tags (vyštěpeno do useTagMutations)
