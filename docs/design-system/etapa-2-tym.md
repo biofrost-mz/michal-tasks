@@ -25,3 +25,12 @@ Při kontrole metadat Supabase se ukázalo, že provozní pravidla pro pozvánky
 
 - `npm run lint`, `npm test` (267 testů ve 38 souborech), `npm run build` a sestavení se všemi pěti piloty. Lint hlásí dvě dřívější nadbytečné direktivy v TaskDrawer a WeeklyCleanup. Vite upozorňuje na velikost hlavního balíčku.
 - `npm run test:team` spouští Chromium s testovací náhradou Supabase na šířkách 320, 390, 767, 768, 1024 a 1440 px. Ověřuje čtyři role, hledání, filtry, připnutí, pořadí zápisů, souběžné přidělení úkolu, pozvánky, rozdělení práce a původní záložku. Snímky jsou v `scratch/etapa2-team/`. Regresní kontrola `npm run test:workspace` prošla na stejných šířkách. Zápisy na živém účtu a fyzické zařízení zůstávají k ověření.
+
+
+## Kontrola po začlenění PR #7 a #8
+
+Metadata živé databáze potvrzují odstranění pravidel Join workspace, View invites, Manage members a Manage invites. Nové invites_update omezuje správce na pozvánky member/viewer. members_update a members_delete chrání vlastníka a správce před zásahy jiného správce. members_insert_new_workspace umožňuje první vlastní členství zakladatele. CI main pro commit 62f8c89 prošlo včetně samostatného testu membership_rls_integration.sql na PostgreSQL 16 (https://github.com/biofrost-mz/michal-tasks/actions/runs/50329311037).
+
+Pilot TeamSettings načítá a zobrazuje pozvánky pouze vlastníkovi a správci. TeamInvites omezuje nabídku akcí podle role pozvánky. TeamMember skrývá změnu vlastníka, vlastní role a odebrání sebe sama. Správce nemůže změnit jiného správce ani povýšit člena na správce. Doplňkový test pro owner (1440 px) a admin (768 px) přes rozhraní ověřil možnost rušení pozvánky na správce pouze vlastníkem, předání a odebrání člena a založení prostoru s prvním owner členstvím (scratch/etapa2-tags/check-team-gates.mjs, team-gates.log). Testy používají náhradu Supabase. Přihlášený živý test owner/admin (rušení, role, odebrání, nový prostor) zůstává neověřen z důvodu chybějících vyhrazených testovacích účtů a zákazu zápisu do živé DB v auditu.
+
+Další nalezená pravidla k posouzení: invites_select čte řádky pozvánek všem členům daného prostoru. UI e-maily adresátů nezobrazuje. invites_delete povoluje správci smazat i pozvánku správce přímým API požadavkem, zatímco invites_update to zakazuje. Profiles readable má USING (true); současně existuje profiles_select_self_or_workspace_member, které dovoluje vlastní profil, společný prostor a systémového správce. Přístup je nyní sjednocen permisivním pravidlem. Návrh zúžení patří do samostatné backendové změny.
