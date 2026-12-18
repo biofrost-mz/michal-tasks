@@ -110,7 +110,7 @@ Po běhu je správcem jen Michalův účet a nezůstal žádný dočasný účet
 
 **Zvážit později:** změnit `ON DELETE CASCADE` u `owner` na `SET NULL` nebo převod vlastnictví. To je změna schématu se schválením. Pro jednoho uživatele stačí pravidla výše.
 
-## Technická administrace (hotovo v kódu 18. 12. 2026; `client-error-log` čeká na nasazení)
+## Technická administrace (nasazeno 18. 12. 2026)
 
 **Nálezy:**
 - **Tokeny v logu.** Chybové logy ukládaly celou adresu (`location.href`). Chyba během přihlášení z e-mailového odkazu (`#access_token=…`) nebo při přijímání pozvánky (`?invite=…`) by token uložila do `app_error_logs`, do lokálních logů i do exportu. Produkční tabulka je teď prázdná, nic neuniklo.
@@ -138,10 +138,16 @@ Po běhu je správcem jen Michalův účet a nezůstal žádný dočasný účet
   - přílohy 3 (6,2 MB) a ruční test latence.
 - `test:admin-users` 30/30, `test:shell` 109/109, lint a build.
 
-**Nasazení.** Edge funkci `client-error-log` je potřeba nasadit se schválením. Frontend funguje i se starou verzí, klient tokeny skrývá už před odesláním.
+**Nasazení.** Edge funkce `client-error-log` je nasazená se schválením 18. 12. 2026.
+
+**Živá kontrola** `scripts/rls-live/check-error-log-live.mjs` prošla **11/11**. Testovací účet C v ní poslal záznam s tokeny tak, jak by ho poslala stará verze aplikace:
+- bez přihlášení odmítnuto;
+- uložený řádek neobsahuje token pozvánky, `token_hash`, `Bearer`, `znt_*` ani JWT;
+- adresa je bez dotazu a hashe a zpráva zůstala čitelná (`token_hash=[skryto]`);
+- testovací záznam se pak smazal.
 
 ## Plán zbytku etapy
 
 1. ~~Statistiky~~ hotovo (viz výše).
-2. ~~Správa uživatelů~~ hotovo v kódu (viz výše); čeká nasazení Edge funkce.
-3. ~~Technická administrace~~ hotovo v kódu (viz výše); čeká nasazení `client-error-log`.
+2. ~~Správa uživatelů~~ hotovo a nasazeno (viz výše).
+3. ~~Technická administrace~~ hotovo a nasazeno (viz výše).

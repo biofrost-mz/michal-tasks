@@ -110,7 +110,7 @@ Po schválení rozšíření pilotu přibylo sedm předvoleb, správa vlastních
 
 [Výsledek a ověření](docs/design-system/etapa-3-navigace.md). Hotový je nový obal, tedy postranní panel, horní lišta, přepínač prostoru a mobilní lišta s nabídkou Více. K němu hledání `⌘K` / `/` s rozsahy, prefixy, nedávnými a uloženými dotazy a serverovým rozsahem *Všechny prostory* přes RLS, centrum upozornění odvozené z dat prostoru a návrat na původní stránku. Od 18. 12. 2026 je nový obal výchozí i v produkci; nouzově jde vypnout `VITE_NAV_PILOT=false` nebo `?nav=0`. Klávesové zkratky jsou vypsané jen dole v levém panelu. Opraveny zkratky `g n` / `g t` a doplněna chybějící `⌘K`. Kontroly: 325 unit testů, `npm run test:shell` 105/105 (320–1440 px), živě `check-search.mjs` 10/10. Volitelně: hledání bez diakritiky na serveru (`unaccent`, migrace) a počty upozornění pro ostatní prostory.
 
-### Etapa 8 · Administrace (rozpracováno) · 18. 12. 2026
+### Etapa 8 · Administrace · 18. 12. 2026
 
 [Průběžný záznam](docs/design-system/etapa-8-administrace.md).
 - **P0-16:** veřejně spustitelné databázové funkce, nasazeno.
@@ -126,7 +126,7 @@ Po schválení rozšíření pilotu přibylo sedm předvoleb, správa vlastních
   - **Problém:** chybové logy ukládaly celou adresu stránky, takže by do logu i exportu mohly dostat přihlašovací token nebo token pozvánky.
   - **Oprava:** z adres, zpráv a stacku logů mizí tokeny na klientu i na serveru. Export diagnostiky obsahuje jen počty a technický stav, žádné AI zadání ani texty. Hláška o latenci se ukáže jen při ručním testu.
   - **Kontrola:** `test:admin` 48/48.
-  - **Čeká:** nasazení `client-error-log`.
+  - **Nasazeno:** `client-error-log` je na produkci, živá kontrola prošla 11/11.
 
 ### Etapa 4 · Rychlý seznam
 
