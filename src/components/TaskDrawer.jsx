@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react'
+import { allowed, useSpaceSettings, workspacePilot } from '../context/workspacePreferences.js'
 import { useApp } from '../context/AppContext.jsx'
 import { useToast } from './Toast.jsx'
 import { useConfirm } from './Confirm.jsx'
@@ -260,7 +261,8 @@ function SubtaskRow({ subtask, editingId, editText, setEditText, onToggle, onRem
    TaskDrawer — Atlas .overlay + .detail design
 ───────────────────────────────────────────── */
 export default function TaskDrawer() {
-  const { tasks, projects, tags, addTag, updateTask, deleteTask, addTask, addProject, taskDetail, setTaskDetail, isMobile, canEditContent } = useApp();
+  const { tasks, projects, tags, addTag, updateTask, deleteTask, addTask, addProject, taskDetail, setTaskDetail, isMobile, canEditContent, userId, activeWorkspaceId } = useApp();
+  const {value:space} = useSpaceSettings(userId,activeWorkspaceId);
   const toast = useToast();
   const confirm = useConfirm();
 
@@ -320,6 +322,10 @@ export default function TaskDrawer() {
     setFollowupDraft(null);
     setRecordingFollowup(false);
   }, [task?.id]);
+
+  useEffect(() => {
+    if (workspacePilot) setFollowupTone(space.ai.tone);
+  }, [task?.id, space.ai.tone]);
 
   useEffect(() => {
     if (!task) return;
@@ -421,7 +427,7 @@ export default function TaskDrawer() {
   };
 
   const handleGenerateFollowup = async () => {
-    if (followupLoading || !task) return;
+    if (followupLoading || !task || !allowed(space,"follow",task.projectId)) return;
     const targetTaskId = task.id;
     const reqId = ++followupReqIdRef.current;
     const sessionToken = detailSessionRef.current;
@@ -489,7 +495,7 @@ export default function TaskDrawer() {
 
   const handleAnalyzeEmail = async () => {
     const raw = emailText.trim();
-    if (!raw || emailLoading) return;
+    if (!raw || emailLoading || !allowed(space,"mail",task.projectId)) return;
     setEmailLoading(true);
     try {
       const { data, error } = await supabase.functions.invoke("ai-task-assist", {
@@ -1202,7 +1208,8 @@ export default function TaskDrawer() {
                       type="button"
                       className="btn"
                       onClick={handleGenerateFollowup}
-                      disabled={followupLoading}
+                      disabled={followupLoading || !allowed(space,"follow",task.projectId)}
+                      title={allowed(space,"follow",task.projectId)?undefined:"Vypnuto v předvolbách prostoru"}
                       style={{ fontSize: 12 }}
                     >
                       <Icon name="sparkles" size={12} color="var(--accent)" /> {followupLoading ? "Píšu návrh…" : "Napsat follow-up"}
@@ -1242,6 +1249,8 @@ export default function TaskDrawer() {
               <button
                 type="button"
                 className={`btn ${emailOpen ? "primary" : ""}`}
+                disabled={!emailOpen && !allowed(space,"mail",task.projectId)}
+                title={allowed(space,"mail",task.projectId)?undefined:"Vypnuto v předvolbách prostoru"}
                 onClick={() => setEmailOpen((v) => !v)}
                 style={{ fontSize: 12 }}
               >
@@ -1264,7 +1273,7 @@ export default function TaskDrawer() {
                     type="button"
                     className="btn primary"
                     onClick={handleAnalyzeEmail}
-                    disabled={!emailText.trim() || emailLoading}
+                    disabled={!emailText.trim() || emailLoading || !allowed(space,"mail",task.projectId)}
                     style={{ fontSize: 12 }}
                   >
                     {emailLoading ? "Analyzuji e-mail…" : "Analyzovat e-mail pomocí AI"}

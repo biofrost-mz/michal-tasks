@@ -1,5 +1,6 @@
+import { spaceExport, downloadExport } from '../services/spaceExport.js'
 import React, { useMemo, useState, useEffect } from 'react'
-const workspacePilot = false
+import { workspacePilot } from '../context/workspacePreferences.js'
 import { APPEARANCE_PILOT } from '../context/appearance.js'
 import { useApp } from '../context/AppContext.jsx'
 import { useToast } from '../components/Toast.jsx'
@@ -23,6 +24,9 @@ const AppearanceSettings = import.meta.env.DEV || import.meta.env.VITE_APPEARANC
 
 const teamPilot = false
 const deliveryPilot = false
+const SpaceSettings = import.meta.env.DEV || import.meta.env.VITE_WORKSPACE_PILOT === 'true'
+  ? React.lazy(() => import('./SpaceSettings.jsx'))
+  : null
 const ProfileSettings = import.meta.env.DEV || import.meta.env.VITE_PROFILE_PILOT === 'true'
   ? React.lazy(() => import('./ProfileSettings.jsx'))
   : null
@@ -396,61 +400,9 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
   }
 
   const handleExportWorkspace = (format) => {
-    const wsName = active?.name || 'workspace'
-    const slug = wsName.toLowerCase().replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'zentero'
-    const stamp = new Date().toISOString().slice(0, 10)
-    const activeTasks = (tasks || []).filter((t) => t.status !== 'deleted')
-    const activeProjects = (projects || []).filter((p) => p.status !== 'deleted')
-    const activeNotes = (notes || []).filter((n) => n.status !== 'deleted')
-
-    let content = ''
-    let mime = 'application/json;charset=utf-8'
-    let ext = 'json'
-
-    if (format === 'json') {
-      content = JSON.stringify({
-        exportedAt: new Date().toISOString(),
-        workspace: { id: activeWorkspaceId, name: wsName },
-        projects: activeProjects,
-        tasks: activeTasks,
-        notes: activeNotes,
-        tags: tags || [],
-        quickTodos: quickTodos || [],
-      }, null, 2)
-    } else {
-      mime = 'text/markdown;charset=utf-8'
-      ext = 'md'
-      const projMap = new Map(activeProjects.map((p) => [p.id, p.name]))
-      const lines = [`# ${wsName} — Export (${stamp})`, '', '## Projekty']
-      activeProjects.forEach((p) => lines.push(`- **${p.name}** (${p.status})`))
-      lines.push('', '## Úkoly')
-      activeTasks.forEach((t) => {
-        const mark = t.status === 'done' ? 'x' : ' '
-        const proj = t.projectId ? ` [${projMap.get(t.projectId) || 'Projekt'}]` : ''
-        const due = t.dueDate ? ` · termín ${t.dueDate}` : ''
-        const prio = t.priority ? ` · ${t.priority}` : ''
-        lines.push(`- [${mark}] **${t.title || 'Bez názvu'}**${proj}${due}${prio}`)
-        if (t.description) lines.push(`  > ${t.description.replace(/\n+/g, ' ').slice(0, 300)}`)
-        if (Array.isArray(t.subtasks)) {
-          t.subtasks.forEach((s) => lines.push(`  - [${s.done ? 'x' : ' '}] ${s.text || s.title || ''}`))
-        }
-      })
-      lines.push('', '## Poznámky')
-      activeNotes.forEach((n) => {
-        lines.push(`### ${n.title || 'Bez názvu'}`, '', n.content || '', '')
-      })
-      content = lines.join('\n')
-    }
-
-    const blob = new Blob([content], { type: mime })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `${slug}-export-${stamp}.${ext}`
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-    URL.revokeObjectURL(url)
+    const file = spaceExport({tasks,projects,notes,tags,quickTodos}, {id:activeWorkspaceId,name:active?.name},format)
+    downloadExport(file)
+    const {ext}=file
     toast(`Export ${ext.toUpperCase()} stažen`, 'success')
   }
 
@@ -869,6 +821,13 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
             </>
           )}
 
+          {showSpace && (
+            <React.Suspense fallback={<div role="status">Načítám prostor…</div>}>
+              <SpaceSettings key={JSON.stringify([userId, activeWorkspaceId])} app={preferences}
+                membersPage={() => setActiveTab('members')} leave={() => handleLeave(true)}
+                endpoint={inboxWebhookUrl} />
+            </React.Suspense>
+          )}
           {!showSpace && activeTab === 'workspace' && (
             <>
               <Section label="Název workspace" icon="briefcase">

@@ -1,5 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import { createPortal } from 'react-dom'
+import { allowed, quickPreset, useSpaceSettings, workspacePilot } from '../context/workspacePreferences.js'
+import { reminderAt } from '../context/workCalendar.js'
 import { useApp } from '../context/AppContext.jsx'
 import { useToast } from './Toast.jsx'
 import Icon from './Icon.jsx'
@@ -12,7 +14,9 @@ import { parseSmartTaskInput, naturalDateLabel } from '../utils/naturalDate.js'
 import { parseAiJsonResult } from '../utils/aiErrors.js'
 
 export default function QuickAdd({ defaultProjectId = null }) {
-  const { dk, addTask, projects, tags, addProject, addTag, setTaskDetail, isMobile, tasks, updateTask } = useApp();
+  const { dk, addTask, projects, tags, addProject, addTag, setTaskDetail, isMobile, tasks, updateTask, activeWorkspaceId, userId, workspaceMembers } = useApp();
+  const { value: space } = useSpaceSettings(userId, activeWorkspaceId);
+  const presetContext = useMemo(() => ({ userId, projects, members: workspaceMembers || [] }), [userId, projects, workspaceMembers]);
   const toast = useToast();
 
   const [val, setVal] = useState("");
@@ -26,6 +30,9 @@ export default function QuickAdd({ defaultProjectId = null }) {
   const [projectId, setProjectId] = useState(defaultProjectId);
   const [dueDate, setDueDate] = useState("");
   const [remindAt, setRemindAt] = useState(null);
+  const [assignee, setAssignee] = useState(null);
+  const [autoReminder, setAutoReminder] = useState(false);
+  const reminder = autoReminder && space.features.reminder ? reminderAt(dueDate, space.calendar, space.task.reminder) : remindAt;
   const [tagIds, setTagIds] = useState([]);
   const [dismissedTokens, setDismissedTokens] = useState({});
 
@@ -73,9 +80,12 @@ export default function QuickAdd({ defaultProjectId = null }) {
       : smartParsed;
     setModalTitle(parsed.title || prefTitle || val.trim());
     setStatus("todo");
-    setPriority(parsed.priority || null);
-    setProjectId(parsed.projectId ?? defaultProjectId);
-    setDueDate(parsed.dueDate || "");
+    const preset = quickPreset(space, presetContext, parsed, dismissedTokens, defaultProjectId);
+    setAssignee(preset.assigneeUserId);
+    setAutoReminder(!parsed.remindAt && !dismissedTokens.remindAt && !!space.task.reminder);
+    setPriority(preset.priority);
+    setProjectId(preset.projectId);
+    setDueDate(preset.dueDate || "");
     setRemindAt(parsed.remindAt || null);
     setTagIds(parsed.tagIds || []);
     setDescription("");
@@ -84,7 +94,7 @@ export default function QuickAdd({ defaultProjectId = null }) {
     setNewSubtaskText("");
     setShowAiDraft(false);
     setAiInputText("");
-    setAiLength("short");
+    setAiLength(space.ai.length);
     setAiLoading(false);
     setNewProjOpen(false);
     setNewTagOpen(false);
@@ -93,7 +103,7 @@ export default function QuickAdd({ defaultProjectId = null }) {
     setModalOpen(true);
     setVal("");
     setDismissedTokens({});
-  }, [defaultProjectId, projects, smartParsed, tags, val]);
+  }, [defaultProjectId, projects, smartParsed, tags, val, presetContext, space, dismissedTokens]);
 
   // Instant smart capture on Enter without opening the heavy modal
   const handleInstantAdd = useCallback(() => {
@@ -107,10 +117,7 @@ export default function QuickAdd({ defaultProjectId = null }) {
       title: finalTitle,
       description: "",
       status: "todo",
-      priority: smartParsed.priority || null,
-      projectId: smartParsed.projectId ?? defaultProjectId,
-      dueDate: smartParsed.dueDate || null,
-      remindAt: smartParsed.remindAt || null,
+      ...quickPreset(space, presetContext, smartParsed, dismissedTokens, defaultProjectId),
       tagIds: smartParsed.tagIds || [],
     });
     navigator.vibrate?.([15, 25]);
@@ -140,7 +147,7 @@ export default function QuickAdd({ defaultProjectId = null }) {
         "success",
       );
     }
-  }, [addTask, defaultProjectId, handleOpenModal, setTaskDetail, smartParsed, toast, val]);
+  }, [addTask, defaultProjectId, handleOpenModal, setTaskDetail, smartParsed, toast, val, space, presetContext, dismissedTokens]);
 
   const handleOpenAiBar = useCallback(() => {
     const seed = val.trim();
@@ -198,6 +205,7 @@ export default function QuickAdd({ defaultProjectId = null }) {
 
   // AI draft generation
   const handleGenerateAiDraft = async () => {
+    if (!allowed(space, "draft", projectId)) return;
     const text = aiInputText.trim();
     if (!text) {
       toast("Zadej text pro návrh úkolu", "error");
@@ -207,10 +215,10 @@ export default function QuickAdd({ defaultProjectId = null }) {
     setAiLoading(true);
     try {
       const todayDate = formatDateKey(startOfToday());
-      const availableProjects = projects.map(p => p.name);
+      const availableProjects = projects.filter(p => allowed(space, "draft", p.id)).map(p => p.name);
       const availableTags = tags.map(t => t.name);
       const existingTasks = (tasks || [])
-        .filter(t => t.status !== "done" && t.status !== "deleted")
+        .filter(t => t.status !== "done" && t.status !== "deleted" && allowed(space, "draft", t.projectId))
         .map(t => ({ id: t.id, title: t.title }));
 
       const { data, error } = await supabase.functions.invoke("ai-task-assist", {
@@ -460,7 +468,7 @@ export default function QuickAdd({ defaultProjectId = null }) {
 
   const handleAiSubtasks = async () => {
     const title = modalTitle.trim();
-    if (!title || aiSubtasksLoading) return;
+    if (!title || aiSubtasksLoading || !allowed(space, "steps", projectId)) return;
     setAiSubtasksLoading(true);
     try {
       const { data, error } = await supabase.functions.invoke("ai-task-assist", {
@@ -546,7 +554,8 @@ export default function QuickAdd({ defaultProjectId = null }) {
       priority,
       projectId,
       dueDate: dueDate || null,
-      remindAt: remindAt || null,
+      remindAt: reminder || null,
+      assigneeUserId: assignee,
       tagIds,
       subtasks: draftSubtasks,
     });
@@ -685,6 +694,7 @@ export default function QuickAdd({ defaultProjectId = null }) {
           <button
             type="button"
             onClick={handleOpenAiBar}
+            disabled={!allowed(space, "draft", smartParsed.projectId ?? defaultProjectId ?? space.task.projectId)}
             className="btn-press"
             title="AI návrh úkolu nebo rozpad z textu"
             style={{
@@ -1183,9 +1193,11 @@ export default function QuickAdd({ defaultProjectId = null }) {
                 </div>
 
                 {/* AI Draft Section */}
+                {!allowed(space, "draft", projectId) && <small>Návrhy AI jsou vypnuté v předvolbách prostoru.</small>}
                 <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                   <button
                     type="button"
+                    disabled={!showAiDraft && !allowed(space, "draft", projectId)}
                     onClick={() => setShowAiDraft(!showAiDraft)}
                     style={{
                       background: showAiDraft ? "var(--accent-soft)" : "transparent",
@@ -1294,7 +1306,7 @@ export default function QuickAdd({ defaultProjectId = null }) {
                         <button
                           type="button"
                           onClick={handleGenerateAiDraft}
-                          disabled={aiLoading}
+                          disabled={aiLoading || !allowed(space, "draft", projectId)}
                           style={{
                             padding: "8px 16px",
                             borderRadius: 8,
@@ -1381,7 +1393,8 @@ export default function QuickAdd({ defaultProjectId = null }) {
                     <button
                       type="button"
                       onClick={handleAiSubtasks}
-                      disabled={!modalTitle.trim() || aiSubtasksLoading}
+                      disabled={!modalTitle.trim() || aiSubtasksLoading || !allowed(space, "steps", projectId)}
+                      title={allowed(space, "steps", projectId) ? undefined : "Vypnuto v předvolbách prostoru"}
                       style={{
                         display: "inline-flex",
                         alignItems: "center",
@@ -1692,6 +1705,7 @@ export default function QuickAdd({ defaultProjectId = null }) {
                         );
                       })}
 
+                      {workspacePilot && projectId && <button type="button" className="btn" onClick={()=>setProjectId(null)}>Bez projektu</button>}
                       {/* Dropdown for remaining projects */}
                       {projects.filter((p) => p.status === "active").length > 3 && (
                         <select
@@ -1725,6 +1739,12 @@ export default function QuickAdd({ defaultProjectId = null }) {
                     </div>
                   </div>
 
+                  {workspacePilot && (assignee || reminder) && (
+                    <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
+                      {assignee && <button type="button" className="btn" onClick={()=>setAssignee(null)}>Řeší {assignee===userId?"já":workspaceMembers.find(m=>m.userId===assignee)?.displayName || "člen týmu"} ×</button>}
+                      {reminder && <button type="button" className="btn" onClick={()=>{setAutoReminder(false);setRemindAt(null)}}>Připomenout {new Date(reminder).toLocaleString("cs-CZ",{day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"})} ×</button>}
+                    </div>
+                  )}
                   {/* Termín / Due Date */}
                   <div>
                     <SectionLabel style={{ marginBottom: 6 }}>
