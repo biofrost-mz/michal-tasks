@@ -19,7 +19,7 @@ export default function Bell({ navigate }) {
 
   return (
     <div className="zs-anchor">
-      <button ref={trigger} type="button" className="zs-round zs-bell" aria-label={label} title="Upozornění (g i)"
+      <button ref={trigger} type="button" className="zs-round zs-bell" aria-label={label} title="Upozornění"
         aria-haspopup={isMobile ? undefined : "dialog"} aria-expanded={isMobile ? undefined : open}
         aria-current={page === "notifications" ? "page" : undefined}
         onClick={() => (isMobile ? navigate("notifications") : setOpen((v) => !v))}>

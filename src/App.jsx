@@ -736,7 +736,7 @@ function AppShell() {
           <OnboardingWizard />
         </Suspense>
       )}
-      {!isMobile && <button
+      {!isMobile && !navPilot && <button
         className="shortcuts-fab"
         onClick={() => window.dispatchEvent(new CustomEvent("openShortcuts"))}
         title="Klávesové zkratky"

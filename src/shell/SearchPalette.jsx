@@ -7,7 +7,7 @@ import { useApp } from "../context/AppContext.jsx";
 import { useToast } from "../components/Toast.jsx";
 import { NAV_SECONDARY, NAV_SECTIONS, PAGE_LABELS } from "../navigation/model.js";
 import { rememberReturn } from "../navigation/returnStore.js";
-import { GROUP_LABEL, KINDS, collectItems, matchRange, parseQuery, searchItems } from "../navigation/search.js";
+import { KINDS, collectItems, matchRange, parseQuery, searchItems } from "../navigation/search.js";
 import { clearRecent, liveRecent, pushRecent, readMemory, toggleSaved } from "../navigation/searchMemory.js";
 import { searchAllSpaces } from "../services/searchService.js";
 import { useShellNavigate } from "./useShellNavigate.js";
@@ -63,15 +63,14 @@ export default function SearchPalette({ onClose }) {
 
   const commands = useMemo(() => {
     const go = [...NAV_SECTIONS, ...NAV_SECONDARY].filter((t) => !t.admin || isSystemAdmin).map((t) => ({
-      kind: "command", id: `go-${t.id}`, title: `Přejít na ${t.label}`, meta: t.go ? `g ${t.go}` : "", run: () => navigate(t.id),
+      kind: "command", id: `go-${t.id}`, title: `Přejít na ${t.label}`, run: () => navigate(t.id),
     }));
     const actions = [
-      canEditContent && { id: "new-task", title: "Nový úkol", meta: "N", run: () => openNewTask(setPage, page) },
+      canEditContent && { id: "new-task", title: "Nový úkol", run: () => openNewTask(setPage, page) },
       canEditContent && { id: "new-note", title: "Nová poznámka", run: () => { const n = addNote({}); if (n?.id) openNote(n.id); } },
       canEditContent && { id: "ai-triage", title: "AI roztřídit Rychlý seznam", run: () => window.dispatchEvent(new CustomEvent("openAiTriage")) },
       canEditContent && { id: "weekly-cleanup", title: "Týdenní úklid", run: () => window.dispatchEvent(new CustomEvent("openWeeklyCleanup")) },
       { id: "theme", title: dk ? "Přepnout na světlý režim" : "Přepnout na tmavý režim", run: () => setDk(!dk) },
-      { id: "shortcuts", title: "Klávesové zkratky", meta: "?", run: () => window.dispatchEvent(new CustomEvent("openShortcuts")) },
     ].filter(Boolean).map((c) => ({ kind: "command", ...c }));
     return [...actions, ...go];
   }, [isSystemAdmin, canEditContent, dk, setDk, navigate, setPage, page, addNote, openNote]);
@@ -187,7 +186,7 @@ export default function SearchPalette({ onClose }) {
             value={query}
             onChange={(e) => { setQuery(e.target.value); setCursor(0); }}
             onKeyDown={onKey}
-            placeholder="Hledat úkoly, projekty, poznámky… (> příkazy, @ lidé, # projekty)"
+            placeholder="Hledat úkoly, projekty, poznámky…"
             aria-label="Hledat"
             role="combobox"
             aria-expanded="true"
@@ -212,7 +211,7 @@ export default function SearchPalette({ onClose }) {
             {KINDS.map((k) => (
               <button key={k.id} type="button" aria-pressed={parsed.kind === k.id}
                 onClick={() => { setScope(k.id); setQuery((q) => q.replace(/^[>@#]\s*/, "")); setCursor(0); inputRef.current?.focus(); }}>
-                {k.label}{k.prefix ? <kbd>{k.prefix}</kbd> : null}
+                {k.label}
               </button>
             ))}
           </div>
@@ -279,12 +278,6 @@ export default function SearchPalette({ onClose }) {
           )}
         </div>
 
-        <div className="zs-palette-foot" aria-hidden="true">
-          <span><kbd>↑</kbd><kbd>↓</kbd> výběr</span>
-          <span><kbd>Enter</kbd> otevřít</span>
-          <span><kbd>Esc</kbd> zavřít</span>
-          <span className="zs-foot-space">{GROUP_LABEL[parsed.kind] ? `Rozsah: ${GROUP_LABEL[parsed.kind]}` : ""}</span>
-        </div>
       </div>
     </div>
   );
