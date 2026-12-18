@@ -1,0 +1,601 @@
+.dn-root[data-zt] {
+  container: delivery / inline-size;
+  min-width: 0;
+  --zt-bottom-offset: var(--mobile-main-bottom-padding, 0px);
+  --dn-soft: color-mix(in srgb, var(--zt-action) 10%, var(--zt-panel));
+  & * {
+    box-sizing: border-box;
+  }
+  & h2,
+  & h3,
+  & p {
+    margin: 0;
+  }
+  & h2 {
+    font: 700 28px/1.1 var(--zt-font);
+    letter-spacing: -0.05em;
+  }
+  & h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font: 700 16px/1.15 var(--zt-font);
+    letter-spacing: -0.03em;
+  }
+  & h3 i {
+    width: 8px;
+    height: 8px;
+    background: var(--zt-action);
+    box-shadow: 0 0 0 4px var(--dn-soft);
+    border-radius: 100%;
+  }
+  & small {
+    display: block;
+    font: 500 12px/1.5 var(--zt-font);
+    color: var(--zt-muted);
+  }
+  & strong {
+    font-weight: 650;
+    font-size: 15px;
+    letter-spacing: -0.025em;
+  }
+  & button {
+    cursor: pointer;
+  }
+  & button:disabled {
+    cursor: default;
+  }
+  & svg.lucide {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    stroke-width: 1.75;
+  }
+  & .dn-between,
+  & .dn-label,
+  & .dn-status,
+  & .dn-saved,
+  & .dn-summary,
+  & .dn-sender,
+  & .dn-message,
+  & .dn-message-meta,
+  & .dn-mail-task,
+  & .dn-mail-note {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  & .dn-between,
+  & .dn-message-meta,
+  & .dn-summary,
+  & .dn-mail-task {
+    justify-content: space-between;
+  }
+  & .dn-header {
+    margin-bottom: 16px;
+  }
+  & .dn-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(12px, 2cqi, 22px);
+  }
+  & .dn-layout > .dn-flow {
+    grid-area: 1/1;
+  }
+  & .dn-flow,
+  & .panel > div,
+  & .dn-experiment {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  & .panel > div {
+    padding: clamp(14px, 2.1cqi, 21px);
+  }
+  & .dn-label {
+    min-width: 0;
+    gap: 12px;
+  }
+  & .dn-label > span {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--dn-tone) 10%, var(--zt-panel));
+    color: var(--dn-tone);
+  }
+  & .dn-label > span svg {
+    width: 18px;
+    height: 18px;
+  }
+  & .dn-label small {
+    margin-top: 3px;
+  }
+  & .dn-label small svg {
+    vertical-align: middle;
+    margin-right: 5px;
+    width: 13px;
+    height: 13px;
+  }
+  & .dn-status {
+    border: 0;
+    background: none;
+    color: var(--zt-action);
+    gap: 4px;
+    padding: 4px 0;
+    font: 600 12px/1.3 var(--zt-font);
+    text-align: left;
+  }
+  & .dn-status svg {
+    width: 14px;
+    height: 14px;
+  }
+  & .dn-warning {
+    color: var(--zt-warning);
+  }
+  & .dn-between > .zt-switch,
+  & .dn-delivery > .zt-switch {
+    width: 44px;
+    flex: none;
+    justify-self: center;
+  }
+  & .dn-between > .zt-trigger,
+  .dn-interval .zt-trigger {
+    width: 102px;
+    min-width: 0;
+    padding: 0 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  & .dn-matrix,
+  & .dn-delivery {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(56px, 7cqi, 76px) clamp(
+        56px,
+        7cqi,
+        76px
+      );
+    align-items: center;
+  }
+  & .dn-matrix {
+    border-block: 1px solid var(--zt-line);
+    padding-top: 16px;
+    row-gap: 5px;
+  }
+  & .dn-matrix > span {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    justify-content: center;
+    color: var(--zt-muted);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  & .dn-delivery {
+    grid-column: 1/-1;
+    padding: 12px 0;
+  }
+  & .dn-delivery + .dn-delivery {
+    border-top: 1px solid var(--zt-line);
+  }
+  & .dn-saved {
+    justify-content: center;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--zt-muted);
+  }
+  & .dn-saved svg {
+    color: var(--zt-action);
+  }
+  & .dn-preview {
+    min-width: 0;
+    scroll-margin-block-start: 18px;
+  }
+  & .dn-preview > .panel > div {
+    padding: clamp(12px, 1.7cqi, 17px);
+  }
+  & .dn-preview h3 {
+    margin-left: 5px;
+  }
+  & .dn-preview .zt-segments span {
+    display: flex;
+    justify-content: center;
+    gap: 5px;
+    line-height: 1.1;
+  }
+  & .dn-preview .dn-between .zt-segments {
+    width: 175px;
+  }
+  & .dn-summary {
+    font-size: 13px;
+    padding-top: 13px;
+    border-top: 1px solid var(--zt-line);
+  }
+  & .dn-summary b {
+    white-space: nowrap;
+  }
+  & .dn-preview > .panel > div > small {
+    text-align: center;
+    margin-top: -6px;
+  }
+  & .dn-lab small {
+    text-align: right;
+    font-size: 11px;
+  }
+  & .dn-lab {
+    border-top: 1px solid var(--zt-line);
+    padding-top: 8px;
+    margin-bottom: -5px;
+  }
+  & .dn-lab > .btn:first-child {
+    padding-inline: 3px;
+    color: var(--zt-action);
+  }
+  & .dn-days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 5px;
+  }
+  & .dn-days button {
+    border: 1px solid var(--zt-line);
+    background: var(--zt-quiet);
+    color: var(--zt-text);
+    font-size: 13px;
+    padding: 0;
+    border-radius: 10px;
+    height: 42px;
+  }
+  & .dn-days button[aria-pressed="true"] {
+    color: var(--zt-action);
+    background: var(--dn-soft);
+    border-color: color-mix(in srgb, var(--zt-action) 42%, var(--zt-panel));
+  }
+  & .dn-experiment {
+    gap: 9px;
+  }
+  & .dn-interval {
+    display: grid;
+    grid-template-columns: auto 1fr auto 1fr;
+    gap: 8px;
+    align-items: center;
+  }
+  & .dn-interval .zt-trigger {
+    width: 100%;
+  }
+  & button:focus-visible {
+    outline: 2px solid var(--zt-focus);
+  }
+  & .dn-jump {
+    display: none;
+  }
+  & .dn-lock,
+  & .dn-mail {
+    overflow: hidden;
+    position: relative;
+    isolation: isolate;
+    border-radius: 18px;
+    min-height: clamp(302px, 34cqi, 360px);
+    display: flex;
+    flex-direction: column;
+  }
+  .dn-lock {
+    color: white;
+    align-items: center;
+    justify-content: space-between;
+    padding: 31px 18px 49px;
+    gap: 18px;
+    background: #082c31;
+  }
+  .dn-art {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    inset: 0;
+    z-index: -1;
+    --a: #072c39;
+    --b: #12685f;
+    --c: #29b79f;
+    --d: #8aedaf;
+    --e: #006565;
+    --glow: #deff99;
+  }
+  &[data-mode="dark"] .dn-art {
+    --a: #0b0c28;
+    --b: #16326a;
+    --c: #117d92;
+    --d: #50cab9;
+    --e: #392573;
+    --glow: #83fcdc;
+  }
+  .dn-lock::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(ellipse at 54% 17%, #0726325c, transparent 58%);
+  }
+  .dn-lock-time {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    text-shadow: 0 1px 14px #06183838;
+    font-size: 17px;
+    font-weight: 550;
+    letter-spacing: -0.025em;
+  }
+  .dn-lock-time time {
+    font:
+      500 clamp(54px, 8cqi, 80px)/0.98 var(--zt-font),
+      sans-serif;
+    letter-spacing: -0.07em;
+  }
+  .dn-home-bar {
+    position: absolute;
+    bottom: 10px;
+    width: 112px;
+    height: 4px;
+    background: #ffffffdf;
+    border-radius: 4px;
+  }
+  .dn-message {
+    width: 100%;
+    gap: 12px;
+    padding: 15px;
+    border-radius: 22px;
+    background: light-dark(#ffffffa8, #071723ad);
+    border: 1px solid #ffffff59;
+    backdrop-filter: blur(20px) saturate(155%);
+    -webkit-backdrop-filter: blur(20px) saturate(155%);
+    box-shadow: 0 8px 24px #062e361e;
+    color: light-dark(#0d251f, #fff);
+    font:
+      450 14px/1.38 var(--zt-font),
+      sans-serif;
+  }
+  .dn-message > div {
+    flex: 1;
+  }
+  .dn-message-meta,
+  .dn-message-meta small {
+    color: light-dark(#33463e, #d5e0e6);
+    font-size: 12px;
+    margin: 0;
+  }
+  .dn-message b {
+    display: block;
+    margin: 2px 0;
+  }
+  .dn-mail {
+    background: var(--zt-quiet);
+    padding: 17px;
+  }
+  .dn-sender {
+    font-weight: 650;
+    font-size: 14px;
+    gap: 9px;
+  }
+  .dn-sender small,
+  .dn-sender time {
+    font-size: 12px;
+    margin: 0;
+    font-weight: 500;
+    color: var(--zt-muted);
+  }
+  .dn-sender time {
+    margin-left: auto;
+  }
+  .dn-letter {
+    margin-top: 15px;
+    padding: 19px;
+    background: var(--zt-panel);
+    border-radius: 14px;
+    flex: 1;
+  }
+  .dn-date {
+    font-size: 12px;
+    color: var(--zt-action);
+    font-weight: 600;
+  }
+  .dn-letter h3 {
+    margin: 5px 0 8px;
+    font-size: 22px;
+    letter-spacing: -0.04em;
+  }
+  .dn-letter p {
+    font-size: 14px;
+    margin-bottom: 16px;
+    color: var(--zt-muted);
+  }
+  .dn-mail-task {
+    padding: 10px 0;
+    font-size: 14px;
+  }
+  .dn-mail-task small {
+    flex: none;
+    margin: 0;
+    font-size: 12px;
+  }
+  .dn-mail-task:first-of-type small {
+    color: light-dark(#c13040, #ff8088);
+  }
+  .dn-mail-task:last-child {
+    padding-bottom: 0;
+  }
+  .dn-mail-note {
+    align-items: start;
+    flex-direction: column;
+    background: var(--zt-quiet);
+    padding: 16px;
+    border-radius: 11px;
+  }
+  .dn-mail-note span {
+    color: var(--zt-muted);
+    font-size: 13px;
+  }
+
+  & .dn-mail-task + .dn-mail-task {
+    border-top: 1px solid var(--zt-line);
+  }
+  & .dn-message > svg,
+  & .dn-sender > svg {
+    flex: none;
+  }
+  & .dn-message > div {
+    min-width: 0;
+  }
+  & .dn-message-meta {
+    justify-content: space-between;
+  }
+  & .dn-letter h3 {
+    margin-left: 0;
+  }
+}
+body:has(.dn-root :is(.zt-dialog, .zt-options)) .mobile-nav-bar {
+  visibility: hidden;
+}
+body:has(.dn-root) .shortcuts-fab {
+  right: 6px;
+  bottom: 10px;
+}
+@container delivery (max-width:780px) {
+  .dn-root[data-zt] {
+    & .dn-layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    & .dn-layout > .dn-flow {
+      grid-area: auto;
+    }
+    & .dn-lock,
+    & .dn-mail {
+      min-height: 205px;
+    }
+    & .dn-lock {
+      padding: 16px 12px 12px;
+    }
+    & .dn-lock-time {
+      font-size: 14px;
+    }
+    & .dn-lock-time time {
+      font-size: 50px;
+    }
+    & .dn-lock-time svg,
+    & .dn-home-bar {
+      display: none;
+    }
+    & .dn-message {
+      padding: 11px;
+      font-size: 13px;
+      gap: 9px;
+      border-radius: 17px;
+    }
+    & .dn-message > svg {
+      width: 35px;
+      height: 35px;
+    }
+    & .dn-mail {
+      padding: 12px;
+    }
+    & .dn-letter {
+      padding: 13px;
+    }
+    & .dn-letter h3 {
+      font-size: 19px;
+    }
+    & .dn-jump {
+      display: flex;
+    }
+    & .dn-preview {
+      scroll-margin-block-start: 108px;
+    }
+  }
+}
+@container delivery (max-width:425px) {
+  .dn-root[data-zt] {
+    & h2 {
+      font-size: 22px;
+    }
+    & .dn-header {
+      margin-bottom: 12px;
+    }
+    & .dn-matrix > span svg,
+    & .dn-preview .zt-segments svg {
+      display: none;
+    }
+    & .dn-label {
+      gap: 8px;
+    }
+    & .dn-label > span {
+      width: 32px;
+      height: 34px;
+    }
+    & strong {
+      font-size: 14px;
+    }
+    & .dn-preview .dn-between .zt-segments {
+      width: 140px;
+    }
+    & .dn-preview .zt-segments span {
+      font-size: 12px;
+    }
+    & .dn-matrix,
+    & .dn-delivery {
+      grid-template-columns: minmax(0, 1fr) 52px 52px;
+    }
+    & .dn-matrix > span {
+      font-size: 11px;
+    }
+    & .dn-matrix {
+      padding-top: 12px;
+    }
+    & .dn-flow,
+    & .panel > div {
+      gap: 11px;
+    }
+    & .dn-delivery {
+      padding: 10px 0;
+    }
+    & .dn-message {
+      font-size: 12px;
+    }
+    & .dn-summary {
+      font-size: 12px;
+    }
+    & .dn-interval .zt-trigger {
+      padding-inline: 7px;
+    }
+  }
+}
+@container delivery (max-width:365px) {
+  .dn-root[data-zt] .dn-lab small {
+    max-width: 76px;
+  }
+  .dn-root[data-zt] .dn-lab > .btn:first-child {
+    white-space: nowrap;
+    gap: 4px;
+  }
+}
+@container delivery (max-width:336px) {
+  .dn-root[data-zt] {
+    & .dn-delivery .dn-label > span {
+      display: none;
+    }
+    & .dn-interval {
+      gap: 5px;
+      font-size: 12px;
+    }
+    & .dn-interval .zt-trigger {
+      font-size: 13px;
+    }
+    & .dn-status svg:first-child {
+      display: none;
+    }
+    & .dn-days {
+      gap: 3px;
+    }
+    & .dn-days button {
+      font-size: 12px;
+    }
+  }
+}

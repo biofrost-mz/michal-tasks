@@ -10,7 +10,10 @@ import './styles/ui.css'
 
 // Vite removes the development entry and its dependencies from release builds.
 const root = createRoot(document.getElementById('root'))
-if (import.meta.env.DEV && new URLSearchParams(location.search).get('workspace-demo') === '1') {
+if (import.meta.env.DEV && new URLSearchParams(location.search).get('delivery-demo') === '1') {
+  const DeliveryDemo = lazy(() => import('./dev/DeliveryDemo.jsx'))
+  root.render(<StrictMode><Suspense fallback={null}><DeliveryDemo /></Suspense></StrictMode>)
+} else if (import.meta.env.DEV && new URLSearchParams(location.search).get('workspace-demo') === '1') {
   const SpaceDemo = lazy(() => import('./dev/SpaceDemo.jsx'))
   root.render(<StrictMode><Suspense fallback={null}><SpaceDemo /></Suspense></StrictMode>)
 } else if (import.meta.env.DEV && new URLSearchParams(location.search).get('profile-demo') === '1') {

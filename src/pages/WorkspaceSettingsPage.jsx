@@ -23,7 +23,12 @@ const AppearanceSettings = import.meta.env.DEV || import.meta.env.VITE_APPEARANC
   : null
 
 const teamPilot = false
-const deliveryPilot = false
+const deliveryPilot = import.meta.env.VITE_DELIVERY_PILOT === 'true' ||
+  (import.meta.env.DEV && import.meta.env.VITE_DELIVERY_PILOT !== 'false' &&
+    new URLSearchParams(location.search).get('delivery') !== '0')
+const DeliverySettings = import.meta.env.DEV || import.meta.env.VITE_DELIVERY_PILOT === 'true'
+  ? React.lazy(() => import('./DeliverySettings.jsx'))
+  : null
 const SpaceSettings = import.meta.env.DEV || import.meta.env.VITE_WORKSPACE_PILOT === 'true'
   ? React.lazy(() => import('./SpaceSettings.jsx'))
   : null
@@ -1034,6 +1039,12 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
             </>
           )}
 
+          {showDelivery && (
+            <React.Suspense fallback={<div role="status">Načítám předvolby…</div>}>
+              <DeliverySettings key={JSON.stringify([userId, activeWorkspaceId])} userId={userId}
+                workspace={active?.name} settings={uiSettings} push={push} />
+            </React.Suspense>
+          )}
           {!showDelivery && activeTab === 'notifications' && (
             <>
               <Section label="Notifikace" title="Push upozornění" description="Upozornění na blížící se termíny a připomínky." icon="bell">

@@ -131,9 +131,10 @@ function zenteroPwa() {
 
 export default defineConfig(({ command, mode }) => {
   // A literal fallback lets Vite discard pilot-only font assets before PWA precaching.
-  const env = loadEnv(mode, process.cwd(), ['VITE_APPEARANCE_PILOT', 'VITE_PROFILE_PILOT', 'VITE_WORKSPACE_PILOT'])
+  const env = loadEnv(mode, process.cwd(), ['VITE_APPEARANCE_PILOT', 'VITE_PROFILE_PILOT', 'VITE_WORKSPACE_PILOT', 'VITE_DELIVERY_PILOT'])
   return {
     define: command === 'build' ? {
+      'import.meta.env.VITE_DELIVERY_PILOT': JSON.stringify(env.VITE_DELIVERY_PILOT ?? 'false'),
       'import.meta.env.VITE_WORKSPACE_PILOT': JSON.stringify(env.VITE_WORKSPACE_PILOT ?? 'false'),
       'import.meta.env.VITE_PROFILE_PILOT': JSON.stringify(env.VITE_PROFILE_PILOT ?? 'false'),
       'import.meta.env.VITE_APPEARANCE_PILOT': JSON.stringify(env.VITE_APPEARANCE_PILOT ?? 'false'),

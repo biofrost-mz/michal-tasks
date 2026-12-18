@@ -1,98 +1,72 @@
-import { useState, useEffect, useCallback } from 'react'
-import { supabase } from '../supabase.js'
-import { useApp } from '../context/AppContext.jsx'
+import { useState, useEffect, useRef, useCallback } from "react";
+import { useApp } from "../context/AppContext.jsx";
+import {
+  inspectDevice,
+  enableDevice,
+  disableDevice,
+} from "../services/pushDevice.js";
 
-const VAPID_PUBLIC_KEY = import.meta.env.VITE_VAPID_PUBLIC_KEY
-
-function urlBase64ToUint8Array(base64String) {
-  const padding = '='.repeat((4 - (base64String.length % 4)) % 4)
-  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/')
-  return Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))
-}
-
-export function usePushNotifications() {
-  const { userId, activeWorkspaceId } = useApp()
-  const [supported, setSupported] = useState(false)
-  const [permission, setPermission] = useState('default')
-  const [subscribed, setSubscribed] = useState(false)
-  const [loading, setLoading] = useState(false)
-
-  useEffect(() => {
-    const ok = 'serviceWorker' in navigator && 'PushManager' in window && !!VAPID_PUBLIC_KEY
-    setSupported(ok)
-    if (ok) setPermission(Notification.permission)
-  }, [])
-
-  useEffect(() => {
-    if (!supported || !userId) return
-    navigator.serviceWorker.ready.then(async (reg) => {
-      const sub = await reg.pushManager.getSubscription()
-      setSubscribed(!!sub)
-    }).catch((err) => {
-      console.warn('Push: failed to check subscription status', err)
-    })
-  }, [supported, userId])
-
-  const subscribe = useCallback(async () => {
-    if (!supported || !userId || !activeWorkspaceId) return
-    setLoading(true)
+export function usePushNotifications(active = true) {
+  const { userId, activeWorkspaceId } = useApp();
+  const [snapshot, setSnapshot] = useState(null);
+  const [pending, setPending] = useState(false);
+  const busy = useRef(false);
+  const request = useRef(null);
+  const scope = JSON.stringify([userId, activeWorkspaceId]);
+  const device = snapshot?.scope === scope ? snapshot : { phase: "checking" };
+  const refresh = useCallback(async () => {
+    if (!active || !userId || !activeWorkspaceId || busy.current) return;
+    const id = Symbol();
+    request.current = id;
     try {
-      const perm = await Notification.requestPermission()
-      setPermission(perm)
-      if (perm !== 'granted') return
-
-      const reg = await navigator.serviceWorker.ready
-      let sub = await reg.pushManager.getSubscription()
-      if (!sub) {
-        sub = await reg.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
-        })
-      }
-
-      const { endpoint, keys } = sub.toJSON()
-      const { error: dbError } = await supabase.from('push_subscriptions').upsert(
-        {
-          user_id: userId,
-          workspace_id: activeWorkspaceId,
-          endpoint,
-          p256dh: keys.p256dh,
-          auth: keys.auth,
-        },
-        { onConflict: 'user_id,endpoint' },
-      )
-      if (dbError) throw new Error('Notifikace nelze uložit: ' + dbError.message)
-      setSubscribed(true)
-    } catch (err) {
-      console.error('Push subscribe:', err)
-      throw err
-    } finally {
-      setLoading(false)
+      const data = await inspectDevice(userId, activeWorkspaceId);
+      if (request.current === id) setSnapshot({ ...data, scope });
+    } catch {
+      if (request.current === id) setSnapshot({ phase: "error", scope });
     }
-  }, [supported, userId, activeWorkspaceId])
+  }, [active, userId, activeWorkspaceId, scope]);
+  useEffect(() => {
+    if (!active || pending) return;
+    const update = () => {
+      if (!document.hidden) void refresh();
+    };
+    void refresh();
+    window.addEventListener("focus", update);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      request.current = null;
+      window.removeEventListener("focus", update);
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, [active, pending, refresh]);
 
-  const unsubscribe = useCallback(async () => {
-    if (!supported || !userId) return
-    setLoading(true)
+  async function change(on) {
+    if (busy.current || !userId || !activeWorkspaceId || !device.reg) return;
+    busy.current = true;
+    request.current = null;
+    setPending(true);
     try {
-      const reg = await navigator.serviceWorker.ready
-      const sub = await reg.pushManager.getSubscription()
-      if (sub) {
-        const { endpoint } = sub.toJSON()
-        await sub.unsubscribe()
-        await supabase
-          .from('push_subscriptions')
-          .delete()
-          .eq('user_id', userId)
-          .eq('endpoint', endpoint)
-      }
-      setSubscribed(false)
-    } catch (err) {
-      console.error('Push unsubscribe:', err)
+      if (on) return await enableDevice(userId, activeWorkspaceId, device.reg);
+      await disableDevice(userId, activeWorkspaceId, device);
+    } catch {
+      throw Error("Změnu odběru se nepodařilo dokončit. Ověř stav zařízení.");
     } finally {
-      setLoading(false)
+      busy.current = false;
+      setSnapshot(null);
+      setPending(false);
     }
-  }, [supported, userId])
-
-  return { supported, permission, subscribed, loading, subscribe, unsubscribe }
+  }
+  return {
+    phase: device.phase,
+    refresh,
+    loading: pending || device.phase === "checking",
+    supported: !!device.reg || device.phase === "denied",
+    permission:
+      device.phase === "denied"
+        ? "denied"
+        : globalThis.Notification?.permission,
+    subscribed: device.phase === "on",
+    subscribe: () => change(true),
+    unsubscribe: () => change(false),
+  };
 }

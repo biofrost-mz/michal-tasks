@@ -1,4 +1,5 @@
 // Force cache update v3.2.5 - 2026-06-21
+import { displayPush } from './services/pushPrivacy.js'
 import { precacheAndRoute, cleanupOutdatedCaches } from 'workbox-precaching'
 import { registerRoute, NavigationRoute } from 'workbox-routing'
 import { NetworkOnly, NetworkFirst, StaleWhileRevalidate, CacheFirst } from 'workbox-strategies'
@@ -90,15 +91,7 @@ registerRoute(
 /* Push notifications */
 self.addEventListener('push', (event) => {
   const data = event.data?.json() ?? {}
-  event.waitUntil(
-    self.registration.showNotification(data.title ?? 'Zentero', {
-      body: data.body ?? 'Máš úkoly ke zpracování.',
-      icon: '/icon-192.png',
-      badge: '/icon-192.png',
-      tag: data.tag ?? 'mt-push',
-      data: { url: data.data?.url ?? '/' },
-    }),
-  )
+  event.waitUntil(displayPush(self.registration, data))
 })
 
 self.addEventListener('notificationclick', (event) => {
