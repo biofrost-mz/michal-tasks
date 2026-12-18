@@ -104,3 +104,7 @@ Po schválení rozšíření pilotu přibylo sedm předvoleb, správa vlastních
 ### Etapa 2 · Koš a rozšíření Štítků
 
 [Koš](docs/design-system/etapa-2-kos.md) a [Štítky](docs/design-system/etapa-2-stitky.md) mají nový pilot a doplněné ověřování zápisů. Sloučení a obnova používají samostatnou migraci `20261219120000_tag_studio_transactions.sql`, aplikovanou po Claudově RLS. Živý integrační test Koše a Štítků prošel 50 kontrolami nad oddělenými dočasnými prostory, které byly následně odstraněny.
+
+### Etapa 4 · Rychlý seznam
+
+[Pilot Rychlého seznamu](docs/design-system/etapa-4-rychly-seznam.md) přidává chytré zadávání, vlastní sady, zkratky a kompaktní karty se zachováním původního převodu na úkol. Opraveno převzetí implicitního dotyku, zajištěna izolace zápisů podle prostoru. Do dokončení etapy zbývají Poznámky a Šablony.

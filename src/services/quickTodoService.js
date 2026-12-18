@@ -40,13 +40,11 @@ export function toQuickTodoUpdatePayload(payload = {}) {
   return dbPayload;
 }
 
-export async function updateQuickTodoDB(id, payload) {
+export async function updateQuickTodoDB(id, payload, workspaceId) {
   const dbPayload = toQuickTodoUpdatePayload(payload);
-  const { data, error } = await supabase
-    .from("quick_todos")
-    .update(dbPayload)
-    .eq("id", id)
-    .select("id");
+  let query = supabase.from("quick_todos").update(dbPayload).eq("id", id);
+  if (workspaceId) query = query.eq("workspace_id", workspaceId);
+  const { data, error } = await query.select("id");
   if (error) throw error;
   if (!Array.isArray(data) || data.length === 0) {
     const err = new Error(
@@ -58,7 +56,10 @@ export async function updateQuickTodoDB(id, payload) {
   return data[0];
 }
 
-export async function deleteQuickTodoDB(id) {
-  const { error } = await supabase.from("quick_todos").delete().eq("id", id);
+export async function deleteQuickTodoDB(id, workspaceId) {
+  let query = supabase.from("quick_todos").delete().eq("id", id);
+  if (workspaceId) query = query.eq("workspace_id", workspaceId);
+  const { data, error } = await query.select("id");
   if (error) throw error;
+  if (!data?.length) throw new Error("Položku se nepodařilo smazat.");
 }
