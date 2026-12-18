@@ -67,6 +67,15 @@ Co `check-search.mjs` ověřuje živě. Účet C je členem sdíleného prostoru
 - Po odebrání z prostoru C nenajde nic.
 - A najde vše ve svých prostorech a seznam prostorů výsledky omezuje.
 
+**Živá kontrola obalu** (`scripts/rls-live/check-shell-live.mjs`, 18. 12. 2026, **28/28**). Lokální aplikace běží proti živé DB jako testovací účet C. Účet je členem sdíleného prostoru a vlastní dočasný druhý prostor. Na 1440 a 390 px kontrola ověřuje:
+- upozornění „Termín dnes“ a „Přiřazeno tobě“ ze skutečných úkolů;
+- lokální hledání jen v aktivním prostoru a *Všechny prostory* přes RLS s názvem prostoru;
+- přepnutí prostoru z výsledku, které vydrží i obnovení stránky;
+- izolaci úkolů i hledání po přepnutí a návrat přepínačem;
+- konzoli bez chyb.
+
+Po běhu nezůstala v DB žádná data. Opravena zkratka dlaždice prostoru („Zentero – test“ ukazovalo „Z–“).
+
 Snímky jsou ve `scratch/etapa3-shell/` (mimo Git).
 
 ## Známá omezení a co dál
