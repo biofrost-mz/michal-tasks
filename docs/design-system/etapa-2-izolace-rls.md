@@ -17,7 +17,7 @@ Větev `claude/zentero-izolace` (z `492656b`).
 | Prohlížeč (`scratch/p0-switch/check-switch.mjs`, 1440 a 390 px): úspěch, selhání, reload po selhání | ✓ `lastWorkspaceId` zůstává `demo`, data izolovaná |
 | `npm run lint` / `npm test` / `npm run build` | ✓ (0 chyb, 284 testů, build OK) |
 
-## 2. RLS (P0-14) – připraveno, čeká na schválení nasazení
+## 2. RLS (P0-14) – nasazeno 18. 12. 2026
 
 Migrace `supabase/migrations/20261218180000_harden_invites_profiles_rls.sql`, rollback v `supabase/rollbacks/`.
 
@@ -49,8 +49,11 @@ Prošlo mj.: admin nesmí měnit/odebrat vlastníka, member nesmí měnit role a
 
 owner vytvoří pozvánku ✓ · owner přejmenuje prostor ✓ · admin vidí pozvánky (2) ✓ · admin nesmaže admin pozvánku ✓ · admin nepřejmenuje prostor ✓ · admin vidí 0 cizích profilů a vidí profil spolučlena ✓ · member vidí 0 pozvánek ✓ · uživatel mimo prostor nevidí profil vlastníka ✓ · přijetí pozvánky ✓ · po přijetí profil vlastníka vidí ✓. Po ROLLBACK zůstala produkce beze změny.
 
+### Po nasazení (`supabase db push`, 18. 12. 2026)
+
+`npm run test:rls-live`: **36/36 prošlo.** V živé DB už neexistují `"Profiles readable"` ani `"Update workspace"`; RPC pozvánek mají EXECUTE jen `authenticated` a `service_role`.
+
 ## Zbývá (bod 3 zadání)
 
-- Po nasazení P0-14 znovu `npm run test:rls-live` (očekáváno 36/36).
 - „Admin nemůže měnit jiného správce“ potřebuje třetí testovací účet.
 - Odebrání člena s předáním úkolů, odvolání tokenu `znt_*`, incident P0-8.
