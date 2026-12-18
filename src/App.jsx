@@ -329,7 +329,7 @@ function usePullToRefresh(enabled, onRefresh) {
 }
 
 function AppShell() {
-  const { dk, setDk, isMobile, page, setPage, taskDetail, cmdOpen, setCmdOpen, isSystemAdmin, loaded, tasks, setTaskDetail, refetchAll, popUndo, userId, canEditContent } = useApp();
+  const { dk, setDk, isMobile, page, setPage, taskDetail, cmdOpen, setCmdOpen, isSystemAdmin, systemAdminKnown, loaded, tasks, setTaskDetail, refetchAll, popUndo, userId, canEditContent } = useApp();
 
   const handleSwipeLeft = useCallback(() => {
     if (!isMobile) return;
@@ -484,12 +484,13 @@ function AppShell() {
   }, [loaded]);
 
   useEffect(() => {
-    if ((page === "admin" || page === "admin-users") && !isSystemAdmin) {
+    // Přesměrovat až po doběhnutí ověření, jinak by správce při přímém otevření skončil na přehledu.
+    if ((page === "admin" || page === "admin-users") && systemAdminKnown && !isSystemAdmin) {
       setPage("dashboard");
     }
     // Stránky nového obalu bez pilota nemají co ukázat.
     if (!navPilot && (page === "notifications" || page === "team")) setPage("dashboard");
-  }, [page, isSystemAdmin, setPage]);
+  }, [page, isSystemAdmin, systemAdminKnown, setPage]);
 
   useEffect(() => {
     const handler = (e) => {
@@ -841,6 +842,7 @@ function AppShell() {
                 {page === "quick-todos" && <PageErrorBoundary label="Rychlý seznam"><QuickTodosPage /></PageErrorBoundary>}
                 {page === "admin" && isSystemAdmin && <PageErrorBoundary label="Administrace"><AdminPage /></PageErrorBoundary>}
                 {page === "admin-users" && isSystemAdmin && <PageErrorBoundary label="Uživatelé"><AdminUsersPage /></PageErrorBoundary>}
+                {(page === "admin" || page === "admin-users") && !systemAdminKnown && <div className="page-loading" role="status" style={{ padding: 40, color: "var(--text-3)" }}>Ověřuji oprávnění…</div>}
               </Suspense>
             </PageTransition>
           </main>

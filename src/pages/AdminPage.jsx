@@ -5,6 +5,7 @@ import Icon from "../components/Icon.jsx";
 import AiTestConsolePanel from "../components/admin/AiTestConsolePanel.jsx";
 import RemoteErrorLogsPanel from "../components/admin/RemoteErrorLogsPanel.jsx";
 import SystemHealthPanel from "../components/admin/SystemHealthPanel.jsx";
+import AdminStats from "./admin/AdminStats.jsx";
 import { APP_RELEASE_DATE, APP_VERSION } from "../appMeta.js";
 import { getErrorLogs, clearErrorLogs } from "../utils/errorLogger.js";
 import { supabase } from "../supabase.js";
@@ -124,7 +125,6 @@ export default function AdminPage() {
   const {
     tasks,
     projects,
-    tags,
     notes,
     quickTodos,
     trash,
@@ -404,25 +404,16 @@ export default function AdminPage() {
       </div>
 
       {activeTab === "overview" && (
-        <div style={{ display: "grid", gap: 20 }}>
-          <div className="admin-card-grid">
-            <MetricCard label="Úkoly" value={taskMetrics.total} hint={`${taskMetrics.active} aktivních · ${taskMetrics.done} hotovo`} icon="check-square" />
-            <MetricCard label="Projekty" value={projectMetrics.total} hint={`${projectMetrics.active} aktivních · ${projectMetrics.archived} archiv`} icon="folder" color="var(--blue)" />
-            <MetricCard label="Poznámky" value={notes.length} hint={`${tags.length} tagů · ${formatBytes(noteSize * 2)} textu`} icon="file-text" color="#a855f7" />
-            <MetricCard label="Přílohy" value={attachmentMetrics.count} hint={formatBytes(attachmentMetrics.size)} icon="paperclip" color="var(--green)" />
-          </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 16 }}>
-            <Card title="Stav plnění úkolů" icon="activity">
-              <Progress label="Zpožděné úkoly" value={taskMetrics.overdue} total={Math.max(taskMetrics.total, 1)} color="var(--red)" />
-              <Progress label="Vysoká priorita" value={taskMetrics.highPriority} total={Math.max(taskMetrics.total, 1)} color="var(--orange)" />
-              <Progress label="Dokončeno" value={taskMetrics.done} total={Math.max(taskMetrics.total, 1)} color="var(--green)" />
-            </Card>
-            <Card title="Rychlý seznam" icon="zap">
-              <Progress label="Otevřené položky" value={quickTodoMetrics.open} total={Math.max(quickTodoMetrics.total, 1)} color="var(--accent)" />
-              <Progress label="Odbavené položky" value={quickTodoMetrics.done} total={Math.max(quickTodoMetrics.total, 1)} color="var(--green)" />
-            </Card>
-          </div>
-        </div>
+        <AdminStats
+          tasks={tasks}
+          projects={projects}
+          notes={notes}
+          attachments={app.attachments || []}
+          quickTodos={quickTodos}
+          members={workspaceMembers || []}
+          uiSettings={app.uiSettings}
+          onOpenTask={app.setTaskDetail}
+        />
       )}
 
       {activeTab === "health" && <SystemHealthPanel embedded />}

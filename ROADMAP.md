@@ -110,6 +110,15 @@ Po schválení rozšíření pilotu přibylo sedm předvoleb, správa vlastních
 
 [Výsledek a ověření](docs/design-system/etapa-3-navigace.md). Hotový je nový obal, tedy postranní panel, horní lišta, přepínač prostoru a mobilní lišta s nabídkou Více. K němu hledání `⌘K` / `/` s rozsahy, prefixy, nedávnými a uloženými dotazy a serverovým rozsahem *Všechny prostory* přes RLS, centrum upozornění odvozené z dat prostoru a návrat na původní stránku. Od 18. 12. 2026 je nový obal výchozí i v produkci; nouzově jde vypnout `VITE_NAV_PILOT=false` nebo `?nav=0`. Klávesové zkratky jsou vypsané jen dole v levém panelu. Opraveny zkratky `g n` / `g t` a doplněna chybějící `⌘K`. Kontroly: 325 unit testů, `npm run test:shell` 105/105 (320–1440 px), živě `check-search.mjs` 10/10. Volitelně: hledání bez diakritiky na serveru (`unaccent`, migrace) a počty upozornění pro ostatní prostory.
 
+### Etapa 8 · Administrace (rozpracováno) · 18. 12. 2026
+
+[Průběžný záznam](docs/design-system/etapa-8-administrace.md).
+- **P0-16:** veřejně spustitelné databázové funkce, nasazeno.
+- **Statistiky** podle předlohy ze skutečných dat prostoru: filtr projektu, vývoj úkolů za 7/14/30 dní s porovnáním, stav úkolů, *K řešení*, porovnání projektů, řešitelé, Rychlý seznam a přílohy ze skutečné tabulky `attachments`. Detaily mají hledání a CSV.
+- **Oprava:** správce při přímém otevření `#admin` / `#admin-users` nebo po obnovení stránky skončil na přehledu. Přesměrování teď čeká na dokončené ověření.
+- **Kontrola:** `npm run test:admin`, 45/45 na 320–1440 px.
+- **Zbývá:** správa uživatelů (globální účty vs. členové prostoru) a technická administrace (export bez obsahu AI zadání).
+
 ### Etapa 4 · Rychlý seznam
 
 [Pilot Rychlého seznamu](docs/design-system/etapa-4-rychly-seznam.md) přidává chytré zadávání, vlastní sady, zkratky a kompaktní karty se zachováním původního převodu na úkol. Opraveno převzetí implicitního dotyku, zajištěna izolace zápisů podle prostoru. [Poznámky a Šablony](docs/design-system/etapa-4-poznamky-sablony.md) doplňují knihovnu, revizi, souvislosti, formátovaný výběr šablon a šablony úkolů v QuickAdd. Živé ověření obou sekcí 5/5 v odděleném testovacím prostoru. Etapa 4 je připravena jako pilot k integraci s navigací.

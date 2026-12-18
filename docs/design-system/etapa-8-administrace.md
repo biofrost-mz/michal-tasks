@@ -27,8 +27,38 @@ Větev `claude/zentero-izolace`. Cíl podle `etapy.json`: připojit skutečná d
 - Přihlášený uživatel může dál volat `can_write` / `is_workspace_member` / `workspace_role` s cizím `uid`. Používají je pravidla RLS, takže oprávnění zůstat musí. Zjistit tak jde jen členství pro známá UUID, která už neunikají. Úplné řešení by byl přepis funkcí na `auth.uid()`.
 - Výchozí oprávnění pro nové funkce zůstávají. Každá nová funkce SECURITY DEFINER musí mít explicitní `REVOKE … FROM PUBLIC, anon, authenticated`.
 
+## Statistiky (hotovo 18. 12. 2026)
+
+**Soubory.** `src/pages/admin/adminStats.js` obsahuje čisté výpočty a 11 testů. `AdminStats.jsx` a `adminStats.css` jsou rozložení podle předlohy pod `DesignRoot`, takže používají tokeny `--zt-*` a motiv uživatele. `AdminPage.jsx` mění jen obsah karty *Přehled & Statistiky*; ostatní karty a Codexova úprava Koše zůstávají beze změny.
+
+**Co ukazuje:**
+- **Karty.** Úkoly bez smazaných, projekty (aktivní a archiv), poznámky s velikostí textu a přílohy. Přílohy se nově berou z tabulky `attachments` (dřív z `notes.attachments`, kde nebyly, takže ukazovaly 0). Při filtru projektu se místo projektů ukazují řešitelé.
+- **Vývoj úkolů za 7, 14 nebo 30 dní.** Počítá se podle kalendářních dnů (místní čas), dokončení podle `completed_at`. Rozdíl je proti stejně dlouhému předchozímu období. Klik na den otevře přesně ty úkoly, ze kterých je sloupec.
+- **Stav úkolů.** Prstenec a čtyři stavy dávají dohromady počet úkolů. Přidané jsou zkratky *Po termínu* a *Vysoká priorita*.
+- **K řešení.** Sjednocení skupin po termínu, dnes a zítra a Čekám; úkol se počítá jednou.
+- **Porovnání.** Jen aktivní projekty podle zpoždění, čekání nebo dokončení v období. Výběr projektu zúží celé statistiky.
+- **Aktivní projekty nebo řešitelé, Rychlý seznam a největší přílohy.** Rychlý seznam vždy za celý prostor.
+- **Seznamy.** Každý seznam má hledání bez diakritiky, CSV (BOM, středník, ochrana proti vzorcům) a detail úkolu s tlačítkem *Otevřít úkol*.
+
+**Oprava oprávnění.** `isSystemAdmin` startoval jako `false` a ověření přes RPC doběhlo později, takže `App.jsx` správce při přímém otevření `#admin` nebo po obnovení stránky přesměroval na přehled. `AppContext` teď vystavuje `systemAdminKnown`. Přesměrování a zámek čekají na výsledek a mezitím se ukazuje „Ověřuji oprávnění…“.
+
+**Ověření.** `npm run test:admin` (`scripts/check-admin-stats.mjs`, falešná Supabase) prošel **45/45**:
+- neadmin na `#admin` a `#admin-users` nic nevidí;
+- správce na přímém odkazu vidí statistiky;
+- karty sedí na připravená data;
+- součet sloupců grafu = legenda = detail dne;
+- součet stavů = počet úkolů;
+- *K řešení* počítá úkol jednou;
+- porovnání vybere projekt a filtr mění karty;
+- CSV a otevření úkolu fungují;
+- na 1440/1240/900/768/390 (tmavý)/320 px nic nepřetéká a konzole je bez chyb.
+
+Snímky jsou v `scratch/etapa8-admin/`. Dále prošlo: lint (0 chyb), 347 testů, build a `test:shell` 109/109.
+
+**Známé.** Přepočet probíhá na klientu z načtených dat aktivního prostoru, což pro jednoho uživatele stačí. Starší karta Diagnostika při otevření Administrace měří latenci DB a ukazuje toast; řeší se v technické části.
+
 ## Plán zbytku etapy
 
-1. Statistiky podle předlohy: filtr projektu, vývoj 7/14/30 dní s porovnáním, stav úkolů, k řešení, aktivní projekty. Skutečná data, kontrola, že součty v grafech odpovídají detailu.
+1. ~~Statistiky~~ hotovo (viz výše).
 2. Správa uživatelů: globální účty (`app_admins`, `admin-users`) oddělené od členů prostoru; oprávnění i při přímém otevření `#admin` / `#admin-users`.
 3. Technická administrace: export diagnostiky a záznamy chyb bez obsahu AI zadání.

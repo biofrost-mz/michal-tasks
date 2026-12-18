@@ -203,6 +203,9 @@ export function AppProvider({ children }) {
   const userEmail = session?.user?.email ?? null;
   const userDisplayName = session?.user?.user_metadata?.display_name ?? null;
   const [isSystemAdmin, setIsSystemAdmin] = useState(false);
+  // Pro kterého uživatele už ověření správce doběhlo (přímé otevření #admin čeká na výsledek).
+  const [systemAdminCheckedFor, setSystemAdminCheckedFor] = useState(null);
+  const systemAdminKnown = Boolean(userId) && systemAdminCheckedFor === userId;
   const initialRoute = useRef(parseHash().page);
   const [page, setPageRaw] = useState(() => {
     const parsed = parseHash();
@@ -325,11 +328,8 @@ export function AppProvider({ children }) {
     (async () => {
       const { data, error } = await supabase.rpc("current_user_is_system_admin");
       if (cancelled) return;
-      if (error) {
-        setIsSystemAdmin(isSystemAdminEmail(userEmail));
-        return;
-      }
-      setIsSystemAdmin(Boolean(data));
+      setIsSystemAdmin(error ? isSystemAdminEmail(userEmail) : Boolean(data));
+      setSystemAdminCheckedFor(userId);
     })();
     return () => { cancelled = true; };
   }, [userId, userEmail]);
@@ -1478,6 +1478,7 @@ export function AppProvider({ children }) {
     userId,
     userEmail,
     isSystemAdmin,
+    systemAdminKnown,
     logout,
     // Error queue
     errorQueue,
@@ -1492,7 +1493,7 @@ export function AppProvider({ children }) {
   }), [t, dk, uiSettings, loaded, loadError, notesLoadError, projects, deletedProjects, tasks, deletedTasks, tags,
     notes, deletedNotes, quickTodos, attachments, workspaces, activeWorkspaceId, workspaceMembers,
     page, selProject, taskDetail, search, dashFilter, tasksPageFilter, openNoteId, cmdOpen,
-    isMobile, errorQueue, userId, userEmail, isSystemAdmin, undoAvailable, canEditContent,
+    isMobile, errorQueue, userId, userEmail, isSystemAdmin, systemAdminKnown, undoAvailable, canEditContent,
     setDk, updateUiSettings, saveAppearance, settingsStatus, reloadSettings, setLoadError, setLoaded, updateProfileDisplayName, pushUndo, popUndo,
     addProject, updateProject, deleteProject, restoreProject, hardDeleteProject, reorderProjects,
     pushUndo, popUndo, undoAvailable,
