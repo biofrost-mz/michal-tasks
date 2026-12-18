@@ -12,7 +12,8 @@ import AtlasTopBar from "./layout/atlas/AtlasTopBar.jsx";
 import TaskDrawer from "./components/TaskDrawer.jsx";
 import CommandPalette from "./components/CommandPalette.jsx";
 import ShortcutHelper from "./components/ShortcutHelper.jsx";
-import SplashScreen from "./components/SplashScreen.jsx";
+import BootScreen from "./boot/BootScreen.jsx";
+import { useOnline } from "./boot/useOnline.js";
 import { applyDocumentMetadata } from "./appMeta.js";
 import { useEdgeSwipe } from "./hooks/useEdgeSwipe.js";
 import "./styles/atlas-shell.css";
@@ -44,24 +45,17 @@ const WeeklyCleanup = lazy(() => import("./components/WeeklyCleanup.jsx"));
 const AIInboxTriage = lazy(() => import("./components/AIInboxTriage.jsx"));
 const NotificationsPage = lazy(() => import("./shell/NotificationsPage.jsx"));
 
-function OfflineBanner() {
-  const [online, setOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine));
-
-  useEffect(() => {
-    const up = () => setOnline(true);
-    const down = () => setOnline(false);
-    window.addEventListener("online", up);
-    window.addEventListener("offline", down);
-    return () => {
-      window.removeEventListener("online", up);
-      window.removeEventListener("offline", down);
-    };
-  }, []);
-
-  if (online) return null;
-
+// Offline lišta (etapa 7): říká, z kdy jsou zobrazená data, a neslibuje uložení.
+// Bez načtených dat ji nahrazuje startovací obrazovka (stav „Jsi offline“).
+function OfflineBanner({ visible }) {
+  const online = useOnline();
+  const { dataLoadedAt } = useApp();
+  if (online || !visible) return null;
+  const time = dataLoadedAt ? new Date(dataLoadedAt).toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" }) : null;
   return (
     <div
+      role="status"
+      className="offline-banner"
       style={{
         position: "fixed",
         top: 0,
@@ -70,7 +64,7 @@ function OfflineBanner() {
         zIndex: 99999,
         background: "var(--orange, #f97316)",
         color: "#fff",
-        padding: "7px 16px",
+        padding: "calc(7px + env(safe-area-inset-top)) 16px 7px",
         textAlign: "center",
         fontSize: 12.5,
         fontWeight: 600,
@@ -78,7 +72,7 @@ function OfflineBanner() {
         fontFamily: "var(--font-ui)",
       }}
     >
-      ⚡ Offline — zobrazují se naposledy načtená data
+      Bez připojení{time ? ` · data z ${time}` : ""} · změny teď nejde uložit
     </div>
   );
 }
@@ -329,7 +323,7 @@ function usePullToRefresh(enabled, onRefresh) {
 }
 
 function AppShell() {
-  const { dk, setDk, isMobile, page, setPage, taskDetail, cmdOpen, setCmdOpen, isSystemAdmin, systemAdminKnown, loaded, tasks, setTaskDetail, refetchAll, popUndo, userId, canEditContent } = useApp();
+  const { dk, setDk, isMobile, page, setPage, taskDetail, cmdOpen, setCmdOpen, isSystemAdmin, systemAdminKnown, loaded, loadError, activeWorkspaceId, logout, tasks, setTaskDetail, refetchAll, popUndo, userId, canEditContent } = useApp();
 
   const handleSwipeLeft = useCallback(() => {
     if (!isMobile) return;
@@ -360,13 +354,15 @@ function AppShell() {
   const [onboardingDone, setOnboardingDone] = useState(() => {
     try { return Boolean(localStorage.getItem("mt3:onboarding_done")); } catch { return false; }
   });
-  const [minTimePassed, setMinTimePassed] = useState(false);
+  // Vstup do aplikace (etapa 7): bez umělé minimální doby. Startovací obrazovka
+  // zmizí, jakmile je prostor načtený; při chybě nebo offline bez dat zůstane
+  // a nabídne nový pokus místo prázdného prostoru.
+  const bootPhase = !userId ? "auth" : loaded ? "done" : "data";
+  const bootReady = bootPhase === "done" && Boolean(activeWorkspaceId);
   const [splashDone, setSplashDone] = useState(false);
-
-  useEffect(() => {
-    const t = setTimeout(() => setMinTimePassed(true), 1200);
-    return () => clearTimeout(t);
-  }, []);
+  const [bootAttempt, setBootAttempt] = useState(0);
+  if (bootReady && !splashDone) setSplashDone(true);
+  const retryBoot = useCallback(() => { setBootAttempt((n) => n + 1); refetchAll(); }, [refetchAll]);
 
   useEffect(() => {
     if (!isMobile) return;
@@ -407,9 +403,6 @@ function AppShell() {
     }
   }, []);
 
-  useEffect(() => {
-    if (loaded && minTimePassed) setSplashDone(true);
-  }, [loaded, minTimePassed]);
 
   useEffect(() => {
     const handler = () => setOnboardingDone(true);
@@ -709,7 +702,7 @@ function AppShell() {
         .page-enter{animation:pageIn .18s cubic-bezier(.4,0,.2,1)}
       `}</style>
 
-      <SplashScreen visible={!splashDone} />
+      <BootScreen key={bootAttempt} visible={!splashDone} phase={bootPhase} loadError={loadError} hasWorkspace={Boolean(activeWorkspaceId)} onRetry={retryBoot} onLogout={logout} />
       {gHint && !isMobile && (
         <div style={{
           position: "fixed", bottom: 24, left: "50%", transform: "translateX(-50%)",
@@ -729,10 +722,10 @@ function AppShell() {
           ))}
         </div>
       )}
-      <OfflineBanner />
+      <OfflineBanner visible={splashDone} />
       <AppErrorReporter />
       <AppUpdatePrompt />
-      {loaded && !onboardingDone && (
+      {splashDone && !onboardingDone && (
         <Suspense fallback={null}>
           <OnboardingWizard />
         </Suspense>

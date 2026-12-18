@@ -293,6 +293,7 @@ export function AppProvider({ children }) {
 
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState(null);
+  const [dataLoadedAt, setDataLoadedAt] = useState(null); // čas posledního úspěšného načtení (offline lišta)
   const [notesLoadError, setNotesLoadError] = useState(null);
   const [refreshCount, setRefreshCount] = useState(0);
   const refetchAll = useCallback(() => setRefreshCount((c) => c + 1), []);
@@ -387,9 +388,7 @@ export function AppProvider({ children }) {
     let cancelled = false;
     const loadToken = ++wsLoadTokenRef.current;
     const isStale = () => cancelled || loadToken !== wsLoadTokenRef.current;
-    const timeout = setTimeout(() => {
-      if (!isStale()) setLoadError("Načítání trvá déle než obvykle. Data se stále načítají.");
-    }, 10_000);
+    // Pomalý start řeší startovací obrazovka (src/boot); loadError je jen skutečná chyba.
 
     (async () => {
       try {
@@ -498,19 +497,20 @@ export function AppProvider({ children }) {
 
         setAttachments(data.attachments ?? []);
         setQuickTodos(data.quickTodos ?? []);
+        setDataLoadedAt(Date.now());
       } catch (e) {
         if (isStale()) return;
         console.error("load error:", e);
         setLoadError(e?.message || "Nepodařilo se načíst data");
+        // Už zobrazená data zůstávají; uživatel musí vědět, že se neobnovila.
+        if (loadedContextRef.current.workspaceId) reportError("Data se nepodařilo obnovit. Zobrazuji naposledy načtená.", e);
       } finally {
-        clearTimeout(timeout);
         if (!isStale()) setLoaded(true);
       }
     })();
 
     return () => {
       cancelled = true;
-      clearTimeout(timeout);
     };
   }, [userId, userEmail, userDisplayName, refreshCount, invalidateTaskMutationContext, reportError]);
 
@@ -1235,6 +1235,7 @@ export function AppProvider({ children }) {
 
       setAttachments(data.attachments ?? []);
       setQuickTodos(data.quickTodos ?? []);
+      setDataLoadedAt(Date.now());
     } catch (e) {
       if (isStale()) return;
       console.error("switchWorkspace error:", e);
@@ -1393,6 +1394,7 @@ export function AppProvider({ children }) {
     accentThemes: ACCENT_THEMES,
     loaded,
     loadError,
+    dataLoadedAt,
     setLoadError,
     setLoaded,
     updateProfileDisplayName,
@@ -1490,7 +1492,7 @@ export function AppProvider({ children }) {
     permanentlyDeleteProject: hardDeleteProject,
     permanentlyDeleteNote: hardDeleteNote,
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [t, dk, uiSettings, loaded, loadError, notesLoadError, projects, deletedProjects, tasks, deletedTasks, tags,
+  }), [t, dk, uiSettings, loaded, loadError, dataLoadedAt, notesLoadError, projects, deletedProjects, tasks, deletedTasks, tags,
     notes, deletedNotes, quickTodos, attachments, workspaces, activeWorkspaceId, workspaceMembers,
     page, selProject, taskDetail, search, dashFilter, tasksPageFilter, openNoteId, cmdOpen,
     isMobile, errorQueue, userId, userEmail, isSystemAdmin, systemAdminKnown, undoAvailable, canEditContent,

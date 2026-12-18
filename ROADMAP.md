@@ -110,6 +110,18 @@ Po schválení rozšíření pilotu přibylo sedm předvoleb, správa vlastních
 
 [Výsledek a ověření](docs/design-system/etapa-3-navigace.md). Hotový je nový obal, tedy postranní panel, horní lišta, přepínač prostoru a mobilní lišta s nabídkou Více. K němu hledání `⌘K` / `/` s rozsahy, prefixy, nedávnými a uloženými dotazy a serverovým rozsahem *Všechny prostory* přes RLS, centrum upozornění odvozené z dat prostoru a návrat na původní stránku. Od 18. 12. 2026 je nový obal výchozí i v produkci; nouzově jde vypnout `VITE_NAV_PILOT=false` nebo `?nav=0`. Klávesové zkratky jsou vypsané jen dole v levém panelu. Opraveny zkratky `g n` / `g t` a doplněna chybějící `⌘K`. Kontroly: 325 unit testů, `npm run test:shell` 105/105 (320–1440 px), živě `check-search.mjs` 10/10. Volitelně: hledání bez diakritiky na serveru (`unaccent`, migrace) a počty upozornění pro ostatní prostory.
 
+### Etapa 7 · Vstup do aplikace (rozpracováno) · 18. 12. 2026
+- **Startovací obrazovka** pro desktop i iPhone, viz [záznam](docs/design-system/etapa-7-vstup.md):
+  - statický start ještě před JavaScriptem;
+  - rychlý start bez umělých 1,2 s;
+  - odlišené stavy „Ověřuji přihlášení“ a „Načítám tvůj prostor“, po 4 s „trvá déle“ a po 12 s *Načíst znovu*;
+  - chyba načtení s *Zkusit znovu* místo prázdného prostoru;
+  - offline bez dat má vlastní stav a po připojení se načte samo;
+  - offline lišta s časem dat, bez slibu uložení;
+  - opraveno bliknutí přihlašovacího formuláře.
+- **Kontrola:** `npm run test:boot` 18/18.
+- **Zbývá:** přístup k účtu (přihlášení, registrace, obnova hesla, pozvánka, návrat na odkaz) a první spuštění.
+
 ### Etapa 8 · Administrace · 18. 12. 2026
 
 [Průběžný záznam](docs/design-system/etapa-8-administrace.md).

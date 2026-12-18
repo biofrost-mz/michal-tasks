@@ -99,7 +99,7 @@ try {
     });
     page.on("pageerror", (e) => errors.push(`${width}: ${e.message}`));
     await page.goto(`${origin}/#${hash}`);
-    await page.locator(".splash-overlay").waitFor({ state: "detached" }).catch(() => {});
+    await page.locator(".boot").waitFor({ state: "detached" }).catch(() => {});
     return { context, page };
   };
 

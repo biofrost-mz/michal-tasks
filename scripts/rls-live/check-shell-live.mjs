@@ -72,7 +72,7 @@ try {
 
     try {
       await page.goto(`${origin}/?r=${Date.now()}#dashboard`);
-      await page.locator(".splash-overlay").waitFor({ state: "detached", timeout: 45000 }).catch(() => {});
+      await page.locator(".boot").waitFor({ state: "detached", timeout: 45000 }).catch(() => {});
       await spaceBtn(TEST_WORKSPACE_NAME).waitFor();
       check(tag + "obal se načte ve sdíleném prostoru", true);
 
@@ -114,7 +114,7 @@ try {
 
       // Izolace po přepnutí a po obnovení
       await page.goto(`${origin}/?r=${Date.now()}#tasks`);
-      await page.locator(".splash-overlay").waitFor({ state: "detached", timeout: 45000 }).catch(() => {});
+      await page.locator(".boot").waitFor({ state: "detached", timeout: 45000 }).catch(() => {});
       await spaceBtn(SECOND).waitFor();
       await page.getByText(`Druhý prostor ${marker}`).first().waitFor();
       check(tag + "po obnovení zůstane druhý prostor a jeho úkol", true);

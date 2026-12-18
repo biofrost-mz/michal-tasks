@@ -66,7 +66,7 @@ try {
   const context=await browser.newContext({viewport:{width,height:900},colorScheme:width===390?"dark":"light",hasTouch:width<768,serviceWorkers:"block"});
   await context.route("**/*",route=>{const url=new URL(route.request().url());if(url.origin!==origin)return route.abort();if(url.pathname==="/src/supabase.js")return route.fulfill({contentType:"application/javascript",body:fixture});return route.continue();});
   const page=await context.newPage(); const errors=[];page.on("pageerror",e=>errors.push(e.message));
-  await page.goto(origin+"/#quick-todos");const root=page.locator(".qq-root");await root.getByText("Zkontrolovat fakturu",{exact:true}).waitFor();await page.locator(".splash-overlay").waitFor({state:"detached"});
+  await page.goto(origin+"/#quick-todos");const root=page.locator(".qq-root");await root.getByText("Zkontrolovat fakturu",{exact:true}).waitFor();await page.locator(".boot").waitFor({state:"detached"});
   await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(1800);await page.screenshot({path:`${dir}/quick-${width}.png`});
   assert(await root.evaluate(el=>el.scrollWidth<=el.clientWidth+1),`overflow at ${width}`);
   const input=root.getByRole("textbox",{name:"Co potřebuješ udělat?"});

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import BootScreen from "../boot/BootScreen.jsx";
 import { useApp } from '../context/AppContext.jsx'
 import { useToast } from './Toast.jsx'
 import Icon from './Icon.jsx'
@@ -188,7 +189,8 @@ export default function AuthGate({ children }) {
   const { isMobile } = useApp();
   const toast = useToast();
 
-  const [session,  setSession]  = useState(null);
+  // undefined = přihlášení se teprve ověřuje (nezobrazovat přihlašovací formulář předčasně)
+  const [session,  setSession]  = useState(undefined);
   const [authMode, setAuthMode] = useState("password");    // "magic" | "password"
   const [signMode, setSignMode] = useState("signin");   // "signin" | "signup"
   const [email,    setEmail]    = useState("");
@@ -354,6 +356,10 @@ export default function AuthGate({ children }) {
 
   if (session && !isResetting) {
     return <div style={{ height: "100%" }}>{children}</div>;
+  }
+
+  if (session === undefined && !isResetting) {
+    return <BootScreen phase="auth" />;
   }
 
   const glassCardStyle = {

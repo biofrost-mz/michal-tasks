@@ -88,7 +88,7 @@ try {
     page.on("console", (m) => { if (m.type() === "error" && !m.text().includes("Failed to load resource")) errors.push(`${width}: ${m.text().slice(0, 300)}`); });
     page.on("pageerror", (e) => errors.push(`${width}: ${e.message}`));
     await page.goto(`${origin}/#admin-users`);
-    await page.locator(".splash-overlay").waitFor({ state: "detached" }).catch(() => {});
+    await page.locator(".boot").waitFor({ state: "detached" }).catch(() => {});
     return { context, page };
   };
 

@@ -93,14 +93,14 @@ try {
     const snap = async (label) => {
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(320); // doběh animace nabídek
-      await page.locator(".splash-overlay").waitFor({ state: "detached" }).catch(() => {});
+      await page.locator(".boot").waitFor({ state: "detached" }).catch(() => {});
       await page.screenshot({ path: `${dir}/${label}${width}.png` });
       const o = await overflow();
       assert.deepEqual(o, { bad: [], doc: false }, `${label}${width} přetéká ${JSON.stringify(o)}`);
     };
 
     await page.goto(origin + "/#dashboard");
-    await page.locator(".splash-overlay").waitFor({ state: "detached" }).catch(() => {});
+    await page.locator(".boot").waitFor({ state: "detached" }).catch(() => {});
     const top = page.locator(mobile ? ".zs-mtop" : ".zs-top");
     await top.waitFor();
     await page.getByRole("button", { name: /Studio Forma/ }).first().waitFor();
