@@ -1,0 +1,97 @@
+# Etapa 9 · Přechod na nový vzhled (příprava)
+
+Stav k 18. 12. 2026. Zatím jen inventura a plán, nic se nemaže ani nezapíná. Zapnutí každé skupiny v produkci je samostatný krok a potřebuje Michalův souhlas.
+
+## 1. Co dnes běží v produkci
+
+Ověřeno porovnáním produkčního balíčku s místním buildem bez pilotních proměnných. Části `NotesPage`, `QuickTodosPage`, `TagsPage`, `AdminPage` a `WorkspaceSettingsPage` mají na produkci **stejný hash i velikost** jako build, ve kterém je každý `VITE_*_PILOT` vypnutý. Produkce tedy žádnou pilotní proměnnou nastavenou nemá. Pilotní kód se při buildu vyřadí.
+
+| Oblast | Přepínač | V produkci | Kontrola | Kdo |
+|---|---|---|---|---|
+| Obal, navigace, hledání (etapa 3) | `VITE_NAV_PILOT` (zapnutý, vypnutí `=false` nebo `?nav=0`) | **nový** | `test:shell` | Claude |
+| Start, přihlášení, první spuštění (etapa 7) | bez přepínače | **nový** | `test:boot`, `test:auth`, `test:onboarding` | Claude |
+| Administrace, statistiky a uživatelé (etapa 8) | bez přepínače | **nový** | `test:admin`, `test:admin-users` | Claude |
+| Koš v administraci | `VITE_TRASH_PILOT` | starý | `test:trash` | Codex |
+| Nastavení → Vzhled, galerie | `VITE_APPEARANCE_PILOT` | starý | `test:appearance` | Claude |
+| Můj profil | `VITE_PROFILE_PILOT` | starý | `test:profile` | Claude |
+| Pracovní prostor | `VITE_WORKSPACE_PILOT` (i výchozí hodnoty v QuickAdd a detailu) | starý | `test:workspace` | Claude |
+| Doručování upozornění | `VITE_DELIVERY_PILOT` | starý | `test:delivery` | Claude |
+| Členové týmu | `VITE_TEAM_PILOT` | starý | `test:team` | Claude |
+| Štítky | `VITE_TAGS_PILOT` | starý („Tagy“) | `test:tags`, `test:tags-advanced` | Codex |
+| Rychlý seznam | `VITE_QUICK_PILOT` | starý | `test:quick` | Codex |
+| Poznámky a šablony | `VITE_NOTES_PILOT` | starý | `test:notes` | Codex |
+| Detail úkolu (etapa 5) | zatím na větvi `codex/zentero-etapa5` | — | `check-task-detail.mjs` | Codex |
+
+Velká část hotové práce tak uživatel zatím nevidí. Hlavním obsahem etapy 9 je postupné zapnutí skupin, ne jen mazání starých stylů.
+
+## 2. Postup zapínání
+
+Postupuje se stejně jako u navigace, kterou Michal schválil 18. 12.:
+- přepínač se v kódu přepne na „zapnuto, pokud není `=false`“;
+- zůstane nouzové vypnutí proměnnou ve Vercelu a parametrem v adrese pro jedno okno.
+
+Na rozdíl od nastavení proměnné ve Vercelu je tak stav vidět v Gitu.
+
+Navržené pořadí, od nejmenšího rizika:
+
+1. **Nastavení účtu:** Vzhled, Profil, Doručování, Tým a Prostor. Mají vlastní stránky a nemění data úkolů. Prostor mění i výchozí hodnoty v QuickAdd a detailu úkolu, proto jde v této skupině poslední.
+2. **Štítky a Koš.** Až po Codexově začlenění `main` a s jeho souhlasem.
+3. **Rychlý seznam a Poznámky.** Mají vysoký provoz, proto až po stabilizaci 1 a 2.
+4. **Detail úkolu (etapa 5).** Až po kontrole Codexových migrací (`20261219140000`, `20261219150000`) podle `supabase/tests/RLS_CHECKLIST.md` a po jejich schváleném nasazení.
+5. **Plánování a Přehled (etapa 6).** Až po etapě 5, protože stojí na stejném modelu úkolů.
+
+U každé skupiny:
+1. Spustit její prohlížečovou kontrolu, `test:shell`, lint, testy a build.
+2. Vydat jednu verzi.
+3. Den sledovat `client-error-log` v Administraci.
+4. Teprve potom pokračovat další skupinou.
+
+## 3. Aktualizace PWA: nález
+
+Podle kódu (`src/sw.js` a `src/main.jsx`, zatím neověřeno v prohlížeči):
+
+- Nový service worker volá `skipWaiting()` hned při instalaci. Po aktivaci pošle všem oknům `FORCE_RELOAD`.
+- Otevřená aplikace se proto po každém nasazení **sama znovu načte bez zeptání**. Rozepsaný text, který ještě není uložený, se může ztratit, třeba koncept poznámky nebo neuložené pole v detailu úkolu.
+- Lišta „Je dostupná nová verze“ (`AppUpdatePrompt`) se tak v praxi téměř neukáže. Navíc je ve starém stylu s vloženými barvami.
+
+**Návrh (samostatný krok, před zapínáním skupin):**
+- service worker nečeká na `install`, ale na pokyn `SKIP_WAITING`;
+- aplikace nabídne lištu v novém stylu a sama se načte jen ve chvíli, kdy je okno skryté a nic se neukládá;
+- `?reset-sw` zůstane jako nouzová cesta.
+
+**Ověření:** prohlížečová kontrola se dvěma buildy přes `vite preview`. Druhý build musí ukázat lištu, nesmí načíst stránku sám a po potvrzení musí běžet nová verze.
+
+## 4. Postup návratu
+
+| Rozsah | Jak |
+|---|---|
+| Jedno okno | `?nav=0`, případně parametr dané skupiny (`?notes=0`, `?quick=0` …) |
+| Jedna skupina | ve Vercelu `VITE_<SKUPINA>_PILOT=false` a nové nasazení |
+| Celé vydání | Vercel → Deployments → Instant Rollback na předchozí verzi. Starší `sw.js` se v prohlížečích nainstaluje sám. |
+| Zaseklá mezipaměť | `?reset-sw` odregistruje service worker a smaže mezipaměti |
+
+Přepínače mění jen rozhraní. Data i oprávnění zůstávají stejná. Nastavení nového vzhledu se ukládá do rozšíření `zentero.ui.v1` v `mt3:settings` a starý vzhled ho ignoruje.
+
+## 5. Staré styly a komponenty
+
+- `src/styles/atlas-shell.css` má 3604 řádků a 377 tříd, z toho 40 se ve zdrojích nikde nevyskytuje. Jsou to kandidáti na první úklid:
+  - `sb-foot*`, `sb-logo`, `sb-nav-icon`, `sb-shortcuts-btn`, `sb-dk-toggle`, `sb-cal-h`;
+  - `modal-header/body/footer/title`, `glass-overlay`, `glass-panel`, `splash-overlay`;
+  - `dash-task-card`, `filter-chip`, `status-pill`, `sync-status`, `tb-user-menu`, `check-pop`, `check-ripple`, `hl-svatek`, `hl-stat-f`, `kicker`, `serif`, `tabular`, `l1`–`l4` a další.
+- `src/styles/ui.css` (175 řádků) má jen zdánlivě nepoužité třídy `btn--*` a `input-wrap--*`. Skládají se dynamicky v `Button.jsx`, takže zůstávají.
+- **Jen záložní cesta navigace** (`?nav=0`): `AtlasSidebar`, `AtlasTopBar`, `MobileNav`, `CommandPalette`, `NotificationBell` a `WorkspaceSwitcher`. Smazat je lze, až Michal rozhodne, že návrat ke staré navigaci už není potřeba. S nimi zmizí i většina `sb-*` a `tb-*` ve `atlas-shell.css`.
+- **Bez nového návrhu, mimo etapy 5 a 6:** `Toast`, `Confirm`, `ErrorBoundary`, `EmptyState`, `Skeleton`, `AppUpdatePrompt`, AI okna (`AIInboxTriage`, `AITaskAssist`, `WeeklyCleanup`) a `ProjectChatPanel`. Jsou malé a sdílené, podle pravidla „nový styl rovnou“ je převede Claude. Do souborů etapy 5 nezasahují.
+- **Patří do etap 5 a 6:**
+  - etapa 5: `TasksPage`, `ProjectsPage`, `TaskDrawer`, `QuickAdd`, `SwipeTaskCard`;
+  - etapa 6: `DashboardPage`, `TimelinePage`, `AIDailyPlan`.
+
+Mazání postupuje po skupinách, vždy až po stabilizaci zapnuté skupiny. Před mazáním se spustí `test:design` a `test:shell` a v nich kontrola, že se nezměnil vzhled nových obrazovek.
+
+## 6. Kontrolní seznam vydání
+
+- [ ] Zapnutá skupina, její kontrola a čísla výsledků
+- [ ] `npm run lint`, `npm test`, `npm run build`
+- [ ] `test:shell`, `test:boot`, `test:design`
+- [ ] iPhone PWA: spodní lišta a bezpečná oblast (AGENTS.md §4), aktualizace bez ztráty textu
+- [ ] Den bez nových chyb v `client-error-log`
+- [ ] Zapsaný postup návratu pro danou verzi (commit, proměnná)

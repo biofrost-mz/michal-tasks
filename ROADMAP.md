@@ -138,6 +138,17 @@ Po schválení rozšíření pilotu přibylo sedm předvoleb, správa vlastních
 - **Kontrola:** `npm run test:onboarding` 15/15.
 - **Otevřené (návrh, nedělat bez rozhodnutí):** offline mezipaměť dat a blokování úprav offline.
 
+### Etapa 9 · Přechod na nový vzhled (příprava) · 18. 12. 2026
+- [Plán a inventura](docs/design-system/etapa-9-prechod.md), zatím bez mazání a zapínání.
+- **Zjištění:**
+  - Produkce nemá nastavený žádný `VITE_*_PILOT`; hash balíčků je shodný s buildem bez pilotů.
+  - Nový vzhled tam má jen obal a navigace, start, přihlášení, první spuštění a Administrace.
+  - Nastavení, Štítky, Koš, Rychlý seznam a Poznámky běží ve starém vzhledu.
+- **Navrženo:**
+  - zapínat po skupinách, od nastavení účtu, s nouzovým vypnutím;
+  - nejdřív upravit aktualizaci PWA, která dnes po nasazení sama načte otevřenou aplikaci znovu;
+  - 40 nepoužitých tříd v `atlas-shell.css` jako první úklid.
+
 ### Etapa 8 · Administrace · 18. 12. 2026
 
 [Průběžný záznam](docs/design-system/etapa-8-administrace.md).
