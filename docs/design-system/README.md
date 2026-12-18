@@ -2,7 +2,7 @@
 
 **17. 12. 2026 · pracovní návrh k implementaci.** Připraveny jsou podklady, referenční vzorník a pořadí prací. Produkční rozhraní a data se tímto dokumentem nemění.
 
-**Stav realizace** · [Etapa 0 v Reactu a výsledky kontrol](etapa-0.md) · [Etapa 1 a ověření Vzhledu](etapa-1.md) · [Etapa 2 a Můj profil](etapa-2-profil.md) · [Etapa 2 a Pracovní prostor](etapa-2-prostor.md) · [Etapa 2 a Doručování upozornění](etapa-2-dorucovani.md) · [Etapa 2 a Členové týmu](etapa-2-tym.md). Zjištění v první části zachycují stav před implementací.
+**Stav realizace** · [Etapa 0 v Reactu a výsledky kontrol](etapa-0.md) · [Etapa 1 a ověření Vzhledu](etapa-1.md) · [Etapa 2 a Můj profil](etapa-2-profil.md) · [Etapa 2 a Pracovní prostor](etapa-2-prostor.md) · [Etapa 2 a Doručování upozornění](etapa-2-dorucovani.md) · [Etapa 2 a Členové týmu](etapa-2-tym.md) · [Etapa 2 a Štítky](etapa-2-stitky.md). Zjištění v první části zachycují stav před implementací.
 
 První implementovanou sekcí je **Vzhled** se zachováním dnešních voleb uživatele. Po ověření přeneseme stejné prvky do ostatních částí. Přehled přijde na řadu po úkolech a plánu, protože jejich řádky, filtry a výpočty přímo používá.
 

@@ -1,3 +1,4 @@
+import { tagsPilot } from "../context/tagPilot.js";
 import React, { useMemo, useState } from "react";
 import { useApp } from "../context/AppContext.jsx";
 import { useToast } from "../components/Toast.jsx";
@@ -11,7 +12,15 @@ const TAG_COLORS = [
   "#ec4899", "#f43f5e", "#78716c", "#64748b",
 ];
 
+const Studio = import.meta.env.DEV || import.meta.env.VITE_TAGS_PILOT === "true"
+  ? React.lazy(() => import("./tags/TagStudio.jsx")) : null;
+
 export default function TagsPage() {
+  const app = useApp();
+  return tagsPilot && Studio ? <Studio app={app} /> : <LegacyTagsPage />;
+}
+
+function LegacyTagsPage() {
   const { tags, tasks, addTag, updateTag, deleteTag, loaded, isMobile } = useApp();
   const toast = useToast();
   const confirm = useConfirm();

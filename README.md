@@ -119,6 +119,14 @@ npm run build    # Produkční build + PWA service worker (dist/sw.js)
 
 ## Další dokumentace
 
+- [Design systém Zentera](docs/design-system/README.md) — návrh pravidel, pořadí migrace a kritéria pro vydání. Základy [etapy 0](docs/design-system/etapa-0.md) lze vyzkoušet po spuštění `npm run dev` na cestě `/?design-system=1`. V lokálním vývoji je k dispozici [pilot Nastavení → Vzhled](docs/design-system/etapa-1.md) s galerií, pojmenovanými motivy, vlastní barvou a volbami povrchu. Bez přihlášení lze tentýž editor vyzkoušet na `/?appearance-demo=1` s odděleným úložištěm. Produkční sestavení ho ve výchozím stavu nezahrnuje.
+- [Etapa 2 · Můj profil](docs/design-system/etapa-2-profil.md) — v místním vývoji na `/#user-profile`, bez účtu na `/?profile-demo=1`. Zobrazované jméno se ukládá do účtu, doplňující nastavení vizitky do prohlížeče podle uživatele a prostoru. Editor se do sestavení zapíná přes `VITE_PROFILE_PILOT=true`.
+- [Etapa 2 · Pracovní prostor](docs/design-system/etapa-2-prostor.md) — předvolby úkolů, pracovní kalendář, šablony, AI, integrace a export. Vývojová ukázka na `/?workspace-demo=1`, s účtem na `/#workspace-settings`. Kontrola přes `npm run test:workspace`.
+- [Etapa 2 · Doručování upozornění](docs/design-system/etapa-2-dorucovani.md) — předvolby účtu, stav odběru zařízení, soukromí push a simulace rozvrhu. Vývojová ukázka na `/?delivery-demo=1`. Kontrola přes `npm run test:delivery`.
+- [Etapa 2 · Členové týmu](docs/design-system/etapa-2-tym.md) — seznam a profil člena, pozvánky, role a předání práce. Vývojová ukázka na `/?team-demo=1`. Kontrola přes `npm run test:team`.
+
+- [Etapa 2 · Štítky](docs/design-system/etapa-2-stitky.md) — pilot správy štítků a výsledky kontroly. Ukázka na `/?tags-demo=1`. Kontrola přes `npm run test:tags`.
+
 - [`AGENTS.md`](AGENTS.md) — pravidla, konvence a guardrails pro AI asistenty pracující v tomto repozitáři
 - [`ROADMAP.md`](ROADMAP.md) — stav dokončených sprintů (P0–P3) a otevřené náměty do budoucna
 - [`AUDIT_REPORT.md`](AUDIT_REPORT.md) — hloubkový technický audit projektu před zahájením modernizace

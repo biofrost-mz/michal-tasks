@@ -1032,7 +1032,8 @@ export function AppProvider({ children }) {
   );
 
   // CRUD — Tags (vyštěpeno do useTagMutations)
-  const { addTag, updateTag, deleteTag } = useTagMutations({
+  const { addTag, updateTag, deleteTag, commitTags } = useTagMutations({
+    tasksRef, taskMutationTrackerRef, mutationContextEpochRef, setDeletedTasks,
     tags,
     tasks,
     setTags,
@@ -1361,6 +1362,7 @@ export function AppProvider({ children }) {
     addTag,
     updateTag,
     deleteTag,
+    commitTags,
     page,
     prevPage: prevPageRef.current,
     setPage,
@@ -1440,7 +1442,7 @@ export function AppProvider({ children }) {
     addProject, updateProject, deleteProject, restoreProject, hardDeleteProject, reorderProjects,
     pushUndo, popUndo, undoAvailable,
     reorderTasks, addTask, updateTask, deleteTask, restoreTask, hardDeleteTask,
-    addTag, updateTag, deleteTag, setPage, setTimelineOffsetDays, timelineOffsetDays,
+    addTag, updateTag, deleteTag, commitTags, setPage, setTimelineOffsetDays, timelineOffsetDays,
     setSelProject, openProject, setTaskDetail, setSearch, setDashFilter, setTasksPageFilter,
     addNote, updateNote, retryNoteSave, restoreOrphanNoteDraft, deleteNote, restoreNote, hardDeleteNote, openNote, setOpenNoteId,
     addQuickTodo, archiveQuickTodo, restoreQuickTodo, deleteQuickTodo, updateQuickTodo,

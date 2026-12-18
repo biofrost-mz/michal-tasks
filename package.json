@@ -12,6 +12,7 @@
     "test": "vitest run --configLoader runner",
     "test:watch": "vitest --configLoader runner",
     "test:coverage": "vitest run --coverage --configLoader runner",
+    "test:tags": "node scripts/check-tags.mjs",
     "test:team": "node scripts/check-team.mjs",
     "test:delivery": "node scripts/check-delivery.mjs",
     "test:workspace": "node scripts/check-workspace.mjs",

@@ -1,0 +1,15 @@
+# Etapa 2 · Štítky
+
+Pilot Reactu na /#tags a místní ukázka na /?tags-demo=1. Produkční přepínač VITE_TAGS_PILOT=true. Referenční návrh scratch/zentero-stitky-studio/preview.html.
+
+## Rozsah a rozdíly
+
+- Sdílené vytvoření, přejmenování, barva, smazání a přímé přiřazení k úkolu používají současný model Supabase. Kaskádové odstranění vazeb task_tags ověřeno v databázových metadatech. Poznámky uchovávají názvy a při změně štítku se automaticky nepřepisují.
+- Vyhledávání, skupiny, oblíbené, ruční řazení šipkami, archiv, ikona, styl, popis, kombinace a vzhled rozbalených karet jsou osobní volby pro uživatele a prostor v místním úložišti. Osm sad vytváří skutečné štítky. Platnost skrývá štítek v místním archivu. Pravidla rozšiřují výsledky zde a přiřazení je možné potvrdit ručně.
+- Proti schválené ukázce chybí slučování a návrat po smazání, přetahování, výlučné skupiny, hromadná správa mimo archiv, skutečné akce při přiřazení, odebrání při expiraci/dokončení, přímé vazby na další entity, úprava/vytvoření úkolu uvnitř detailu, rozšířené AI návrhy a globální vzhled štítků na kartách úkolů. Odhady a poslední použití se nezobrazují. Odloženo na produktové rozšíření a etapy 4–5 podle datového kontraktu.
+
+## Ověření a závada
+
+Test scripts/check-tags.mjs pokrývá šest šířek, čtyři role, CRUD, přiřazení, odmítnutý zápis, archiv, kombinace, sady a původní zobrazení s náhradou Supabase. Ve výchozí revizi všech šest šířek prošlo. Opraveno čtení globalThis.location?.search pro testy běžící v Node.
+
+Při úspěšném přepnutí dvou pracovních prostorů na simulovaných datech seznam zobrazí správné položky. Při simulovaném odmítnutí načtení tags druhého prostoru AppContext.switchWorkspace v catch ponechá stará data, finally nastaví loaded=true a TagStudio vykreslí původní štítky pod novým názvem prostoru. Reprodukce scratch/etapa2-tags/check-switch.mjs, výpis switch.log a snímek switch-failure1440.png. Blokuje vydání. Závada je ve společném načítání prostoru a předcházela novému panelu. Pro tento audit ponechána k samostatné opravě. Živé zápisy, fyzické iOS a Android a přepnutí v mobilním PWA nejsou ověřené.

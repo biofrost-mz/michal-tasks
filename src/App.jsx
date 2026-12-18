@@ -1,3 +1,4 @@
+import { tagsTitle } from "./context/tagPilot.js";
 import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useApp, AppProvider } from "./context/AppContext.jsx";
 import Icon from "./components/Icon.jsx";
@@ -795,7 +796,7 @@ function AppShell() {
                 {page === "project-detail" && <PageErrorBoundary label="Detail projektu"><ProjectDetailPage /></PageErrorBoundary>}
                 {page === "tasks" && <PageErrorBoundary label="Úkoly"><TasksPage /></PageErrorBoundary>}
                 {page === "timeline" && <PageErrorBoundary label="Plán"><TimelinePage /></PageErrorBoundary>}
-                {page === "tags" && <PageErrorBoundary label="Tagy"><TagsPage /></PageErrorBoundary>}
+                {page === "tags" && <PageErrorBoundary label={tagsTitle}><TagsPage /></PageErrorBoundary>}
                 {page === "notes" && <PageErrorBoundary label="Poznámky"><NotesPage /></PageErrorBoundary>}
                 {page === "workspace-settings" && <PageErrorBoundary label="Nastavení"><WorkspaceSettingsPage initialTab="workspace" /></PageErrorBoundary>}
                 {page === "user-profile" && <PageErrorBoundary label="Nastavení"><WorkspaceSettingsPage initialTab="account" /></PageErrorBoundary>}

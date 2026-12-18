@@ -1,3 +1,4 @@
+import { tagsTitle } from "./context/tagPilot.js";
 import { APP_LANGUAGE } from "./locale.js";
 
 export const APP_NAME = "Zentero";
@@ -10,7 +11,7 @@ export const PAGE_TITLES = {
   projects: "Projekty",
   "project-detail": "Projekt",
   timeline: "Plán",
-  tags: "Tagy",
+  tags: tagsTitle,
   notes: "Poznámky",
   "workspace-settings": "Nastavení",
   "user-profile": "Nastavení",

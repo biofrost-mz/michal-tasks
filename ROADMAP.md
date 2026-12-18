@@ -60,3 +60,39 @@ Legenda stavů: `✅ Hotovo` | `⏳ Čeká` | `🎨 Odloženo – vizuální`
 | P3-6 | **E-mail → Úkol, Lidé & „Čeká na“ + AI Follow-up** | ✅ Hotovo | Vysoký | M | Sloupce `waiting_for` a `collaborators[]`, štítky `⏳`/`👥`/`🔔 N d bez reakce`, vyhledávání podle lidí i v `Cmd+K`, zpracování celých e-mailů v `QuickAdd`/`TaskDrawer` (`parse_email`) a AI generátor follow-up zpráv (`followup_message`) s odděleným kopírováním a potvrzenou evidencí odeslání (`Z01`). |
 | P3-7 | **Klikací akční `AIDailyPlan`** | ✅ Hotovo | Vysoký | S | Klikací tlačítka zmíněných úkolů pod plánem a 1-klik označení Top úkolů hvězdičkou (`Z02`, beze změny `dueDate` a s izolací podle workspace `R04`). |
 | P3-8 | **Soukromý `.ics` kalendářový feed** | ⏳ Čeká | Střední | S | Osobní URL chráněná API tokenem pro zobrazení úkolů s termínem/připomínkou přímo v Apple/Google Kalendáři. |
+
+## Sjednocení design systému · 17. 12. 2026
+
+Připraven [plán implementace a kontroly](docs/design-system/README.md), pravidla, pracovní CSS proměnné a index 25 hlavních návrhů. Lokální vzorník je v `scratch/zentero-system/preview.html`. Produkční změny zůstávají otevřené. Následuje DS-01 (výchozí stav), poté izolované komponenty a pilot v nastavení vzhledu. Nové datové funkce se plánují samostatně.
+
+### Etapa 0 v Reactu · 17. 12. 2026
+
+[Záznam implementace a ověření](docs/design-system/etapa-0.md) zahrnuje izolované styly, společné prvky, ovládání dialogů, zpětnou vazbu a lokální ukázku se dvěma prostory. Sjednocen limit příloh a doplněn výsledek zápisu předvoleb. Další krok je DS-05, pilot sekce Vzhled s ověřením na testovacích účtech a zařízení s iOS. Změny dosud nebyly nasazeny.
+
+### Etapa 1 · Nastavení → Vzhled · 18. 12. 2026
+
+[Implementace a ověření pilotu](docs/design-system/etapa-1.md). Editor je zapojený do WorkspaceSettingsPage. Nové volby se ukládají lokálně, před potvrzením se promítají do náhledu. Vývojový režim zpřístupňuje pilot, výchozí produkční sestavení jej vynechá. Proběhly místní kontroly v Chromiu s testovacími daty. Otevřená zůstává kontrola na fyzických zařízeních a s přihlášeným testovacím účtem. Pojmenované motivy a vlastní barvy počkají na vyhodnocení pilotu.
+
+### Etapa 1 · Galerie motivů · 18. 12. 2026
+
+Po schválení rozšíření pilotu přibylo sedm předvoleb, správa vlastních motivů s možností vrátit poslední změnu, výběr barvy včetně HEX, pozadí, materiály, vzory a velikost textu úkolů. [Záznam ověření](docs/design-system/etapa-1.md) popisuje oddělení galerie a aktivního vzhledu. Uložení je místní. Před nasazením zbývá ověřit účet v testovacím prostředí, mobilní zařízení a přístupnost.
+
+### Etapa 2 · Můj profil · 18. 12. 2026
+
+[První část etapy 2](docs/design-system/etapa-2-profil.md) připojuje návrh profilu ke stávajícímu účtu. Opravena obnova původního jména z registrace přes jméno uložené v profilu. Nové volby vizitky a dostupnosti jsou místní. Zbývá ověřit účet v testovacím prostředí a zařízení. Další částí etapy je pracovní prostor, poté doručování upozornění a členové týmu.
+
+### Etapa 2 · Pracovní prostor · 18. 12. 2026
+
+[Implementace prostoru](docs/design-system/etapa-2-prostor.md) propojuje výchozí nastavení s rychlým zadáním i detailem nového úkolu. Přidává pracovní kalendář, místní šablony a předvolby AI, upravuje správu osobních tokenů a umožňuje export vybraného projektu. Produkční pilot zůstává vypnutý. Zbývá ověřit testovací účet a fyzické zařízení. Následuje doručování upozornění a správa členů.
+
+### Etapa 2 · Doručování upozornění · 18. 12. 2026
+
+[Implementace upozornění](docs/design-system/etapa-2-dorucovani.md) propojuje kanály s předvolbami účtu a kontroluje stav odběru podle zařízení a prostoru. Service worker umí skrýt text push. Dny a čas klidu jsou v simulaci. Preferovaná hodina se ukládá, odesílání ji zatím nezohledňuje. Zbývá ověřit doručení na testovacím účtu a fyzickém zařízení. Další částí etapy je správa členů týmu.
+
+### Etapa 2 · Členové týmu · 18. 12. 2026
+
+[Implementace týmu](docs/design-system/etapa-2-tym.md) přidává profil člena, filtrování, správu pozvánek a předání úkolů před změnou přístupu. Zápisy jsou postupné. Před nasazením prověřit oddělení pozvánek mezi prostory a oprávnění správců v provozních pravidlech Supabase. V etapě 2 dále zbývají Štítky a Koš.
+
+### Etapa 2 · Štítky
+
+[Implementace a audit](docs/design-system/etapa-2-stitky.md). Při odmítnutí načtení prostoru zůstávají zobrazená stará data. Závada blokuje vydání.
