@@ -81,8 +81,8 @@ Na `tasks`, `projects`, `tags`, `task_tags` existují permisivní pravidla `owne
 
 Migrace `20261219130000_drop_owner_bypass_policies.sql` odstraní 21 pravidel `*_own` a z `attachments` větev `workspace_id IS NULL` (0 řádků). Pravidla podle `workspace_id` zůstávají. Zkouška nanečisto v transakci: member upraví svůj úkol ✓, viewer neupraví ani nevloží ✓ a vidí obsah ✓, odebraný nevidí/neupraví/nesmaže ✓, nečlen nevloží úkol/štítek ani vazbu ✓, owner vidí, štítkuje, upravuje a maže ✓. Řádky bez prostoru (projects 2, tags 10) aplikace stejně nenačítá.
 
-## Zbývá
-
 Po nasazení (`supabase db push`; migrace přečíslována za Codexovu již nasazenou `20261219120000_tag_studio_transactions`, která je kompatibilní – `SECURITY INVOKER` a zápisy jen v prostoru editora): v DB nezůstalo žádné pravidlo `*_own` na obsahu. `check.mjs` 36/36, `check-team.mjs` 36/36, `check-notes.mjs` 14/14.
+
+## Zbývá
 
 - Nekonzistence k rozhodnutí: `projects_delete` povoluje mazání projektů jen owner/admin, ale starší `"Delete projects"` (can_write) ho povoluje i členům; UI omezení nemá.
