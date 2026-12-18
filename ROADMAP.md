@@ -163,3 +163,5 @@ Po schválení rozšíření pilotu přibylo sedm předvoleb, správa vlastních
 ### Etapa 5 · Detail úkolu
 
 [Pilot detailu](docs/design-system/etapa-5-detail.md) zachovává vstup `setTaskDetail(id)`. Migrace 20261219140000 je nasazená; přidává ukládané čekání a odhad práce, živé ověření 14/14.
+
+Mazání projektů je sjednoceno s migrací 20261219150000: owner/admin, editor může upravovat a archivovat. Lokální SQL regresní kontrola prošla; živá kontrola je připravena k samostatnému schválení. Větev etapy 5 začlenila main včetně etap 7 a 8 a nového onboardingu. Úkoly, vizuál Projektů a AI chat zůstávají otevřené.

@@ -10,3 +10,11 @@ Základ větve `codex/zentero-etapa5` je společné sloučení `a848362`. Pilot 
 Migrace `20261219140000_task_detail_metadata.sql` byla aplikována po `20261219130000`. Přidává nullable `estimate_minutes` a `waiting_context`, RLS zůstává stejné. Izolovaná SQL kontrola i živá zkouška `scripts/rls-live/task-detail.mjs` prošly 14/14; samostatný testovací prostor odstraněn. Pro návrat frontendu postačuje vypnutí pilota; přidaná pole obsahují uživatelská data a nemají se při návratu odstraňovat.
 
 Prohlížeč `scripts/check-task-detail.mjs` 1440/390/320 px a desktop s `?nav=0`, změny stavu/priorit, odhad, čekání, editace podúkolů a ochrana prázdného názvu. Při první vizuální kontrole opraven překryv sloupců, zmenšování hero a spodní lišta přes dialog. Fyzický telefon, VoiceOver a funkcionality mimo tento detail budou ověřovány při závěrečné integraci.
+
+## Oprávnění k mazání projektů
+
+Vlastník a správce prostoru mohou projekt přesunout do koše, obnovu vrátit a trvale smazat. Člen s editorskou rolí může projekt vytvořit, upravit, archivovat a obnovit z koše. Viewer nemůže zapisovat. Kontrolu v UI doplňuje podmínka v mutačním hooku a v operacích koše. Trvalé smazání projektu provede jediný ověřený zápis omezený na ID, workspace a stav deleted, vazby úkolů řeší cizí klíč databáze.
+
+Migrace `20261219150000_project_delete_owner_admin.sql` byla převzata do main v commitu `173ae92`. Po sloučení s `228d00a` bylo pouze čtením historie migrací potvrzeno, že živá DB eviduje obě migrace etapy 5 i následnou migraci `20261219160000`. Nové zápisy do produkce vyžadují výslovný souhlas. Lokální SQL regresní test `supabase/tests/project_delete_integration.sql` ověřil owner/admin/member/viewer, izolaci prostorů a zachování propojeného úkolu. Živý regresní skript `scripts/rls-live/project-delete.mjs` je připravený, po předání od Clauda se na produkci nespouštěl.
+
+Detail stále používá `setTaskDetail(id)`, bez nové adresy. Projektový AI chat bude navazovat na `openProject(id)`; podrobnosti budou řešeny v jeho implementaci. Etapa 5 jako celek zůstává rozpracovaná.
