@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 import { createServer } from "vite";
 
@@ -78,18 +78,18 @@ try {
   browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
   const errors = [];
 
-  const open = async (size, boot = {}, { theme = "dark", blockApp = false } = {}) => {
+  const open = async (size, boot = {}, { theme = "dark", blockApp = false, settings = null } = {}) => {
     const context = await browser.newContext({
       viewport: { width: size.width, height: size.height }, hasTouch: Boolean(size.mobile), isMobile: Boolean(size.mobile),
       deviceScaleFactor: 2, serviceWorkers: "block",
     });
-    await context.addInitScript(({ boot, theme }) => {
+    await context.addInitScript(({ boot, theme, settings }) => {
       globalThis.__boot = boot;
       globalThis.__online = boot.offline ? false : true;
       Object.defineProperty(Navigator.prototype, "onLine", { configurable: true, get: () => globalThis.__online });
       localStorage.setItem("lastWorkspaceId", "ws-a");
       localStorage.setItem("mt3:onboarding_done", "1");
-      localStorage.setItem("mt3:settings", JSON.stringify({ themeMode: theme }));
+      localStorage.setItem("mt3:settings", JSON.stringify(settings || { themeMode: theme }));
       // Záznam všech textů startovací obrazovky (rychlý start nesmí ukázat stav ani formulář).
       globalThis.__seen = new Set();
       new MutationObserver(() => {
@@ -97,7 +97,7 @@ try {
         if (b && b.textContent) globalThis.__seen.add(b.textContent);
         if (document.querySelector('input[type="password"]')) globalThis.__seen.add("FORMULÁŘ");
       }).observe(document, { subtree: true, childList: true, characterData: true });
-    }, { boot, theme });
+    }, { boot, theme, settings });
     await context.route("**/*", (route) => {
       const url = new URL(route.request().url());
       if (url.origin !== origin) return route.abort();
@@ -222,6 +222,30 @@ try {
     await shot(page, "iphone-7-zaseknuto");
     ok("po 12 s čekání nabídne Načíst znovu");
     await context.close();
+  }
+
+  // 7b) Barva startu odpovídá akcentu aplikace (tokeny --zt-action v src/design/tokens.css)
+  {
+    const tokens = await readFile("src/design/tokens.css", "utf8");
+    const pick = (re) => { const m = tokens.match(re); return m ? [m[1], m[2]] : null; };
+    const expected = (accent) =>
+      pick(new RegExp(`\\[data-accent="${accent}"\\]\\s*\\{\\s*--zt-action:\\s*light-dark\\((#[0-9a-f]{6}),\\s*(#[0-9a-f]{6})\\)`, "i")) ||
+      pick(/--zt-action:\s*light-dark\((#[0-9a-f]{6}),\s*(#[0-9a-f]{6})\)/i);
+    const cases = [
+      { name: "bez nastavení = jantarová", settings: {}, accent: "amber", mode: "dark" },
+      { name: "uložená modrá (sky) ve světlém", settings: { themeMode: "light", accent: "sky" }, accent: "blue", mode: "light" },
+      { name: "zelená nového stylu u účtu", settings: { themeMode: "dark", accent: "emerald", "zentero.ui.v1": { u1: { accent: "green" } } }, accent: "green", mode: "dark" },
+      { name: "rozšíření nesouhlasí se starým klíčem", settings: { themeMode: "light", accent: "violet", "zentero.ui.v1": { u1: { accent: "green" } } }, accent: "violet", mode: "light" },
+    ];
+    for (const c of cases) {
+      const { context, page } = await open(SIZES[0], {}, { blockApp: true, settings: c.settings });
+      await page.locator(".boot .boot-logo").waitFor();
+      const got = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--boot-action").trim().toLowerCase());
+      const want = expected(c.accent)[c.mode === "light" ? 0 : 1].toLowerCase();
+      assert.equal(got, want, `${c.name}: ${got} ≠ ${want}`);
+      await context.close();
+    }
+    ok("barva startu odpovídá akcentu aplikace (jantarová, modrá, zelená, fialová)");
   }
 
   // 8) Bez přihlášení: rovnou přihlašovací formulář, žádné načítání dat

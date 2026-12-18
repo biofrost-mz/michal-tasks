@@ -27,6 +27,17 @@
          Sdílí ji statický start i React (src/boot/BootScreen.jsx) a offline lišta. Hodnoty = --zt-* tokeny. */
       html.dark { --boot-bg: #101614; --boot-panel: #1b2521; --boot-text: #eef6f2; --boot-muted: #b0bfb7; --boot-line: #35463d; --boot-action: #49e68a; --boot-on-action: #102019; --boot-warning: #ffbd54; }
       html.light { --boot-bg: #f4f7f5; --boot-panel: #ffffff; --boot-text: #14241f; --boot-muted: #526760; --boot-line: #dce5df; --boot-action: #00783d; --boot-on-action: #ffffff; --boot-warning: #925309; }
+      /* Akcent jako --zt-action v src/design/tokens.css (vlastní barva = smaragdová). */
+      html.light[data-boot-accent="green"] { --boot-action: #00783d; } html.dark[data-boot-accent="green"] { --boot-action: #49e68a; }
+      html.light[data-boot-accent="emerald"] { --boot-action: #007258; } html.dark[data-boot-accent="emerald"] { --boot-action: #40deb0; }
+      html.light[data-boot-accent="yellow"] { --boot-action: #795800; } html.dark[data-boot-accent="yellow"] { --boot-action: #ffdb37; }
+      html.light[data-boot-accent="amber"] { --boot-action: #92560b; } html.dark[data-boot-accent="amber"] { --boot-action: #f9b555; }
+      html.light[data-boot-accent="blue"] { --boot-action: #03649c; } html.dark[data-boot-accent="blue"] { --boot-action: #52caff; }
+      html.light[data-boot-accent="violet"] { --boot-action: #6536c9; } html.dark[data-boot-accent="violet"] { --boot-action: #c9a1ff; }
+      html.light[data-boot-accent="rose"] { --boot-action: #b71448; } html.dark[data-boot-accent="rose"] { --boot-action: #ff8fad; }
+      html.light[data-boot-accent="slate"] { --boot-action: #455268; } html.dark[data-boot-accent="slate"] { --boot-action: #c5d0dc; }
+      html.light[data-boot-accent="peach"] { --boot-action: #ac4229; } html.dark[data-boot-accent="peach"] { --boot-action: #ff9f87; }
+      html.light[data-boot-accent="mono"] { --boot-action: #181a1e; } html.dark[data-boot-accent="mono"] { --boot-action: #f4f4f5; }
       html, body { margin: 0; background: var(--boot-bg, #101614); }
       .boot { position: fixed; inset: 0; z-index: 10000; display: flex; flex-direction: column; align-items: center; justify-content: center;
         padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); box-sizing: border-box;

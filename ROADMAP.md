@@ -119,7 +119,7 @@ Po schválení rozšíření pilotu přibylo sedm předvoleb, správa vlastních
   - offline bez dat má vlastní stav a po připojení se načte samo;
   - offline lišta s časem dat, bez slibu uložení;
   - opraveno bliknutí přihlašovacího formuláře.
-- **Kontrola:** `npm run test:boot` 18/18.
+- **Kontrola:** `npm run test:boot` 19/19 (včetně barvy startu podle akcentu).
 - **Přístup k účtu** v novém stylu, viz [záznam](docs/design-system/etapa-7-vstup.md):
   - přihlášení heslem i odkazem, registrace, zapomenuté a nové heslo;
   - chyby u polí česky a vysvětlení vypršelého odkazu;

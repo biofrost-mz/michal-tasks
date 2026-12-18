@@ -130,8 +130,13 @@ Offline lišta má klidnou plochu, ikonu Lucide `WifiOff` a varovnou barvu jen u
   - karta První kroky: počítání bez ukázkových dat, akce a trvalé zavření.
 - Prošly i `test:boot`, `test:auth`, `test:shell`, `test:design`, `test:profile`, `test:appearance` a `test:notes`. Snímky jsou v `scratch/etapa7-prvni-spusteni/`.
 
+## Barva startu podle akcentu
+
+- `public/boot-theme.js` přečte akcent z `mt3:settings` ještě před aplikací a nastaví `data-boot-accent`. Bez nastavení je jantarový (výchozí akcent aplikace).
+- Akcent nového stylu (zelená, žlutá, broskvová, mono) se použije, jen když je v rozšíření jediný účet a sedí ke starému klíči. Jinak platí starý klíč.
+- Barvy v `index.html` odpovídají `--zt-action` v `src/design/tokens.css`. Shodu hlídá `npm run test:boot`, teď 19 kontrol. Vlastní barvu start nezná a ukáže smaragdovou.
+
 ## Otevřené otázky (návrh, nedělat bez rozhodnutí)
 
-- **Offline mezipaměť dat:** dnes se data offline neukládají, takže offline studený start vždy skončí stavem „Jsi offline“. Uložení dat do zařízení by bylo potřeba promyslet kvůli soukromí a odhlášení.
+- **Offline mezipaměť dat:** doporučení je nezavádět (jediný uživatel, riziko dat v zařízení po odhlášení). Dnes se data offline neukládají, takže offline studený start vždy skončí stavem „Jsi offline“. Uložení dat do zařízení by bylo potřeba promyslet kvůli soukromí a odhlášení.
 - **Zápisy offline:** úpravy se dnes optimisticky ukážou a po chybě vrátí. Lišta upozorňuje, že je nejde uložit. Zablokování úprav offline je otevřená otázka.
-- **Barva startovací obrazovky** je pevně zelená, kdežto aplikace se řídí zvoleným akcentem (výchozí jantarový).
