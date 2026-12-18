@@ -1,4 +1,6 @@
 import React, { useMemo, useState, useEffect } from 'react'
+const workspacePilot = false
+import { APPEARANCE_PILOT } from '../context/appearance.js'
 import { useApp } from '../context/AppContext.jsx'
 import { useToast } from '../components/Toast.jsx'
 import { useConfirm } from '../components/Confirm.jsx'
@@ -14,6 +16,15 @@ import {
 import { getFriendlyErrorMessage } from '../services/errorMessageService.js'
 import { canChangeMemberRole, canInviteMembers, canRemoveMember } from '../services/permissionService.js'
 
+// Keep disabled builds free of the editor and its offline assets.
+const AppearanceSettings = import.meta.env.DEV || import.meta.env.VITE_APPEARANCE_PILOT === 'true'
+  ? React.lazy(() => import('./AppearanceSettings.jsx'))
+  : null
+
+const teamPilot = false
+const deliveryPilot = false
+const profilePilot = false
+
 const roleColors = { owner: '#f59e0b', admin: '#3b82f6', member: '#22c55e', viewer: '#8b95a5' }
 
 const defaultPages = [
@@ -26,10 +37,11 @@ const defaultPages = [
 ]
 
 const tabs = [
-  { id: 'account', label: 'Účet', icon: 'user' },
-  { id: 'workspace', label: 'Workspace', icon: 'settings' },
+  { id: 'account', label: profilePilot ? 'Můj profil' : 'Účet', icon: 'user' },
+  { id: 'workspace', label: workspacePilot ? 'Prostor' : 'Workspace', icon: 'settings' },
   { id: 'members', label: 'Členové', icon: 'users' },
-  { id: 'notifications', label: 'Notifikace', icon: 'bell' },
+  { id: 'notifications', label: deliveryPilot ? 'Upozornění' : 'Notifikace', icon: 'bell' },
+  ...(APPEARANCE_PILOT ? [{ id: 'appearance', label: 'Vzhled', icon: 'palette' }] : []),
   { id: 'app', label: 'Aplikace', icon: 'sliders-horizontal' },
 ]
 
@@ -80,19 +92,49 @@ function getWordInitials(str) {
 }
 
 export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
+  const preferences = useApp()
   const { workspaces, activeWorkspaceId, workspaceMembers, workspaceRole, userId,
     renameWorkspace, updateMemberRole, removeMember, leaveWorkspace,
     generateInviteLink, fetchWorkspaceInvites, revokeInvite, setPage, prevPage, isMobile,
-    userEmail, logout, updateProfileDisplayName, dk, setDk,
+    userEmail, logout, updateProfileDisplayName, dk,
     uiSettings, updateUiSettings, accentThemes, isSystemAdmin,
-    tasks, projects, notes, tags, quickTodos } = useApp()
+    tasks, projects, notes, tags, quickTodos } = preferences
   const toast = useToast()
   const confirm = useConfirm()
-  const push = usePushNotifications()
 
   const active = workspaces.find((w) => w.id === activeWorkspaceId)
   const me = workspaceMembers.find((m) => m.userId === userId)
   const [activeTab, setActiveTab] = useState(initialTab)
+  const [appearanceDirty, setAppearanceDirty] = useState(false)
+  const [profileDirty, setProfileDirty] = useState(false)
+  const push = usePushNotifications(activeTab === 'notifications')
+  const showTeam = teamPilot && activeTab === 'members'
+  const showDelivery = deliveryPilot && activeTab === 'notifications'
+  const showSpace = workspacePilot && activeTab === 'workspace'
+  const showProfile = profilePilot && activeTab === 'account'
+  const showAppearance = APPEARANCE_PILOT && activeTab === 'appearance'
+  const tabList = React.useRef(null)
+  React.useLayoutEffect(() => {
+    const list = tabList.current
+    if (!isMobile || !list) return
+    const reveal = () => {
+      const current = list.querySelector('[aria-current="page"]')
+      if (!current) return
+      const item = current.getBoundingClientRect()
+      const bounds = list.getBoundingClientRect()
+      if (item.left < bounds.left || item.right > bounds.right) {
+        list.scrollLeft += item.left - bounds.left + (item.width - bounds.width) / 2
+      }
+    }
+    reveal()
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(reveal)
+    observer?.observe(list)
+    return () => observer?.disconnect()
+  }, [activeTab, isMobile, uiSettings.font])
+
+  async function navigate(leave) {
+    if ((!appearanceDirty && !profileDirty) || await confirm(profileDirty ? 'Zahodit neuložené změny profilu?' : 'Zahodit neuložené změny vzhledu?', { confirmLabel: 'Zahodit' })) leave()
+  }
   const [editingName, setEditingName] = useState(false)
   const [newWsName, setNewWsName] = useState(active?.name ?? '')
   const [invites, setInvites] = useState([])
@@ -122,7 +164,7 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
   ), [isOwner])
 
   useEffect(() => {
-    if (!canInvite) return
+    if (teamPilot || !canInvite) return
     setLoadingInvites(true)
     fetchWorkspaceInvites().then(setInvites).catch(() => {}).finally(() => setLoadingInvites(false))
   }, [activeWorkspaceId, canInvite, fetchWorkspaceInvites])
@@ -140,7 +182,7 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
 
   useEffect(() => {
     setNewWebhookToken('')
-    if (!canManageWebhook || !activeWorkspaceId) {
+    if (workspacePilot || !canManageWebhook || !activeWorkspaceId) {
       setWebhookTokens([])
       return
     }
@@ -170,18 +212,18 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
   }, [me?.displayName])
 
   useEffect(() => {
-    if (!userId) return;
+    if (!userId || deliveryPilot) return;
     fetchNotificationPreferences(userId)
       .then(setNotifPrefs)
       .catch(() => {});
   }, [userId]);
 
   const handleSaveNotifPrefs = async (patch) => {
-    let updated
-    setNotifPrefs((prev) => { updated = { ...prev, ...patch }; return updated })
+    const updated = { ...notifPrefs, ...patch }
     setSavingNotif(true)
     try {
-      await saveNotificationPreferences(userId, updated)
+      await saveNotificationPreferences(userId, patch)
+      setNotifPrefs(updated)
     } catch (e) {
       toast(getFriendlyErrorMessage(e, "Nepodařilo se uložit nastavení"), "error")
     } finally {
@@ -202,11 +244,20 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
     }
   }
 
-  const handleResetPassword = async () => {
+  const requestPasswordReset = async () => {
     const { error } = await supabase.auth.resetPasswordForEmail(userEmail, {
       redirectTo: `${window.location.origin}?reset=1`,
     })
-    if (error) { toast(getFriendlyErrorMessage(error, 'Chyba'), 'error'); return }
+    if (error) throw error
+  }
+
+  const handleResetPassword = async () => {
+    try {
+      await requestPasswordReset()
+    } catch (error) {
+      toast(getFriendlyErrorMessage(error, 'Chyba'), 'error')
+      return
+    }
     setResetSent(true)
     toast('Odkaz pro reset hesla odeslán na email', 'success')
   }
@@ -432,10 +483,12 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
   })
 
   return (
-    <div className="content workspace-settings-page">
+    <div className={`content workspace-settings-page${showAppearance || showProfile || showSpace || showDelivery || showTeam ? " ws-appearance" : ""}`}>
       <style>{`
         body:has(.workspace-settings-page) .fab{display:none!important;}
         .workspace-settings-page{max-width:880px;margin:0 auto;box-sizing:border-box;}
+        .workspace-settings-page.ws-appearance{max-width:1230px;}
+        .ws-appearance .ws-settings-panels{grid-template-columns:minmax(0,1fr);}
         .workspace-settings-page *{box-sizing:border-box;}
         .ws-settings-hero{margin-bottom:20px;}
         .ws-back{border:0;background:none;padding:0;cursor:pointer;color:var(--accent);font-family:var(--mono);font-size:11px;font-weight:850;text-transform:uppercase;letter-spacing:.12em;}
@@ -550,6 +603,7 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
             -webkit-overflow-scrolling:touch;
           }
           .ws-settings-tabs-inner::-webkit-scrollbar{display:none;}
+          .ws-settings-tabs-inner:has(.active) .ws-tab{scroll-snap-align:none;}
           .ws-tab{
             flex:0 0 auto;
             width:auto;
@@ -725,7 +779,7 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
       `}</style>
 
       <div className="ws-settings-hero">
-        <button className="ws-back" onClick={() => setPage(prevPage || 'dashboard')}>← Zpět</button>
+        <button className="ws-back" onClick={() => navigate(() => setPage(prevPage || 'dashboard'))}>← Zpět</button>
         <h1 className="ws-settings-title">Nastavení</h1>
         <div className="ws-settings-meta">
           <MetaPill>{active?.name || 'Workspace'}</MetaPill>
@@ -736,11 +790,11 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
 
       <div className="ws-settings-layout">
         <aside className="ws-settings-tabs">
-          <div className="ws-settings-tabs-inner">
+          <div ref={tabList} className="ws-settings-tabs-inner">
             {tabs.map((tab) => {
               const selected = activeTab === tab.id
               return (
-                <button key={tab.id} onClick={() => setActiveTab(tab.id)} className={`ws-tab ${selected ? 'active' : ''}`}>
+                <button key={tab.id} aria-current={selected ? 'page' : undefined} onClick={() => !selected && navigate(() => setActiveTab(tab.id))} className={`ws-tab ${selected ? 'active' : ''}`}>
                   <Icon name={tab.icon} size={15} color="currentColor" strokeWidth={1.9} />
                   <span>{tab.label}</span>
                 </button>
@@ -750,7 +804,7 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
         </aside>
 
         <div className="ws-settings-panels">
-          {activeTab === 'account' && (
+          {!showProfile && activeTab === 'account' && (
             <>
               <section className="ws-card ws-profile-card">
                 <div className="ws-avatar">{profileInitials}</div>
@@ -798,7 +852,7 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
             </>
           )}
 
-          {activeTab === 'workspace' && (
+          {!showSpace && activeTab === 'workspace' && (
             <>
               <Section label="Název workspace" icon="briefcase">
                 {editingName ? (
@@ -907,7 +961,7 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
                 {!isOwner && (
                   <button
                     className="btn danger ws-danger-button"
-                    onClick={isMobile ? () => setPendingAction({ type: 'leave' }) : handleLeave}
+                    onClick={isMobile ? () => setPendingAction({ type: 'leave' }) : () => handleLeave()}
                   >
                     Opustit workspace
                   </button>
@@ -918,7 +972,7 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
             </>
           )}
 
-          {activeTab === 'members' && (
+          {!showTeam && activeTab === 'members' && (
             <>
               <Section label={`Členové (${workspaceMembers.length})`} title="Tým workspace" description="Správa rolí a přístupů v aktuálním workspace." icon="users">
                 <div className="ws-member-list">
@@ -1004,7 +1058,7 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
             </>
           )}
 
-          {activeTab === 'notifications' && (
+          {!showDelivery && activeTab === 'notifications' && (
             <>
               <Section label="Notifikace" title="Push upozornění" description="Upozornění na blížící se termíny a připomínky." icon="bell">
                 {!push.supported ? (
@@ -1021,7 +1075,8 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
                     </div>
                     <button
                       className={`btn${push.subscribed ? '' : ' primary'}`}
-                      onClick={() => {
+                      onClick={async () => {
+                        if (push.phase === 'other' && !await confirm('Přesunout odběr z jiného prostoru sem?', {confirmLabel:'Přesunout'})) return
                         const action = push.subscribed ? push.unsubscribe : push.subscribe;
                         action().catch((err) => toast(err?.message || 'Nepodařilo se změnit nastavení notifikací', 'error'));
                       }}
@@ -1079,8 +1134,14 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
             </>
           )}
 
+          {showAppearance && (
+            <React.Suspense fallback={<div role="status">Načítám vzhled…</div>}>
+              <AppearanceSettings key={userId} preferences={preferences} onDirty={setAppearanceDirty} />
+            </React.Suspense>
+          )}
           {activeTab === 'app' && (
             <>
+              {!APPEARANCE_PILOT && <>
               <Section label="Vzhled" title="Vizuální režim aplikace" icon="palette">
                 <div style={{ display: 'grid', gap: 16 }}>
                   <div>
@@ -1091,7 +1152,7 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
                         { id: 'light', label: 'Světlý' },
                         { id: 'system', label: 'Systém' },
                       ].map((mode) => (
-                        <button key={mode.id} onClick={() => { updateUiSettings({ themeMode: mode.id }); if (mode.id !== 'system') setDk(mode.id === 'dark') }} style={segmentedButton(uiSettings.themeMode === mode.id)}>
+                        <button key={mode.id} onClick={() => { updateUiSettings({ themeMode: mode.id }) }} style={segmentedButton(uiSettings.themeMode === mode.id)}>
                           {mode.label}
                         </button>
                       ))}
@@ -1141,6 +1202,7 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
                 </div>
               </Section>
 
+              </>}
               <Section label="Start aplikace" title="Výchozí stránka" description="Tahle stránka se otevře po dalším načtení aplikace." icon="home">
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   {defaultPages.map((item) => (
@@ -1154,7 +1216,7 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
               <Section label="Workspace branding" title="Sdílené barvy workspace" icon="sparkles" action={
                 <span style={{ fontSize: 11, fontWeight: 750, fontFamily: 'var(--mono)', color: 'var(--text-3)', background: 'var(--bg-2)', border: '1px solid var(--border-soft)', borderRadius: 6, padding: '3px 8px', letterSpacing: '.06em', textTransform: 'uppercase' }}>V přípravě</span>
               }>
-                <div style={mutedText}>Logo, ikona a sdílená accent barva workspace pro celý tým — uložení na backend bude součástí dalšího vydání. Osobní accent nahoře je tvoje lokální preference a ostatní ji nevidí.</div>
+                <div style={mutedText}>Logo, ikona a sdílená accent barva workspace pro celý tým — uložení na backend bude součástí dalšího vydání. Osobní barva je tvoje lokální preference a ostatní ji nevidí.</div>
               </Section>
             </>
           )}

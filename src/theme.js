@@ -1,4 +1,13 @@
+import { actionColor } from "./design/themeOptions.js";
 const ACCENTS = {
+  green: {
+    dark: { accent: "#49e68a", accentH: "#36d27c", accentBg: "#49e68a1c", borderH: "#49e68a40" },
+    light: { accent: "#00783d", accentH: "#006634", accentBg: "#00783d18", borderH: "#00783d36" },
+  },
+  yellow: {
+    dark: { accent: "#ffdb37", accentH: "#efc926", accentBg: "#ffdb371c", borderH: "#ffdb3740" },
+    light: { accent: "#795800", accentH: "#654900", accentBg: "#79580018", borderH: "#79580036" },
+  },
   amber: {
     dark: { accent: "#e3a850", accentH: "#d4923a", accentBg: "#e3a85018", borderH: "#e3a85040" },
     light: { accent: "#c58a36", accentH: "#b07a2d", accentBg: "#c58a3618", borderH: "#c58a3640" },
@@ -25,8 +34,19 @@ const ACCENTS = {
   },
 };
 
-const theme = (dk, accentKey = "amber") => {
-  const accent = ACCENTS[accentKey]?.[dk ? "dark" : "light"] || ACCENTS.amber[dk ? "dark" : "light"];
+// Only used for accents introduced by the appearance pilot.
+export function paletteFor(dk, key, customHex) {
+  const special = actionColor(key, customHex,dk);
+  const { accent, accentH } = special
+    ? {accent:special,accentH:special}
+    : (ACCENTS[key] ?? ACCENTS.amber)[dk ? "dark" : "light"];
+  const rgb = accent.slice(1).match(/../g).map(pair => parseInt(pair, 16)).join(", ");
+  return { accent, accent2: accentH, rgb, soft: `rgba(${rgb}, 0.1)`, glow: `rgba(${rgb}, 0.22)` };
+}
+
+const theme = (dk, accentKey = "amber", customHex) => {
+  const special = actionColor(accentKey,customHex,dk);
+  const accent = special ? {accent:special,accentH:special,accentBg:special+"18",borderH:special+"40"} : ACCENTS[accentKey]?.[dk ? "dark" : "light"] || ACCENTS.amber[dk ? "dark" : "light"];
   return dk
     ? {
         bg: "#0c0e14",

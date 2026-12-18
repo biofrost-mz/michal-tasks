@@ -11,7 +11,8 @@
     "test:design": "node scripts/check-design.mjs",
     "test": "vitest run --configLoader runner",
     "test:watch": "vitest --configLoader runner",
-    "test:coverage": "vitest run --coverage --configLoader runner"
+    "test:coverage": "vitest run --coverage --configLoader runner",
+    "test:appearance": "node scripts/check-appearance.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
