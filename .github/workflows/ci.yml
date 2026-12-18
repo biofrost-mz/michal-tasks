@@ -102,3 +102,10 @@ jobs:
         env:
           PGPASSWORD: postgres_ci_test
         run: psql -h localhost -p 5432 -U postgres -d zentero_test -f supabase/tests/z20_notes_rls_integration.sql
+
+      - name: Run workspace membership RLS test (separate database)
+        env:
+          PGPASSWORD: postgres_ci_test
+        run: |
+          psql -h localhost -p 5432 -U postgres -d postgres -c "CREATE DATABASE zentero_membership_test"
+          psql -h localhost -p 5432 -U postgres -d zentero_membership_test -f supabase/tests/membership_rls_integration.sql
