@@ -22,7 +22,7 @@ function Harness({ role, workspace }) {
     reportError, guardContentEdit: () => role !== "viewer",
     guardProjectDelete: () => ["owner", "admin"].includes(role),
   });
-  useLayoutEffect(() => { latest = { ...mutations, projects, deletedProjects, setProjects, setDeletedProjects }; });
+  useLayoutEffect(() => { latest = { ...mutations, projects, deletedProjects, setProjects, setDeletedProjects }; }, [mutations, projects, deletedProjects]);
   return null;
 }
 
