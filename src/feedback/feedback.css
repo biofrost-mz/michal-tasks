@@ -1,0 +1,21 @@
+/* Oznámení a potvrzení v novém stylu (etapa 9). Tokeny --zt-*. */
+.fb-root .fb-toasts {
+  position: fixed; left: 50%; transform: translateX(-50%); z-index: 99999;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  display: flex; flex-direction: column-reverse; align-items: stretch; gap: 8px;
+  width: min(440px, calc(100vw - 24px)); pointer-events: none;
+}
+@media (max-width: 767px) {
+  .fb-root .fb-toasts { bottom: calc(var(--bottom-nav-height, 64px) + 16px + env(safe-area-inset-bottom)); }
+}
+.fb-root .fb-toast { pointer-events: auto; animation: fb-in var(--zt-enter, 220ms) ease-out both; }
+.fb-root .fb-toast .zt-notice {
+  background: var(--zt-panel); border-radius: 16px; box-shadow: 0 10px 40px #041e1a2e; padding: 12px 14px;
+}
+.fb-root .fb-toast .zt-notice > svg { width: 20px; height: 20px; flex: none; color: var(--tone); stroke-width: 1.75; }
+.fb-root .fb-toast .zt-notice strong { font-weight: 600; font-size: 14px; line-height: 1.4; }
+.fb-root .zt-overlay { z-index: 100000; }
+.fb-root .zt-dialog { z-index: 100001; width: min(420px, 94vw); }
+@keyframes fb-in { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) { .fb-root .fb-toast { animation: none; } }
+.fb-root .zt-actions { justify-content: flex-end; }

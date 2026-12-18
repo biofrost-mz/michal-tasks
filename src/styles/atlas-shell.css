@@ -185,10 +185,8 @@ input, textarea { background: transparent; border: 0; outline: 0; }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 8px; border: 2px solid var(--bg); }
 ::-webkit-scrollbar-thumb:hover { background: var(--border-strong); }
 
-.serif { font-family: var(--serif); }
 .it { font-style: normal; }
 .mono { font-family: var(--mono); }
-.tabular { font-variant-numeric: tabular-nums; }
 
 /* === App grid === */
 .app {
@@ -214,17 +212,7 @@ input, textarea { background: transparent; border: 0; outline: 0; }
   display: flex; align-items: center; gap: 12px;
   border-bottom: 1px solid var(--border-soft);
 }
-.sb-logo {
-  width: 32px; height: 32px;
-  flex-shrink: 0;
-  border-radius: 8px;
-  background: linear-gradient(135deg, var(--accent), var(--accent-2));
-  display: grid; place-items: center;
-  font-family: var(--serif);
-  font-size: 22px;
-  color: var(--bg);
-  box-shadow: 0 0 16px var(--accent-glow);
-}
+
 .sb-brand-text { display: flex; flex-direction: column; line-height: 1; }
 .sb-brand-name {
   font-family: var(--serif);
@@ -263,9 +251,6 @@ input, textarea { background: transparent; border: 0; outline: 0; }
 .app.collapsed .sb-ws,
 .app.collapsed .sb-cal,
 .app.collapsed .sb-section,
-.app.collapsed .sb-foot-name,
-.app.collapsed .sb-foot-sub,
-.app.collapsed .sb-foot-toggle,
 .app.collapsed .sb-nav-label,
 .app.collapsed .sb-nav-count,
 .app.collapsed .sb-proj-name,
@@ -273,7 +258,6 @@ input, textarea { background: transparent; border: 0; outline: 0; }
 .app.collapsed .sb-nav-item { justify-content: center; padding: 10px 0; }
 .app.collapsed .sb-projects { padding: 0 6px; }
 .app.collapsed .sb-proj { justify-content: center; padding: 8px 0; }
-.app.collapsed .sb-foot { justify-content: center; padding: 12px 0; }
 
 .sb-ws {
   margin: 14px 12px 6px;
@@ -320,7 +304,7 @@ input, textarea { background: transparent; border: 0; outline: 0; }
   border-radius: 0 3px 3px 0;
   box-shadow: 0 0 8px var(--accent-glow);
 }
-.sb-nav-icon { width: 16px; height: 16px; opacity: 0.85; flex-shrink: 0; }
+
 .sb-nav-label { flex: 1; }
 .sb-nav-count {
   font-family: var(--mono);
@@ -427,42 +411,6 @@ input, textarea { background: transparent; border: 0; outline: 0; }
 .sb-proj-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 .sb-proj-name { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sb-proj-count { font-family: var(--mono); font-size: 10.5px; color: var(--text-4); }
-
-.sb-foot {
-  border-top: 1px solid var(--border-soft);
-  padding: 12px 14px;
-  display: flex; align-items: center; gap: 10px;
-}
-.sb-foot-av {
-  width: 30px; height: 30px; border-radius: 50%;
-  background: linear-gradient(135deg, var(--accent), var(--orange));
-  display: grid; place-items: center;
-  font-size: 11px; font-weight: 600; color: var(--bg);
-  flex-shrink: 0;
-}
-.sb-foot-meta { flex: 1; line-height: 1.2; min-width: 0; }
-.sb-foot-name { font-size: 13px; font-weight: 500; }
-.sb-foot-sub { font-family: var(--mono); font-size: 9.5px; color: var(--text-4); }
-.sb-foot-toggle {
-  width: 30px; height: 18px; border-radius: var(--r-pill); background: var(--surface-3);
-  position: relative; cursor: pointer; flex-shrink: 0;
-  border: 1px solid var(--border);
-  transition: background 0.15s ease, border-color 0.15s ease;
-}
-.sb-foot-toggle::after {
-  content: ''; position: absolute; left: 1px; top: 1px;
-  width: 14px; height: 14px; border-radius: 50%;
-  background: var(--text-4);
-  transition: left 0.15s cubic-bezier(0.4, 0, 0.2, 1), background 0.15s ease, box-shadow 0.15s ease;
-}
-.sb-foot-toggle.active {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-}
-.sb-foot-toggle.active::after {
-  left: 13px;
-  background: var(--accent); box-shadow: 0 0 6px var(--accent-glow);
-}
 
 /* === Main === */
 .main {
@@ -664,18 +612,7 @@ input, textarea { background: transparent; border: 0; outline: 0; }
   animation: pulseLive 1.8s infinite;
   flex-shrink: 0;
 }
-.hl-svatek {
-  background: var(--accent-soft);
-  color: var(--accent);
-  padding: 4px 10px;
-  border-radius: var(--r-pill);
-  border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
+
 .hl-mob-strip {
   display: none;
 }
@@ -730,13 +667,6 @@ input, textarea { background: transparent; border: 0; outline: 0; }
 .hl-stat-v.green { color: var(--green); }
 .hl-stat-v.accent { color: var(--accent); }
 .hl-stat-v.blue { color: var(--blue); }
-.hl-stat-f {
-  font-family: var(--mono); font-size: 10.5px;
-  color: var(--text-3); margin-top: 6px;
-  white-space: nowrap;
-}
-.hl-stat-f.up { color: var(--green); }
-.hl-stat-f.down { color: var(--red); }
 
 /* === Workspace 2-column === */
 .work {
@@ -1792,30 +1722,6 @@ input, textarea { background: transparent; border: 0; outline: 0; }
   animation: modalScaleUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   overflow: hidden;
 }
-.modal-header {
-  padding: 20px 24px;
-  border-bottom: 1px solid var(--border-soft);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.modal-title {
-  font-family: var(--serif);
-  font-size: 20px;
-  color: var(--text);
-  margin: 0;
-}
-.modal-body {
-  padding: 24px;
-}
-.modal-footer {
-  padding: 16px 24px;
-  background: var(--bg-2);
-  border-top: 1px solid var(--border-soft);
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-}
 
 /* === Tasks (A table, but bigger) === */
 .ttable {
@@ -2184,7 +2090,7 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
   .chips::-webkit-scrollbar { display: none; }
   .chips .chips-sep,
   .chips .chips-div { display: none !important; }
-  .chips .chip-count-only { display: none !important; }
+  
   .dashboard-content .chips {
     margin-left: 0;
     margin-right: 0;
@@ -2628,20 +2534,10 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
 
 /* === TYPOGRAPHIC UNIFICATION (Satoshi & JetBrains Mono) === */
 .meta,
-.kicker,
 .badge,
 .tag,
-.status-pill,
-.sync-status,
-.date-line,
-.task-state,
 .shortcut,
-.filter-chip,
-.stat-label,
-.system-label,
-.sb-cal-h,
 .sb-cal-d,
-.hl-svatek,
 .donut-sub,
 .donut-leg-val,
 .donut-num {
@@ -2706,17 +2602,6 @@ body, p, li, td, th {
 }
 
 /* Generic class for any checkbox that just got toggled */
-.check-pop {
-  animation: checkPop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
-}
-.check-ripple::after {
-  content: '';
-  position: absolute;
-  inset: -4px;
-  border-radius: 50%;
-  animation: checkRipple 0.5s ease-out forwards;
-  pointer-events: none;
-}
 
 /* --- 2. Enhanced Empty States --- */
 @keyframes emptyFloat {
@@ -2801,30 +2686,6 @@ body, p, li, td, th {
 }
 
 /* --- 3. Glassmorphism overlays --- */
-.glass-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  background: rgba(6, 8, 14, 0.55);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-}
-:root.light .glass-overlay {
-  background: rgba(255, 255, 255, 0.45);
-}
-
-.glass-panel {
-  background: rgba(20, 24, 34, 0.72);
-  backdrop-filter: blur(24px) saturate(150%);
-  -webkit-backdrop-filter: blur(24px) saturate(150%);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.04);
-}
-:root.light .glass-panel {
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid rgba(0, 0, 0, 0.06);
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.5);
-}
 
 /* --- 4. Card hover physics (lift + shadow bloom) --- */
 .tcard {
@@ -2853,22 +2714,8 @@ body, p, li, td, th {
 }
 
 /* DashTaskCard hover lift */
-.dash-task-card {
-  transition: border-color 0.12s, background 0.12s, box-shadow 0.25s ease, transform 0.25s ease;
-}
-.dash-task-card:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
-}
 
 /* Dragging state for dnd-kit */
-.is-dragging {
-  z-index: 999;
-  transform: rotate(2deg) scale(1.03) !important;
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35) !important;
-  opacity: 0.92;
-  cursor: grabbing !important;
-}
 
 /* Project card hover lift */
 .pcard {
@@ -3215,104 +3062,16 @@ body, p, li, td, th {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.tb-user-menu {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  background: var(--bg-2);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, .22);
-  padding: 6px;
-  min-width: 164px;
-  z-index: 200;
-}
-.tb-user-menu button {
-  display: block;
-  width: 100%;
-  text-align: left;
-  padding: 8px 12px;
-  border-radius: 7px;
-  background: none;
-  border: none;
-  color: var(--text-1);
-  font-size: 13px;
-  cursor: pointer;
-  font-family: var(--font-sans);
-}
-.tb-user-menu button:hover {
-  background: var(--input);
-}
 
 /* ── Sidebar footer — Apple toggle + shortcuts ───────────────
    Přidáno v UX4
    ─────────────────────────────────────────────────────────── */
 
 /* sb-foot: jen toggle + shortcuts, flex row */
-.sb-foot {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 18px;
-  border-top: 1px solid var(--border-soft);
-  flex-shrink: 0;
-}
 
 /* Apple-style toggle */
-.sb-dk-toggle {
-  position: relative;
-  width: 44px;
-  height: 26px;
-  border-radius: 13px;
-  background: var(--border);
-  border: none;
-  padding: 0;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: background 0.32s cubic-bezier(.4, 0, .2, 1);
-  outline-offset: 3px;
-}
-.sb-dk-toggle.active {
-  background: var(--accent);
-}
-.sb-dk-toggle::after {
-  content: '';
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: #ffffff;
-  box-shadow: 0 1px 5px rgba(0, 0, 0, .28);
-  transition: transform 0.32s cubic-bezier(.4, 0, .2, 1);
-  pointer-events: none;
-}
-.sb-dk-toggle.active::after {
-  transform: translateX(18px);
-}
 
 /* Shortcuts button */
-.sb-shortcuts-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
-  background: none;
-  border: none;
-  color: var(--text-3);
-  cursor: pointer;
-  flex-shrink: 0;
-  transition:
-    background var(--dur-fast) var(--ease),
-    color     var(--dur-fast) var(--ease);
-}
-.sb-shortcuts-btn:hover {
-  background: var(--input);
-  color: var(--text-1);
-}
 
 /* ── Floating shortcuts button (FAB) — vpravo dole ─────────── */
 .shortcuts-fab {
@@ -3589,8 +3348,7 @@ body, p, li, td, th {
   .task-slide-in,
   .empty-state,
   .fab.fab-hint,
-  .swipe-card,
-  .splash-overlay {
+  .swipe-card {
     animation: none !important;
     transition: none !important;
   }

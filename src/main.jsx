@@ -31,6 +31,9 @@ if (import.meta.env.DEV && new URLSearchParams(location.search).get('trash-demo'
 } else if (import.meta.env.DEV && new URLSearchParams(location.search).get('appearance-demo') === '1') {
   const AppearanceDemo = lazy(() => import('./dev/AppearanceDemo.jsx'))
   root.render(<StrictMode><Suspense fallback={null}><AppearanceDemo /></Suspense></StrictMode>)
+} else if (import.meta.env.DEV && new URLSearchParams(location.search).get('feedback-demo') === '1') {
+  const FeedbackDemo = lazy(() => import('./dev/FeedbackDemo.jsx'))
+  root.render(<StrictMode><Suspense fallback={null}><FeedbackDemo /></Suspense></StrictMode>)
 } else if (import.meta.env.DEV && new URLSearchParams(location.search).get('design-system') === '1') {
   const DesignLab = lazy(() => import('./dev/DesignLab.jsx'))
   root.render(
