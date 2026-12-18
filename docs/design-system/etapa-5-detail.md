@@ -18,3 +18,7 @@ Vlastník a správce prostoru mohou projekt přesunout do koše, obnovu vrátit 
 Migrace `20261219150000_project_delete_owner_admin.sql` byla převzata do main v commitu `173ae92`. Po sloučení s `228d00a` bylo pouze čtením historie migrací potvrzeno, že živá DB eviduje obě migrace etapy 5 i následnou migraci `20261219160000`. Nové zápisy do produkce vyžadují výslovný souhlas. Lokální SQL regresní test `supabase/tests/project_delete_integration.sql` ověřil owner/admin/member/viewer, izolaci prostorů a zachování propojeného úkolu. Živý regresní skript `scripts/rls-live/project-delete.mjs` je připravený, po předání od Clauda se na produkci nespouštěl.
 
 Detail stále používá `setTaskDetail(id)`, bez nové adresy. Projektový AI chat bude navazovat na `openProject(id)`; podrobnosti budou řešeny v jeho implementaci. Etapa 5 jako celek zůstává rozpracovaná.
+
+## Regrese po integraci main (228d00a)
+
+Lokální lint 0 chyb, jedno dřívější varování v WeeklyCleanup. Vitest 392/392 (59 souborů), produkční build i izolovaný SQL test prošly. Prohlížečové kontroly prošly se simulovanou databází: boot 18/18, přihlášení 27/27, onboarding 15/15, shell 109/109, administrace 48/48, štítky 6 šířek, poznámky 3 scénáře, design 7 šířek, detail 4 scénáře (včetně 320 px a legacy navigace) a koš 3 šířky. Po sloučení nebyl proveden žádný produkční zápis ani deploy.
