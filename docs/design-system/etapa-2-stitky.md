@@ -28,3 +28,5 @@ Migrace 20261219120000_tag_studio_transactions.sql přidává SECURITY INVOKER R
 Koš a Štítky byly ověřeny v samostatném worktree. Prohlížečový test check-tags-advanced.mjs používá náhradu Supabase pro sloučení, obnovu, výlučné skupiny, akce a hromadný výběr na šířkách 1440 a 390 px.
 
 Oprava izolace pracovních prostorů byla začleněna z commitu 7368bf5. Migrace 20261219120000_tag_studio_transactions.sql byla aplikována po RLS migraci 20261218180000. Integrační test v izolovaném PostgreSQL a 50 živých kontrol nad dočasnými testovacími prostory prošly; prostory byly následně odstraněny.
+
+Závěrečné ověření po začlenění izolace: 293/293 testů (41 souborů), lint bez chyb (dvě původní upozornění), produkční build a test:workspace, test:appearance, test:tags-advanced a test:trash prošly opakovaně sekvenčně. test:tags, test:team, test:delivery, test:profile a test:design prošly ve spojené větvi před posledním doplněním akcí štítků. Fyzické iOS a Android nejsou ověřeny.
