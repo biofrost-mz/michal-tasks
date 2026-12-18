@@ -100,8 +100,38 @@ Offline lišta má klidnou plochu, ikonu Lucide `WifiOff` a varovnou barvu jen u
   Dočasné heslo účtu C bylo nahrazeno náhodným.
 - Snímky jsou v `scratch/etapa7-prihlaseni/`.
 
-## Zbývá v etapě 7
+## První spuštění
 
-- **První spuštění:** průvodce a jeho přeskočení.
-- **Offline mezipaměť dat (návrh, nedělat bez rozhodnutí):** dnes se data offline neukládají, takže offline studený start vždy skončí stavem „Jsi offline“. Uložení dat do zařízení by bylo potřeba promyslet kvůli soukromí a odhlášení.
+### Co se změnilo
+
+- **Průvodce** (`src/components/OnboardingWizard.jsx`) je teď `Dialog` nového stylu v `DesignRoot`, bez emoji a vložených stylů. Na iPhonu se otevírá jako spodní okno. Má tři kroky:
+  1. **Prostor a vzhled.** Název prostoru se kontroluje a ukládá jen vlastníkovi; člen vidí název bez pole. Vzhled nabízí podle zařízení, světlý nebo tmavý a hned se projeví (dřív jen tmavý/světlý přes `setDk`).
+  2. **Upozornění e-mailem.** Mění jen e-mailová upozornění. Push v průvodci nezapínáme, protože vyžaduje povolení prohlížeče. Při chybě uložení zůstane krok otevřený s *Zkusit znovu* a *Nechat na později*; dřív se pokračovalo, jako by se uložilo.
+  3. **Hotovo.** Shrnutí odpovídá tomu, co se opravdu uložilo.
+- **Kdy se průvodce ukáže** (`src/onboarding/onboarding.js`): jen když je profil načtený a nemá `onboarded_at`. Když se profil nenačte, průvodce se neukáže, aby se nevrátil už nastavenému účtu.
+- **Dokončení i přeskočení** (Escape, křížek, *Přeskočit průvodce*, *Začít*) volá `completeOnboarding` v `AppContext`:
+  - hned uloží čas do `localStorage` pod klíčem s ID uživatele;
+  - pak ho zapíše do `user_profiles.onboarded_at` přes `src/services/onboardingService.js`.
+  
+  Dřív se zapisovalo jen po dotazu na existenci sloupce a hlavně do sdíleného klíče bez uživatele, takže druhý účet ve stejném prohlížeči průvodce neviděl.
+- **Karta První kroky** (`src/components/GettingStartedCard.jsx`) má nový styl a nové kroky: vlastní úkol, projekt, poznámka a plán dne s AI.
+  - Ukázková data založená do prázdného prostoru se nepočítají.
+  - Karta se ukazuje 14 dní po dokončení průvodce; zavření platí pro konkrétní účet.
+  - V úplně prázdném prostoru ji nahrazuje uvítání přehledu, aby nebyla dvě najednou.
+- **Spodní mobilní lišta** má nejvyšší `z-index` a překrývala tlačítka spodního okna. Dokud je otevřený dialog nového stylu, lišta se skryje (`src/shell/shell.css`).
+
+### Ověření
+
+- `npm run test:onboarding` prošel **15 kontrolami** s falešnou Supabase na desktopu 1440 a iPhonu 390:
+  - celý průvodce s prázdným názvem, uložením názvu a okamžitým vzhledem;
+  - chyba uložení upozornění a nový pokus, zápis jen e-mailových polí;
+  - zápis `onboarded_at` a žádný návrat po obnovení stránky;
+  - přeskočení Escapem, člen bez přejmenování, chyba načtení profilu;
+  - karta První kroky: počítání bez ukázkových dat, akce a trvalé zavření.
+- Prošly i `test:boot`, `test:auth`, `test:shell`, `test:design`, `test:profile`, `test:appearance` a `test:notes`. Snímky jsou v `scratch/etapa7-prvni-spusteni/`.
+
+## Otevřené otázky (návrh, nedělat bez rozhodnutí)
+
+- **Offline mezipaměť dat:** dnes se data offline neukládají, takže offline studený start vždy skončí stavem „Jsi offline“. Uložení dat do zařízení by bylo potřeba promyslet kvůli soukromí a odhlášení.
 - **Zápisy offline:** úpravy se dnes optimisticky ukážou a po chybě vrátí. Lišta upozorňuje, že je nejde uložit. Zablokování úprav offline je otevřená otázka.
+- **Barva startovací obrazovky** je pevně zelená, kdežto aplikace se řídí zvoleným akcentem (výchozí jantarový).

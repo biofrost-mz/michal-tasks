@@ -13,6 +13,7 @@ import TaskDrawer from "./components/TaskDrawer.jsx";
 import CommandPalette from "./components/CommandPalette.jsx";
 import ShortcutHelper from "./components/ShortcutHelper.jsx";
 import BootScreen from "./boot/BootScreen.jsx";
+import { shouldShowWizard } from "./onboarding/onboarding.js";
 import { WifiOff } from "lucide-react";
 import { useOnline } from "./boot/useOnline.js";
 import { applyDocumentMetadata } from "./appMeta.js";
@@ -307,7 +308,7 @@ function usePullToRefresh(enabled, onRefresh) {
 }
 
 function AppShell() {
-  const { dk, setDk, isMobile, page, setPage, taskDetail, cmdOpen, setCmdOpen, isSystemAdmin, systemAdminKnown, loaded, loadError, activeWorkspaceId, logout, tasks, setTaskDetail, refetchAll, popUndo, userId, canEditContent } = useApp();
+  const { dk, setDk, isMobile, page, setPage, taskDetail, cmdOpen, setCmdOpen, isSystemAdmin, systemAdminKnown, loaded, loadError, activeWorkspaceId, logout, onboarding, tasks, setTaskDetail, refetchAll, popUndo, userId, canEditContent } = useApp();
 
   const handleSwipeLeft = useCallback(() => {
     if (!isMobile) return;
@@ -335,9 +336,6 @@ function AppShell() {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [weeklyCleanupOpen, setWeeklyCleanupOpen] = useState(false);
   const [aiTriageOpen, setAiTriageOpen] = useState(false);
-  const [onboardingDone, setOnboardingDone] = useState(() => {
-    try { return Boolean(localStorage.getItem("mt3:onboarding_done")); } catch { return false; }
-  });
   // Vstup do aplikace (etapa 7): bez umělé minimální doby. Startovací obrazovka
   // zmizí, jakmile je prostor načtený; při chybě nebo offline bez dat zůstane
   // a nabídne nový pokus místo prázdného prostoru.
@@ -388,23 +386,6 @@ function AppShell() {
   }, []);
 
 
-  useEffect(() => {
-    const handler = () => setOnboardingDone(true);
-    window.addEventListener("mt3:onboarding_done", handler);
-    return () => window.removeEventListener("mt3:onboarding_done", handler);
-  }, []);
-
-  useEffect(() => {
-    if (!userId || onboardingDone) return;
-    try {
-      if (localStorage.getItem(`mt3:onboarding_done:${userId}`)) {
-        localStorage.setItem("mt3:onboarding_done", "1");
-        setOnboardingDone(true);
-      }
-    } catch {
-      // localStorage can be unavailable in restricted browser modes.
-    }
-  }, [userId, onboardingDone]);
   useEffect(() => {
     const handleOnline = () => { if (loaded) refetchAll(); };
     window.addEventListener("online", handleOnline);
@@ -709,7 +690,7 @@ function AppShell() {
       <OfflineBanner visible={splashDone} />
       <AppErrorReporter />
       <AppUpdatePrompt />
-      {splashDone && !onboardingDone && (
+      {shouldShowWizard({ ready: splashDone, onboarding }) && (
         <Suspense fallback={null}>
           <OnboardingWizard />
         </Suspense>

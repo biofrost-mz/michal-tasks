@@ -9,6 +9,8 @@ import React, {
 } from "react";
 
 import { supabase } from "../supabase.js";
+import { localOnboardedAt, onboardingKey } from "../onboarding/onboarding.js";
+import { markOnboardedDB } from "../services/onboardingService.js";
 import { useUiPreferences } from "./useUiPreferences.js";
 import { ACCENT_THEMES } from "./appearance.js";
 import theme from "../theme.js";
@@ -293,7 +295,9 @@ export function AppProvider({ children }) {
 
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState(null);
-  const [dataLoadedAt, setDataLoadedAt] = useState(null); // čas posledního úspěšného načtení (offline lišta)
+  const [dataLoadedAt, setDataLoadedAt] = useState(null);
+  // První spuštění (etapa 7): known = profil načten, at = kdy uživatel dokončil/přeskočil průvodce.
+  const [onboarding, setOnboarding] = useState({ known: false, at: null }); // čas posledního úspěšného načtení (offline lišta)
   const [notesLoadError, setNotesLoadError] = useState(null);
   const [refreshCount, setRefreshCount] = useState(0);
   const refetchAll = useCallback(() => setRefreshCount((c) => c + 1), []);
@@ -375,6 +379,7 @@ export function AppProvider({ children }) {
   // Load from Supabase after login
   useEffect(() => {
     if (!userId) {
+      setOnboarding({ known: false, at: null });
       loadedContextRef.current = { userId: null, workspaceId: null };
       invalidateTaskMutationContext();
       setNotesLoadError(null);
@@ -420,7 +425,12 @@ export function AppProvider({ children }) {
           if (isStale()) return;
         }
         const userOnboardedInDb = hasOwn(profileRow, "onboarded_at") && profileRow.onboarded_at;
-        const userOnboardedLocally = localStorage.getItem(`mt3:onboarding_done:${userId}`);
+        const userOnboardedLocally = localStorage.getItem(onboardingKey(userId));
+        {
+          const localAt = localOnboardedAt(userOnboardedLocally);
+          // Bez načteného profilu průvodce raději neukážeme (mohl by se vrátit už nastavenému účtu).
+          setOnboarding({ known: !profileError || Boolean(localAt), at: userOnboardedInDb || localAt || null });
+        }
         if (!isStale() && (userOnboardedInDb || userOnboardedLocally)) {
           localStorage.setItem("mt3:onboarding_done", "1");
           window.dispatchEvent(new Event("mt3:onboarding_done"));
@@ -1359,6 +1369,19 @@ export function AppProvider({ children }) {
     })();
   }, [userId, loaded, activeWorkspaceId, acceptInvite, switchWorkspace, reportError]);
 
+  // Dokončení nebo přeskočení průvodce: hned lokálně pro tento účet, pak do profilu.
+  const completeOnboarding = useCallback(async () => {
+    if (!userId) return;
+    const at = new Date().toISOString();
+    try { localStorage.setItem(onboardingKey(userId), at); } catch { /* omezený prohlížeč */ }
+    setOnboarding({ known: true, at });
+    try {
+      await markOnboardedDB(userId, at);
+    } catch (e) {
+      console.warn("onboarded_at:", e?.message || e);
+    }
+  }, [userId]);
+
   const openNote = useCallback((id) => {
     setPage("notes");
     setOpenNoteId(id);
@@ -1411,6 +1434,8 @@ export function AppProvider({ children }) {
     loaded,
     loadError,
     dataLoadedAt,
+    onboarding,
+    completeOnboarding,
     setLoadError,
     setLoaded,
     updateProfileDisplayName,
@@ -1508,7 +1533,7 @@ export function AppProvider({ children }) {
     permanentlyDeleteProject: hardDeleteProject,
     permanentlyDeleteNote: hardDeleteNote,
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [t, dk, uiSettings, loaded, loadError, dataLoadedAt, notesLoadError, projects, deletedProjects, tasks, deletedTasks, tags,
+  }), [t, dk, uiSettings, loaded, loadError, dataLoadedAt, onboarding, completeOnboarding, notesLoadError, projects, deletedProjects, tasks, deletedTasks, tags,
     notes, deletedNotes, quickTodos, attachments, workspaces, activeWorkspaceId, workspaceMembers,
     page, selProject, taskDetail, search, dashFilter, tasksPageFilter, openNoteId, cmdOpen,
     isMobile, errorQueue, userId, userEmail, isSystemAdmin, systemAdminKnown, undoAvailable, canEditContent,

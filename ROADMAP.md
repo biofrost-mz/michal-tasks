@@ -110,7 +110,7 @@ Po schválení rozšíření pilotu přibylo sedm předvoleb, správa vlastních
 
 [Výsledek a ověření](docs/design-system/etapa-3-navigace.md). Hotový je nový obal, tedy postranní panel, horní lišta, přepínač prostoru a mobilní lišta s nabídkou Více. K němu hledání `⌘K` / `/` s rozsahy, prefixy, nedávnými a uloženými dotazy a serverovým rozsahem *Všechny prostory* přes RLS, centrum upozornění odvozené z dat prostoru a návrat na původní stránku. Od 18. 12. 2026 je nový obal výchozí i v produkci; nouzově jde vypnout `VITE_NAV_PILOT=false` nebo `?nav=0`. Klávesové zkratky jsou vypsané jen dole v levém panelu. Opraveny zkratky `g n` / `g t` a doplněna chybějící `⌘K`. Kontroly: 325 unit testů, `npm run test:shell` 105/105 (320–1440 px), živě `check-search.mjs` 10/10. Volitelně: hledání bez diakritiky na serveru (`unaccent`, migrace) a počty upozornění pro ostatní prostory.
 
-### Etapa 7 · Vstup do aplikace (rozpracováno) · 18. 12. 2026
+### Etapa 7 · Vstup do aplikace · 18. 12. 2026
 - **Startovací obrazovka** pro desktop i iPhone, viz [záznam](docs/design-system/etapa-7-vstup.md):
   - statický start ještě před JavaScriptem;
   - rychlý start bez umělých 1,2 s;
@@ -128,7 +128,15 @@ Po schválení rozšíření pilotu přibylo sedm předvoleb, správa vlastních
   - pozvánka hlásí výsledek a neplatný token zmizí;
   - opraven starý přechod pod myší u tlačítek nového stylu.
 - **Kontrola:** `npm run test:auth` 27/27, živě `check-auth-live.mjs` 16/16.
-- **Zbývá:** první spuštění (průvodce a karta První kroky).
+- **První spuštění** v novém stylu, viz [záznam](docs/design-system/etapa-7-vstup.md):
+  - průvodce ve třech krocích (prostor a vzhled, e-maily, hotovo) jako dialog, na iPhonu spodní okno;
+  - dokončení i přeskočení se ukládá do profilu (`onboarded_at`), takže se nevrací na jiném zařízení ani po smazání prohlížeče;
+  - chyba uložení upozornění už neposune dál a nabídne *Zkusit znovu* i *Nechat na později*;
+  - člen sdíleného prostoru nedostane pole pro přejmenování;
+  - karta První kroky počítá jen vlastní obsah, ne ukázková data, a zobrazuje se 14 dní;
+  - otevřený dialog skryje spodní mobilní lištu, která dřív překrývala jeho tlačítka.
+- **Kontrola:** `npm run test:onboarding` 15/15.
+- **Otevřené (návrh, nedělat bez rozhodnutí):** offline mezipaměť dat a blokování úprav offline.
 
 ### Etapa 8 · Administrace · 18. 12. 2026
 

@@ -1,201 +1,72 @@
-// src/components/GettingStartedCard.jsx
+// Karta První kroky (etapa 7) v novém stylu. Počítá jen vlastní obsah (ne ukázková data),
+// ukáže se 14 dní po dokončení průvodce a zavření platí pro konkrétní účet.
 import React, { useEffect, useState } from "react";
+import { Check, X } from "lucide-react";
+import { DesignRoot } from "../design/DesignRoot.jsx";
+import { IconButton } from "../design/Controls.jsx";
+import Button from "./ui/Button.jsx";
 import { useApp } from "../context/AppContext.jsx";
-import Icon from "./Icon.jsx";
+import { dismissedKey, gettingStartedItems, shouldShowGettingStarted } from "../onboarding/onboarding.js";
+import "../onboarding/onboarding.css";
 
-const LS_DISMISSED = "mt3:getting_started_dismissed";
-const LS_AI_TRIED  = "mt3:ai_tried";
-const LS_ONBOARDING = "mt3:onboarding_done";
+const LS_AI_TRIED = "mt3:ai_tried";
+const read = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
 
 export default function GettingStartedCard() {
-  const { tasks, setPage } = useApp();
-  const [dismissed, setDismissed] = useState(
-    () => Boolean(localStorage.getItem(LS_DISMISSED))
-  );
-  const [aiTried, setAiTried] = useState(
-    () => Boolean(localStorage.getItem(LS_AI_TRIED))
-  );
-  const [hiding, setHiding] = useState(false);
-  const [onboardingDone, setOnboardingDone] = useState(
-    () => Boolean(localStorage.getItem(LS_ONBOARDING))
-  );
+  const { tasks, projects, notes, setPage, activeWorkspaceId, onboarding, userId, uiSettings } = useApp();
+  const [dismissed, setDismissed] = useState(() => Boolean(userId && read(dismissedKey(userId))));
+  const [aiTried, setAiTried] = useState(() => Boolean(read(LS_AI_TRIED)));
 
-  // Listen for AI usage event dispatched by QuickAdd
   useEffect(() => {
     const handler = () => setAiTried(true);
     window.addEventListener("mt3:ai_tried", handler);
     return () => window.removeEventListener("mt3:ai_tried", handler);
   }, []);
 
-  // React when wizard completes
-  useEffect(() => {
-    const handler = () => setOnboardingDone(true);
-    window.addEventListener("mt3:onboarding_done", handler);
-    return () => window.removeEventListener("mt3:onboarding_done", handler);
-  }, []);
+  const [now] = useState(() => Date.now());
+  if (!shouldShowGettingStarted({ onboardedAt: onboarding?.at, dismissed, now })) return null;
+  // Úplně prázdný prostor má na přehledu vlastní uvítání; dvě uvítání najednou nechceme.
+  if (tasks.length === 0 && projects.length === 0) return null;
 
-  const items = [
-    {
-      id: "account",
-      text: "Vytvořit účet a nastavit workspace",
-      done: onboardingDone,
-      action: null,
-    },
-    {
-      id: "notif",
-      text: "Přizpůsobit notifikace",
-      done: onboardingDone,
-      action: null,
-    },
-    {
-      id: "task",
-      text: "Přidat první úkol",
-      done: tasks.length > 0,
-      actionLabel: "Přidat →",
-      action: () => setPage("tasks"),
-    },
-    {
-      id: "ai",
-      text: "Vyzkoušet AI asistenta",
-      done: aiTried,
-      actionLabel: "Vyzkoušet →",
-      action: () => {
-        setPage("dashboard");
-        window.dispatchEvent(new Event("openQuickAddAI"));
-      },
-    },
-  ];
+  const items = gettingStartedItems({ tasks, projects, notes, aiTried, workspaceId: activeWorkspaceId });
+  const done = items.filter((i) => i.done).length;
+  const allDone = done === items.length;
 
-  const completedCount = items.filter((i) => i.done).length;
-  const allDone = completedCount === items.length;
-  const pct = Math.round((completedCount / items.length) * 100);
-
-  // Auto-hide 1.2 s after all done
-  useEffect(() => {
-    if (!allDone) return;
-    const t = setTimeout(() => setHiding(true), 1200);
-    return () => clearTimeout(t);
-  }, [allDone]);
-
-  if (dismissed || hiding) return null;
+  const dismiss = () => {
+    setDismissed(true);
+    try { if (userId) localStorage.setItem(dismissedKey(userId), new Date().toISOString()); } catch { /* omezený prohlížeč */ }
+  };
+  const open = (item) => {
+    setPage(item.page);
+    if (item.ai) window.dispatchEvent(new Event("openQuickAddAI"));
+  };
 
   return (
-    <div
-      style={{
-        background: "var(--surface)",
-        border: "1px solid var(--border-soft)",
-        borderRadius: 14,
-        padding: "16px 20px",
-        marginBottom: 18,
-        transition: "opacity .4s",
-        opacity: allDone ? 0 : 1,
-      }}
-    >
-      {/* Header */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 4 }}>
-        <span style={{ fontWeight: 800, fontSize: 14, color: "var(--text)" }}>
-          🗺️ První kroky
-        </span>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <span style={{ fontSize: 12, fontWeight: 700, color: "var(--text-3)" }}>
-            {completedCount} / {items.length}
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              setDismissed(true);
-              localStorage.setItem(LS_DISMISSED, "1");
-            }}
-            style={{ background: "none", border: "none", cursor: "pointer", color: "var(--text-3)", padding: "2px 4px" }}
-            title="Zavřít"
-          >
-            <Icon name="x" size={14} />
-          </button>
+    <DesignRoot settings={uiSettings} className="gs-root">
+      <section className="gs-card" aria-labelledby="gs-title">
+        <div className="gs-head">
+          <h2 id="gs-title">První kroky</h2>
+          <span className="gs-count">{done} ze {items.length}</span>
+          <IconButton label="Skrýt První kroky" icon={X} onClick={dismiss} />
         </div>
-      </div>
-
-      {/* Progress bar */}
-      <div style={{ height: 3, background: "var(--border-soft)", borderRadius: 2, marginBottom: 12 }}>
-        <div
-          style={{
-            height: "100%",
-            width: `${pct}%`,
-            background: "linear-gradient(90deg, var(--accent), #d97706)",
-            borderRadius: 2,
-            transition: "width .4s",
-          }}
-        />
-      </div>
-
-      {/* Items */}
-      {items.map((item, i) => {
-        const rowClickable = !item.done && Boolean(item.action);
-        return (
-        <div
-          key={item.id}
-          onClick={rowClickable ? item.action : undefined}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 10,
-            padding: "8px 0",
-            borderBottom: i < items.length - 1 ? "1px solid var(--border-soft)" : "none",
-            cursor: rowClickable ? "pointer" : "default",
-          }}
-        >
-          {/* Checkmark */}
-          <div
-            style={{
-              width: 18,
-              height: 18,
-              borderRadius: "50%",
-              flexShrink: 0,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              background: item.done ? "var(--accent)" : "transparent",
-              border: `2px solid ${item.done ? "var(--accent)" : "var(--border)"}`,
-              fontSize: 10,
-              fontWeight: 900,
-              color: "#fff",
-            }}
-          >
-            {item.done ? "✓" : ""}
+        <div className="gs-bar" aria-hidden="true"><i style={{ width: `${Math.round((done / items.length) * 100)}%` }} /></div>
+        {allDone ? (
+          <div className="gs-head">
+            <p className="gs-done">Hotovo. Základy máš vyzkoušené.</p>
+            <Button variant="secondary" size="sm" onClick={dismiss}>Skrýt kartu</Button>
           </div>
-
-          {/* Text */}
-          <span
-            style={{
-              fontSize: 13,
-              color: item.done ? "var(--text-3)" : "var(--text-2)",
-              textDecoration: item.done ? "line-through" : "none",
-              flex: 1,
-            }}
-          >
-            {item.text}
-          </span>
-
-          {/* Action link */}
-          {!item.done && item.action && (
-            <button
-              type="button"
-              onClick={(e) => { e.stopPropagation(); item.action(); }}
-              style={{
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-                color: "var(--accent)",
-                fontSize: 12,
-                fontWeight: 700,
-                whiteSpace: "nowrap",
-              }}
-            >
-              {item.actionLabel}
-            </button>
-          )}
-        </div>
-        );
-      })}
-    </div>
+        ) : (
+          <ul className="gs-list">
+            {items.map((item) => (
+              <li key={item.id} data-done={item.done || undefined}>
+                <span className="gs-mark" aria-hidden="true">{item.done && <Check size={13} strokeWidth={2.5} />}</span>
+                <span className="gs-text">{item.text}<span className="ag-sr">{item.done ? " – hotovo" : ""}</span></span>
+                {!item.done && <Button variant="ghost" size="sm" onClick={() => open(item)}>{item.actionLabel}</Button>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </DesignRoot>
   );
 }
