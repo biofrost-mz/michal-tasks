@@ -164,6 +164,11 @@ Po schválení rozšíření pilotu přibylo sedm předvoleb, správa vlastních
   - skupina 2: Prostor, Štítky a Koš;
   - nový detail úkolu z etapy 5.
 - **Nouzové vypnutí:** `VITE_<SKUPINA>_PILOT=false` ve Vercelu.
+- **Hotovo · AI pomocník v detailu úkolu** v novém stylu:
+  - návrh se změní až po potvrzení;
+  - nepřepíše popis a nezdvojí podúkoly;
+  - AI jde přes `aiService`;
+  - kontrola `test:task-assist` 11/11.
 
 ### Etapa 8 · Administrace · 18. 12. 2026
 

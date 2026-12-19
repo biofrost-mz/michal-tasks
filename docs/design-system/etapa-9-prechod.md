@@ -82,6 +82,20 @@ Dva buildy a snímky jsou v `scratch/pwa-update/`.
 - **Kontrola:** `npm run test:feedback` prošel **6/6** na desktopu v tmavém motivu a na iPhonu ve světlém. Prošly i kontroly obrazovek, které potvrzení a oznámení používají: quick, notes, tags, tags-advanced, trash, workspace, appearance, profile, delivery a team.
 - **Úklid `atlas-shell.css`:** odstraněno 42 pravidel s nikde nepoužitými třídami a ze 3 seznamů selektorů jen nepoužitá část, celkem −249 řádků. Třídy `l1`–`l4` zůstávají, skládají se dynamicky v přehledu (`streak-cell`).
 
+## 3f. AI pomocník v detailu úkolu (19. 12.)
+
+- `AITaskAssist` je v novém stylu a sedí do nového detailu. Tokeny `--zt-*` mají záložní hodnoty pro starý detail.
+- **Logika** je v `src/ai/taskAssist.js` s testy. AI se volá přes `aiService` (`invokeTaskOptimize`, `invokeAiTaskAssist`), ne přímo z komponenty.
+- **Návrh se vždy jen ukáže**, úkol se změní až po potvrzení. Platí tato pravidla:
+  - existující popis se nepřepíše bez volby, nabízí se *Přidat k popisu* nebo *Nahradit popis*;
+  - podúkoly se nezdvojí;
+  - projekt i štítky se přiřadí jen existující (smazané projekty AI nevidí);
+  - nové štítky z akce *Štítky* jsou předem označené „nový“;
+  - odhad z *Vylepšit úkol* se zapíše do `estimate_minutes`, jen když úkol odhad nemá;
+  - neznámá priorita nebo prázdná odpověď se odmítne.
+- **Přepnutí úkolu během čekání** na AI návrh zahodí. Pozorovatel sekci nevidí. Odstraněna jsou emoji.
+- **Kontrola:** `npm run test:task-assist` 11/11 (1440, 390 a 320 px jako pozorovatel, falešná AI).
+
 ## 3e. Skupina 2 zapnutá v produkci (19. 12.)
 
 - **Prostor**, **Štítky** a **Koš** mají v produkčním buildu výchozí `true` (`vite.config.js`, `on()`).

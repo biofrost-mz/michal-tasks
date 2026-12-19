@@ -146,6 +146,11 @@ export async function invokeAiTaskAssist(body) {
   return supabase.functions.invoke("ai-task-assist", { body });
 }
 
+export async function invokeTaskOptimize(body) {
+  const supabase = await getSupabaseClient();
+  return supabase.functions.invoke("gemini-task-optimize", { body });
+}
+
 export async function invokeAiProjectPlanner(body) {
   const supabase = await getSupabaseClient();
   return supabase.functions.invoke("ai-project-planner", { body });

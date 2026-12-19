@@ -1,477 +1,167 @@
-import React, { useState } from 'react'
-import { useApp } from '../context/AppContext.jsx'
-import { useToast } from './Toast.jsx'
-import Icon from './Icon.jsx'
-import { supabase } from '../supabase.js'
-import { getAiErrorMessage, parseAiJsonResult } from '../utils/aiErrors.js'
-import { SectionLabel } from "./ui/index.js"
-import { renderMarkdown, sanitizeHtml } from '../utils.js'
+// AI pomocník v detailu úkolu, nový styl (etapa 9). Logika v src/ai/taskAssist.js,
+// volání AI přes aiService. Návrh se vždy jen ukáže; úkol se změní až po potvrzení.
+import React, { useEffect, useRef, useState } from "react";
+import { ArrowUp, ChevronDown, FileText, ListChecks, Sparkles, Tag, Wand2 } from "lucide-react";
+import { useApp } from "../context/AppContext.jsx";
+import { useToast } from "./Toast.jsx";
+import { Notice } from "../design/Feedback.jsx";
+import Button from "./ui/Button.jsx";
+import { getAiErrorMessage, parseAiJsonResult } from "../utils/aiErrors.js";
+import { renderMarkdown, sanitizeHtml } from "../utils.js";
+import { invokeAiTaskAssist, invokeTaskOptimize } from "../services/aiService.js";
+import { ACTIONS, PRIORITY_LABELS, buildRequest, normalizeResult, planApply } from "../ai/taskAssist.js";
+import "../ai/taskAssist.css";
 
-const ACTIONS = [
-  { id: "optimize",    icon: "zap",          label: "Optimalizovat", desc: "Optimalizuj název, projekt, tagy a podúkoly najednou" },
-  { id: "subtasks",    icon: "check-square", label: "Podúkoly",      desc: "Navrhni podúkoly" },
-  { id: "tags",        icon: "tag",          label: "Tagy",          desc: "Navrhni tagy" },
-  { id: "description", icon: "file-text",    label: "Popis",         desc: "Doplň popis" },
-  { id: "priority",    icon: "arrow-up",     label: "Priorita",      desc: "Odhadni prioritu" },
-];
-
-const PRIORITY_LABELS = { low: "Nízká", medium: "Střední", high: "Vysoká" };
-const PRIORITY_COLORS = { low: "#22c55e", medium: "#f59e0b", high: "#ef4444" };
-const JSON_ACTIONS = new Set(["subtasks", "tags", "priority"]);
-
-function showAiError(toast, error, data, context = "AI akce") {
-  const info = getAiErrorMessage(error, data);
-  toast(`${info.title}: ${info.message}`, info.severity === "warning" ? "warning" : "error");
-  console.warn(`${context} failed:`, info.raw);
-  return info;
-}
+const ICONS = { optimize: Wand2, subtasks: ListChecks, tags: Tag, description: FileText, priority: ArrowUp };
+const ICON = { size: 15, strokeWidth: 1.75, "aria-hidden": true };
+const TAG_COLORS = ["#6366f1", "#ec4899", "#3b82f6", "#22c55e", "#eab308", "#ef4444", "#8b5cf6", "#f97316"];
 
 export default function AITaskAssist({ task, onTitleChange }) {
-  const { tags, projects, updateTask, activeWorkspaceId, addTag } = useApp();
+  const { tags, projects, updateTask, activeWorkspaceId, addTag, canEditContent } = useApp();
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(null);
-  const [result, setResult] = useState(null);
-  const [activeAction, setActiveAction] = useState(null);
-  const [notice, setNotice] = useState(null);
-  const [activeModel, setActiveModel] = useState(null);
-
-  const availableTags = tags.map((tg) => tg.name);
-  const availableProjects = projects.map((p) => p.name);
+  const [proposal, setProposal] = useState(null); // { action, result, model, taskId }
+  const [problem, setProblem] = useState(null);
+  const alive = useRef(true);
+  const runId = useRef(0);
+  useEffect(() => {
+    alive.current = true; // StrictMode efekt spustí dvakrát, příznak se musí obnovit
+    return () => { alive.current = false; };
+  }, []);
+  // Návrh patří k úkolu, pro který vznikl. Při přepnutí úkolu se zahodí.
+  const current = proposal && proposal.taskId === task.id ? proposal : null;
 
   const run = async (action) => {
+    if (loading || !canEditContent) return;
+    const id = ++runId.current;
+    const forTask = task.id;
     setLoading(action);
-    setResult(null);
-    setNotice(null);
-    setActiveAction(action);
-
+    setProposal(null);
+    setProblem(null);
     try {
-      if (action === "optimize") {
-        const { data, error } = await supabase.functions.invoke("gemini-task-optimize", {
-          body: {
-            currentTitle: task.title,
-            currentDescription: task.description ?? "",
-            availableProjects,
-            availableTags,
-          },
-        });
-
-        if (error || !data?.result) {
-          const info = showAiError(toast, error || new Error(data?.error || "Optimalizace nevrátila výsledek."), data, "gemini-task-optimize");
-          setNotice(info);
-          setActiveAction(null);
-          return;
-        }
-
-        setResult(data.result);
-        setActiveModel(data?.meta?.model || "Gemini 3.5 Flash");
-        setNotice({ type: "success", severity: "info", title: "AI návrh připraven", message: "Zkontroluj návrh a potvrď použití." });
-      } else {
-        const { data, error } = await supabase.functions.invoke("ai-task-assist", {
-          body: {
-            action,
-            task: {
-              title: task.title,
-              description: task.description,
-              dueDate: task.dueDate,
-              priority: task.priority,
-            },
-            availableTags,
-            workspaceId: activeWorkspaceId,
-          },
-        });
-
-        if (error) {
-          const info = showAiError(toast, error, data, "ai-task-assist");
-          setNotice(info);
-          setActiveAction(null);
-          return;
-        }
-
-        if (data?.error) {
-          const info = showAiError(toast, new Error(data.error), data, "ai-task-assist");
-          setNotice(info);
-          setActiveAction(null);
-          return;
-        }
-
-        const raw = data?.result ?? "";
-        if (!raw) {
-          const info = showAiError(toast, new Error("AI služba nevrátila žádný výsledek."), data, "ai-task-assist");
-          setNotice(info);
-          setActiveAction(null);
-          return;
-        }
-
-        if (JSON_ACTIONS.has(action)) {
-          try {
-            setResult(parseAiJsonResult(raw));
-          } catch (parseError) {
-            const info = showAiError(toast, parseError, { error: parseError.message }, "ai-task-assist parse");
-            setNotice({ ...info, raw: parseError.raw || raw });
-            setResult(raw);
-          }
-        } else {
-          setResult(raw);
-        }
-
-        setActiveModel(data?.meta?.model || "Gemini 3.5 Flash");
-        setNotice({ type: "success", severity: "info", title: "AI návrh připraven", message: "Zkontroluj návrh a potvrď použití." });
+      const { fn, body } = buildRequest(action, task, { tags, projects, workspaceId: activeWorkspaceId });
+      const { data, error } = await (fn === "gemini-task-optimize" ? invokeTaskOptimize(body) : invokeAiTaskAssist(body));
+      if (!alive.current || id !== runId.current) return;
+      if (error || data?.error || !data?.result) {
+        const info = getAiErrorMessage(error || new Error(data?.error || "AI nevrátila žádný návrh."), data || {});
+        setProblem({ title: info.title, message: info.message, tone: info.severity === "warning" ? "warning" : "error" });
+        return;
       }
-    } catch (e) {
-      const info = showAiError(toast, e, {}, "AI task assist unexpected");
-      setNotice(info);
-      setResult(null);
-      setActiveAction(null);
+      let raw = data.result;
+      if (typeof raw === "string" && action !== "description") raw = parseAiJsonResult(raw);
+      const result = normalizeResult(action, raw);
+      if (!result) {
+        setProblem({ title: "Návrh nejde použít", message: "AI vrátila odpověď v nečekaném formátu. Zkus to znovu.", tone: "warning" });
+        return;
+      }
+      setProposal({ action, result, model: data?.meta?.model || "", taskId: forTask });
+    } catch (err) {
+      if (!alive.current || id !== runId.current) return;
+      const info = getAiErrorMessage(err, {});
+      setProblem({ title: info.title, message: info.message, tone: "error" });
     } finally {
-      setLoading(null);
+      if (alive.current && id === runId.current) setLoading(null);
     }
   };
 
-  const apply = () => {
-    if (!result) return;
-
-    if (activeAction === "optimize" && result) {
-      const updates = {};
-
-      if (result.optimizedTitle && result.optimizedTitle !== task.title) {
-        updates.title = result.optimizedTitle;
-        onTitleChange?.(result.optimizedTitle);
-      }
-
-      if (result.suggestedProject) {
-        const matchedProject = projects.find(
-          (p) => p.name.toLowerCase() === result.suggestedProject.toLowerCase()
-        );
-        if (matchedProject) {
-          updates.projectId = matchedProject.id;
-        } else {
-          toast(`Projekt "${result.suggestedProject}" nenalezen — přiřazen nebyl`, "info");
-        }
-      }
-
-      if (Array.isArray(result.suggestedTags) && result.suggestedTags.length > 0) {
-        const existingTagIds = task.tagIds || [];
-        const newTagIds = result.suggestedTags
-          .map((name) => tags.find((tg) => tg.name.toLowerCase() === name.toLowerCase())?.id)
-          .filter(Boolean);
-        const merged = [...new Set([...existingTagIds, ...newTagIds])];
-        if (merged.length !== existingTagIds.length) updates.tagIds = merged;
-      }
-
-      if (Array.isArray(result.subtasks) && result.subtasks.length > 0) {
-        const newSubs = result.subtasks.map((text) => ({
-          id: crypto.randomUUID(),
-          text: String(text),
-          done: false,
-        }));
-        updates.subtasks = [...(task.subtasks || []), ...newSubs];
-      }
-
-      if (Object.keys(updates).length > 0) {
-        updateTask(task.id, updates);
-        toast("Úkol optimalizován ✨", "success");
-      } else {
-        toast("Vše bylo již nastaveno správně", "info");
-      }
-    } else if (activeAction === "subtasks" && Array.isArray(result)) {
-      const newSubs = result.map((text) => ({
-        id: crypto.randomUUID(),
-        text: String(text),
-        done: false,
-      }));
-      updateTask(task.id, { subtasks: [...(task.subtasks || []), ...newSubs] });
-      toast(`Přidáno ${newSubs.length} podúkolů`, "success");
-    } else if (activeAction === "tags" && Array.isArray(result)) {
-      const existingTagIds = task.tagIds || [];
-      const newTagIds = [];
-      const newlyCreatedTags = [];
-
-      for (const name of result) {
-        if (typeof name !== "string" || !name.trim()) continue;
-        const normalized = name.trim().toLowerCase();
-        const found = tags.find((tg) => tg.name.toLowerCase() === normalized);
-        if (found) {
-          newTagIds.push(found.id);
-        } else {
-          const colors = ["#6366f1", "#ec4899", "#3b82f6", "#22c55e", "#eab308", "#ef4444", "#8b5cf6", "#f97316"];
-          const randomColor = colors[Math.floor(Math.random() * colors.length)];
-          const created = addTag({ name: normalized, color: randomColor });
-          if (created?.id) {
-            newTagIds.push(created.id);
-            newlyCreatedTags.push(normalized);
-          }
-        }
-      }
-
-      const merged = [...new Set([...existingTagIds, ...newTagIds])];
-      if (merged.length !== existingTagIds.length) {
-        updateTask(task.id, { tagIds: merged });
-        if (newlyCreatedTags.length > 0) {
-          toast(`Přiřazeny tagy. Vytvořeny nové: ${newlyCreatedTags.join(", ")} ✨`, "success");
-        } else {
-          toast("Tagy přiřazeny k úkolu ✨", "success");
-        }
-      } else {
-        toast("Všechny navržené tagy již úkol má", "info");
-      }
-    } else if (activeAction === "description" && typeof result === "string") {
-      updateTask(task.id, { description: result });
-      toast("Popis uložen", "success");
-    } else if (activeAction === "priority" && result?.priority) {
-      updateTask(task.id, { priority: result.priority });
-      toast(`Priorita nastavena: ${PRIORITY_LABELS[result.priority]}`, "success");
-    } else {
-      toast("Návrh AI se nepodařilo použít — formát neodpovídá očekávané akci.", "warning");
+  const apply = (descriptionMode) => {
+    if (!current || !canEditContent) return;
+    const { action, result } = current;
+    const { updates, newTags, skipped } = planApply(action, result, task, { tags, projects, descriptionMode });
+    const created = [];
+    for (const name of newTags) {
+      const tag = addTag({ name, color: TAG_COLORS[created.length % TAG_COLORS.length] });
+      if (tag?.id) created.push(tag);
+    }
+    if (created.length) updates.tagIds = [...new Set([...(updates.tagIds || task.tagIds || []), ...created.map((t) => t.id)])];
+    if (!Object.keys(updates).length) {
+      toast(skipped.length ? `Nic nového: ${skipped.join(", ")}` : "Úkol už návrhu odpovídá.", "info");
+      setProposal(null);
       return;
     }
-
-    setResult(null);
-    setNotice(null);
-    setActiveAction(null);
+    updateTask(task.id, updates);
+    if (updates.title) onTitleChange?.(updates.title);
+    const extra = [created.length && `nové štítky: ${created.map((t) => t.name).join(", ")}`, ...skipped].filter(Boolean);
+    toast(`Návrh AI použit${extra.length ? ` (${extra.join("; ")})` : ""}`, "success");
+    setProposal(null);
   };
 
-  const dismiss = () => { setResult(null); setNotice(null); setActiveAction(null); };
-
+  if (!canEditContent) return null;
   return (
-    <div style={{ marginBottom: 16 }}>
-      <button
-        onClick={() => setOpen((v) => !v)}
-        style={{
-          display: "flex", alignItems: "center", gap: 6, width: "100%",
-          background: open ? "var(--accent-soft)" : "transparent",
-          border: `1px solid ${open ? "var(--accent-2)" : "var(--border-soft)"}`,
-          borderRadius: 9, padding: "7px 10px", cursor: "pointer",
-          transition: "all .15s",
-        }}
-      >
-        <span style={{ fontSize: 14 }}>✨</span>
-        <span style={{ fontSize: 12, fontWeight: 700, color: open ? "var(--accent)" : "var(--text-2)", flex: 1, textAlign: "left" }}>
-          AI asistent
-        </span>
-        <Icon name={open ? "chevron-up" : "chevron-down"} size={13} color="var(--text-3)" strokeWidth={2} />
+    <section className="ta-root" aria-label="AI pomocník">
+      <button type="button" className="ta-toggle" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <Sparkles {...ICON} />
+        <span>AI pomocník</span>
+        <ChevronDown {...ICON} className="ta-chevron" />
       </button>
-
       {open && (
-        <div className="fi" style={{ marginTop: 8 }}>
-          <div style={{ display: "flex", gap: 5, flexWrap: "wrap", marginBottom: result || notice ? 10 : 0 }}>
-            {ACTIONS.map((a) => (
-              <button
-                key={a.id}
-                onClick={() => run(a.id)}
-                disabled={!!loading}
-                title={a.desc}
-                style={{
-                  display: "flex", alignItems: "center", gap: 5,
-                  padding: "6px 12px", borderRadius: 7, fontSize: 12, fontWeight: 600,
-                  border: `1px solid ${activeAction === a.id ? "var(--accent-2)" : "var(--border-soft)"}`,
-                  background: activeAction === a.id ? "var(--accent-soft)" : "var(--bg-2)",
-                  color: activeAction === a.id ? "var(--accent)" : "var(--text-2)",
-                  cursor: loading ? "wait" : "pointer",
-                  opacity: loading && loading !== a.id ? 0.5 : 1,
-                  transition: "all .12s",
-                }}
-              >
-                {loading === a.id
-                  ? <span style={{ display: "inline-block", animation: "spin .7s linear infinite", fontSize: 12 }}>◌</span>
-                  : <Icon name={a.icon} size={11} color="currentColor" strokeWidth={2} />
-                }
-                {a.label}
-              </button>
-            ))}
+        <div className="ta-body">
+          <div className="ta-actions" role="group" aria-label="Co má AI navrhnout">
+            {ACTIONS.map((a) => {
+              const Icon = ICONS[a.id];
+              return (
+                <Button key={a.id} size="sm" variant={current?.action === a.id ? "primary" : "secondary"} title={a.hint}
+                  loading={loading === a.id} disabled={!!loading && loading !== a.id} onClick={() => run(a.id)}>
+                  {loading !== a.id && <Icon {...ICON} />} {a.label}
+                </Button>
+              );
+            })}
           </div>
-
-          {notice && <AiNotice notice={notice} />}
-
-          {result !== null && (
-            <div className="fi" style={{
-              background: "var(--bg-2)", border: "1px solid var(--border-soft)",
-              borderRadius: 10, padding: "10px 12px",
-            }}>
-              <ResultView action={activeAction} result={result} />
-              {activeModel && (
-                <div style={{ fontSize: 10.5, color: "var(--text-3)", marginTop: 8, display: "flex", alignItems: "center", gap: 4, justifyContent: "flex-end" }}>
-                  <span>🤖</span>
-                  <span>Model: {activeModel}</span>
-                </div>
-              )}
-              <div style={{ display: "flex", gap: 6, marginTop: 10 }}>
-                <button
-                  onClick={apply}
-                  style={{
-                    flex: 1, padding: "7px", borderRadius: 7, border: "none",
-                    background: "var(--accent)", color: "var(--bg)", fontSize: 12.5, fontWeight: 600, cursor: "pointer",
-                  }}
-                >
-                  Použít
-                </button>
-                <button
-                  onClick={dismiss}
-                  style={{
-                    padding: "7px 12px", borderRadius: 7,
-                    border: "1px solid var(--border-soft)", background: "transparent",
-                    color: "var(--text-2)", fontSize: 12, cursor: "pointer",
-                  }}
-                >
-                  Zahodit
-                </button>
+          {loading && <p className="ta-status" role="status">AI připravuje návrh…</p>}
+          {problem && <Notice type={problem.tone} title={problem.title}>{problem.message}</Notice>}
+          {current && (
+            <div className="ta-proposal">
+              <Proposal {...current} task={task} tags={tags} projects={projects} />
+              {current.model && <p className="ta-model">Model: {current.model}</p>}
+              <div className="ta-buttons">
+                {current.action === "description" && (task.description || "").trim() ? (
+                  <>
+                    <Button size="sm" variant="primary" onClick={() => apply("append")}>Přidat k popisu</Button>
+                    <Button size="sm" variant="secondary" onClick={() => apply("replace")}>Nahradit popis</Button>
+                  </>
+                ) : (
+                  <Button size="sm" variant="primary" onClick={() => apply()}>Použít</Button>
+                )}
+                <Button size="sm" variant="ghost" onClick={() => setProposal(null)}>Zahodit</Button>
               </div>
             </div>
           )}
         </div>
       )}
-    </div>
+    </section>
   );
 }
 
-function AiNotice({ notice }) {
-  const isError = notice.severity === "error";
-  const isWarning = notice.severity === "warning";
-  const color = isError ? "var(--red)" : isWarning ? "var(--orange)" : "var(--accent)";
-  const bg = isError ? "var(--red-soft)" : isWarning ? "var(--orange-soft)" : "var(--accent-soft)";
+function Row({ label, children }) {
+  return <div className="ta-row"><dt>{label}</dt><dd>{children}</dd></div>;
+}
 
+function Chips({ items, known }) {
+  if (!items.length) return <span className="ta-none">Žádné</span>;
   return (
-    <div style={{
-      padding: "9px 11px",
-      borderRadius: 9,
-      border: `1px solid ${color}33`,
-      background: bg,
-      color: "var(--text-2)",
-      marginBottom: 10,
-      fontSize: 12,
-      lineHeight: 1.45,
-    }}>
-      <strong style={{ color }}>{notice.title}</strong>
-      <span> — {notice.message}</span>
-    </div>
+    <span className="ta-chips">
+      {items.map((t) => <span key={t} className="ta-chip" data-new={known && !known(t) ? "" : undefined}>#{t}{known && !known(t) ? " · nový" : ""}</span>)}
+    </span>
   );
 }
 
-function ResultView({ action, result }) {
-  if (action === "optimize" && result) {
+function Proposal({ action, result, task, tags, projects }) {
+  const knownTag = (name) => tags.some((t) => t.name.toLowerCase() === name.toLowerCase());
+  if (action === "optimize") {
+    const projectExists = result.project && projects.some((p) => p.status !== "deleted" && p.name.toLowerCase() === result.project.toLowerCase());
     return (
-      <div>
-        <SectionLabel style={{ marginBottom: 10 }}>
-          Návrh optimalizace
-        </SectionLabel>
-        <OptimizeRow icon="edit-2" label="Název">
-          <span style={{ fontSize: 13, color: "var(--text)", fontWeight: 600 }}>{result.optimizedTitle}</span>
-        </OptimizeRow>
-        <OptimizeRow icon="folder" label="Projekt">
-          {result.suggestedProject
-            ? <span style={{ fontSize: 13, color: "var(--accent)" }}>{result.suggestedProject}</span>
-            : <span style={{ fontSize: 12, color: "var(--text-3)", fontStyle: "italic" }}>Žádný</span>}
-        </OptimizeRow>
-        <OptimizeRow icon="tag" label="Tagy">
-          {result.suggestedTags?.length > 0
-            ? <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
-                {result.suggestedTags.map((tag, i) => (
-                  <span key={i} style={{ fontSize: 11, fontWeight: 600, padding: "2px 8px", borderRadius: 5, background: "var(--accent-soft)", color: "var(--accent)" }}>
-                    #{tag}
-                  </span>
-                ))}
-              </div>
-            : <span style={{ fontSize: 12, color: "var(--text-3)", fontStyle: "italic" }}>Žádné</span>}
-        </OptimizeRow>
-        <OptimizeRow icon="clock" label="Odhad">
-          <span style={{ fontSize: 13, color: "var(--text-2)" }}>
-            {result.timeEstimate}
-            <span style={{ fontSize: 11, color: "var(--text-3)", marginLeft: 6 }}>(jen informace)</span>
-          </span>
-        </OptimizeRow>
-        <OptimizeRow icon="list" label="Podúkoly">
-          <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-            {result.subtasks?.map((s, i) => (
-              <div key={i} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--text)" }}>
-                <div style={{ width: 5, height: 5, borderRadius: "50%", background: "var(--accent)", flexShrink: 0 }} />
-                {s}
-              </div>
-            ))}
-          </div>
-        </OptimizeRow>
-      </div>
+      <dl className="ta-list">
+        <Row label="Název">{result.title || <span className="ta-none">beze změny</span>}</Row>
+        <Row label="Projekt">{result.project ? <>{result.project}{!projectExists && <span className="ta-none"> · neexistuje, nepřiřadí se</span>}</> : <span className="ta-none">Žádný</span>}</Row>
+        <Row label="Štítky"><Chips items={result.tags.filter(knownTag)} />{result.tags.some((t) => !knownTag(t)) && <span className="ta-none"> · neexistující se přeskočí</span>}</Row>
+        <Row label="Odhad">{result.estimate ? <>{result.estimate}{task.estimateMinutes != null && <span className="ta-none"> · odhad už má, nezmění se</span>}</> : <span className="ta-none">Žádný</span>}</Row>
+        <Row label="Podúkoly">{result.subtasks.length ? <ul className="ta-steps">{result.subtasks.map((s) => <li key={s}>{s}</li>)}</ul> : <span className="ta-none">Žádné</span>}</Row>
+      </dl>
     );
   }
-
-  if (action === "subtasks" && Array.isArray(result)) {
-    return (
-      <div>
-        <SectionLabel style={{ marginBottom: 6 }}>
-          Navržené podúkoly
-        </SectionLabel>
-        {result.map((s, i) => (
-          <div key={i} style={{ display: "flex", alignItems: "center", gap: 7, padding: "3px 0", fontSize: 13, color: "var(--text)" }}>
-            <div style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--accent)", flexShrink: 0 }} />
-            {String(s)}
-          </div>
-        ))}
-      </div>
-    );
-  }
-
-  if (action === "tags" && Array.isArray(result)) {
-    return (
-      <div>
-        <SectionLabel style={{ marginBottom: 6 }}>
-          Navržené tagy
-        </SectionLabel>
-        <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
-          {result.map((tag, i) => (
-            <span key={i} style={{ fontSize: 12, fontWeight: 600, padding: "3px 10px", borderRadius: 6, background: "var(--accent-soft)", color: "var(--accent)" }}>
-              # {String(tag)}
-            </span>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  if (action === "description" && typeof result === "string") {
-    return (
-      <div>
-        <SectionLabel style={{ marginBottom: 6 }}>
-          Navržený popis
-        </SectionLabel>
-        <div
-          dangerouslySetInnerHTML={{ __html: sanitizeHtml(renderMarkdown(result)) }}
-          style={{ fontSize: 13, color: "var(--text)", lineHeight: 1.5 }}
-        />
-      </div>
-    );
-  }
-
-  if (action === "priority" && result?.priority) {
-    const color = PRIORITY_COLORS[result.priority] ?? "var(--accent)";
-    return (
-      <div>
-        <SectionLabel style={{ marginBottom: 6 }}>
-          Navržená priorita
-        </SectionLabel>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span style={{ fontSize: 14, fontWeight: 800, color, background: color + "18", padding: "4px 12px", borderRadius: 7 }}>
-            {PRIORITY_LABELS[result.priority] ?? result.priority}
-          </span>
-          {result.reason && <span style={{ fontSize: 12, color: "var(--text-2)", fontStyle: "italic" }}>{result.reason}</span>}
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div style={{ fontSize: 13, color: "var(--text)", lineHeight: 1.5, whiteSpace: "pre-wrap" }}>
-      {typeof result === "string" ? result : JSON.stringify(result, null, 2)}
-    </div>
-  );
-}
-
-function OptimizeRow({ icon, label, children }) {
-  return (
-    <div style={{ display: "flex", gap: 8, padding: "5px 0", borderBottom: "1px solid var(--border)", alignItems: "flex-start" }}>
-      <div style={{ width: 70, flexShrink: 0, display: "flex", alignItems: "center", gap: 5, paddingTop: 1 }}>
-        <Icon name={icon} size={10} color="var(--text-3)" strokeWidth={2} />
-        <span style={{ fontSize: 11, color: "var(--text-3)", fontWeight: 600, textTransform: "uppercase", letterSpacing: ".05em" }}>{label}</span>
-      </div>
-      <div style={{ flex: 1, minWidth: 0 }}>{children}</div>
-    </div>
-  );
+  if (action === "subtasks") return <><h4 className="ta-h">Navržené podúkoly</h4><ul className="ta-steps">{result.map((s) => <li key={s}>{s}</li>)}</ul></>;
+  if (action === "tags") return <><h4 className="ta-h">Navržené štítky</h4><Chips items={result} known={knownTag} /></>;
+  if (action === "priority") return <><h4 className="ta-h">Navržená priorita</h4><p className="ta-priority" data-priority={result.priority}><strong>{PRIORITY_LABELS[result.priority]}</strong>{result.reason && <span> · {result.reason}</span>}</p></>;
+  return <><h4 className="ta-h">Navržený popis</h4><div className="ta-md" dangerouslySetInnerHTML={{ __html: sanitizeHtml(renderMarkdown(result)) }} /></>;
 }
