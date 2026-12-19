@@ -82,6 +82,15 @@ Dva buildy a snímky jsou v `scratch/pwa-update/`.
 - **Kontrola:** `npm run test:feedback` prošel **6/6** na desktopu v tmavém motivu a na iPhonu ve světlém. Prošly i kontroly obrazovek, které potvrzení a oznámení používají: quick, notes, tags, tags-advanced, trash, workspace, appearance, profile, delivery a team.
 - **Úklid `atlas-shell.css`:** odstraněno 42 pravidel s nikde nepoužitými třídami a ze 3 seznamů selektorů jen nepoužitá část, celkem −249 řádků. Třídy `l1`–`l4` zůstávají, skládají se dynamicky v přehledu (`streak-cell`).
 
+## 3e. Skupina 2 zapnutá v produkci (19. 12.)
+
+- **Prostor**, **Štítky** a **Koš** mají v produkčním buildu výchozí `true` (`vite.config.js`, `on()`).
+- Spolu s nimi je v produkci od stejného dne nový detail úkolu z etapy 5.
+- **Nouzové vypnutí:** ve Vercelu `VITE_WORKSPACE_PILOT=false`, `VITE_TAGS_PILOT=false` nebo `VITE_TRASH_PILOT=false` a nové nasazení. Build s vypnutými přepínači neobsahuje `SpaceSettings`, `TagStudio` ani `TrashStudio`.
+- **Živá DB (jen čtení):** existují funkce `tag_studio_change`, `create_workspace_invite` a `accept_workspace_invite`. Smí je volat `authenticated`, `anon` ne. Migrace se nemění.
+- **Kontroly proti `main` s etapou 5:** `test:workspace`, `test:tags`, `test:tags-advanced`, `test:trash`, `test:etapa5`, `test:shell`, `test:pwa-update`, `test:quick`, 414 jednotkových testů, lint a build.
+- **Neověřeno:** fyzický iPhone a souběžná práce na dvou zařízeních. Šablony a předvolby AI v Prostoru se ukládají místně v prohlížeči.
+
 ## 3d. Chybové obrazovky, zkratky, týdenní úklid a AI třídění (19. 12.)
 
 - **Chybové obrazovky** (`ErrorBoundary`, `src/feedback/ErrorFallback.jsx`) jsou v novém stylu:
@@ -108,7 +117,7 @@ Dva buildy a snímky jsou v `scratch/pwa-update/`.
   - `npm run test:cleanup` 6/6 (úklid a třídění na desktopu i iPhonu, falešná AI);
   - `test:shell` 109 včetně zkratek.
 
-## 3c. Skupina 1 zapnutá v kódu (čeká na souhlas s odesláním)
+## 3c. Skupina 1 zapnutá v produkci (19. 12.)
 
 - Ve `vite.config.js` je pro produkční build výchozí hodnota `true` u `VITE_APPEARANCE_PILOT`, `VITE_PROFILE_PILOT`, `VITE_DELIVERY_PILOT` a `VITE_TEAM_PILOT`.
 - `VITE_WORKSPACE_PILOT` zůstává vypnutý, protože mění i výchozí hodnoty v QuickAdd a detailu úkolu, na kterých teď pracuje Codex.

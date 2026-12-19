@@ -159,7 +159,11 @@ Po schválení rozšíření pilotu přibylo sedm předvoleb, správa vlastních
   - týdenní úklid posílá úkoly do koše místo mazání a *Ponechat vše* ukáže jedno oznámení;
   - AI třídění doplňuje jen chybějící údaje.
 - **Kontrola:** `test:feedback` 10/10, `test:cleanup` 6/6.
-- **Připraveno · skupina 1:** Vzhled, Profil, Doručování a Tým jsou zapnuté v produkčním buildu. Prostor zatím ne. Na `main` až po souhlasu.
+- **V produkci od 19. 12.:**
+  - skupina 1: Vzhled, Profil, Doručování a Tým;
+  - skupina 2: Prostor, Štítky a Koš;
+  - nový detail úkolu z etapy 5.
+- **Nouzové vypnutí:** `VITE_<SKUPINA>_PILOT=false` ve Vercelu.
 
 ### Etapa 8 · Administrace · 18. 12. 2026
 
