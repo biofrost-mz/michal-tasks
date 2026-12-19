@@ -82,9 +82,9 @@ Ve složce `scratch` bylo před vznikem vzorníku 32 souborů `zentero-*/preview
 | 5 | Úkoly | `zentero-ukoly` | Stavové kolečko, pořadí sloupců a karty | TasksPage · AtlasTaskCard · SwipeTaskCard |
 | 5 | [Projekty](etapa-5-projekty.md) | `zentero-projekty` | Pilot přehledu, detailu, poznámek a Kanbanu | ProjectStudio · ProjectContent · `test:projects` |
 | 5 | [Projektový AI chat](etapa-5-projektovy-chat.md) | `zentero-chat` | Konverzace, výběr podkladů, úkoly a poznámky po potvrzení | ProjectAssistant · ChatTools · `test:project-chat` |
-| 6 | Plán | `zentero-plan` | Kalendář, posuny a kapacita | TimelinePage |
-| 6 | Týdenní revize | `zentero-revize` | Výsledek revize a další kroky | WeeklyCleanup |
-| 6 | Přehled | `zentero-prehled` | Dnes, klasické rozložení, statistiky a doporučení | DashboardPage · AIDailyPlan |
+| 6 | [Plán](etapa-6-plan.md) | `zentero-plan` | Pilot časové osy, agendy, přesunů a kapacity | TimelinePage · WorkPlan |
+| 6 | [Týdenní revize](etapa-6-tydenni-revize.md) | `zentero-revize` | Pilot fronty, historie, kapacity a priorit | WeeklyCleanup · Review |
+| 6 | [Přehled](etapa-6-prehled.md) | `zentero-prehled` | Pilot Dnes a Klasické, Můj den, statistiky a doporučení | DashboardPage · AIDailyPlan |
 | 7 | Přístup k účtu | `zentero-prihlaseni` | Přihlášení, registrace a obnova hesla | AuthGate |
 | 7 | První spuštění | `zentero-start` | První kroky a přeskočení průvodce | OnboardingWizard · GettingStartedCard |
 | 8 | Administrace a statistiky | `zentero-admin` | Filtry, porovnání, rizika a grafy | AdminPage |
@@ -118,7 +118,7 @@ Ve složce `scratch` bylo před vznikem vzorníku 32 souborů `zentero-*/preview
 | Stav teď, Další krok, Důkaz a Historie, návrat do filtru | **chybí a počká (etapy 3 a 5)** — TaskDrawer, nový detail a zachování navigačního kontextu. |
 | Dnes — závazek, kontrola, vlastní výběr | **chybí a počká (etapa 6)** — DashboardPage a AIDailyPlan mají dnešní úkoly a Top, chybí typ kontroly. |
 | Čekám — kontrola a ověřený follow-up | **v práci** — `followupService` a jeho testy oddělují kopírování a evidenci odeslání; řazení podle kontroly čeká na etapu 6. |
-| Týdenní revize — závazky, čekání, další krok, tři priority | **v práci** — `WeeklyCleanup.jsx` obsahuje revizi a AI návrhy, požadované pořadí a další krok čekají na etapu 6. |
+| Týdenní revize — závazky, čekání, další krok, tři priority | **v práci** — [pilot revize](etapa-6-tydenni-revize.md) obsahuje řazení Závazky, čekání a tři navržené priority s dalším krokem. Zbývá ověřit živé služby a Safari. |
 | Inbox — název, další krok a podobnosti | **v práci** — QuickTodosPage umožňuje zachycení a převod, doplnění dalšího kroku a podobnosti čekají na etapu 4. |
 | Konečný projekt a trvalá agenda | **chybí a počká (etapa 5)** — ProjectsPage používá stavy projektů; samostatný typ trvalé agendy není součástí tohoto pilotu. |
 | Zachovat čtyři stavy | **hotovo a ověřeno** — `constants.js` STATUSES a testy stavu a mutací. |

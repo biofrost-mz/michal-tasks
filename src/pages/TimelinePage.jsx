@@ -1,3 +1,4 @@
+import WorkPlan from "./plan/WorkPlan.jsx";
 import React, { useMemo, useState } from "react";
 import { useApp } from "../context/AppContext.jsx";
 import { parseYMD, projectColor, startOfToday } from "../utils.js";
@@ -835,7 +836,7 @@ function CellAddModal({ addingForCell, onClose, onAdd }) {
   );
 }
 
-export default function TimelinePage() {
+function LegacyTimelinePage() {
   const {
     tasks,
     projects,
@@ -1248,4 +1249,16 @@ export default function TimelinePage() {
       ) : null}
     </div>
   );
+}
+
+const planPilot = import.meta.env.VITE_PLAN_PILOT === "true" || (
+  import.meta.env.DEV && import.meta.env.VITE_PLAN_PILOT !== "false" &&
+  new URLSearchParams(globalThis.location?.search).get("plan") !== "0"
+);
+
+export default function TimelinePage() {
+  const app = useApp();
+  return planPilot
+    ? <WorkPlan key={JSON.stringify([app.userId,app.activeWorkspaceId])} app={app} />
+    : <LegacyTimelinePage />;
 }

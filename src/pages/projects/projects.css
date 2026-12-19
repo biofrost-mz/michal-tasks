@@ -645,16 +645,6 @@
     margin-right: 8px;
   }
 }
-@container (max-width:1000px) {
-  .pj-jumps {
-    display: flex;
-    margin-bottom: 8px;
-  }
-  .pj-jumps button {
-    padding: 0 6px;
-    flex: none;
-  }
-}
 @container (max-width:759px) {
   .pj-list .pj-card {
     grid-template-columns: 65px minmax(0, 1fr);
@@ -850,4 +840,81 @@
 }
 .pj-page .pj-pick .zt-trigger {
   opacity: 0;
+}
+
+.pj-grid .pj-card {
+  grid-template-rows: auto 1fr auto auto;
+}
+.pj-grid .pj-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.22;
+}
+.pj-jumps button span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+}
+@container (max-width:1000px) {
+  .pj-jumps {
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+    margin-bottom: 8px;
+    gap: 4px;
+    padding: 3px;
+  }
+  .pj-jumps button {
+    background: var(--zt-panel);
+    border: 1px solid var(--zt-line);
+    color: var(--zt-text);
+    padding: 0 4px;
+    min-height: 42px;
+  }
+}
+@container (max-width:540px) {
+  .pj-jumps button {
+    flex-direction: column;
+    padding: 6px 2px;
+    gap: 3px;
+    font-size: 12px;
+  }
+  .pj-lanes {
+    grid-template-columns: repeat(4, 90%);
+    scroll-snap-type: x proximity;
+  }
+  .pj-lane { scroll-snap-align: start; }
+  .pj-pick { height: 42px; width: 38px; }
+}
+@container (max-width:759px) {
+  .pj-page:has([data-section="board"]) .pj-hero {
+    padding: 12px;
+    min-height: 0;
+    margin-bottom: 10px;
+    flex-wrap: nowrap;
+  }
+  .pj-page:has([data-section="board"]) .pj-hero :is(.pj-progress, .pj-emblem, small, p) {
+    display: none;
+  }
+  .pj-page:has([data-section="board"]) .pj-hero .pj-copy {
+    flex: 1;
+    order: 0;
+  }
+  .pj-page:has([data-section="board"]) .pj-hero h1 {
+    font-size: 18px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+.pj-tile .pj-open {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  line-height: 1.45;
 }

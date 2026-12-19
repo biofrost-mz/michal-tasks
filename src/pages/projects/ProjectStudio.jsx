@@ -1,3 +1,4 @@
+import {theme} from "./projectTheme.js";
 import { useState } from "react";
 import {
   Star,
@@ -43,14 +44,6 @@ const order = options({
   progress: "Podle průběhu",
   count: "Počet úkolů",
 });
-const theme = (p) => {
-  const idx = colors.findIndex(
-    (c) => c.toLowerCase() === p.color?.toLowerCase(),
-  );
-  return idx >= 0
-    ? idx
-    : Array.from(p.id).reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 6, 0);
-};
 function describe(p, tasks, favorites, today) {
   const active = tasks
     .filter((t) => t.status !== "done")

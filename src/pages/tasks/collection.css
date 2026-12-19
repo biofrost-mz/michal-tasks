@@ -712,3 +712,31 @@
     flex-wrap: wrap;
   }
 }
+
+.tc-root [data-view="cards"] .tc-row .tc-title {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 20px;
+}
+.tc-duration {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+@container (max-width:760px) {
+  .tc-root [data-view="list"] .tc-row .tc-title {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+  [data-view="list"][data-mobile="date"] .tc-row {
+    grid-template-columns: 30px minmax(0, 1fr) fit-content(26%) 30px;
+  }
+}

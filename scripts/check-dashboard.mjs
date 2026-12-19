@@ -1,0 +1,269 @@
+import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+import { chromium } from "playwright";
+import { createServer } from "vite";
+
+import { fixture } from "./task-fixture.mjs";
+const extra = `
+window.inserts=[]
+const day=i=>{const d=new Date();d.setDate(d.getDate()+i);return d.toLocaleDateString('sv-SE')}
+const space=data["ws-a"]
+space.projects=["Studio Forma","Edice Sever","Kavárna Vlnka","Zentero"].map((name,i)=>({...space.projects[0],name,id:"p"+(i+1),description:"[color:"+["#00855d","#7552cf","#c36028","#2869ce"][i]+"]"}))
+const titles=["Mobilní verze","Návrh obálky","Focení menu","Testování","Revize návrhu","Kontrola sazby","Výběr fotek","Kalendář","Předání webu","Odeslat do tisku","Nové menu","Úprava ikon","Doplnit reference","Podklady k tisku","Ověřit notifikace","Schválit ceník"]
+space.tasks=titles.map((title,i)=>({...space.tasks[0],title,id:"t"+i,project_id:"p"+(i%4+1),due_date:i===15?"2020-01-01":i===12?day(5):null,estimate_minutes:i===14?null:[120,90,180,60,90,60,60,60,60,60,90,60,45,60,0,45][i],status:i===0?"doing":i===3?"done":i===4?"waiting":"todo"}))
+const dates=Object.fromEntries([0,0,1,0,1,4,4,1,5,6,6,5].map((n,i)=>["t"+i,{date:day(n)}]))
+const initial={dates,capacity:360,exceptions:Object.fromEntries([0,1,4,5,6].map(i=>[day(i),{minutes:i===0?240:360}]))}
+
+space.tasks.forEach((task,i)=>{task.subtasks=[];task.waiting_for=i===4?"Na schválení":null;task.priority=["high","medium","low",null][i%4]})
+space.tasks[0].subtasks=[{id:"s1",text:"Sjednotit rozestupy",done:true},{id:"s2",text:"Zkontrolovat ovládání",done:false}]
+space.tasks[0].starred=true
+space.tasks[0].description="Doladit přehled pro mobil i tablet."
+space.tasks[3].completed_at=new Date().toISOString()
+space.tags=[{id:"web",name:"Web",color:"#3076e6",workspace_id:"ws-a"}]
+space.notes=[{id:"n1",title:"Zápis z konzultace",content:"<p>Kontrola návrhu.</p>",workspace_id:"ws-a",updated_at:new Date().toISOString()}]
+const original=supabase.from
+supabase.from=(table)=>{
+ if(table!=="personal_work_plans")return new Proxy(original(table),{get(target,key){if(key==="insert")return row=>{window.inserts.push({table,row});return {error:null}};return target[key]}})
+ let payload,owner,rev
+ const chain={select(){return chain},match(v){owner=v;return chain},eq(k,v){rev=v;return chain},insert(v){owner=payload=v;return chain},update(v){payload=v;return chain},async maybeSingle(){
+ if(!owner?.workspace_id||owner.user_id!==user.id)throw Error("scope")
+ const key="plan-"+owner.workspace_id
+ const old=JSON.parse(localStorage.getItem(key))||(owner.workspace_id==="ws-a"?{revision:"original",plan:initial}:null)
+ if(!payload)return {data:old}
+ if(window.reject||old&&rev!==old.revision)return {data:null}
+ localStorage.setItem(key,JSON.stringify(payload));return {data:payload}
+ }}
+ return chain
+}
+`;
+const dir = "scratch/etapa6-dashboard";
+await mkdir(dir, { recursive: true });
+const server = await createServer({
+  server: { host: "127.0.0.1", port: 0, open: false },
+  logLevel: "error",
+});
+let browser;
+try {
+  await server.listen();
+  const origin = new URL(server.resolvedUrls.local[0]).origin;
+  browser = await chromium.launch({
+    executablePath:
+      process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
+  });
+  for (const [width, legacy] of process.env.DETAIL_WIDTH
+    ? [[Number(process.env.DETAIL_WIDTH), false]]
+    : [
+        [1440, false],
+        [1024, false],
+        [768, false],
+        [390, false],
+        [320, false],
+        [375, false],
+        [1440, true],
+      ]) {
+    const context = await browser.newContext({
+      viewport: { width, height: 900 },
+      colorScheme: width === 390 ? "dark" : "light",
+      hasTouch: width < 768,
+      serviceWorkers: "block",
+    });
+    await context.addInitScript(() => {
+      localStorage.setItem("lastWorkspaceId", "ws-a");
+      localStorage.setItem("mt3:onboarding_done", "1");
+    });
+    await context.route("**/*", (route) => {
+      const url = new URL(route.request().url());
+      if (url.origin !== origin) return route.abort();
+      if (url.pathname === "/src/supabase.js")
+        return route.fulfill({
+          contentType: "application/javascript",
+          body: fixture.replace("innerWidth===320", "innerWidth===375") + extra,
+        });
+      return route.continue();
+    });
+    const page = await context.newPage();
+    page.setDefaultTimeout(12000);
+    const errors = [];
+    page.on(
+      "pageerror",
+      (e) => console.error(e.message) || errors.push(e.message),
+    );
+    await page.goto(origin + (legacy ? "/?nav=0#dashboard" : "/#dashboard"), {
+      waitUntil: "domcontentloaded",
+      timeout: 90000,
+    });
+    await page.locator(".boot").waitFor({ state: "detached" });
+    await page.locator(".zd .banner").first().waitFor();
+    const snap = async (mode) => {
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(300);
+      await page.screenshot({
+        path: dir + "/" + mode + width + (legacy ? "-legacy" : "") + ".png",
+      });
+      assert(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth + 1,
+        ),
+        mode + " overflow",
+      );
+    };
+
+    const root = page.locator(".zd-page");
+    const click = (name) =>
+      root
+        .getByRole("button", { name, exact: typeof name === "string" })
+        .first()
+        .click();
+    const modal = page.locator(".zd [role=dialog]").last();
+    const close = () => page.keyboard.press("Escape");
+    await snap("today");
+    assert(
+      await root.evaluate((el) => el.scrollWidth <= el.clientWidth + 2),
+      "content overflow",
+    );
+    await click("Přizpůsobit přehled");
+    await snap("custom");
+    await modal.getByText("Klasické", { exact: true }).click();
+    await modal.getByText("Hotovo", { exact: true }).click();
+    await snap("classic");
+    await click("Přizpůsobit přehled");
+    await modal.getByText("Dnes", { exact: true }).click();
+    await close();
+    await click("Všechny filtry");
+    await snap("filters");
+    await close();
+    if (width !== 375) {
+      await click("Nový úkol");
+      await modal.getByLabel("Název úkolu").fill("Nový první krok");
+      await snap("edit");
+      await modal.getByRole("button", { name: "Přidat úkol" }).click();
+      await modal.waitFor({ state: "detached" });
+      const row = await page.evaluate(
+        () => window.inserts.find((w) => w.table === "tasks")?.row,
+      );
+      assert.equal(row.workspace_id, "ws-a");
+      await click("Upravit");
+      await snap("day");
+      await modal.getByRole("button", { name: /Focení menu/ }).click();
+      await modal.getByText(/Uložit výběr/).click();
+      await modal.waitFor({ state: "detached" });
+      assert(
+        await page.evaluate(
+          () =>
+            JSON.parse(localStorage.getItem("plan-ws-a")).plan.dates.t2.date,
+        ),
+      );
+      await click(/Stav · Mobilní verze/);
+      await modal.getByText("Čekám", { exact: true }).click();
+      await modal.waitFor({ state: "detached" });
+      assert(
+        (await page.evaluate(() => window.writes)).some(
+          (w) =>
+            w.patch.status === "waiting" && w.filters.workspace_id === "ws-a",
+        ),
+      );
+    } else {
+      assert.equal(await root.locator(".quick").count(), 0);
+      assert.equal(await page.evaluate(() => window.writes.length), 0);
+    }
+    if (width === 1440 && !legacy) {
+      await click(/Série/);
+      await modal.locator(".weekChart").waitFor();
+      await snap("activity");
+      await close();
+      await click("Řazení a skupiny");
+      await snap("sort");
+      await close();
+      await click("Hledat v přehledu");
+      await modal.getByLabel("Hledat úkoly").fill("foceni");
+      await modal.getByText("Focení menu", { exact: true }).waitFor();
+      await close();
+      await click("Nový úkol");
+      await modal.getByRole("button", { name: /Nový projekt/ }).click();
+      const sub = page.locator(".nestedProject");
+      await sub.getByLabel("Název projektu").fill("Test projektu");
+      await snap("project");
+      await sub.getByRole("button", { name: "Vytvořit projekt" }).click();
+      await sub.waitFor({ state: "detached" });
+      await modal.getByText("Test projektu", { exact: true }).first().waitFor();
+      await close();
+      await click(/Více · Mobilní verze/);
+      await modal.getByText("Upravit nebo přesunout").click();
+      await modal.getByLabel("Název úkolu").fill("Mobilní verze po revizi");
+      await modal.getByRole("button", { name: "Uložit úkol" }).click();
+      await modal.waitFor({ state: "detached" });
+      assert(
+        await page.evaluate(() =>
+          window.writes.some(
+            (w) =>
+              w.patch.title === "Mobilní verze po revizi" &&
+              w.filters.id === "t0",
+          ),
+        ),
+      );
+      await click("Naplánovat den");
+      await snap("suggestions");
+      assert.equal(
+        await modal
+          .locator(".proposals section:first-child [aria-pressed=true]")
+          .count(),
+        0,
+      );
+      await modal.locator(".proposalMain").first().click();
+      await modal.getByText(/Přidat do mého dne/).waitFor();
+      await close();
+      await click("Nový úkol");
+      await modal.getByRole("combobox").first().click();
+      await modal.getByRole("option", { name: /Studio Forma/ }).click();
+      await modal.locator(".tagPicker summary").click();
+      await modal
+        .locator(".tagPicker")
+        .getByText("Web", { exact: true })
+        .first()
+        .click();
+      await snap("tags");
+      await close();
+      await click("Přidat více úkolů");
+      await modal
+        .locator("textarea")
+        .first()
+        .fill("Koupit papír\nVytisknout náhledy");
+      await modal.getByText("Navrhnout úkoly", { exact: true }).click();
+      await modal.locator(".batchItem").last().waitFor();
+      assert.equal(await modal.locator(".batchItem").count(), 2);
+      await snap("batch");
+      await close();
+      await page.evaluate(() =>
+        window.dispatchEvent(new CustomEvent("openQuickAddModal")),
+      );
+      await page.locator(".modal-dialog").first().waitFor();
+      await close();
+      await page
+        .locator(".modal-dialog")
+        .first()
+        .waitFor({ state: "detached" });
+      await page.evaluate(() => (window.reject = true));
+      await click(/Stav · Mobilní verze/);
+      await modal.getByText("To do", { exact: true }).click();
+      await modal.getByRole("alert").waitFor();
+      await close();
+      await page.evaluate(() => (window.reject = false));
+      await page.locator(".zs-space-btn").click();
+      await page
+        .getByRole("dialog", { name: "Pracovní prostory" })
+        .getByRole("button", { name: /Domácnost/ })
+        .click();
+      await root.getByText("Koupit mléko", { exact: true }).first().waitFor();
+      assert.equal(await root.getByText(/Mobilní verze/).count(), 0);
+      await page.goto(origin + "/?dashboard=0#dashboard");
+      await page.locator(".dashboard-content").waitFor({ timeout: 20000 });
+      assert.equal(await root.count(), 0);
+    }
+    assert.deepEqual(errors, []);
+    console.log(width, legacy ? "legacy" : "pilot", "OK");
+    await context.close();
+  }
+} finally {
+  await browser?.close();
+  await server.close();
+}

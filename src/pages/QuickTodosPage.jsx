@@ -44,6 +44,8 @@ function QuickTodoCard({ todo, onArchive, onDelete, onPromote, isPromoting = fal
   const toast = useToast();
   const confirm = useConfirm();
   const [menu, setMenu] = useState(false);
+  const [expandedRow, setExpandedRow] = useState(false);
+  const hasMore = quickPilot && (todo.tags?.length > 2 || todo.tags?.some(tag => tag.length > 18) || todo.description?.length > 64 || todo.text?.length > 65);
   const [offsetX, setOffsetX] = useState(0);
   const [swiping, setSwiping] = useState(false);
   const [exiting, setExiting] = useState(false);
@@ -385,18 +387,22 @@ function QuickTodoCard({ todo, onArchive, onDelete, onPromote, isPromoting = fal
           }}
           title={canEdit ? "Označit jako hotové" : "Jen ke čtení"}
         />
-        <div className="tcard-body">
+        <div className="tcard-body" data-collapsed={hasMore && !expandedRow}>
           <div className="tcard-title">{todo.text}</div>
           {(todo.priority || todo.dueDate || todo.tags?.length || todo.description) && (
             <div className="tcard-meta">
               {!quickPilot && <PrioChip priority={todo.priority} />}
               {todo.dueDate && <span className={`due ${quickPilot && todo.dueDate < localDay() ? "qq-late" : ""}`}>{quickPilot && <CalendarDays size={13}/>} {quickPilot ? labelDate(todo.dueDate) : todo.dueDate}</span>}
-              {todo.tags?.map((tag, i) => quickPilot ? <span className="qq-tag" key={i}>{tag}</span> : <TagPill key={i} name={tag} />)}
+              {(hasMore && !expandedRow ? todo.tags?.slice(0,2) : todo.tags)?.map((tag, i) => quickPilot ? <span className="qq-tag" key={i}>{tag}</span> : <TagPill key={i} name={tag} />)}
               {todo.description && (
-                <span className="qq-description" style={{ color: "var(--text-3)", fontSize: 13 }}>{quickPilot && <AlignLeft size={13}/>} {todo.description}</span>
+                <span className="qq-description" style={{ color: "var(--text-3)", fontSize: 13 }}>{quickPilot ? <><AlignLeft size={13}/><span>{todo.description}</span></> : todo.description}</span>
               )}
             </div>
           )}
+          {hasMore && <button type="button" className="qq-expand" aria-expanded={expandedRow}
+            onClick={event=>{event.stopPropagation();setExpandedRow(!expandedRow);}}>
+            {expandedRow ? "Sbalit" : todo.tags?.length>2 ? "Více · +" + (todo.tags.length-2) : "Zobrazit celé"}
+          </button>}
         </div>
         <div className="tcard-acts" onClick={(e) => e.stopPropagation()}>
           {quickPilot && todo.priority && <Flag className="qq-priority" size={17} fill="currentColor" style={{color: PRIORITY_CONFIG[todo.priority]?.color}} aria-label={PRIORITY_CONFIG[todo.priority]?.label}/> }
@@ -889,11 +895,11 @@ function QuickTodosWorkspace() {
         <div style={{
           display: "flex", alignItems: "center", gap: 8,
           padding: "8px 12px", borderRadius: 8, marginBottom: 8,
-          background: "rgba(34,197,94,0.12)", border: "1px solid rgba(34,197,94,0.3)",
-          fontSize: 12, color: "#22c55e", fontWeight: 600,
-          animation: "fadeIn .3s ease-out",
+          background: quickPilot ? "var(--accent-soft)" : "rgba(34,197,94,0.12)", border: quickPilot ? "1px solid var(--border)" : "1px solid rgba(34,197,94,0.3)",
+          fontSize: 12, color: quickPilot ? "var(--accent)" : "#22c55e", fontWeight: 600,
+          animation: quickPilot ? "none" : "fadeIn .3s ease-out",
         }}>
-          <Icon name="arrow-left" size={13} color="#22c55e" strokeWidth={2.5} />
+          <Icon name="arrow-left" size={13} color={quickPilot?"currentColor":"#22c55e"} strokeWidth={2.5} />
           Přejeď doleva pro splnění
         </div>
       )}

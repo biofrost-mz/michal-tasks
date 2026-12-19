@@ -18,6 +18,7 @@ Osobní webová a mobilní PWA aplikace pro správu úkolů, rychlých poznámek
 
 ### 1. Správa úkolů, lidí a čekání
 - **Úkoly (`TasksPage`, `AtlasTaskCard`, `TaskDrawer`):**
+  - [Pilot Plánu](docs/design-system/etapa-6-plan.md) odděluje osobní den práce od termínu úkolu. Vyžaduje migraci `20261219180000` a pro produkci `VITE_PLAN_PILOT=true`. Kontrola přes `npm run test:plan`.
   - [Pilot Moje úkoly](docs/design-system/etapa-5-ukoly.md) přidává seznam, tabulku a karty nad společnými daty. Ve vývoji je výchozí, v produkčním buildu jej zapíná `VITE_TASKS_PILOT=true`. Prohlížečové scénáře spouští `npm run test:tasks`.
   - Stavy `todo`, `doing`, `waiting`, `done`, priority (`low`, `medium`, `high`), podúkoly (`subtasks`), průběh a fáze (`phases`), tagy, hvězdička (`starred`), termíny (`dueDate`), připomínky (`remindAt`) a deterministické D&D řazení přes atomickou DB RPC `reorder_tasks(items)`.
   - **Chytré opakování (`recurrenceService.js`):** `daily`, `weekdays` (Po–Pá s přeskočením víkendu), `weekly`, `monthly` (korekce konců měsíců, např. 31. → 28./30.), `yearly`.
@@ -35,6 +36,8 @@ Osobní webová a mobilní PWA aplikace pro správu úkolů, rychlých poznámek
 - **AI Follow-up generátor (`TaskDrawer.jsx`, `followupService.js` → `followup_message`):** U čekajících úkolů vygeneruje návrh připomínky (přepínač *Tykání / Vykání*) s čistým kopírováním (**Kopírovat zprávu**) a samostatnou potvrzenou evidencí odeslání (**Zaznamenat odeslání**, vyžaduje potvrzení uživatele), správným `this` kontextem pro `supabase.functions.invoke` (`R01`) a session tokenem proti opožděnému potvrzení při přepnutí A→B→A (`R04`).
 - **AI roztřídění Inboxu (`AIInboxTriage.jsx` → `triage_inbox`):** Jedním klikem roztřídí až 15 nezařazených úkolů (doplní projekt, prioritu, termín, tagy).
 - **AI Denní plán (`AIDailyPlan.jsx`, `dailyPlanService.js` → `ai-daily-plan`):** Bere v potaz aktuální čas v `Europe/Prague`, `waiting_for` i `collaborators`, zobrazí klikací tlačítka zmíněných úkolů, 1-klik akci **Přidat N mezi Top úkoly** (`{ starred: true }`, beze změny termínů — `Z02`) a striktní izolaci stavu, cache i asynchronních požadavků podle `userId:workspaceId` (`R04`).
+- [Pilot Týdenní revize](docs/design-system/etapa-6-tydenni-revize.md) přidává průchod výběrem, historii, výhled a další kroky. V produkčním buildu jej zapíná `VITE_REVIEW_PILOT=true`. Kontrola přes `npm run test:review`.
+- [Pilot Přehledu](docs/design-system/etapa-6-prehled.md) propojuje Můj den s Plánem. Produkční sestavení vyžaduje `VITE_DASHBOARD_PILOT=true`, kontrola běží přes `npm run test:dashboard`.
 - **AI Týdenní čistka (`WeeklyCleanup.jsx` → `cleanup_review`):** Review úkolů bez aktivity ≥ 14 dní.
 - **AI Projektový plánovač & Chat (`ai-project-planner`, `gemini-project-chat`):** Vygenerování struktury nového projektu a kontextový chat nad existujícím projektem (včetně `waitingFor`, `collaborators` a popisů úkolů).
 

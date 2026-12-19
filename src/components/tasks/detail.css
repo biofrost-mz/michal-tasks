@@ -63,4 +63,39 @@
 .td-design .td-sub-row input[type=checkbox]{appearance:none;display:grid;place-items:center;border:1px solid var(--zt-muted);border-radius:50%;background:transparent;}
 .td-design .td-sub-row input[type=checkbox]:checked{border-color:var(--zt-action);background:var(--zt-action);}
 .td-design .td-sub-row input[type=checkbox]:checked::after{content:"";width:5px;height:9px;border:solid var(--zt-on-action);border-width:0 2px 2px 0;transform:rotate(45deg);margin-top:-2px;}
-@media(max-width:767px){.td-design .td-hero .detail-title{font-size:27px!important;}.td-design .td-body{padding-bottom:calc(var(--mobile-main-bottom-padding,80px) + 22px)!important;scroll-padding-bottom:var(--mobile-main-bottom-padding,80px)!important;}.td-design[data-zt] [role=dialog].zt-dialog{bottom:var(--mobile-main-bottom-padding,80px);border-radius:22px;max-height:calc(90dvh - var(--mobile-main-bottom-padding,80px));}}
+@media(max-width:767px){.td-title-field{--td-title-size:27px;}.td-design .td-body{padding-bottom:calc(var(--mobile-main-bottom-padding,80px) + 22px)!important;scroll-padding-bottom:var(--mobile-main-bottom-padding,80px)!important;}.td-design[data-zt] [role=dialog].zt-dialog{bottom:var(--mobile-main-bottom-padding,80px);border-radius:22px;max-height:calc(90dvh - var(--mobile-main-bottom-padding,80px));}}
+
+/* The hidden copy sizes the editable title even without field-sizing support. */
+.td-title-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 14px 0;
+}
+.td-design .td-title-field > :is(span, textarea.detail-title) {
+  grid-area: 1 / 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  font: 650 var(--td-title-size, clamp(25px, 3vw, 40px))/1.2 var(--zt-font);
+  letter-spacing: -0.025em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+  resize: none;
+  overflow: hidden;
+}
+.td-title-field span { visibility: hidden; }
+.td-design .td-title-field textarea:focus-visible {
+  outline: 2px solid #ffffffaa;
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+@media (max-width:767px) {
+  /* Override the mobile form font reset for both the title and its sizing copy. */
+  .td-design .td-title-field > :is(span, textarea.detail-title) {
+    font-size: var(--td-title-size) !important;
+  }
+}

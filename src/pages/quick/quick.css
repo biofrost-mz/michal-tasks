@@ -105,3 +105,19 @@
 .qq-tag-options{display:flex;flex-wrap:wrap;gap:6px;}
 .qq-tag-options .qq-tag{gap:5px;border:1px solid var(--zt-line);background:var(--zt-quiet);color:var(--zt-text);font:inherit;min-height:36px;cursor:pointer;}
 .qq-tag-options .qq-tag[aria-pressed=true]{border-color:var(--zt-action);color:var(--zt-action);}
+
+.qq-root .qq-expand {font:inherit;font-weight:600;font-size:12px;padding:7px 0;background:none;color:var(--zt-action);border:0;cursor:pointer}
+.qq-root .tcard-body[data-collapsed=true] :is(.tcard-title,.qq-description span) {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.qq-root .tcard-body[data-collapsed=true] .qq-tag {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60%}
+.qq-root .qq-description svg {flex:none}
+.qq-root .qq-description span {min-width:0;white-space:pre-wrap}
+.qq-design .qq-hero .tm-silk {opacity:.61}
+.qq-design .qq-capture textarea {field-sizing:content;max-height:30dvh}
+@media (max-width:767px){
+ .qq-design .qq-root {padding-bottom:max(96px,var(--mobile-main-bottom-padding,0px))}
+ .qq-root .qq-expand {min-height:36px}
+ .qq-design .qq-capture textarea {font-size:16px;line-height:24px;padding:10px 0}
+ .qq-design .qq-capture {gap:6px}
+ .qq-design .qq-capture textarea::placeholder {font-size:clamp(13px,4.1vw,16px);white-space:nowrap;text-overflow:ellipsis}
+ .qq-hero-tools button {min-height:36px}
+}

@@ -1,0 +1,95 @@
+import {
+  getPragueDateKey,
+  shiftDateKey,
+} from "../../services/taskStatsService.js";
+import { parseSmartTaskInput } from "../../utils/naturalDate.js";
+export const day = (n = 0) => shiftDateKey(getPragueDateKey(Date.now()), n);
+export const fmt = (d, opts = { day: "numeric", month: "numeric" }) =>
+  new Date(d + "T12:00Z").toLocaleDateString("cs-CZ", {
+    ...opts,
+    timeZone: "Europe/Prague",
+  });
+export const when = (d) =>
+  !d
+    ? "Bez termínu"
+    : d === day()
+      ? "Dnes"
+      : d === day(1)
+        ? "Zítra"
+        : d === day(-1)
+          ? "Včera"
+          : fmt(d);
+export const duration = (m) =>
+  m >= 60
+    ? Math.floor(m / 60) + " h" + (m % 60 ? " " + (m % 60) + " min" : "")
+    : m + " min";
+export const labels = {
+  todo: "To do",
+  doing: "Rozpracováno",
+  waiting: "Čekám",
+  done: "Hotovo",
+};
+export const priorities = {
+  high: "Vysoká",
+  medium: "Střední",
+  low: "Nízká",
+  none: "Bez priority",
+};
+export function parse(text, projects, options = []) {
+  const v = parseSmartTaskInput(text.replace(/\bdnes\b/gi, "dneska"), {
+    projects,
+    tags: options,
+  });
+  return {
+    title: v.title || text.trim(),
+    status: "todo",
+    p: v.projectId || 0,
+    priority: v.priority || "none",
+    due: v.dueDate || "",
+    tags: v.tagNames,
+    remindAt: v.remindAt,
+    remind: v.remindLabel || "",
+    min: 30,
+    steps: [],
+    createdAt: Date.now(),
+  };
+}
+export function score(t) {
+  return (
+    (t.overdue ? 100 : 0) +
+    (t.priority === "high" ? 40 : 0) +
+    (t.status === "doing" ? 20 : 0) +
+    (t.starred ? 15 : 0) +
+    (t.steps.length ? 5 : 0)
+  );
+}
+export const widgets = {
+  focus: "Hlavní úkol",
+  status: "Stav úkolů",
+  calendar: "Kalendář",
+  activity: "Aktivita",
+  projects: "Projekty",
+  notes: "Nedávné poznámky",
+};
+
+// Do not move a planned task or assume an unknown estimate fits without explicit selection.
+export function initialPicks(suggestions, committed, capacity) {
+  let remaining = capacity - committed.reduce((total, t) => total + t.min, 0);
+  const ids = [];
+  for (const t of suggestions) {
+    if (ids.length === 3) break;
+    if (!t.inToday) {
+      if (
+        t.locked ||
+        t.planDay ||
+        t.status === "waiting" ||
+        !t.min ||
+        t.min > remaining
+      )
+        continue;
+      remaining -= t.min;
+    }
+    ids.push(t.id);
+  }
+  return ids;
+}

@@ -216,3 +216,15 @@ Mazání projektů je sjednoceno s migrací 20261219150000: owner/admin, editor 
 - **Opravy:** opravuje návrat na původní chatový panel a opakované uložení zpráv. Testy už nezávisí na `.env`.
 - **Kontroly:** přibyla `test:etapa5` se 14 scénáři. Migraci chatu ověřil izolovaný Postgres. Prošly všechny kontroly.
 - **Stav 19. 12.:** sloučeno do main, migrace `20261219170000` aplikovaná, detail úkolu zapnutý v produkci. Zbývá zapnout Úkoly a Projekty, otestovat živé volání AI a fyzický iPhone.
+
+### Etapa 6 · Plán
+
+[Časová osa a agenda](docs/design-system/etapa-6-plan.md) jsou ve vývojovém pilotu. Osobní rozvrh, rezervace a vyrovnání kapacity vyžadují migraci 20261219180000. Před zapnutím v produkci ověřit skutečný přístup přes API a dotykovou práci v Safari. Týdenní revize a Přehled navazují samostatně.
+
+### Etapa 6 · Týdenní revize
+
+[Pilot revize](docs/design-system/etapa-6-tydenni-revize.md) je dostupný přes stávající událost otevření úklidu. Přidává filtrovanou frontu, vratnou místní historii, odhad kapacity a tři návrhy priorit. Před nasazením ověřit živou AI, osobní rozvrh a iOS Safari. Dalším celkem etapy 6 je Přehled.
+
+### Etapa 6 · Přehled
+
+[Pilot Přehledu](docs/design-system/etapa-6-prehled.md) používá osobní plán, stávající mutace úkolů a společné statistiky. Před zapnutím v produkci ověřit dostupnost osobního plánu a skutečný průchod mezi Přehledem a Plánem pro stejný účet a prostor.

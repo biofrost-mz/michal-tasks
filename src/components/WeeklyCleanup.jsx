@@ -17,7 +17,7 @@ import "../cleanup/cleanup.css";
 
 const ICON = { size: 15, strokeWidth: 1.75, "aria-hidden": true };
 
-export default function WeeklyCleanup({ onClose }) {
+function LegacyWeeklyCleanup({ onClose }) {
   const { tasks, updateTask, deleteTask, projects, pushUndo, canEditContent, uiSettings } = useApp();
   const toast = useToast();
   // Seznam se počítá k okamžiku otevření, aby úkoly během rozhodování neposkakovaly.
@@ -149,4 +149,17 @@ export default function WeeklyCleanup({ onClose }) {
       </Dialog>
     </DesignRoot>
   );
+}
+
+// Etapa 6 · týdenní revize (pilot). Bez pilotu zůstává úklid výše v novém stylu.
+const reviewPilot = import.meta.env.VITE_REVIEW_PILOT === "true" || (
+  import.meta.env.DEV && import.meta.env.VITE_REVIEW_PILOT !== "false" &&
+  new URLSearchParams(globalThis.location?.search).get("review") !== "0"
+);
+const Review = React.lazy(() => import("./review/Review.jsx"));
+
+export default function WeeklyCleanup({ onClose }) {
+  const app = useApp();
+  if (!reviewPilot) return <LegacyWeeklyCleanup onClose={onClose} />;
+  return <Review key={JSON.stringify([app.userId, app.activeWorkspaceId])} app={app} onClose={onClose} />;
 }

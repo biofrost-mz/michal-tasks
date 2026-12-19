@@ -12,7 +12,7 @@ import { isNoteUnlinked } from '../services/noteRelationsService.js'
 import { DesignRoot } from '../design/DesignRoot.jsx'
 import { Dialog, Field } from '../design/Controls.jsx'
 import { Button } from '../components/ui/index.js'
-import { ArrowLeft, CalendarClock, Link2, Palette, History, LayoutTemplate } from 'lucide-react'
+import { ArrowLeft, CalendarClock, Link2, Palette, History, LayoutTemplate, Sparkles } from 'lucide-react'
 import NotesLibrary from './notes/NotesLibrary.jsx'
 import TemplateDialog, { FormattingToolbar } from './notes/TemplateDialog.jsx'
 import { Cover, hues, marks, NoteMark, noteCover } from './notes/Cover.jsx'
@@ -840,28 +840,28 @@ function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDe
                 : "Uložení se nezdařilo · Zkusit znovu"}
             </button>
           )}
-          <button disabled={!canEditContent} onClick={()=>setAiOpen(v=>!v)} style={{ display:"flex", alignItems:"center", gap:5, padding:"5px 10px", borderRadius:8, border:`1px solid ${aiOpen ? "rgba(var(--accent-rgb),0.38)" : "var(--border)"}`, background:aiOpen ? "rgba(var(--accent-rgb),0.094)" : "rgba(245,158,11,.1)", color:"#fde68a", fontSize:12, fontWeight:700, cursor:"pointer" }}>
-            ✨ AI
+          <button disabled={!canEditContent} aria-expanded={aiOpen} className={notesPilot?"nl-ai":undefined} onClick={()=>setAiOpen(v=>!v)} style={{ display:"flex", alignItems:"center", gap:5, padding:"5px 10px", borderRadius:8, border:`1px solid ${aiOpen ? "rgba(var(--accent-rgb),0.38)" : "var(--border)"}`, background:aiOpen ? "rgba(var(--accent-rgb),0.094)" : "rgba(245,158,11,.1)", color:"#fde68a", fontSize:12, fontWeight:700, cursor:"pointer" }}>
+            {notesPilot ? <Sparkles size={14}/> : "✨"} AI
           </button>
           {!isMobile && (
             <>
-              <button style={{ display:"flex", alignItems:"center", gap:5, padding:"5px 10px", borderRadius:8, border:"1px solid var(--border)", background:"transparent", color:"var(--text-3)", fontSize:12, fontWeight:700, cursor:"pointer" }}>
+              {!notesPilot && <button style={{ display:"flex", alignItems:"center", gap:5, padding:"5px 10px", borderRadius:8, border:"1px solid var(--border)", background:"transparent", color:"var(--text-3)", fontSize:12, fontWeight:700, cursor:"pointer" }}>
                 Sdílet
-              </button>
+              </button>}
               <button onClick={() => window.dispatchEvent(new CustomEvent("notes:export-md"))} style={{ display:"flex", alignItems:"center", gap:5, padding:"5px 10px", borderRadius:8, border:"1px solid var(--border)", background:"transparent", color:"var(--text-3)", fontSize:12, fontWeight:700, cursor:"pointer" }}>
                 Export
               </button>
             </>
           )}
-          <button disabled={!canEditContent} onClick={onTogglePin} style={{ display:"flex", alignItems:"center", gap:5, padding:"5px 10px", borderRadius:8, border:`1px solid ${note.pinned ? "#f59e0b" : "var(--border)"}`, background:note.pinned ? "#f59e0b18" : "transparent", color:note.pinned ? "#f59e0b" : "var(--text-3)", fontSize:12, fontWeight:700, cursor:"pointer" }}>
+          <button disabled={!canEditContent} aria-label={note.pinned?"Odepnout poznámku":"Připnout poznámku"} aria-pressed={!!note.pinned} onClick={onTogglePin} style={{ display:"flex", alignItems:"center", gap:5, padding:"5px 10px", borderRadius:8, border:`1px solid ${note.pinned ? "#f59e0b" : "var(--border)"}`, background:note.pinned ? "#f59e0b18" : "transparent", color:note.pinned ? "var(--zt-warning, #f59e0b)" : "var(--text-3)", fontSize:12, fontWeight:700, cursor:"pointer" }}>
             <PinIcon size={13} filled={note.pinned} color="currentColor" />
           </button>
-          <button onClick={onToggleProps} style={{ display:"flex", alignItems:"center", gap:5, padding:"5px 10px", borderRadius:8, border:`1px solid ${showProps ? "rgba(var(--accent-rgb),0.38)" : "var(--border)"}`, background:showProps ? "var(--accent-soft)" : "transparent", color:showProps ? "var(--accent)" : "var(--text-3)", fontSize:12, fontWeight:700, cursor:"pointer" }}>
+          <button aria-label="Vlastnosti" aria-expanded={showProps} onClick={onToggleProps} style={{ display:"flex", alignItems:"center", gap:5, padding:"5px 10px", borderRadius:8, border:`1px solid ${showProps ? "rgba(var(--accent-rgb),0.38)" : "var(--border)"}`, background:showProps ? "var(--accent-soft)" : "transparent", color:showProps ? "var(--accent)" : "var(--text-3)", fontSize:12, fontWeight:700, cursor:"pointer" }}>
             <Icon name="settings" size={13} color="currentColor" strokeWidth={2} />
             {isMobile ? "Vlastnosti" : ""}
           </button>
           {onDelete && (
-            <button onClick={onDelete} style={{ display:"flex", alignItems:"center", padding:"5px 8px", borderRadius:8, border:"none", background:"transparent", color:"var(--text-3)", cursor:"pointer" }}>
+            <button aria-label="Smazat poznámku" onClick={onDelete} style={{ display:"flex", alignItems:"center", padding:"5px 8px", borderRadius:8, border:"none", background:"transparent", color:"var(--text-3)", cursor:"pointer" }}>
               <Icon name="trash" size={13} color="#ef4444" strokeWidth={2} />
             </button>
           )}
@@ -872,7 +872,7 @@ function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDe
       {aiOpen && (
         <div style={{ borderBottom:"1px solid var(--border)", background:"rgba(var(--accent-rgb),0.051)", padding:"8px 20px 10px", flexShrink:0 }}>
           <div style={{ display:"flex", alignItems:"center", gap:8, flexWrap:"wrap" }}>
-            <span style={{ fontSize:12, fontWeight:700, color:"var(--accent)" }}>✨ AI asistent</span>
+            <span style={{ fontSize:12, fontWeight:700, color:"var(--accent)" }}>{notesPilot ? <Sparkles size={14}/> : "✨"} AI asistent</span>
             <div style={{ display:"flex", gap:4 }}>
               {NOTE_AI_ACTIONS.map(a => (
                 <button key={a.id} onClick={()=>runAI(a.id)} disabled={!!aiLoading} style={{
@@ -952,7 +952,7 @@ function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDe
               </span>
             )}
             {linkedTask && (
-              <span style={{ color:"#bbf7d0", background:"rgba(34,197,94,.12)", border:"1px solid rgba(34,197,94,.2)", padding:"3px 9px", borderRadius:999, fontWeight:700, fontSize:12 }}>
+              <span style={{ color:notesPilot?"var(--zt-success)":"#bbf7d0", background:"rgba(34,197,94,.12)", border:"1px solid rgba(34,197,94,.2)", padding:"3px 9px", borderRadius:999, fontWeight:700, fontSize:12 }}>
                 Úkol: {linkedTask.title || "Bez názvu"}
               </span>
             )}
@@ -2112,7 +2112,7 @@ function NotesWorkspace() {
   };
 
   const selNote = notes.find(n => n.id === selId) || null;
-  const templateModal = templatePicker && (notesPilot ? <TemplateDialog prefs={prefs} savePrefs={savePrefs} source={sourceTemplate} canEdit={canEditContent} convert={mdToHtml} onSelect={handleCreateFromTemplate} onClose={()=>{setTemplatePicker(false);setSourceTemplate(null);}}/> : <TemplatePickerModal onSelect={handleCreateFromTemplate} onClose={()=>setTemplatePicker(false)}/>);
+  const templateModal = templatePicker && (notesPilot ? <TemplateDialog blank={templatePicker==="blank"} prefs={prefs} savePrefs={savePrefs} source={sourceTemplate} canEdit={canEditContent} convert={mdToHtml} onSelect={handleCreateFromTemplate} onClose={()=>{setTemplatePicker(false);setSourceTemplate(null);}}/> : <TemplatePickerModal onSelect={handleCreateFromTemplate} onClose={()=>setTemplatePicker(false)}/>);
   const noteAction = (action,n) => {
     if(!n||!canEditContent)return;
     if(action==="pin")updateNote(n.id,{pinned:!n.pinned});
@@ -2177,7 +2177,7 @@ function NotesWorkspace() {
     );
   }
 
-  if(notesPilot && (notesView==="gallery" || !selNote || (isMobile && showList))) return <>{templateModal}<NotesLibrary notes={notes} projects={projects} onOpen={openNote} onCreate={handleCreate} canEdit={canEditContent} prefs={prefs} savePrefs={savePrefs} onAction={noteAction} notesLoadError={notesLoadError} onRetry={refetchAll} orphanDrafts={orphanDrafts} onRestore={handleRestoreOrphanDraft} onDismiss={handleDismissOrphanDraft} getChecklist={note=>checklistItems(initEditorContent(note.content))} onChecklist={async(note,item)=>{if(!canEditContent||note.hasUnsavedContent)return;const content=toggleChecklistItem(initEditorContent(note.content),item.index,true);if(content!==null)await saveNote(note.id,{content});}}/></>;
+  if(notesPilot && (notesView==="gallery" || !selNote || (isMobile && showList))) return <>{templateModal}<NotesLibrary notes={notes} projects={projects} onOpen={openNote} onCreate={handleCreate} onBlank={()=>{setSourceTemplate(null);setTemplatePicker("blank")}} canEdit={canEditContent} prefs={prefs} savePrefs={savePrefs} onAction={noteAction} notesLoadError={notesLoadError} onRetry={refetchAll} orphanDrafts={orphanDrafts} onRestore={handleRestoreOrphanDraft} onDismiss={handleDismissOrphanDraft} getChecklist={note=>checklistItems(initEditorContent(note.content))} onChecklist={async(note,item)=>{if(!canEditContent||note.hasUnsavedContent)return;const content=toggleChecklistItem(initEditorContent(note.content),item.index,true);if(content!==null)await saveNote(note.id,{content});}}/></>;
   if (!isMobile) {
     return (
       <div style={{ height: "100%", minHeight: 0, position: "relative" }}>

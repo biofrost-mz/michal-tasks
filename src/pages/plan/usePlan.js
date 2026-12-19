@@ -1,0 +1,122 @@
+import { useEffect, useRef, useState } from "react";
+import { fetchPlan, savePlan } from "../../services/workPlanService.js";
+import { assign, normalizePlan } from "./model.js";
+import { STATUS_KEYS } from "../../constants.js";
+
+export function usePlan(app) {
+  const { activeWorkspaceId, userId, canEditContent } = app;
+  const [record, set] = useState(null),
+    [attempt, retry] = useState(0),
+    [busy, setBusy] = useState(false),
+    [error, fail] = useState(""),
+    [undo, remember] = useState(null);
+  const live = useRef(false),
+    lock = useRef(false);
+  useEffect(() => {
+    let current = true;
+    live.current = true;
+    if (userId && activeWorkspaceId)
+      fetchPlan({ userId, activeWorkspaceId })
+        .then((row) => {
+          if (current) set({ ...row, plan: normalizePlan(row.plan) });
+        })
+        .catch(() => {
+          if (current)
+            fail(
+              "Plán se nepodařilo načíst. Ověř připojení a dostupnost úložiště plánu.",
+            );
+        });
+    else if (!userId) set({ plan: normalizePlan(), revision: null });
+    return () => {
+      live.current = false;
+      current = false;
+    };
+  }, [userId, activeWorkspaceId, attempt]);
+  const plan = record?.plan || normalizePlan();
+  const reload = () => {
+    if (!lock.current) {
+      remember(null);
+      set(null);
+      fail("");
+      retry((n) => n + 1);
+    }
+  };
+  useEffect(() => {
+    if (!undo) return;
+    const timer = setTimeout(() => remember(null), 10000);
+    return () => clearTimeout(timer);
+  }, [undo]);
+  async function apply(next, after, edit = null, reverting = false) {
+    if (!record || !canEditContent || lock.current || !live.current) return;
+    lock.current = true;
+    setBusy(true);
+    fail("");
+    let taskSaved = false;
+    try {
+      if (edit) {
+        const { id, previous, projectId, title, due, min, s, priority } = edit;
+        const fields = {
+          title: title.trim(),
+          projectId,
+          dueDate: due || null,
+          estimateMinutes: Number(min) || null,
+          status: STATUS_KEYS[s],
+          priority: priority || null,
+        };
+        let taskId = id;
+        if (id) {
+          const patch = Object.fromEntries(
+            Object.entries(fields).filter(
+              ([key, value]) => value !== (previous[key] ?? null),
+            ),
+          );
+          if (Object.keys(patch).length) {
+            const saved = await app.updateTask(id, patch);
+            if (!saved?.ok) {
+              fail("Úpravu úkolu se nepodařilo uložit.");
+              return;
+            }
+            taskSaved = true;
+          }
+        } else {
+          const added = app.addTask(fields, { silent: true });
+          const saved = await added?.persistPromise;
+          if (!saved?.ok) {
+            fail("Úkol se nepodařilo přidat.");
+            return;
+          }
+          taskId = added.id;
+          taskSaved = true;
+        }
+        if (!live.current) return;
+        if (
+          (plan.dates[taskId]?.date || "") === edit.date &&
+          !!plan.dates[taskId]?.locked === !!(edit.date && edit.locked)
+        ) {
+          after();
+          return;
+        }
+        next = assign(plan, [{ ...edit, id: taskId }]);
+      }
+      const saved = userId
+        ? await savePlan({ userId, activeWorkspaceId }, record.revision, next)
+        : { plan: next };
+      if (!live.current) return;
+      set(saved);
+      remember(reverting ? null : plan);
+      after();
+    } catch {
+      if (!live.current) return;
+      remember(null);
+      fail(
+        (taskSaved ? "Úkol je uložený. " : "") +
+          "Změnu plánu se nepodařilo potvrdit. Načti aktuální plán a zkontroluj den práce.",
+      );
+      if (taskSaved) after();
+    } finally {
+      lock.current = false;
+      if (live.current) setBusy(false);
+    }
+  }
+  return { ready: !!record, plan, busy, error, apply, reload, undo };
+}
