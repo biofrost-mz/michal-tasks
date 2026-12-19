@@ -182,13 +182,21 @@
 }
 .zs-dock-item[aria-current="page"] { color: var(--zt-action, var(--accent)); }
 .zs-dock-icon { position: relative; display: inline-flex; }
+/* Počet u položky lišty: tlumený štítek vpravo od ikony, ikonu nepřekrývá a je čitelný v každém motivu. */
 .zs-badge {
-  position: absolute; top: -6px; right: -10px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px;
-  display: grid; place-items: center; font: 700 10px var(--zt-font, inherit);
-  background: var(--zt-action, var(--accent)); color: var(--zt-on-action, #fff); box-shadow: 0 0 0 2px var(--nav-bg, var(--surface));
+  position: absolute; top: -6px; left: calc(100% - 5px); min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px;
+  display: grid; place-items: center; font-size: 9.5px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: 0;
+  background: color-mix(in srgb, var(--zt-text, var(--text)) 16%, var(--nav-bg, var(--surface)));
+  color: var(--zt-text, var(--text)); box-shadow: 0 0 0 2px var(--nav-bg, var(--surface)); white-space: nowrap;
 }
+.zs-dock-item[aria-current="page"] .zs-badge {
+  background: color-mix(in srgb, var(--zt-action, var(--accent)) 22%, var(--nav-bg, var(--surface)));
+  color: var(--zt-action, var(--accent));
+}
+/* Plus se vždy vejde do řádku lišty (v PWA má řádek 44 px); dřív přetékal a iOS ho dole ořízl. */
 .zs-dock-plus {
-  flex: none; display: grid; place-items: center; width: 54px; height: 54px; margin: 0 6px; border-radius: 18px; border: none; cursor: pointer;
+  flex: none; display: grid; place-items: center; width: 56px; height: min(48px, calc(var(--nav-tabs-height, 64px) - 6px));
+  margin: 0 6px; border-radius: 14px; border: none; cursor: pointer;
   background: var(--zt-action, var(--accent)); color: var(--zt-on-action, #fff); box-shadow: 0 8px 22px color-mix(in srgb, var(--zt-action, #00783d) 35%, transparent);
 }
 .zs-dock-spacer { flex: none; width: 66px; }
@@ -303,7 +311,7 @@ body:has(.zs-palette-backdrop) .zs-dock { display: none; }
 
 /* Upozornění: zvonek, náhled a stránka */
 .zs-bell { position: relative; }
-.zs-bell .zs-badge { top: -4px; right: -4px; background: var(--zt-danger, #d92d20); color: #fff; box-shadow: 0 0 0 2px var(--zt-panel, var(--surface)); }
+.zs-bell .zs-badge { top: -4px; right: -4px; left: auto; height: 17px; min-width: 17px; font-size: 10px; background: var(--zt-danger, #d92d20); color: #fff; box-shadow: 0 0 0 2px var(--zt-panel, var(--surface)); }
 .zs-peek { left: auto; right: 0; width: min(400px, calc(100vw - 24px)); padding: 6px; }
 .zs-peek-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; }
 .zs-peek-head button { border: none; background: none; color: var(--zt-action, var(--accent)); font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; min-height: 32px; }
