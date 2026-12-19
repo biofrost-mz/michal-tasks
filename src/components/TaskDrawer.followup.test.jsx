@@ -108,6 +108,12 @@ function createTask(id, overrides = {}) {
   };
 }
 
+async function openPeopleFold(container = document.body) {
+  // Nový detail (etapa 9) skrývá Lidé a follow-up do sbalitelného řádku.
+  const fold = [...container.querySelectorAll(".td-fold-people .td-fold-head")][0];
+  if (fold && fold.getAttribute("aria-expanded") !== "true") await act(async () => { fold.click(); });
+}
+
 function findButtonByText(container, text) {
   return [...container.querySelectorAll("button")].find((btn) => btn.textContent?.includes(text));
 }
@@ -159,6 +165,7 @@ describe("TaskDrawer follow-up (R01 & R04 session token)", () => {
     await act(async () => {
       root.render(<TaskDrawer />);
     });
+    await openPeopleFold(container);
 
     const generateBtn = findButtonByText(container, "Napsat follow-up");
     expect(generateBtn).toBeTruthy();
@@ -202,6 +209,7 @@ describe("TaskDrawer follow-up (R01 & R04 session token)", () => {
     await act(async () => {
       root.render(<TaskDrawer />);
     });
+    await openPeopleFold(container);
 
     const recordBtnA = findButtonByText(container, "Zaznamenat odeslání");
     expect(recordBtnA).toBeTruthy();
@@ -231,6 +239,7 @@ describe("TaskDrawer follow-up (R01 & R04 session token)", () => {
 
     // Nová relace na úkolu A zůstává funkční pro nové potvrzení
     mockConfirm.mockResolvedValueOnce(true);
+    await openPeopleFold(container);
     const freshRecordBtnA = findButtonByText(container, "Zaznamenat odeslání");
     expect(freshRecordBtnA.disabled).toBe(false);
 

@@ -82,6 +82,14 @@ Dva buildy a snímky jsou v `scratch/pwa-update/`.
 - **Kontrola:** `npm run test:feedback` prošel **6/6** na desktopu v tmavém motivu a na iPhonu ve světlém. Prošly i kontroly obrazovek, které potvrzení a oznámení používají: quick, notes, tags, tags-advanced, trash, workspace, appearance, profile, delivery a team.
 - **Úklid `atlas-shell.css`:** odstraněno 42 pravidel s nikde nepoužitými třídami a ze 3 seznamů selektorů jen nepoužitá část, celkem −249 řádků. Třídy `l1`–`l4` zůstávají, skládají se dynamicky v přehledu (`streak-cell`).
 
+## 3k. Srovnání s návrhy a doladění (19. 12.)
+
+Návrhy ze `scratch/zentero-*` jsem nafotil vedle produkčního kódu: 16 obrazovek, desktop 1360 px a mobil 390 px. Většina obrazovek odpovídá. Podle dopadu jsem dorovnal tři rozdíly:
+
+- **Detail úkolu podle návrhu 03.1.** Pod podúkoly je skupina **Kontext**: popis, poznámky, přílohy, lidé, průběh a komunikace. Méně častá pole jsou sbalitelné řádky se shrnutím (`DetailFold`, `DetailGroup` v `TaskDetailControls.jsx`). Skupina **Organizace** obsahuje termín, projekt, štítky, řešitele, připomínku a opakování. Dole je pevná lišta se stavem ukládání, duplikováním, smazáním a tlačítkem **Dokončit** / **Vrátit**. Spodní navigace aplikace se nad otevřeným detailem skryje. Logika a zápisy se nezměnily, jen se přeskupilo vykreslení.
+- **Termín nového úkolu v projektu** ukazuje český štítek místo prázdného nebo anglického systémového pole. Řazení na mobilu je v řádku „Otevřené“.
+- **Nastavení** má místo velké hlavičky (Zpět, nadpis, prostor, role, e-mail) jen drobečkovou navigaci „‹ Nastavení › prostor“. Profil nemá vnější rám a záložky Vzhled a Aplikace mají ikonu.
+
 ## 3j. Úniky starého vzhledu do nového (19. 12.)
 
 - **Globální pravidla v `atlas-shell.css` zasahovala do nových stránek.** `.meta, .badge, .tag…` s `!important` dávalo strojopis metadatům úkolů v novém Přehledu a `.due` přidávalo bílý rámeček kolem termínu. Obě pravidla teď platí jen mimo `[data-zt]` a `.zd`.

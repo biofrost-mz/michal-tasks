@@ -31,6 +31,7 @@ import {
 import { formatEstimate } from "../../utils/taskDetailFields.js";
 import { dateLabel, fold } from "../tasks/collection.js";
 import { begin } from "./drag.js";
+import { formatDate } from "../../locale.js";
 
 export function Due({ task: t, today }) {
   const date = t.dueDate;
@@ -88,13 +89,21 @@ function Add({ app, p, status = "todo", close }) {
         disabled={busy}
         onChange={(e) => setTitle(e.target.value)}
       />
-      <input
-        aria-label="Termín"
-        type="date"
-        disabled={busy}
-        value={date}
-        onChange={(e) => setDate(e.target.value)}
-      />
+      <label className="pj-date" data-empty={!date || undefined}>
+        <CalendarDays size={16} aria-hidden="true" />
+        <span aria-hidden="true">
+          {date
+            ? formatDate(date, { weekday: "short", day: "numeric", month: "numeric" })
+            : "Termín"}
+        </span>
+        <input
+          aria-label="Termín"
+          type="date"
+          disabled={busy}
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+        />
+      </label>
       <Button
         type="submit"
         aria-label="Přidat úkol"
@@ -333,9 +342,8 @@ function Tasks({ p, app, today, board }) {
       <section className="pj-panel">
         {app.canEditContent && <Add app={app} p={p} />}
         <div className="pj-summary">
-          Otevřené · {rows.length}
+          <span>Otevřené · {rows.length}</span>
           {minutes > 0 && <small>Odhad · {formatEstimate(minutes)}</small>}
-        </div>
         <div className="pj-phone-sort">
           <Select
             aria-label="Řadit úkoly"
@@ -353,6 +361,7 @@ function Tasks({ p, app, today, board }) {
               onClick={() => setDesc(!desc)}
             />
           )}
+        </div>
         </div>
         <div className="pj-row pj-head">
           {columns.map((c, i) => (

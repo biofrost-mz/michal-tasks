@@ -1,5 +1,5 @@
 import {useState} from "react";
-import {Flag, Pencil, Hourglass, Plus, X, Clock, Minus} from "lucide-react";
+import {Flag, Pencil, Hourglass, Plus, X, Clock, Minus, ChevronRight} from "lucide-react";
 import {STATUSES, PRIORITIES} from "../../constants.js";
 import {Dialog,Field,Select,IconButton} from "../../design/Controls.jsx";
 import {Button} from "../ui/index.js";
@@ -33,4 +33,20 @@ export function EstimateDialog({task,onClose,onSave}) {
   const valid=Number.isInteger(Number(minutes))&&Number(minutes)>0&&Number(minutes)<=2147483647;
   async function save(value){if(busy)return;setBusy(true);setError("");try{if(await onSave({estimateMinutes:value}))onClose();else setError("Odhad se nepodařilo uložit.");}finally{setBusy(false);}}
   return <Dialog open title="Odhad práce" onClose={onClose} footer={<><Button variant="secondary" disabled={busy} onClick={()=>save(null)}>Odebrat odhad</Button><Button disabled={!valid} loading={busy} onClick={()=>save(Number(minutes))}>Uložit</Button></>}><div className="td-dialog-stack"><div className="td-estimate-dial"><IconButton label="Ubrat 15 minut" icon={Minus} onClick={()=>setMinutes(Math.max(1,Number(minutes||0)-15))}/><div><Clock size={23}/><strong>{formatEstimate(Number(minutes))}</strong></div><IconButton label="Přidat 15 minut" icon={Plus} onClick={()=>setMinutes(Number(minutes||0)+15)}/></div><div className="td-presets">{[15,30,45,60,90,120].map(value=><button type="button" aria-pressed={Number(minutes)===value} key={value} onClick={()=>setMinutes(value)}><span className="td-time-ring" style={{"--time":`${Math.min(value/120,1)*100}%`}}/>{formatEstimate(value)}</button>)}</div><Field label="Vlastní odhad v minutách"><input className="detail-input" type="number" min="1" step="1" value={minutes} onChange={e=>setMinutes(e.target.value)}/></Field>{error&&<p role="alert" className="td-error">{error}</p>}</div></Dialog>;
+}
+
+/* Sbalitelný řádek detailu (návrh 03.1): ikona, název, počet a shrnutí; obsah se ukáže po klepnutí. */
+export function DetailFold({icon:FoldIcon,title,count,summary,className="",defaultOpen=false,children}) {
+  const [open,setOpen]=useState(defaultOpen);
+  return <div className={`td-fold ${className}`} data-open={open||undefined}>
+    <button type="button" className="td-fold-head" aria-expanded={open} onClick={()=>setOpen(v=>!v)}>
+      {FoldIcon&&<FoldIcon size={19} aria-hidden="true"/>}
+      <span className="td-fold-text"><strong>{title}{count?<em>{count}</em>:null}</strong>{summary&&<small>{summary}</small>}</span>
+      <ChevronRight size={17} className="td-fold-chev" aria-hidden="true"/>
+    </button>
+    {open&&<div className="td-fold-body">{children}</div>}
+  </div>;
+}
+export function DetailGroup({title,className="",children}) {
+  return <section className={`td-group ${className}`}>{title&&<h3 className="td-group-title">{title}</h3>}<div className="td-group-card">{children}</div></section>;
 }

@@ -742,16 +742,19 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
           .ws-form-row .btn{width:100%;}
           .ws-member-actions{width:100%;margin-left:0;}
         }
+        .ws-crumbs{display:flex;align-items:center;gap:6px;min-width:0;margin:0 0 14px!important;padding:0!important;}
+        .ws-crumbs .ws-back{width:34px;height:34px;min-height:34px;padding:0;margin:0 0 0 -6px;justify-content:center;}
+        .ws-crumbs .ws-settings-title{margin:0!important;font-size:14px!important;line-height:1.2!important;letter-spacing:0!important;font-weight:650;color:var(--text-2);}
+        .ws-crumb-sep{color:var(--text-3);font-size:14px;}
+        .ws-crumb-space{font-size:14px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
       `}</style>
 
-      <div className="ws-settings-hero">
-        <button className="ws-back" onClick={() => navigate(() => setPage(prevPage || 'dashboard'))}><Icon name="chevron-left" size={16} color="currentColor" strokeWidth={2} /> Zpět</button>
+      {/* Etapa 9: kompaktní drobečková navigace místo velké hlavičky – obsah začíná hned pod ní. */}
+      <div className="ws-settings-hero ws-crumbs">
+        <button className="ws-back" aria-label="Zpět" title="Zpět" onClick={() => navigate(() => setPage(prevPage || 'dashboard'))}><Icon name="chevron-left" size={18} color="currentColor" strokeWidth={2} /></button>
         <h1 className="ws-settings-title">Nastavení</h1>
-        <div className="ws-settings-meta">
-          <MetaPill>{active?.name || 'Workspace'}</MetaPill>
-          <MetaPill tone="role">{(r => r.charAt(0).toUpperCase() + r.slice(1))(roleCz(workspaceRole) || "")}</MetaPill>
-          <span className="ws-settings-email">{userEmail}</span>
-        </div>
+        <span className="ws-crumb-sep" aria-hidden="true">›</span>
+        <span className="ws-crumb-space">{active?.name || 'Pracovní prostor'}</span>
       </div>
 
       <div className="ws-settings-layout">

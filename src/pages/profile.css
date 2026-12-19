@@ -526,3 +526,11 @@ body:has(.pf-root :is(.zt-dialog, .zt-options)) .mobile-nav-bar {
     bottom: auto;
   }
 }
+
+/* Etapa 9: v Nastavení bez vnějšího rámu – karty stojí přímo na ploše jako v návrhu. */
+.workspace-settings-page .pf-root[data-zt] .pf-layout {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  box-shadow: none;
+}

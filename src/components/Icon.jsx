@@ -26,6 +26,8 @@ export default function Icon({ name, size = 14, color = "currentColor", strokeWi
     "chevron-down": "M6 9l6 6 6-6",
     "chevron-up":   "M18 15l-6-6-6 6",
     "chevron-left": "M15 18l-6-6 6-6",
+    palette:        ["M12 22a10 10 0 110-20c5.5 0 10 4 10 9a5 5 0 01-5 5h-1.8a1.7 1.7 0 00-1.3 2.8A1.7 1.7 0 0112 22z", "M13.5 6.5h.01", "M17.5 10.5h.01", "M8.5 7.5h.01", "M6.5 12.5h.01"],
+    "sliders-horizontal": ["M21 4h-7", "M10 4H3", "M21 12h-9", "M8 12H3", "M21 20h-5", "M12 20H3", "M14 2v4", "M8 10v4", "M16 18v4"],
     repeat:         ["M17 1l4 4-4 4", "M3 11V9a4 4 0 014-4h14", "M7 23l-4-4 4-4", "M21 13v2a4 4 0 01-4 4H3"],
     "arrow-up":     ["M12 19V5", "M5 12l7-7 7 7"],
     minus:          "M5 12h14",

@@ -1,11 +1,11 @@
 import { useTagAssignment } from "../hooks/useTagAssignment.js";
 import React, { useState, useEffect, useRef, useCallback } from 'react'
-import { ArrowLeft, MoreHorizontal, Pencil, Trash2, CalendarClock, Clock, Hourglass, ChevronDown, Pin } from 'lucide-react'
+import { ArrowLeft, MoreHorizontal, Pencil, Trash2, CalendarClock, Clock, Hourglass, ChevronDown, Pin, Check, Copy, RotateCcw, NotebookPen, Paperclip, Users, History, MessagesSquare, Bell, Repeat } from 'lucide-react'
 import { DesignRoot } from '../design/DesignRoot.jsx'
 import { Button } from './ui/index.js'
 import { Silk } from '../pages/TeamArt.jsx'
 import { taskDetailPilot } from './tasks/taskPilot.js'
-import { StateControls, WaitingBox, WaitingDialog, EstimateDialog } from './tasks/TaskDetailControls.jsx'
+import { StateControls, WaitingBox, WaitingDialog, EstimateDialog, DetailFold, DetailGroup } from './tasks/TaskDetailControls.jsx'
 import { readWaitingContext, formatEstimate, dueUrgency } from '../utils/taskDetailFields.js'
 import './tasks/detail.css'
 import { allowed, useSpaceSettings, workspacePilot } from '../context/workspacePreferences.js'
@@ -720,6 +720,43 @@ function TaskDrawerContent() {
   const urgency=dueUrgency(task,formatDateKey(startOfToday()),formatDateKey(tomorrow));
   const waitPeople=[...new Set([...(workspaceMembers||[]).map(member=>member.displayName||member.email).filter(Boolean),...(task.collaborators||[]),...tasks.flatMap(item=>readWaitingContext(item).people)])];
   const saveDetailField=async patch=>{const result=await s(patch);if(result?.ok&&Object.hasOwn(patch,"waitingFor"))setWaitingForDraft(patch.waitingFor||"");return !!result?.ok;};
+
+
+  const duplicateTask = () => {
+    const copy = addTask({
+      title: `Kopie: ${task.title}`,
+      description: task.description,
+      status: "todo",
+      priority: task.priority,
+      dueDate: task.dueDate,
+      projectId: task.projectId,
+      tagIds: task.tagIds || [],
+      subtasks: (task.subtasks || []).map((st) => ({ ...st, done: false })),
+      recurrence: task.recurrence,
+      estimateMinutes: task.estimateMinutes,
+      assigneeUserId: task.assigneeUserId ?? null,
+      starred: false,
+    });
+    if (copy?.id) setTaskDetail(copy.id);
+  };
+  const removeTask = async () => {
+    if (await confirm("Smazat úkol?")) {
+      setTaskDetail(null);
+      deleteTask(task.id);
+    }
+  };
+  const isDone = task.status === "done";
+  const toggleDone = (e) => {
+    if (!isDone) triggerConfettiBurst(e);
+    s({ status: isDone ? "todo" : "done" });
+  };
+  const assigneeName = (workspaceMembers || []).find((m) => m.userId === task.assigneeUserId);
+  const peopleNames = [assigneeName ? (assigneeName.displayName || assigneeName.email) : null, ...(task.collaborators || [])].filter(Boolean);
+  const peopleSummary = peopleNames.length ? (assigneeName ? `Řeší ${peopleNames[0]}${peopleNames.length > 1 ? ` + ${peopleNames.length - 1}` : ""}` : peopleNames.join(", ")) : "Nikdo nepřiřazen";
+  const lastPhase = (task.phases || []).at(-1);
+  const phaseSummary = lastPhase ? `${formatDate(new Date(lastPhase.date).toISOString(), { day: "numeric", month: "numeric" })} · ${lastPhase.text}` : "Zatím bez záznamu";
+  const reminderSummary = task.remindAt ? formatDate(new Date(task.remindAt).toISOString(), { weekday: "short", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "Vypnuto";
+  const recurrenceSummary = task.recurrence ? (RECURRENCE_LABELS[task.recurrence] || task.recurrence) : "Žádné";
 
   const organizationSection = <>
 <div className={`detail-grid ${taskDetailPilot?"td-organize":""}`}>
@@ -1572,8 +1609,8 @@ function TaskDrawerContent() {
           style={isMobile ? {
             flex: 1,
             overflowY: "auto",
-            paddingBottom: "calc(104px + env(safe-area-inset-bottom, 0px))",
-            scrollPaddingBottom: "calc(104px + env(safe-area-inset-bottom, 0px))",
+            paddingBottom: taskDetailPilot ? 24 : "calc(104px + env(safe-area-inset-bottom, 0px))",
+            scrollPaddingBottom: taskDetailPilot ? 24 : "calc(104px + env(safe-area-inset-bottom, 0px))",
           } : undefined}
         >
 
@@ -1644,40 +1681,23 @@ function TaskDrawerContent() {
 
           {taskDetailPilot&&<StateControls task={task} update={s} disabled={!canEditContent}/>}
           </div>
-          {taskDetailPilot&&draftSaving&&<p className="td-save-state" role="status">Ukládám změny…</p>}
           {taskDetailPilot&&draftError&&<div className="td-draft-error" role="alert"><strong>{draftError}</strong><div><Button variant="secondary" onClick={()=>setDraftError("")}>Pokračovat v úpravách</Button><Button variant="danger" onClick={()=>{draftFields.current={title:null,description:null};setTitle(task.title);setDesc(task.description||"");setDraftError("");}}>Zahodit změny</Button></div></div>}
           {taskDetailPilot&&<div className="td-quick-meta"><button type="button" data-urgency={urgency} onClick={()=>document.getElementById("td-due-field")?.scrollIntoView({block:"center",behavior:"instant"})}><CalendarClock size={19}/><span><small>Termín</small><strong>{task.dueDate?formatDate(task.dueDate,{day:"numeric",month:"long"}):"Bez termínu"}</strong></span>{urgency!=="normal"&&<small>{urgency==="late"?"Po termínu":urgency==="today"?"Dnes":"Zítra"}</small>}</button><button type="button" disabled={!canEditContent} onClick={()=>setDetailModal("estimate")}><Clock size={19}/><span><small>Odhad práce</small><strong>{formatEstimate(task.estimateMinutes)}</strong></span><ChevronDown size={16}/></button></div>}
           {taskDetailPilot&&<WaitingBox task={task} onEdit={()=>setDetailModal("waiting")} canEdit={canEditContent}/>}
-          {taskDetailPilot?<div className="td-columns"><div className="td-column">{subtasksSection}{descriptionSection}{notesSection}{attachmentsSection}{assistantSection}{phasesSection}</div><div className="td-column">{organizationSection}{peopleSection}{emailSection}{reminderSection}{recurrenceSection}</div></div>:<>{organizationSection}{descriptionSection}{assistantSection}{subtasksSection}{peopleSection}{emailSection}{phasesSection}{reminderSection}{recurrenceSection}{attachmentsSection}{notesSection}</>}
+          {taskDetailPilot?<div className="td-columns"><div className="td-column">{subtasksSection}<DetailGroup title="Kontext" className="td-context">{descriptionSection}<DetailFold icon={NotebookPen} title="Poznámky" summary="Související poznámky k úkolu" className="td-fold-notes">{notesSection}</DetailFold><DetailFold icon={Paperclip} title="Přílohy" summary="Soubory do 10 MB" className="td-fold-attachments">{attachmentsSection}</DetailFold><DetailFold icon={Users} title="Lidé" count={peopleNames.length||null} summary={peopleSummary} className="td-fold-people">{peopleSection}</DetailFold><DetailFold icon={History} title="Průběh" count={(task.phases||[]).length||null} summary={phaseSummary} className="td-fold-phases">{phasesSection}</DetailFold><DetailFold icon={MessagesSquare} title="Komunikace" summary="Čekání, e-mail a follow-up" className="td-fold-email">{emailSection}</DetailFold></DetailGroup>{assistantSection}</div><div className="td-column"><DetailGroup title="Organizace" className="td-organization">{organizationSection}<DetailFold icon={Bell} title="Připomínka" summary={reminderSummary} className="td-fold-reminder">{reminderSection}</DetailFold><DetailFold icon={Repeat} title="Opakování" summary={recurrenceSummary} className="td-fold-repeat">{recurrenceSection}</DetailFold></DetailGroup><p className="td-meta-line">Vytvořeno {formatDateTime(task.createdAt)} · Upraveno {formatDateTime(task.updatedAt)}{task.completedAt?` · Dokončeno ${formatDateTime(task.completedAt)}`:""}</p></div></div>:<>{organizationSection}{descriptionSection}{assistantSection}{subtasksSection}{peopleSection}{emailSection}{phasesSection}{reminderSection}{recurrenceSection}{attachmentsSection}{notesSection}</>}
           {/* ── Footer metadata ── */}
-          <div style={{ borderTop: "1px solid var(--border-soft)", paddingTop: 12, marginTop: 28, fontSize: 12, color: "var(--text-3)", fontFamily: "var(--mono)" }}>
+          {!taskDetailPilot&&<div style={{ borderTop: "1px solid var(--border-soft)", paddingTop: 12, marginTop: 28, fontSize: 12, color: "var(--text-3)", fontFamily: "var(--mono)" }}>
             <div>Vytvořeno: {formatDateTime(task.createdAt)}</div>
             <div>Upraveno: {formatDateTime(task.updatedAt)}</div>
             {task.completedAt && <div style={{ color: "var(--green)" }}>Dokončeno: {formatDateTime(task.completedAt)}</div>}
-          </div>
+          </div>}
 
           {/* ── Danger zone ── */}
-          {canEditContent&&<div style={{ display: "flex", gap: 8, marginTop: 16 }}>
+          {canEditContent&&!taskDetailPilot&&<div style={{ display: "flex", gap: 8, marginTop: 16 }}>
             <button
               className="btn"
               style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: 13 }}
-              onClick={() => {
-                const copy = addTask({
-                  title: `Kopie: ${task.title}`,
-                  description: task.description,
-                  status: "todo",
-                  priority: task.priority,
-                  dueDate: task.dueDate,
-                  projectId: task.projectId,
-                  tagIds: task.tagIds || [],
-                  subtasks: (task.subtasks || []).map((st) => ({ ...st, done: false })),
-                  recurrence: task.recurrence,
-                  estimateMinutes: task.estimateMinutes,
-                  assigneeUserId: task.assigneeUserId ?? null,
-                  starred: false,
-                });
-                if (copy?.id) setTaskDetail(copy.id);
-              }}
+              onClick={duplicateTask}
             >
               <Icon name="copy" size={13} color="currentColor" strokeWidth={2} />
               Duplikovat
@@ -1685,18 +1705,23 @@ function TaskDrawerContent() {
             <button
               className="btn danger"
               style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: 13 }}
-              onClick={async () => {
-                if (await confirm("Smazat úkol?")) {
-                  setTaskDetail(null);
-                  deleteTask(task.id);
-                }
-              }}
+              onClick={removeTask}
             >
               <Icon name="trash-2" size={13} color="currentColor" strokeWidth={2} />
               Smazat úkol
             </button>
           </div>}
         </div>
+        {taskDetailPilot && (
+          <div className="td-footbar">
+            <span className="td-footbar-state" role="status">{draftSaving ? "Ukládám…" : "Uloženo"}</span>
+            {canEditContent && <>
+              <button type="button" className="td-footbar-icon" aria-label="Duplikovat úkol" title="Duplikovat" onClick={duplicateTask}><Copy size={18}/></button>
+              <button type="button" className="td-footbar-icon" data-danger aria-label="Smazat úkol" title="Smazat" onClick={removeTask}><Trash2 size={18}/></button>
+              <Button size="lg" variant={isDone ? "secondary" : "primary"} className="td-footbar-done" onClick={toggleDone}>{isDone ? <><RotateCcw size={17}/> Vrátit</> : <><Check size={18}/> Dokončit</>}</Button>
+            </>}
+          </div>
+        )}
         {taskDetailPilot && detailModal==="waiting" && canEditContent && <WaitingDialog task={task} people={waitPeople} onClose={()=>setDetailModal("")} onSave={saveDetailField}/>}
         {taskDetailPilot && detailModal==="estimate" && canEditContent && <EstimateDialog task={task} onClose={()=>setDetailModal("")} onSave={saveDetailField}/>}
       </div>

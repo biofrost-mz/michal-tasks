@@ -123,3 +123,43 @@
 .td-design .td-date input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0; margin: 0; cursor: inherit; }
 .td-design .td-date input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; cursor: inherit; }
 .td-design .td-created { font-size: 13px; color: var(--zt-muted); }
+
+/* ── Etapa 9: detail podle návrhu 03.1 – skupiny, sbalitelné řádky a spodní lišta ── */
+.td-design .td-detail {display:flex;flex-direction:column;}
+.td-group {display:flex;flex-direction:column;gap:8px;min-width:0;}
+.td-group-title {margin:4px 2px 0;font-size:17px;font-weight:700;letter-spacing:-.01em;color:var(--zt-text);}
+.td-group-card {background:var(--zt-panel);border:1px solid var(--zt-line);border-radius:18px;padding:4px 16px;min-width:0;}
+.td-group-card>.detail-sect,.td-group-card>.td-organize {border:0!important;border-radius:0!important;background:transparent!important;padding:14px 0!important;}
+.td-group-card>*+* {border-top:1px solid var(--zt-line)!important;}
+.td-design .td-group-card>.td-organize {grid-template-columns:76px minmax(0,1fr);}
+.td-fold-head {display:flex;align-items:center;gap:13px;width:100%;min-height:60px;padding:10px 0;border:0;background:transparent;color:var(--zt-text);font:inherit;text-align:left;cursor:pointer;border-radius:10px;}
+.td-fold-head>svg:first-child {color:var(--zt-muted);flex-shrink:0;}
+.td-fold-head:hover>svg:first-child,.td-fold[data-open] .td-fold-head>svg:first-child {color:var(--zt-action);}
+.td-fold-head:focus-visible {outline:2px solid var(--zt-action);outline-offset:2px;}
+.td-fold-text {flex:1;min-width:0;display:grid;gap:2px;}
+.td-fold-text strong {font-size:15px;font-weight:650;display:flex;align-items:baseline;gap:7px;}
+.td-fold-text em {font-style:normal;font-size:12px;font-weight:600;color:var(--zt-muted);}
+.td-fold-text small {font-size:13px;color:var(--zt-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.td-fold-chev {color:var(--zt-muted);flex-shrink:0;transition:transform .18s ease;}
+.td-fold[data-open] .td-fold-chev {transform:rotate(90deg);}
+.td-fold-body {padding:0 0 14px 32px;min-width:0;}
+.td-fold-body>.detail-sect {border:0!important;background:transparent!important;padding:0!important;border-radius:0!important;}
+.td-fold-body .detail-h:first-child {display:none;}
+.td-fold-body .td-people>.detail-h,.td-fold-body .td-phases>.detail-h,.td-fold-body .td-reminder>.detail-h,.td-fold-body .td-repeat>.detail-h,.td-fold-body .td-notes>.detail-h,.td-fold-body .td-attachments>.detail-h {display:none;}
+.td-fold-email .td-fold-body .detail-sect>div:first-child>.detail-h {display:none;}
+.td-meta-line {margin:2px 4px 0;font-size:12px;color:var(--zt-muted);line-height:1.5;}
+.td-footbar {flex-shrink:0;display:flex;align-items:center;gap:8px;padding:10px max(16px,calc((100% - 1180px)/2 + 24px));padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--zt-panel) 92%,transparent);backdrop-filter:var(--zt-glass);border-top:1px solid var(--zt-line);z-index:5;}
+.td-footbar-state {flex:1;min-width:0;font-size:13px;color:var(--zt-muted);}
+.td-footbar-icon {display:grid;place-items:center;width:44px;height:44px;border-radius:12px;border:1px solid var(--zt-line);background:var(--zt-panel);color:var(--zt-text);cursor:pointer;}
+.td-footbar-icon[data-danger]:hover {color:var(--zt-danger);border-color:color-mix(in srgb,var(--zt-danger) 40%,var(--zt-line));}
+.td-design .td-footbar-done {border-radius:999px;padding:0 20px;gap:7px;font-size:15px;}
+.td-footbar-done:focus-visible,.td-footbar-icon:focus-visible {outline:2px solid var(--zt-action);outline-offset:2px;}
+@media (max-width:767px){
+  .td-design .td-body {padding-bottom:24px!important;}
+  .td-group-card {padding:2px 14px;border-radius:16px;}
+  .td-fold-body {padding-left:0;}
+  .td-footbar {padding-left:12px;padding-right:12px;}
+}
+/* Detail na celou obrazovku: spodní navigace aplikace by zakrývala lištu Dokončit. */
+body:has(.td-design .td-detail) .mobile-nav-bar {display:none!important;}
+.td-group-card .td-created {display:none;}
