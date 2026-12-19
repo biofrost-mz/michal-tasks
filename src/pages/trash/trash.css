@@ -364,3 +364,37 @@ body:has(.tr-root .zt-dialog) :is(.mobile-nav-bar, .fab, .shortcuts-fab) {
  .tr-root[data-zt] .tr-row{grid-template-columns:minmax(0,1fr) 44px 44px}
  .tr-root[data-zt] .tr-row .tr-restore.btn{width:44px;min-width:44px;padding:0;justify-self:center}
 }
+
+.tr-root .tr-main strong {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.tr-root .tr-restore.btn {background:color-mix(in srgb,var(--zt-action) 9%,var(--zt-panel));color:var(--zt-action);border-radius:11px}
+.tr-dialog .tr-item-detail strong {font-size:16px;line-height:1.35;overflow-wrap:anywhere}
+.tr-item-detail small,.tr-hero small {overflow-wrap:anywhere}
+.tr-dialog .tr-callout {background:color-mix(in srgb,var(--zt-action) 7%,var(--zt-panel))}
+.tr-dialog .tr-callout svg {flex:none}
+.tr-hero .binArt {pointer-events:none}
+@container trash (max-width:665px){
+ .tr-tabs {gap:0;justify-content:space-between}
+ .tr-tabs button {font-size:13px;padding:6px 4px;gap:4px}
+ .tr-tabs button:last-child {margin:0}
+ .tr-tabs b {display:none}
+ .tr-tools {display:grid;grid-template-columns:1fr auto}
+ .tr-tools .tr-search {grid-column:1/-1}
+ .tr-tools .zt-trigger {margin-left:auto}
+ .tr-tools .btn {justify-self:start}
+ .tr-search input {font-size:16px}
+ .tr-content {gap:12px}
+ .tr-root .tr-row:not(:has(.tr-restore)) {grid-template-columns:minmax(0,1fr)}
+ .tr-root .tr-main strong {font-size:14px}
+ .tr-root .tr-main small {line-height:1.4}
+}
+@container trash (max-width:420px) {
+ .tr-hero {min-height:120px;padding:16px}
+ .tr-tabs button {font-size:12px;padding:5px 2px}
+ .tr-tabs button:last-child span {display:none}
+ .tr-tabs button:last-child {width:36px}
+ .tr-root[data-zt] .tr-row:has(.tr-restore) {grid-template-columns:minmax(0,1fr) 44px;gap:8px;padding:11px}
+ .tr-root .tr-row .btn.zt-icon {display:none}
+}
+.tr-change {display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px;padding-top:12px;border-top:1px solid var(--zt-line)}
+.tr-change strong {font-size:13px}
+.tr-change small:last-child {width:100%}

@@ -1,3 +1,4 @@
+import { stripNotePlainText } from "../../services/noteRelationsService.js";
 import { useRef, useState } from "react";
 import {
   CheckCircle2,
@@ -258,7 +259,8 @@ function TrashContent({ app }) {
           </small>
           <h1>Koš</h1>
           <p>
-            {all.length} položek v koši · {visibleHistory.length} obnoveno
+            {all.length} {all.length===1?"položka":all.length>=2&&all.length<=4?"položky":"položek"} v koši
+            {visibleHistory.length>0&&" · "+visibleHistory.length+" obnoveno"}
           </p>
         </div>
       </header>
@@ -267,6 +269,7 @@ function TrashContent({ app }) {
           <button
             key={id}
             aria-pressed={filter === id}
+            aria-label={id==="restored"?"Obnovené":undefined} title={id==="restored"?"Obnovené":undefined}
             onClick={() => {
               setFilter(id);
               setSelected([]);
@@ -277,7 +280,7 @@ function TrashContent({ app }) {
               "Vše"
             ) : id === "restored" ? (
               <>
-                <History size={16} /> Obnovené
+                <History size={16} /><span>Obnovené</span>
               </>
             ) : (
               kinds[id].plural
@@ -382,6 +385,8 @@ function TrashContent({ app }) {
                   >
                     <button
                       className="tr-main"
+                      aria-label={selecting?undefined:(filter==="restored"?"Vrátit do koše · ":"Detail · ")+title(item)}
+                      aria-pressed={selecting?selected.includes(key(item)):undefined}
                       onClick={() =>
                         selecting
                           ? toggle(item)
@@ -398,7 +403,7 @@ function TrashContent({ app }) {
                         <Tile type={item.type} />
                       )}
                       <span>
-                        <strong>{title(item)}</strong>
+                        <strong title={title(item)}>{title(item)}</strong>
                         <small>{contextName(item, app)}</small>
                         <small className="tr-mobile-date">
                           {date(item.updatedAt)}
@@ -431,7 +436,7 @@ function TrashContent({ app }) {
                         </Button>
                         <IconButton
                           icon={ChevronRight}
-                          label={"Detail · " + title(item)}
+                          label={"Otevřít · " + title(item)}
                           onClick={() =>
                             open(filter === "restored" ? "undo" : "detail", [
                               item,
@@ -522,7 +527,7 @@ function TrashContent({ app }) {
                 <div>
                   <strong>{title(item)}</strong>
                   <small>
-                    {kinds[item.type].label} · {date(item.updatedAt)}
+                    {kinds[item.type].label} · {modal.kind==="detail"?contextName(item,app):date(item.updatedAt)}
                   </small>
                 </div>
               </div>
@@ -531,13 +536,14 @@ function TrashContent({ app }) {
               <>
                 <p>
                   {modal.items[0].description ||
-                    modal.items[0].content?.slice(0, 250) ||
+                    stripNotePlainText(modal.items[0].content||"").slice(0,250) ||
                     "Bez popisu."}
                 </p>
-                <small>
-                  Poslední změna · {date(modal.items[0].updatedAt)}. Autor
-                  smazání se neukládá.
-                </small>
+                <div className="tr-change">
+                  <small>Poslední změna</small>
+                  <strong>{date(modal.items[0].updatedAt)}</strong>
+                  <small>Autor smazání se neukládá.</small>
+                </div>
               </>
             )}
             {["detail", "restore"].includes(modal.kind) && (

@@ -755,3 +755,19 @@ body:has(.tg-root :is(.zt-dialog, .zt-options))
     white-space: nowrap;
   }
 }
+
+.tg-root[data-zt] .tg-filters > button {gap:5px;min-height:40px}
+.tg-root[data-zt] .tg-filters small {font-size:11px;font-variant-numeric:tabular-nums;background:var(--soft);border-radius:6px;padding:2px 4px}
+.tg-root[data-zt] .tg-panel {container:taglist / inline-size}
+@container taglist (max-width:390px) {
+  .tg-root[data-zt] .tg-archive-label {display:none}
+  .tg-root[data-zt] .tg-filters > button {min-width:34px;padding-inline:5px;gap:2px}
+  .tg-root[data-zt] .tg-filters > button svg {flex:none}
+  .tg-root[data-zt] .tg-filters .zt-trigger {padding-inline:3px;gap:3px}
+  .tg-root[data-zt] .tg-row .zt-icon {width:40px}
+}
+@container taglist (max-width:285px) {
+  .tg-root[data-zt] .tg-filters > button {padding-inline:3px;font-size:12px}
+  .tg-root[data-zt] .tg-filters .zt-trigger {font-size:12px}
+  .tg-root[data-zt] .tg-panel .tg-track {width:15%}
+}

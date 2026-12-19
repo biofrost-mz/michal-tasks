@@ -267,7 +267,8 @@
     border: 0;
     padding: 0;
   }
-  & .zt-switch > span {
+  /* A label can also contain a span. Only the decorative rail is a switch track. */
+  & .zt-switch > span[aria-hidden="true"]:last-child {
     display: flex;
     flex: none;
     align-items: center;
@@ -277,7 +278,7 @@
     background: var(--zt-muted);
     border-radius: 22px;
   }
-  & .zt-switch > span:after {
+  & .zt-switch > span[aria-hidden="true"]:last-child:after {
     content: "";
     width: 20px;
     height: 20px;
@@ -285,10 +286,10 @@
     border-radius: 50%;
     transition: transform var(--zt-fast);
   }
-  & .zt-switch[aria-checked="true"] > span {
+  & .zt-switch[aria-checked="true"] > span[aria-hidden="true"]:last-child {
     background: var(--zt-action);
   }
-  & .zt-switch[aria-checked="true"] > span:after {
+  & .zt-switch[aria-checked="true"] > span[aria-hidden="true"]:last-child:after {
     transform: translateX(18px);
   }
   & .zt-segments {

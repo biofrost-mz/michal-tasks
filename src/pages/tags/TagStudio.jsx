@@ -95,7 +95,7 @@ function Row({ row, max, active, bulk, toggle, marked, move, drop }) {
             <Glyph name={row.meta.icon} />
           )}
         </i>
-        <strong>{row.name}</strong>
+        <strong title={row.name}>{row.name}</strong>
         {!row.archived && row.meta.rule && row.meta.rule !== "none" && (
           <Zap className="tg-rule" size={14} />
         )}
@@ -742,7 +742,7 @@ function Content({ app }) {
               {["all", "unused", "archive"].map((id, i) => (
                 <button
                   key={id}
-                  aria-label={["Všechny", "Nepoužité", "Archiv"][i]}
+                  aria-label={["Všechny", "Nepoužité", "Archiv"][i]} title={["Všechny", "Nepoužité", "Archiv"][i]}
                   aria-pressed={filter === id}
                   onClick={() => {
                     filterBy(id);
@@ -752,8 +752,8 @@ function Content({ app }) {
                   {
                     [
                       "Všechny",
-                      "Nepoužité " + unused,
-                      <Archive key="archive" size={16} />,
+                      <>Nepoužité <small>{unused}</small></>,
+                      <><Archive size={16} /><span className="tg-archive-label">Archiv</span></>,
                     ][i]
                   }
                 </button>
