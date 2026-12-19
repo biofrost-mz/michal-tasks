@@ -32,6 +32,7 @@ import { DesignRoot } from "../../design/DesignRoot.jsx";
 import { useReview } from "./useReview.js";
 import "./review.css";
 import { Insights, PickDay, Report, segments, duration } from "./outlook";
+import PageLoading from "../states/PageLoading.jsx";
 
 const actions = {
   done: ["Dokončit", "Dokončeno", CircleCheck],
@@ -95,7 +96,7 @@ export default function Review({ app, onClose }) {
               </D.Close>
             </div>
             {!app.loaded ? (
-              <p role="status">Načítám úkoly…</p>
+              <PageLoading label="Načítám úkoly…" />
             ) : !app.canEditContent ? (
               <p>Revizi může spustit jen člen s právem upravovat úkoly.</p>
             ) : (

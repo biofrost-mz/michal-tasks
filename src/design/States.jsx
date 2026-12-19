@@ -1,14 +1,10 @@
-import { Inbox, LoaderCircle, LockKeyhole, CloudOff } from "lucide-react";
+import { Inbox, LockKeyhole, CloudOff } from "lucide-react";
+import PageLoading from "../components/states/PageLoading.jsx";
 import { Notice } from "./Feedback.jsx";
 import Button from "../components/ui/Button.jsx";
 
 export function LoadingState({ label = "Načítám…" }) {
-  return (
-    <div className="zt-loading" role="status">
-      <LoaderCircle aria-hidden="true" />
-      {label}
-    </div>
-  );
+  return <PageLoading compact label={label} />;
 }
 
 export function EmptyState({ title, children, action }) {

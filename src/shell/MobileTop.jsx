@@ -13,6 +13,10 @@ export default function MobileTop({ navigate }) {
   const ref = useRef(null);
   const space = workspaces.find((w) => w.id === activeWorkspaceId);
   return (
+    <>
+    {/* Neprůhledný kryt stavové lišty: iOS 26 v PWA jinak kreslí pod hodinami
+        rozmazaný pruh přes obsah i záhlaví. Pevný prvek u horní hrany ho potlačí. */}
+    <div className="zs-statusbar" aria-hidden="true" />
     <header className="zs-mtop">
       <div className="zs-anchor zs-mtop-space">
         <button ref={ref} type="button" className="zs-space-btn" aria-haspopup="dialog" aria-expanded={open}
@@ -29,5 +33,6 @@ export default function MobileTop({ navigate }) {
       </button>
       <Bell navigate={navigate} />
     </header>
+    </>
   );
 }

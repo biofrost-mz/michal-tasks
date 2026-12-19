@@ -17,6 +17,7 @@ import {
 } from '../services/notificationPreferencesService.js'
 import { getFriendlyErrorMessage } from '../services/errorMessageService.js'
 import { canChangeMemberRole, canInviteMembers, canRemoveMember } from '../services/permissionService.js'
+import PageLoading from '../components/states/PageLoading.jsx'
 
 // Keep disabled builds free of the editor and its offline assets.
 const AppearanceSettings = import.meta.env.DEV || import.meta.env.VITE_APPEARANCE_PILOT === 'true'
@@ -775,7 +776,7 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
 
         <div className="ws-settings-panels">
           {showProfile && (
-            <React.Suspense fallback={<div role="status">Načítám profil…</div>}>
+            <React.Suspense fallback={<PageLoading label="Načítám profil…" />}>
               <ProfileSettings key={JSON.stringify([userId,activeWorkspaceId])}
                 settings={uiSettings} onDirty={setProfileDirty}
                 userId={userId} workspaceId={activeWorkspaceId} workspace={active?.name}
@@ -835,7 +836,7 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
           )}
 
           {showSpace && (
-            <React.Suspense fallback={<div role="status">Načítám prostor…</div>}>
+            <React.Suspense fallback={<PageLoading label="Načítám prostor…" />}>
               <SpaceSettings key={JSON.stringify([userId, activeWorkspaceId])} app={preferences}
                 membersPage={() => setActiveTab('members')} leave={() => handleLeave(true)}
                 endpoint={inboxWebhookUrl} />
@@ -962,7 +963,7 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
           )}
 
           {showTeam && (
-            <React.Suspense fallback={<div role="status">Načítám členy týmu…</div>}>
+            <React.Suspense fallback={<PageLoading label="Načítám členy týmu…" />}>
               <TeamSettings app={preferences} />
             </React.Suspense>
           )}
@@ -1053,7 +1054,7 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
           )}
 
           {showDelivery && (
-            <React.Suspense fallback={<div role="status">Načítám předvolby…</div>}>
+            <React.Suspense fallback={<PageLoading label="Načítám předvolby…" />}>
               <DeliverySettings key={JSON.stringify([userId, activeWorkspaceId])} userId={userId}
                 workspace={active?.name} settings={uiSettings} push={push} />
             </React.Suspense>
@@ -1135,7 +1136,7 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
           )}
 
           {showAppearance && (
-            <React.Suspense fallback={<div role="status">Načítám vzhled…</div>}>
+            <React.Suspense fallback={<PageLoading label="Načítám vzhled…" />}>
               <AppearanceSettings key={userId} preferences={preferences} onDirty={setAppearanceDirty} />
             </React.Suspense>
           )}

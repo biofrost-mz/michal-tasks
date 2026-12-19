@@ -30,6 +30,7 @@ import { useShellNavigate } from "./shell/useShellNavigate.js";
 import SearchPalette from "./shell/SearchPalette.jsx";
 import { NAV_SECONDARY, NAV_SECTIONS, goTarget } from "./navigation/model.js";
 import "./shell/shell.css";
+import PageLoading from "./components/states/PageLoading.jsx";
 
 const PRIMARY_PAGES = ["dashboard", "quick-todos", "tasks", "projects"];
 
@@ -119,9 +120,7 @@ function PageTransition({ pageKey, children }) {
 
 function PageLoader() {
   return (
-    <div style={{ height: "100%", display: "grid", placeItems: "center", color: "var(--text-3)", fontFamily: "var(--font-ui)", fontSize: 13, fontWeight: 700 }}>
-      Načítám...
-    </div>
+    <PageLoading />
   );
 }
 

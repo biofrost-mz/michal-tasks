@@ -5,6 +5,7 @@ import { Notice } from "../design/Feedback.jsx";
 import { Button } from "../components/ui/index.js";
 import { available, fold, label, left, roles, stamp } from "../context/team.js";
 import { Role, RoleOptions } from "./TeamMember.jsx";
+import PageLoading from "../components/states/PageLoading.jsx";
 
 export function useInvitations(app, allowed) {
   const [rows, set] = useState([]);
@@ -75,7 +76,7 @@ export function InviteList({ invites, labels, open, now }) {
           action={<Button onClick={reload}>Zkusit znovu</Button>}
         />
       ) : status === "loading" ? (
-        <p role="status">Načítám pozvánky…</p>
+        <PageLoading compact label="Načítám pozvánky…" />
       ) : !match.length ? (
         <p>
           {query

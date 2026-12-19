@@ -40,6 +40,7 @@ import {
 import { Planner, FocusTimer } from "./Planner.jsx";
 import TaskEntry from "./TaskEntry.jsx";
 import "./collection.css";
+import PageLoading from "../../components/states/PageLoading.jsx";
 
 const modes = [
   ["list", "Seznam", <List size={17} />],
@@ -558,7 +559,8 @@ export default function TaskCollection() {
             })}
           </div>
         </div>
-        {!visible.length && (
+        {!visible.length && !app.loaded && <PageLoading label="Načítám úkoly…" />}
+        {!visible.length && app.loaded && (
           <div className="tc-empty">
             <Search />
             <b>

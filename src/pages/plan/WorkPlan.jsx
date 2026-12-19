@@ -43,6 +43,7 @@ import { Day, Balance } from "./Capacity.jsx";
 import { drag } from "./drag.js";
 import { usePlan } from "./usePlan.js";
 import "./plan.css";
+import PageLoading from "../../components/states/PageLoading.jsx";
 
 const states = STATUS_KEYS.map((key) => STATUSES[key].label);
 function getRange(key) {
@@ -62,7 +63,7 @@ export default function WorkPlan({ app }) {
       {app.loaded ? (
         <Calendar app={app} />
       ) : (
-        <p role="status">Načítám úkoly…</p>
+        <PageLoading label="Načítám úkoly…" />
       )}
     </DesignRoot>
   );
@@ -294,7 +295,7 @@ function Calendar({ app }) {
   if (!ready)
     return (
       <div className="zp-ui zp-wrap">
-        {feedback || <p role="status">Načítám plán…</p>}
+        {feedback || <PageLoading label="Načítám plán…" />}
       </div>
     );
   return (

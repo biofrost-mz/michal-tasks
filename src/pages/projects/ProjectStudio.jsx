@@ -24,6 +24,7 @@ import { StatusGlyph } from "../../components/tasks/TaskDetailControls.jsx";
 import { Art, colors, icons } from "./ProjectArt.jsx";
 import ProjectContent, { Due } from "./ProjectContent.jsx";
 import "./projects.css";
+import PageLoading from "../../components/states/PageLoading.jsx";
 
 const filters = {
   active: "Aktivní",
@@ -309,7 +310,7 @@ export default function ProjectStudio({ app, detail, renderGenerator }) {
     <DesignRoot className="pj-root" settings={app.uiSettings}>
       <div className="pj-page">
         {!app.loaded ? (
-          <p role="status">Načítám projekty…</p>
+          <PageLoading label="Načítám projekty…" />
         ) : detail ? (
           <>
             <button className="pj-back" onClick={() => app.setPage("projects")}>

@@ -23,6 +23,7 @@ import { SkeletonCard } from "../components/Skeleton.jsx";
 import { getNoteProjectIds, stripNotePlainText } from "../services/noteRelationsService.js";
 import { computeCompletionStats } from "../services/taskStatsService.js";
 import { buildTaskSuggestionReason, partitionDashboardTasks } from "../services/dashboardService.js";
+import PageLoading from "../components/states/PageLoading.jsx";
 
 function getWeekNumber(date) {
   const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
@@ -1208,7 +1209,7 @@ const dashboardPilot = (import.meta.env.VITE_DASHBOARD_PILOT === "true" || (
 export default function DashboardPage() {
   const app = useApp();
   if (!dashboardPilot) return <LegacyDashboardPage />;
-  return <React.Suspense fallback={<p role="status">Načítám přehled…</p>}>
-    {app.loaded ? <Dashboard app={app} key={JSON.stringify([app.userId,app.activeWorkspaceId])} /> : <p role="status">Načítám data…</p>}
+  return <React.Suspense fallback={<PageLoading label="Načítám přehled…" />}>
+    {app.loaded ? <Dashboard app={app} key={JSON.stringify([app.userId,app.activeWorkspaceId])} /> : <PageLoading label="Načítám data…" />}
   </React.Suspense>;
 }

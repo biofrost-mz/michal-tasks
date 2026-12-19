@@ -23,6 +23,7 @@ import { useDelivery } from "../hooks/useDelivery.js";
 import { DeliveryPreview, Hour } from "./DeliveryPreview.jsx";
 import "./settingsLayout.css";
 import "./delivery.css";
+import PageLoading from "../components/states/PageLoading.jsx";
 
 const phases = {
   checking: [
@@ -215,7 +216,7 @@ function Content({ userId, service, push, workspace }) {
         action={<Button onClick={state.retry}>Zkusit znovu</Button>}
       />
     );
-  if (!prefs) return <div role="status">Načítám předvolby…</div>;
+  if (!prefs) return <PageLoading label="Načítám předvolby…" />;
   const hasDigest = prefs.email_daily_digest || prefs.push_daily_digest;
   return (
     <>

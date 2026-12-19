@@ -303,6 +303,7 @@ function TaskDrawerContent() {
   const [desc, setDesc] = useState("");
   const [descPreview, setDescPreview] = useState(taskDetailPilot);
   const [tagsExpanded,setTagsExpanded]=useState(false);
+  const [tagPickerOpen, setTagPickerOpen] = useState(false);
   const [showNewProject, setShowNewProject] = useState(false);
   const [npName, setNpName] = useState("");
   const [newPhase, setNewPhase] = useState("");
@@ -941,7 +942,7 @@ function TaskDrawerContent() {
                     );
                   })
                 ) : (
-                  <span style={{ fontSize: 12, color: "var(--text-4)" }}>Žádné štítky</span>
+                  !taskDetailPilot && <span style={{ fontSize: 12, color: "var(--text-4)" }}>Žádné štítky</span>
                 )}
               </div>
 
@@ -967,13 +968,15 @@ function TaskDrawerContent() {
                         handleCreateTagInline(newTagName);
                       }
                     }}
-                    placeholder="Hledat nebo vytvořit štítek…"
+                    onFocus={() => setTagPickerOpen(true)}
+                    onBlur={() => setTimeout(() => setTagPickerOpen(false), 160)}
+                    placeholder={taskDetailPilot ? "Přidat štítek…" : "Hledat nebo vytvořit štítek…"}
                   />
                 </div>
               </div>}
 
               {/* Interactive Filtered Tag List */}
-              {canEditContent&&<div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              {canEditContent&&(!taskDetailPilot||tagPickerOpen||newTagName.trim())&&<div className="td-tag-picker" style={{ display: "flex", flexDirection: "column", gap: 6 }} onPointerDown={(e) => { if (taskDetailPilot && e.target.closest(".tag,button")) e.preventDefault(); }} onMouseDown={(e) => { if (taskDetailPilot && e.target.closest(".tag,button")) e.preventDefault(); }}>
                 {(() => {
                   const searchLower = newTagName.trim().toLowerCase();
                   const filteredTags = searchLower

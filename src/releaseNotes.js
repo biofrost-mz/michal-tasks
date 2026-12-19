@@ -3,6 +3,16 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "2.2.1",
+    date: "2026-12-19",
+    title: "Ostřejší horní lišta a hezčí načítání",
+    items: [
+      "Horní lišta pod hodinami už na iPhonu nemá být rozmazaná. Záhlaví aplikace i detailu úkolu je neprůhledné.",
+      "Štítky v detailu úkolu jsou úspornější: nabídka všech štítků se ukáže až po klepnutí do pole Přidat štítek.",
+      "Místo textu „Načítám…“ se ukazuje znak Zentera s běžící linkou.",
+    ],
+  },
+  {
     version: "2.2.0",
     date: "2026-12-19",
     title: "Nový vzhled celé aplikace",

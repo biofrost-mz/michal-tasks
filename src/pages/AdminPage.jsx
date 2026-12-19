@@ -12,6 +12,7 @@ import { safeUrl } from "../utils/redact.js";
 import { APP_RELEASE_DATE, APP_VERSION } from "../appMeta.js";
 import { getErrorLogs, clearErrorLogs } from "../utils/errorLogger.js";
 import { supabase } from "../supabase.js";
+import PageLoading from "../components/states/PageLoading.jsx";
 
 const TrashStudio = import.meta.env.DEV || import.meta.env.VITE_TRASH_PILOT === "true" ? React.lazy(()=>import("./trash/TrashStudio.jsx")) : null;
 const trashPilot = import.meta.env.VITE_TRASH_PILOT === "true" || (import.meta.env.DEV && import.meta.env.VITE_TRASH_PILOT !== "false" && new URLSearchParams(globalThis.location?.search).get("trash") !== "0");
@@ -479,7 +480,7 @@ export default function AdminPage() {
         </div>
       )}
 
-      {activeTab === "trash" && trashPilot && TrashStudio && <React.Suspense fallback={<div role="status">Načítám koš…</div>}><TrashStudio app={app}/></React.Suspense>}
+      {activeTab === "trash" && trashPilot && TrashStudio && <React.Suspense fallback={<PageLoading label="Načítám koš…" />}><TrashStudio app={app}/></React.Suspense>}
       {activeTab === "trash" && !trashPilot && (
         <div style={{ display: "grid", gap: 16 }}>
           <Card title={`Koš (${trashTotal})`} subtitle="Obnova nebo trvalé odstranění smazaných položek." icon="trash-2" />

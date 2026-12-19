@@ -368,3 +368,11 @@ body:has(.zs-palette-backdrop) .zs-dock { display: none; }
 /* Otevřený dialog nového stylu (spodní okno na telefonu) má přednost před lištou:
    lišta má maximální z-index a jinak by překryla tlačítka dialogu (etapa 7). */
 body:has(.zt-dialog) :is(.zs-dock, .mobile-nav-bar, .fab) { display: none; }
+
+/* Kryt stavové lišty (iOS PWA): pevný, neprůhledný, stejná barva jako záhlaví. */
+.zs-statusbar {
+  position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top, 0px);
+  background: var(--zt-canvas, var(--bg)); z-index: 2147483001; pointer-events: none;
+}
+.zs-mtop { position: sticky; top: 0; z-index: 30; }
+body:has(.td-design .td-detail) .zs-statusbar { background: var(--surface, #fff); }

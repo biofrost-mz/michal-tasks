@@ -163,3 +163,6 @@
 /* Detail na celou obrazovku: spodní navigace aplikace by zakrývala lištu Dokončit. */
 body:has(.td-design .td-detail) .mobile-nav-bar {display:none!important;}
 .td-group-card .td-created {display:none;}
+
+/* Záhlaví detailu neprůhledné – průsvitné sklo pod stavovou lištou iOS působilo rozmazaně. */
+.td-design .detail-top {background:var(--zt-panel)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
