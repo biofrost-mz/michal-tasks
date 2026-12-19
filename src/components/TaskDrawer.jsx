@@ -20,7 +20,7 @@ import { STATUSES, PRIORITIES, PROJ_STATUS } from '../constants.js'
 import { formatDate, formatDateTime, formatDateKey } from '../locale.js'
 import { getNextRecurrenceDueDate, RECURRENCE_LABELS } from '../services/recurrenceService.js'
 import { projectColor, triggerConfettiBurst, startOfToday, uuid4 } from '../utils.js'
-import { supabase } from '../supabase.js'
+import { invokeAiFunction } from '../services/aiService.js'
 import { parseAiJsonResult } from '../utils/aiErrors.js'
 import {
   copyFollowupMessage,
@@ -499,7 +499,7 @@ function TaskDrawerContent() {
     setFollowupLoading(true);
     try {
       const result = await requestFollowupDraft({
-        invokeFn: (...args) => supabase.functions.invoke(...args),
+        invokeFn: invokeAiFunction,
         task,
         waitingFor: waitingForDraft,
         tone: followupTone,
@@ -564,7 +564,7 @@ function TaskDrawerContent() {
     const session=detailSessionRef.current;
     setEmailLoading(true);
     try {
-      const { data, error } = await supabase.functions.invoke("ai-task-assist", {
+      const { data, error } = await invokeAiFunction("ai-task-assist", {
         body: {
           action: "parse_email",
           emailText: raw,

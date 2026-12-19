@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { APP_RELEASE_DATE, APP_VERSION } from "../../appMeta.js";
 import { supabase } from "../../supabase.js";
+import { invokeAiFunction } from "../../services/aiService.js";
 import { getFriendlyErrorMessage } from "../../services/errorMessageService.js";
 import { getErrorLogs } from "../../utils/errorLogger.js";
 import { useToast } from "../Toast.jsx";
@@ -218,7 +219,7 @@ export default function SystemHealthPanel({ embedded = false }) {
     const start = performance.now();
     try {
       const { data, error } = await withTimeout(
-        supabase.functions.invoke("ai-task-assist", {
+        invokeAiFunction("ai-task-assist", {
           body: {
             action: "priority",
             task: {

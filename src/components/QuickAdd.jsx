@@ -7,7 +7,7 @@ import { useApp } from '../context/AppContext.jsx'
 import { useToast } from './Toast.jsx'
 import Icon from './Icon.jsx'
 import { STATUSES, PRIORITIES } from '../constants.js'
-import { supabase } from '../supabase.js'
+import { invokeAiFunction } from '../services/aiService.js'
 import { SectionLabel } from "./ui/index.js";
 import { startOfToday, uuid4 } from '../utils.js'
 import { formatDateKey } from '../locale.js'
@@ -247,7 +247,7 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
         .filter(t => t.status !== "done" && t.status !== "deleted" && allowed(space, "draft", t.projectId))
         .map(t => ({ id: t.id, title: t.title }));
 
-      const { data, error } = await supabase.functions.invoke("ai-task-assist", {
+      const { data, error } = await invokeAiFunction("ai-task-assist", {
         body: {
           action: "draft_task",
           text,
@@ -514,7 +514,7 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
     if (!title || aiSubtasksLoading || !allowed(space, "steps", projectId)) return;
     setAiSubtasksLoading(true);
     try {
-      const { data, error } = await supabase.functions.invoke("ai-task-assist", {
+      const { data, error } = await invokeAiFunction("ai-task-assist", {
         body: {
           action: "subtasks",
           task: {

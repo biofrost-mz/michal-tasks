@@ -9,7 +9,7 @@ import ProjectChatPanel from "../components/ProjectChatPanel.jsx";
 import { getRelatedNotes } from "../services/noteRelationsService.js";
 import QuickAdd from "../components/QuickAdd.jsx";
 import { projectColor, parseYMD, startOfToday, PROJECT_COLORS, uuid4 } from "../utils.js";
-import { supabase } from "../supabase.js";
+import { invokeAiFunction } from "../services/aiService.js";
 import { PROJ_STATUS } from "../constants.js";
 import EmptyState from "../components/EmptyState.jsx";
 import { SkeletonCard, SkeletonLine } from "../components/Skeleton.jsx";
@@ -1023,7 +1023,7 @@ function AIProjectGeneratorModal({ onClose }) {
     if (!promptText.trim()) return;
     setStep("loading");
     try {
-      const { data, error } = await supabase.functions.invoke("ai-project-planner", {
+      const { data, error } = await invokeAiFunction("ai-project-planner", {
         body: {
           userPrompt: promptText,
           availableTags: tags.map((t) => t.name),

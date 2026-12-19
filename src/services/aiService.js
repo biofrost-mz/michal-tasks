@@ -160,3 +160,14 @@ export async function invokeAiProjectPlanner(body) {
   const supabase = await getSupabaseClient();
   return supabase.functions.invoke("ai-project-planner", { body });
 }
+
+export async function invokeAiDailyPlan(body) {
+  const supabase = await getSupabaseClient();
+  return supabase.functions.invoke("ai-daily-plan", { body });
+}
+
+/** Obecné volání AI Edge funkce (pro pomocníky, kteří dostávají invokeFn). */
+export async function invokeAiFunction(name, options) {
+  const supabase = await getSupabaseClient();
+  return supabase.functions.invoke(name, options);
+}

@@ -1,4 +1,4 @@
-import { supabase } from "../supabase.js";
+import { invokeAiTaskAssist } from "./aiService.js";
 import { parseAiJsonResult } from "../utils/aiErrors.js";
 export async function reviewAdvice(rows) {
   const tasks = rows
@@ -10,9 +10,7 @@ export async function reviewAdvice(rows) {
       dueDate: t.dueDate,
       priority: t.priority,
     }));
-  const { data, error } = await supabase.functions.invoke("ai-task-assist", {
-    body: { action: "cleanup_review", tasks },
-  });
+  const { data, error } = await invokeAiTaskAssist({ action: "cleanup_review", tasks });
   if (error || data?.error) throw Error("AI");
   const parsed = parseAiJsonResult(data?.result || "[]");
   const verdicts = new Map([

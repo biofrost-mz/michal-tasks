@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useApp } from '../context/AppContext.jsx'
 import { useToast } from './Toast.jsx'
-import { supabase } from '../supabase.js'
+import { invokeAiFunction } from '../services/aiService.js'
 import { renderMarkdown, sanitizeHtml, startOfToday } from '../utils.js'
 import { formatDateKey } from '../locale.js'
 import { getAiErrorMessage } from '../utils/aiErrors.js'
@@ -230,7 +230,7 @@ export default function AIDailyPlan() {
     }));
 
     try {
-      const { data, error: fnErr } = await supabase.functions.invoke("ai-daily-plan", {
+      const { data, error: fnErr } = await invokeAiFunction("ai-daily-plan", {
         body: { workspaceId: reqWorkspaceId },
       });
       if (!isCurrent()) return;
