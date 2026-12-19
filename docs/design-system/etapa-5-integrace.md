@@ -35,7 +35,7 @@ Všechny bez `.env` a s izolovanými daty. Přepínače pro sestavení s pilotem
 ## Migrace
 
 - **Živá DB (jen čtení, 19. 12.)** eviduje `20261219140000`, `150000` a `160000`. Sloupce `estimate_minutes` a `waiting_context` existují. Na `projects` je `projects_delete` přes `user_admin_workspace_ids()` a trigger `guard_project_trash_transition`. Tyto migrace se znovu neaplikují.
-- **`20261219170000_project_chat_threads`** v živé DB není. Tabulka `project_chats` existuje s RLS (select členové, insert a delete editoři, `owner = auth.uid()`). Obsahuje 2 řádky.
+- **`20261219170000_project_chat_threads`** je od 19. 12. aplikovaná v produkci (jedna transakce se záznamem v `schema_migrations`, předtím záloha 2 řádků `project_chats`). Kontrola po nasazení: sloupce `thread_id` a `chat_context` jsou volitelné, index existuje, 2 řádky zůstaly beze vlákna, RLS a tři pravidla beze změny. Před nasazením v živé DB nebyla. Tabulka `project_chats` existuje s RLS (select členové, insert a delete editoři, `owner = auth.uid()`). Obsahuje 2 řádky.
 - **Izolovaný Postgres** (PGlite 17.5, schéma a RLS podle živé DB): `supabase/tests/project_chat_threads_integration.mjs`. Ověřuje:
   - opakované použití migrace a NULL u starých záznamů;
   - vložení dvojice jedním insertem a odmítnutí pozorovatele, cizího prostoru i cizího `owner`;
@@ -56,7 +56,7 @@ Všechny bez `.env` a s izolovanými daty. Přepínače pro sestavení s pilotem
 ## Pořadí nasazení a návrat
 
 1. Sloučit integrační větev do `main` (Vercel nasadí). Piloty etapy 5 jsou v produkci vypnuté, takže se změní jen opravy chatu ve starém panelu a testy.
-2. Aplikovat `20261219170000` (jen přidané sloupce a index, RLS beze změny). Návrat: sloupce zůstávají, nový kód funguje i bez nich.
+2. ✅ (19. 12.) Aplikovat `20261219170000` (jen přidané sloupce a index, RLS beze změny). Návrat: sloupce zůstávají, nový kód funguje i bez nich.
 3. Zapnout ve Vercelu `VITE_TASK_DETAIL_PILOT`, `VITE_TASKS_PILOT` a `VITE_PROJECTS_PILOT`, nejlépe po jednom, a nasadit. Návrat: proměnnou odebrat a nasadit znovu, případně Instant Rollback.
 
 Edge funkce se nemění. `gemini-project-chat` zůstává.
