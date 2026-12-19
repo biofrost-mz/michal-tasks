@@ -18,7 +18,7 @@ Všechny bez `.env` a s izolovanými daty. Přepínače pro sestavení s pilotem
 - `npm run lint`: 0 chyb, 0 varování.
 - `npm test`: 414 testů v 63 souborech.
 - `npm run build` bez pilotů i s piloty: prošlo.
-- **Nová kontrola `npm run test:etapa5`** (14 scénářů):
+- **Nová kontrola `npm run test:etapa5`** (15 scénářů, 15. přibyl 19. 12.: původní projektový chat):
   - detail z hledání a z upozornění, návrat beze změny hashe;
   - filtr štítku z hledání a filtr osoby (konkrétní člen i Nepřiřazeno);
   - zkratky;
@@ -49,7 +49,7 @@ Všechny bez `.env` a s izolovanými daty. Přepínače pro sestavení s pilotem
 ## Zjištění, která nebrání vydání
 
 - **Přepnutí prostoru během čekání na AI:** odpověď se zahodí a rozepsaný dotaz se ztratí. Projekt v druhém prostoru ukáže „Projekt už není dostupný“ s návratem na Projekty.
-- **AI volání v komponentě:** `ProjectAssistant` volá `supabase.functions.invoke` přímo z komponenty. Pro sjednocení s ostatními by mělo jít přes `aiService`.
+- **AI volání v komponentě:** ✅ opraveno 19. 12. Nový i původní projektový chat volají `gemini-project-chat` přes `aiService.invokeProjectChat`. `test:etapa5` ověřuje i původní panel.
 - **Projekt v pravidle insertu:** pravidlo insertu do `project_chats` ověřuje prostor, ne příslušnost `project_id` k prostoru. Takový záznam se v cizím projektu nezobrazí, protože čtení filtruje podle prostoru. Riziko je nízké a stav je původní.
 - **Starší výběr v původním panelu:** původní panel načítá nejstarších 50 zpráv místo nejnovějších. Jde o původní stav.
 

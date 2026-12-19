@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react'
 import { useApp } from '../context/AppContext.jsx'
 import { useToast } from './Toast.jsx'
 import Icon from './Icon.jsx'
-import { supabase } from '../supabase.js'
+import { invokeProjectChat } from '../services/aiService.js'
 import { fetchProjectChat, insertProjectChat, clearProjectChat } from '../services/projectChatService.js'
 import { prepareProjectChatNotes } from '../services/noteRelationsService.js'
 import { renderMarkdown, sanitizeHtml } from '../utils.js'
@@ -89,8 +89,7 @@ export default function ProjectChatPanel({ project, tasks, notes, onClose }) {
     setLoading(true);
 
     try {
-      const { data, error } = await supabase.functions.invoke("gemini-project-chat", {
-        body: {
+      const { data, error } = await invokeProjectChat({
           currentMessage: msg,
           messages: messages.map(({ role, content }) => ({ role, content })),
           projectContext: {
@@ -111,7 +110,6 @@ export default function ProjectChatPanel({ project, tasks, notes, onClose }) {
               includeArchived: false,
             }),
           },
-        },
       });
 
       if (error || !data?.reply) {

@@ -17,7 +17,7 @@ import {
 import { Dialog, IconButton } from "../../design/Controls.jsx";
 import { Button } from "../../components/ui/index.js";
 import { uuid4 } from "../../utils.js";
-import { supabase } from "../../supabase.js";
+import { invokeProjectChat } from "../../services/aiService.js";
 import {
   readConversations,
   saveTurn,
@@ -134,10 +134,7 @@ export default function ProjectAssistant({ app, p, notes }) {
         type(q);
         return;
       }
-      const { data, error } = await supabase.functions.invoke(
-        "gemini-project-chat",
-        { body },
-      );
+      const { data, error } = await invokeProjectChat(body);
       if (!mounted.current) return;
       if (error || typeof data?.reply !== "string" || !data.reply.trim()) {
         const status = error?.context?.status || error?.status;

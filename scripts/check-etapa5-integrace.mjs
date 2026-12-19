@@ -246,6 +246,20 @@ try {
     await context.close();
   }
 
+  // ── Původní projektový chat (pilot Projektů vypnutý, tak běží v produkci) ──
+  {
+    const { context, page } = await open({ width: 1440, path: "/?projects=0#project-detail?id=p1" });
+    await page.getByRole("button", { name: /Chat$/ }).first().click();
+    const box = page.getByPlaceholder("Napiš zprávu… (Enter = odeslat)");
+    await box.fill("Co dál?");
+    await box.press("Enter");
+    await page.getByText("Dokonči Odeslat nabídku.").first().waitFor();
+    const req = await page.evaluate(() => window.requests.map((r) => r.name));
+    assert.ok(req.includes("gemini-project-chat"), JSON.stringify(req));
+    ok("původní projektový chat volá AI přes aiService a ukáže odpověď");
+    await context.close();
+  }
+
   // ── Projekty: archivace × koš podle role (vlastník ws-a, člen ws-b, pozorovatel ws-a na 320) ──
   for (const [label, width, ws, project, trash] of [["vlastník", 1440, "ws-a", "Web Forma", true], ["člen", 1440, "ws-b", "Dům", false], ["pozorovatel", 320, "ws-a", "Web Forma", null]]) {
     const { context, page } = await open({ width, path: "/#projects" });
