@@ -57,6 +57,7 @@ Osobní webová a mobilní PWA aplikace pro správu úkolů, rychlých poznámek
 src/
 ├── App.jsx                        # Shell, routing podle stavu, mobilní PWA proměnné
 ├── appMeta.js                     # APP_NAME ("Zentero"), verze, titulky stránek
+├── releaseNotes.js                # záznamy okna „Co je nového“ (každá větší verze)
 ├── supabase.js                    # Supabase klient + AI history tracking
 ├── context/
 │   ├── AppContext.jsx             # Hlavní kontext aplikace
