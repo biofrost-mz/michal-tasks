@@ -14,6 +14,7 @@ import CommandPalette from "./components/CommandPalette.jsx";
 import ShortcutHelper from "./components/ShortcutHelper.jsx";
 import BootScreen from "./boot/BootScreen.jsx";
 import AppUpdatePrompt from "./boot/AppUpdatePrompt.jsx";
+import WhatsNew from "./boot/WhatsNew.jsx";
 import { shouldShowWizard } from "./onboarding/onboarding.js";
 import { WifiOff } from "lucide-react";
 import { useOnline } from "./boot/useOnline.js";
@@ -767,6 +768,7 @@ export default function MichalTasks() {
               <ErrorBoundary>
                 <AppShell />
               </ErrorBoundary>
+              <WhatsNew />
             </AuthGate>
             <AppUpdatePrompt />
           </ConfirmProvider>

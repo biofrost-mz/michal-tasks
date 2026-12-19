@@ -2,8 +2,8 @@ import { tagsTitle } from "./context/tagPilot.js";
 import { APP_LANGUAGE } from "./locale.js";
 
 export const APP_NAME = "Zentero";
-export const APP_VERSION = "2.1.8";
-export const APP_RELEASE_DATE = "2026-07-02";
+export const APP_VERSION = "2.2.0";
+export const APP_RELEASE_DATE = "2026-12-19";
 
 export const PAGE_TITLES = {
   dashboard: "Přehled",

@@ -740,3 +740,32 @@
     grid-template-columns: 30px minmax(0, 1fr) fit-content(26%) 30px;
   }
 }
+
+/* ── Etapa 9: karty a mobilní řádek podle návrhu úkolů ── */
+.tc-root .tc-title .tc-sub {display:none;}
+.tc-root [data-view="cards"] .tc-entry {height:204px;gap:2px;padding:12px 16px 6px;}
+.tc-root [data-view="cards"] .tc-meta:nth-child(2) {padding-left:0;}
+.tc-root [data-view="cards"] .tc-meta:last-child {border-top:0;}
+.tc-root .tc-card-meta {padding-left:38px!important;flex-wrap:wrap;gap:4px 12px;margin-top:-4px;}
+.tc-root .tc-card-meta button[data-cell] {min-height:24px;padding:0;color:var(--zt-action);font-weight:600;}
+.tc-root .tc-card-meta button[data-cell] svg {color:var(--zt-action);}
+.tc-root .tc-card-note {margin:10px 0 8px;font-size:13px;line-height:1.45;-webkit-line-clamp:2;}
+.tc-root .tc-card-note svg {vertical-align:-2px;margin-right:5px;color:var(--zt-muted);}
+.tc-root .tc-card-foot {margin-top:auto;justify-content:space-between;align-items:center;min-height:40px;}
+.tc-root .tc-pill {display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 7px;border-radius:999px;font-size:12px;font-weight:650;color:var(--semantic);background:color-mix(in srgb,var(--semantic) 12%,transparent);margin-right:auto;}
+.tc-root .tc-card-icons {display:inline-flex;align-items:center;gap:6px;}
+.tc-root .tc-card-icons button[data-cell] {min-height:32px;}
+.tc-root .tc-card-icons [data-cell="priority"] span span {display:none;}
+.tc-root .tc-card-bottom {border-top:1px solid var(--zt-line)!important;justify-content:space-between;min-height:42px;}
+.tc-root .tc-card-bottom button[data-cell] {min-height:34px;}
+@container (max-width:760px) {
+  .tc-root [data-view="list"][data-mobile="auto"] .tc-row {grid-template-columns:30px minmax(0,1fr) auto 30px;}
+  .tc-root [data-view="list"][data-mobile="auto"] .tc-row [data-cell="priority"] {display:flex;min-width:28px;justify-content:center;}
+  .tc-root [data-view="list"][data-mobile="auto"] .tc-row [data-cell="priority"] span span {display:none;}
+  .tc-root [data-view="list"][data-mobile="auto"] .tc-title {display:block!important;-webkit-line-clamp:unset!important;}
+  .tc-root [data-view="list"][data-mobile="auto"] .tc-title .tc-sub {display:flex;flex-wrap:wrap;gap:2px 10px;margin-top:3px;font-size:12px;font-weight:500;color:var(--zt-muted);}
+  .tc-root [data-view="list"][data-mobile="auto"] .tc-sub span {display:inline-flex;align-items:center;gap:4px;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .tc-root [data-view="list"][data-mobile="auto"] .tc-sub[data-late] span:first-child {color:var(--zt-danger);font-weight:650;}
+}
+.tc-root .tc-title .tc-sub svg {margin:0;color:inherit;vertical-align:baseline;}
+.tc-root .tc-title small.tc-sub {background:none;border:0;padding:0;border-radius:0;}

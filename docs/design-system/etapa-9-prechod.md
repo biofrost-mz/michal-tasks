@@ -82,6 +82,12 @@ Dva buildy a snímky jsou v `scratch/pwa-update/`.
 - **Kontrola:** `npm run test:feedback` prošel **6/6** na desktopu v tmavém motivu a na iPhonu ve světlém. Prošly i kontroly obrazovek, které potvrzení a oznámení používají: quick, notes, tags, tags-advanced, trash, workspace, appearance, profile, delivery a team.
 - **Úklid `atlas-shell.css`:** odstraněno 42 pravidel s nikde nepoužitými třídami a ze 3 seznamů selektorů jen nepoužitá část, celkem −249 řádků. Třídy `l1`–`l4` zůstávají, skládají se dynamicky v přehledu (`streak-cell`).
 
+## 3l. Seznam a karty úkolů, verze 2.2.0 (19. 12.)
+
+- **Mobilní řádek seznamu** má nové výchozí zobrazení „Automaticky“. Pod názvem je termín (po termínu červeně) a projekt, vpravo vlajka priority. Původní volbu jednoho sloupce lze dál nastavit ve Filtrech › Sloupce a mobilní seznam.
+- **Karty** podle návrhu: projekt, odhad a na koho čekám pod názvem, další krok s šipkou, stav jako barevný štítek. Podúkoly, priorita a řešitel se ukážou, jen když jsou vyplněné. Termín a štítky jsou dole jen tehdy, když existují.
+- **Verze 2.2.0 a okno „Co je nového“.** Novinky jsou v `src/releaseNotes.js`. Okno se po aktualizaci ukáže jednou (`localStorage` `zentero:seen-version`) a znovu je otevře Nastavení › Aplikace › O aplikaci. V testovacím prostředí (bez adresy Supabase nebo s doménou `.invalid`) se samo neotevírá. Pravidlo pro další verze je v `AGENTS.md`.
+
 ## 3k. Srovnání s návrhy a doladění (19. 12.)
 
 Návrhy ze `scratch/zentero-*` jsem nafotil vedle produkčního kódu: 16 obrazovek, desktop 1360 px a mobil 390 px. Většina obrazovek odpovídá. Podle dopadu jsem dorovnal tři rozdíly:

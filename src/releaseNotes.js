@@ -1,0 +1,20 @@
+// Přehled novinek, který aplikace ukáže po aktualizaci (okno „Co je nového“).
+// Při každé větší změně: zvyš verzi (package.json, public/manifest.json, src/appMeta.js)
+// a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
+export const RELEASES = [
+  {
+    version: "2.2.0",
+    date: "2026-12-19",
+    title: "Nový vzhled celé aplikace",
+    items: [
+      "Detail úkolu je přehlednější: podúkoly nahoře, Kontext a Organizace ve skupinách, méně častá pole sbalená do řádků se shrnutím a dole tlačítko Dokončit.",
+      "Seznam úkolů na telefonu ukazuje pod názvem termín a projekt, vpravo prioritu. Karty skrývají prázdná pole a stav mají jako barevný štítek.",
+      "Okno Nový úkol, AI plán dne a nabídky po podržení úkolu jsou v novém stylu.",
+      "Termíny se všude zobrazují česky, i v projektu a v připomínce.",
+      "Nastavení začíná rovnou obsahem, nahoře je jen krátká navigace.",
+      "Nové logo, ikony a spodní lišta s počty uvnitř.",
+    ],
+  },
+];
+
+export const latestRelease = RELEASES[0];

@@ -357,7 +357,7 @@ export default function TaskCollection() {
       <div
         className="tc-page"
         data-view={view}
-        data-mobile={prefs.mobile || "date"}
+        data-mobile={prefs.mobile || "auto"}
       >
         <header>
           <h1>
@@ -674,8 +674,8 @@ export default function TaskCollection() {
                 <summary>Sloupce a mobilní seznam</summary>
                 <Field label="Vedle názvu na telefonu">
                   <Select
-                    options={options(columns)}
-                    value={prefs.mobile || "date"}
+                    options={[{ value: "auto", label: "Automaticky · priorita, termín pod názvem" }, ...options(columns)]}
+                    value={prefs.mobile || "auto"}
                     onChange={(mobile) => save({ mobile })}
                   />
                 </Field>

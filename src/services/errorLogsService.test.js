@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../supabase.js", () => ({ supabase: {} }));
+import { APP_VERSION } from "../appMeta.js";
 import {
   clearLocalErrorLogs,
   createSimulatedErrorLog,
@@ -53,7 +54,7 @@ describe("errorLogsService", () => {
     expect(sanitized.lineno).toBe(12);
     expect(sanitized.colno).toBe(5);
     expect(sanitized.url).toBe("https://tasks.example.test/admin");
-    expect(sanitized.appVersion).toBe("2.1.8");
+    expect(sanitized.appVersion).toBe(APP_VERSION);
     expect(sanitized.metadata).toMatchObject({ source: "global_error_logger", module: "test" });
   });
 

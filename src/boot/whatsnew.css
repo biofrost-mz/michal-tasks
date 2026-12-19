@@ -1,0 +1,9 @@
+/* Okno „Co je nového“ – tokeny --zt-*. */
+.wn-body {display:grid;gap:12px;}
+.wn-date {display:flex;align-items:center;gap:7px;margin:0;font-size:13px;color:var(--zt-muted);}
+.wn-date svg {color:var(--zt-action);}
+.wn-list {margin:0;padding:0;list-style:none;display:grid;gap:10px;}
+.wn-list li {position:relative;padding-left:20px;font-size:14px;line-height:1.5;color:var(--zt-text);}
+.wn-list li::before {content:"";position:absolute;left:3px;top:.6em;width:7px;height:7px;border-radius:50%;background:var(--zt-action);}
+.wn-older summary {cursor:pointer;font-size:13px;font-weight:650;color:var(--zt-muted);padding:6px 0;}
+.wn-older h4 {margin:12px 0 8px;font-size:14px;}

@@ -7,6 +7,7 @@ import { useToast } from '../components/Toast.jsx'
 import { useConfirm } from '../components/Confirm.jsx'
 import Icon from '../components/Icon.jsx'
 import { formatDate } from '../locale.js'
+import { APP_VERSION, APP_RELEASE_DATE } from '../appMeta.js'
 import { usePushNotifications } from '../hooks/usePushNotifications.js'
 import { supabase } from '../supabase.js'
 import {
@@ -1140,6 +1141,8 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
           )}
           {activeTab === 'app' && (
             <>
+              <Section label="O aplikaci" title={`Zentero ${APP_VERSION}`} description={`Vydáno ${formatDate(APP_RELEASE_DATE, { day: 'numeric', month: 'long', year: 'numeric' })}`} icon="zap"
+                action={<button className="btn" onClick={() => window.dispatchEvent(new Event('app:whats-new'))}>Co je nového</button>} />
               {!APPEARANCE_PILOT && <>
               <Section label="Vzhled" title="Vizuální režim aplikace" icon="palette">
                 <div style={{ display: 'grid', gap: 16 }}>

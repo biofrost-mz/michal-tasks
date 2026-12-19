@@ -3,7 +3,9 @@ import {
   CalendarDays,
   ChevronDown,
   Clock,
+  CornerDownRight,
   Ellipsis,
+  Hourglass,
   Layers,
   ListChecks,
   Star,
@@ -202,8 +204,14 @@ export default function TaskEntry({
             }}
           >
             {t.starred && <Star size={15} fill="currentColor" />}
-            {t.title}
+            <span className="tc-title-text">{t.title}</span>
             {!card && days >= 3 && <small className="tc-danger">{days} d bez reakce</small>}
+            {!card && (t.dueDate || lookup.project[t.projectId]) && (
+              <small className="tc-sub" data-late={late || undefined}>
+                {t.dueDate && <span><CalendarDays size={12} />{dateLabel(t.dueDate, today)}</span>}
+                {lookup.project[t.projectId] && <span><Layers size={12} />{lookup.project[t.projectId]}</span>}
+              </small>
+            )}
           </button>
         )}
         {!card && order.map((key) => cells[key])}
@@ -217,31 +225,46 @@ export default function TaskEntry({
       </div>
       {card && (
         <>
-          <div className="tc-meta">
-            {cells.project}
-            {t.estimateMinutes && (
+          <div className="tc-meta tc-card-meta">
+            {lookup.project[t.projectId] && cells.project}
+            {t.estimateMinutes > 0 && (
               <span className="tc-duration">
-                <Clock size={14} />
+                <Clock size={13} />
                 {formatEstimate(t.estimateMinutes)}
               </span>
             )}
+            {t.status !== "done" && t.waitingFor?.includes(":") && (
+              <span className="tc-duration">
+                <Hourglass size={13} />
+                {t.waitingFor.split(":")[0]}
+              </span>
+            )}
           </div>
-          <p>
+          <p className="tc-card-note">
             {days >= 3 && <strong className="tc-danger">{days} d bez reakce · </strong>}
             {t.status !== "done" && t.waitingFor ? (
-              <><strong>Čekám na{": "}</strong>{t.waitingFor}</>
-            ) : nextStep(t)?.text || t.description}
+              t.waitingFor.includes(":") ? t.waitingFor.split(":").slice(1).join(":").trim() : t.waitingFor
+            ) : nextStep(t) ? (
+              <><CornerDownRight size={13} />{nextStep(t).text}</>
+            ) : t.description}
           </p>
-          <div className="tc-meta">
-            <strong>{STATUSES[t.status]?.label}</strong>
-            {cells.steps}
-            {cells.priority}
-            {cells.person}
+          <div className="tc-meta tc-card-foot">
+            <span className="tc-pill" data-status={t.status}>
+              <StatusGlyph status={t.status} size={14} />
+              {STATUSES[t.status]?.label}
+            </span>
+            <span className="tc-card-icons">
+              {t.subtasks.length > 0 && cells.steps}
+              {t.priority && cells.priority}
+              {person && cells.person}
+            </span>
           </div>
-          <div className="tc-meta">
-            {cells.date}
-            {cells.tags}
-          </div>
+          {(t.dueDate || tags.length > 0) && (
+            <div className="tc-meta tc-card-bottom">
+              {t.dueDate ? cells.date : <span />}
+              {tags.length > 0 && cells.tags}
+            </div>
+          )}
         </>
       )}
     </article>

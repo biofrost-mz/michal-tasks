@@ -66,5 +66,6 @@ Pokud měníš DB schéma nebo Edge funkce:
    - Časové zóny pro denní reporty a notifikace počítej v `Europe/Prague`.
 4. **Mobilní iOS PWA layout (`src/App.jsx`, `src/layout/MobileNav.jsx`):**
    - V PWA (`html.pwa-standalone` a `@media (display-mode: standalone)`) zachovej `100dvh`, neprůhledné `--nav-bg: var(--surface)` a `--nav-system-overdraw: 0px`. Záporné hodnoty `--nav-system-overdraw` způsobují ořez spodních popisků na hraně iOS WebView nad Home Indicatorem.
-5. **Integrita kódu a dokumentace:**
+5. **Verze a novinky:** Při každé větší změně viditelné pro uživatele zvyš verzi (`package.json`, `package-lock.json`, `public/manifest.json`, `src/appMeta.js` včetně `APP_RELEASE_DATE`) a navrch `src/releaseNotes.js` přidej krátký český záznam z pohledu uživatele. Aplikace ho po aktualizaci jednou ukáže v okně „Co je nového“ (znovu v Nastavení › Aplikace). Opravu chyby označ patch verzí (2.2.x), novou funkci nebo vzhled minor verzí (2.x.0).
+6. **Integrita kódu a dokumentace:**
    - Zachovávej stávající komentáře, neprováděj destruktivní mazání a při každé větší změně udržuj [`README.md`](./README.md) a [`ROADMAP.md`](./ROADMAP.md) v souladu se skutečností.
