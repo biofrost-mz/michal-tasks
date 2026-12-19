@@ -195,17 +195,26 @@ try {
         await dialog.waitFor({ state: "detached" });
         assert.equal(await row(/Ověření šablony/).count(), 1);
         await page.goto(origin + "/#tasks");
-        const quick = page.getByPlaceholder(/^Nový úkol…/).first();
+        // Nová stránka Úkoly (etapa 5) má rychlé zadání za plusem; událost ho odkryje.
+        await page.locator('input[name="quick-add-task"]').first().waitFor({ state: "attached" });
+        const quick = page.locator('input[name="quick-add-task"]:visible').first();
+        const revealQuick = async () => {
+          if (await quick.count()) return;
+          await page.evaluate(() => window.dispatchEvent(new Event("focusQuickAdd")));
+          await quick.waitFor();
+        };
+        await revealQuick();
         await quick.fill("Z šablony");
         await quick.press("Shift+Enter");
         await button("Použít šablonu").click();
-        await button(/Ověření šablony/).click();
+        await button(/^Ověření šablony \d+ podúkol/).click();
         const templateTitle=page.locator('input[name="task-title"]');
         assert.equal(await templateTitle.inputValue(),"Ověření šablony");
         await templateTitle.fill("Z šablony");
         await templateTitle.press("Enter");
         await page.waitForFunction(()=>window.saved?.title==="Z šablony");
         assert.equal((await page.evaluate(()=>window.saved)).subtasks.length,2);
+        await revealQuick();
         await quick.fill("Rychlé zadání");
         await quick.press("Enter");
         await page.waitForFunction(

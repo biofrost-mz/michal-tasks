@@ -5,6 +5,9 @@ import { createServer } from "vite";
 
 const dir = "scratch/etapa0";
 await mkdir(dir, { recursive: true });
+// Izolovaná data: zástupná adresa Supabase (proměnné procesu mají přednost před .env.local).
+process.env.VITE_SUPABASE_URL = "https://example.invalid";
+process.env.VITE_SUPABASE_ANON_KEY = "test-anon-key";
 const server = await createServer({
   server: { host: "127.0.0.1", port: 0, open: false },
   logLevel: "error",
