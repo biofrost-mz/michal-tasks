@@ -778,3 +778,39 @@
 .tc-root .tc-card-bottom [data-cell="tags"] > svg {color:var(--zt-muted);opacity:.7;}
 .tc-root .tc-card-bottom [data-cell="date"] {color:var(--zt-muted);}
 .tc-root .tc-card-note {margin:8px 0 4px;min-height:0;flex-shrink:1;}
+
+/* 2.3.0 – telefon: filtry v jednom řádku. Záložky jako posuvné „pilulky“ v podkladové liště,
+   vpravo jen ikony Vybrat a Filtry (přidávání má plus ve spodní liště). */
+@media (max-width: 767px) {
+  .tc-root .tc-tools {flex-wrap:nowrap;align-items:center;gap:6px;border-bottom:0;padding:0;margin:4px 0 14px;}
+  .tc-root .tc-tabs {flex:1;min-width:0;width:auto;justify-content:flex-start;gap:2px;padding:3px;border-radius:13px;
+    background:color-mix(in srgb,var(--zt-text) 6%,transparent);overflow-x:auto;scrollbar-width:none;}
+  .tc-root .tc-tabs::-webkit-scrollbar {display:none;}
+  .tc-root .tc-tabs button {flex:none;height:34px;min-height:34px;padding:0 10px;border:0;border-radius:10px;gap:5px;
+    font-size:13px;font-weight:650;color:var(--zt-muted);white-space:nowrap;}
+  .tc-root .tc-tabs button[aria-pressed="true"] {background:var(--zt-panel);color:var(--zt-text);
+    box-shadow:0 1px 3px color-mix(in srgb,#000 14%,transparent),0 0 0 1px var(--zt-line);}
+  .tc-root .tc-tabs small {background:none!important;padding:0!important;font-size:12px;font-weight:600;color:var(--zt-muted);font-variant-numeric:tabular-nums;}
+  .tc-root .tc-tabs button[aria-pressed="true"] small {color:var(--zt-action);}
+  .tc-root .tc-buttons {flex:none;margin:0;gap:6px;}
+  .tc-root .tc-buttons .tc-btn-add {display:none;}
+  .tc-root .tc-buttons button {position:relative;width:40px;height:40px;min-height:40px;padding:0;justify-content:center;border-radius:12px;}
+  .tc-root .tc-buttons button span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+  .tc-root .tc-buttons button svg {width:18px;height:18px;}
+  .tc-root .tc-buttons button[aria-pressed="true"] {color:var(--zt-action);border-color:var(--zt-action);}
+  .tc-root .tc-buttons button[data-active]::after {content:"";position:absolute;top:7px;right:7px;width:7px;height:7px;border-radius:50%;
+    background:var(--zt-action);box-shadow:0 0 0 2px var(--zt-panel);}
+}
+
+/* 2.3.0 – telefon: menší hero Hlavního úkolu, Soustředit se jako malé tlačítko vpravo dole. */
+@media (max-width: 767px) {
+  .tc-root .tc-hero {padding:15px 16px;gap:8px;}
+  .tc-root .tc-hero .tc-headline {font-size:21px;line-height:1.15;}
+  .tc-root .tc-hero > div:last-child {display:flex;align-items:center;gap:6px;flex-wrap:nowrap;opacity:.95;}
+  .tc-root .tc-hero .tc-focus {order:99;margin:0 0 0 auto!important;height:32px;padding:0 12px!important;gap:6px;font-size:13px;border-radius:999px;}
+  .tc-root .tc-hero .tc-focus svg {width:12px;height:12px;}
+}
+@media (max-width: 767px) {
+  .tc-root .tc-tabs button {padding:0 8px;}
+  .tc-root .tc-tabs {mask-image:linear-gradient(90deg,#000 calc(100% - 14px),transparent);}
+}

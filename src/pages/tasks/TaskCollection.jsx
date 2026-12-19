@@ -415,6 +415,7 @@ export default function TaskCollection() {
             {canEditContent && (
               <>
                 <button
+                  className="tc-btn-add"
                   aria-label="Rychle přidat"
                   onClick={() =>
                     window.dispatchEvent(new Event("focusQuickAdd"))
@@ -422,15 +423,21 @@ export default function TaskCollection() {
                 >
                   <Plus size={17} />
                 </button>
-                <button onClick={() => select(selection ? null : [])}>
+                <button
+                  aria-pressed={!!selection}
+                  onClick={() => select(selection ? null : [])}
+                >
                   <SquareCheck size={16} />
-                  {selection ? "Zrušit" : "Vybrat"}
+                  <span>{selection ? "Zrušit" : "Vybrat"}</span>
                 </button>
               </>
             )}
-            <button onClick={() => open("filters")}>
+            <button
+              data-active={activeCount || undefined}
+              onClick={() => open("filters")}
+            >
               <SlidersHorizontal size={16} />
-              Filtry{activeCount > 0 && " · " + activeCount}
+              <span>Filtry{activeCount > 0 && " · " + activeCount}</span>
             </button>
           </div>
         </div>

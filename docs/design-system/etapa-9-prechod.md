@@ -82,6 +82,12 @@ Dva buildy a snímky jsou v `scratch/pwa-update/`.
 - **Kontrola:** `npm run test:feedback` prošel **6/6** na desktopu v tmavém motivu a na iPhonu ve světlém. Prošly i kontroly obrazovek, které potvrzení a oznámení používají: quick, notes, tags, tags-advanced, trash, workspace, appearance, profile, delivery a team.
 - **Úklid `atlas-shell.css`:** odstraněno 42 pravidel s nikde nepoužitými třídami a ze 3 seznamů selektorů jen nepoužitá část, celkem −249 řádků. Třídy `l1`–`l4` zůstávají, skládají se dynamicky v přehledu (`streak-cell`).
 
+## 3o. Verze 2.3.0: telefon – filtry v jednom řádku, menší hero (19. 12.)
+
+- Záložky stavů na telefonu (Úkoly i Přehled) tvoří segmentovaný ovladač: pilulky v podkladové liště, vodorovně posuvné s doznívajícím okrajem. Aktivní pilulka má barvu panelu a počet v barvě akce. Vybrat a Filtry jsou ikony 40 × 40 px ve stejném řádku, text zůstává pro čtečky. Rychlé přidání (+) se na telefonu skrývá, protože je ve spodní liště.
+- Hero Hlavního úkolu: menší odsazení a nadpis, Soustředit se jako malá pilulka vpravo dole.
+- Hero Přehledu: datum s hodinami v horní řadě, pozdrav 27 px (nejvýš dva řádky), počasí a svátek jako štítek.
+
 ## 3n. Verze 2.2.2: stavová lišta „default“ a karty (19. 12.)
 
 - Kryt z verze 2.2.1 na iPhonu nestačil. iOS 26 kreslí rozmazání u `black-translucent` a stránka se zamčeným dokumentem (vnitřní posouvání) ho podle dostupných hlášení neodstraní. `apple-mobile-web-app-status-bar-style` je proto `default`: web view začíná pod neprůhlednou stavovou lištou a `env(safe-area-inset-top)` je 0. Nastavení si iOS čte při přidání na plochu, takže je potřeba ikonu odebrat a přidat znovu. Zdroje: github.com/rexdotsh/ios-pwa-top-blur, quran-app.online/en/blog/ios-status-bar-blur.

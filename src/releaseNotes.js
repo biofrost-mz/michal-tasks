@@ -3,6 +3,16 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "2.3.0",
+    date: "2026-12-19",
+    title: "Úspornější telefon: filtry v jednom řádku a menší hero",
+    items: [
+      "Záložky Aktivní, Dnes, Čekám a Hotovo jsou na telefonu posuvné pilulky v jednom řádku. Vybrat a Filtry jsou vedle nich jako ikony a tečka na Filtrech ukazuje, že je nějaký filtr zapnutý.",
+      "Hlavní úkol v Úkolech je nižší a tlačítko Soustředit se je menší a vpravo dole.",
+      "Úvodní karta na Přehledu je kompaktnější: datum a čas jsou nahoře v jedné řadě, pozdrav na dva řádky a počasí se svátkem jako štítek.",
+    ],
+  },
+  {
     version: "2.2.3",
     date: "2026-12-19",
     title: "Spodní lišta na svém místě",
