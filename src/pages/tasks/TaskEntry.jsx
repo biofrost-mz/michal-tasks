@@ -226,7 +226,7 @@ export default function TaskEntry({
       {card && (
         <>
           <div className="tc-meta tc-card-meta">
-            {lookup.project[t.projectId] && cells.project}
+            {cells.project}
             {t.estimateMinutes > 0 && (
               <span className="tc-duration">
                 <Clock size={13} />
@@ -255,16 +255,14 @@ export default function TaskEntry({
             </span>
             <span className="tc-card-icons">
               {t.subtasks.length > 0 && cells.steps}
-              {t.priority && cells.priority}
-              {person && cells.person}
+              {cells.priority}
+              {cells.person}
             </span>
           </div>
-          {(t.dueDate || tags.length > 0) && (
-            <div className="tc-meta tc-card-bottom">
-              {t.dueDate ? cells.date : <span />}
-              {tags.length > 0 && cells.tags}
-            </div>
-          )}
+          <div className="tc-meta tc-card-bottom">
+            {cells.date}
+            {cells.tags}
+          </div>
         </>
       )}
     </article>

@@ -743,7 +743,7 @@
 
 /* ── Etapa 9: karty a mobilní řádek podle návrhu úkolů ── */
 .tc-root .tc-title .tc-sub {display:none;}
-.tc-root [data-view="cards"] .tc-entry {height:204px;gap:2px;padding:12px 16px 6px;}
+.tc-root [data-view="cards"] .tc-entry {height:226px;gap:2px;padding:12px 16px 6px;}
 .tc-root [data-view="cards"] .tc-meta:nth-child(2) {padding-left:0;}
 .tc-root [data-view="cards"] .tc-meta:last-child {border-top:0;}
 .tc-root .tc-card-meta {padding-left:38px!important;flex-wrap:wrap;gap:4px 12px;margin-top:-4px;}
@@ -769,3 +769,12 @@
 }
 .tc-root .tc-title .tc-sub svg {margin:0;color:inherit;vertical-align:baseline;}
 .tc-root .tc-title small.tc-sub {background:none;border:0;padding:0;border-radius:0;}
+/* 2.2.2: projekt zarovnaný k levému okraji karty; prázdná pole tlumeně jako v návrhu. */
+.tc-root .tc-card-meta {padding-left:0!important;margin-top:2px;}
+.tc-root .tc-card-meta button[data-cell] {color:var(--zt-muted);font-weight:500;}
+.tc-root .tc-card-meta button[data-cell] svg {color:var(--zt-action);}
+.tc-root .tc-card-icons [data-priority="none"] svg,
+.tc-root .tc-card-icons [data-cell="person"] > svg,
+.tc-root .tc-card-bottom [data-cell="tags"] > svg {color:var(--zt-muted);opacity:.7;}
+.tc-root .tc-card-bottom [data-cell="date"] {color:var(--zt-muted);}
+.tc-root .tc-card-note {margin:8px 0 4px;min-height:0;flex-shrink:1;}

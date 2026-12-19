@@ -1,7 +1,7 @@
 {
   "name": "Zentero",
   "short_name": "Zentero",
-  "version": "2.2.1",
+  "version": "2.2.2",
   "description": "Vše na místě. V hlavě klid. Osobní plánovač úkolů, projektů a poznámek s AI asistencí.",
   "start_url": "/",
   "display": "standalone",

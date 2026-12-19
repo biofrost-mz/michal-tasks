@@ -82,6 +82,11 @@ Dva buildy a snímky jsou v `scratch/pwa-update/`.
 - **Kontrola:** `npm run test:feedback` prošel **6/6** na desktopu v tmavém motivu a na iPhonu ve světlém. Prošly i kontroly obrazovek, které potvrzení a oznámení používají: quick, notes, tags, tags-advanced, trash, workspace, appearance, profile, delivery a team.
 - **Úklid `atlas-shell.css`:** odstraněno 42 pravidel s nikde nepoužitými třídami a ze 3 seznamů selektorů jen nepoužitá část, celkem −249 řádků. Třídy `l1`–`l4` zůstávají, skládají se dynamicky v přehledu (`streak-cell`).
 
+## 3n. Verze 2.2.2: stavová lišta „default“ a karty (19. 12.)
+
+- Kryt z verze 2.2.1 na iPhonu nestačil. iOS 26 kreslí rozmazání u `black-translucent` a stránka se zamčeným dokumentem (vnitřní posouvání) ho podle dostupných hlášení neodstraní. `apple-mobile-web-app-status-bar-style` je proto `default`: web view začíná pod neprůhlednou stavovou lištou a `env(safe-area-inset-top)` je 0. Nastavení si iOS čte při přidání na plochu, takže je potřeba ikonu odebrat a přidat znovu. Zdroje: github.com/rexdotsh/ios-pwa-top-blur, quran-app.online/en/blog/ios-status-bar-blur.
+- Karty: projekt zarovnaný vlevo. Priorita, řešitel, termín a štítky jsou vždy vidět, prázdné tlumeně jako v návrhu. Výška karty je 226 px.
+
 ## 3m. Verze 2.2.1: horní lišta, štítky a načítání (19. 12.)
 
 - **Rozmazaný pruh pod stavovou lištou iOS.** CSS aplikace v horní liště žádný blur nemá. Pruh nejspíš kreslí iOS 26 v PWA přes obsah pod stavovou lištou. Přidal jsem pevný neprůhledný kryt `.zs-statusbar` přes oblast `safe-area-inset-top`. Záhlaví `.zs-mtop` je sticky a záhlaví detailu je neprůhledné bez `backdrop-filter`. Ověřit lze jen na fyzickém iPhonu.

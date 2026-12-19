@@ -14,8 +14,8 @@ export default function MobileTop({ navigate }) {
   const space = workspaces.find((w) => w.id === activeWorkspaceId);
   return (
     <>
-    {/* Neprůhledný kryt stavové lišty: iOS 26 v PWA jinak kreslí pod hodinami
-        rozmazaný pruh přes obsah i záhlaví. Pevný prvek u horní hrany ho potlačí. */}
+    {/* Pojistka pro starší instalace s black-translucent: neprůhledný kryt pod stavovou
+        lištou. Hlavní oprava rozmazání je status-bar-style "default" v index.html. */}
     <div className="zs-statusbar" aria-hidden="true" />
     <header className="zs-mtop">
       <div className="zs-anchor zs-mtop-space">

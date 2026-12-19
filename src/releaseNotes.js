@@ -3,6 +3,15 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "2.2.2",
+    date: "2026-12-19",
+    title: "Konec rozmazané horní lišty",
+    items: [
+      "Stavová lišta iPhonu je teď neprůhledná, takže iOS přes horní část aplikace nekreslí rozmazaný pruh. Projeví se po odebrání ikony z plochy a novém přidání.",
+      "Karty úkolů mají projekt zarovnaný k levému okraji a dole vždy termín, prioritu, řešitele a štítky. Prázdná pole jsou tlumená a jedním klepnutím se vyplní.",
+    ],
+  },
+  {
     version: "2.2.1",
     date: "2026-12-19",
     title: "Ostřejší horní lišta a hezčí načítání",
