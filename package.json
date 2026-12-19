@@ -32,7 +32,8 @@
     "test:onboarding": "node scripts/check-onboarding.mjs",
     "test:tasks": "node scripts/check-tasks.mjs",
     "test:projects": "node scripts/check-projects.mjs",
-    "test:project-chat": "node scripts/check-project-chat.mjs"
+    "test:project-chat": "node scripts/check-project-chat.mjs",
+    "test:plan": "node scripts/check-plan.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

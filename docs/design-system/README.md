@@ -82,7 +82,7 @@ Ve složce `scratch` bylo před vznikem vzorníku 32 souborů `zentero-*/preview
 | 5 | Úkoly | `zentero-ukoly` | Stavové kolečko, pořadí sloupců a karty | TasksPage · AtlasTaskCard · SwipeTaskCard |
 | 5 | [Projekty](etapa-5-projekty.md) | `zentero-projekty` | Pilot přehledu, detailu, poznámek a Kanbanu | ProjectStudio · ProjectContent · `test:projects` |
 | 5 | [Projektový AI chat](etapa-5-projektovy-chat.md) | `zentero-chat` | Konverzace, výběr podkladů, úkoly a poznámky po potvrzení | ProjectAssistant · ChatTools · `test:project-chat` |
-| 6 | Plán | `zentero-plan` | Kalendář, posuny a kapacita | TimelinePage |
+| 6 | [Plán](etapa-6-plan.md) | `zentero-plan` | Pilot časové osy, agendy, přesunů a kapacity | TimelinePage · WorkPlan |
 | 6 | Týdenní revize | `zentero-revize` | Výsledek revize a další kroky | WeeklyCleanup |
 | 6 | Přehled | `zentero-prehled` | Dnes, klasické rozložení, statistiky a doporučení | DashboardPage · AIDailyPlan |
 | 7 | Přístup k účtu | `zentero-prihlaseni` | Přihlášení, registrace a obnova hesla | AuthGate |

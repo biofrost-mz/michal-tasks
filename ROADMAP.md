@@ -177,3 +177,7 @@ Mazání projektů je sjednoceno s migrací 20261219150000: owner/admin, editor 
 ### Etapa 5 · Projektový AI chat
 
 [Asistent v detailu projektu](docs/design-system/etapa-5-projektovy-chat.md) je součástí pilotu Projektů. Pro uchování vláken a odkazů po obnovení je připravena migrace `20261219170000_project_chat_threads.sql`. Před vydáním ověřit migraci a sdílení historie v cílovém prostředí i skutečné volání AI. Navigace zůstává beze změny.
+
+### Etapa 6 · Plán
+
+[Časová osa a agenda](docs/design-system/etapa-6-plan.md) jsou ve vývojovém pilotu. Osobní rozvrh, rezervace a vyrovnání kapacity vyžadují migraci 20261219180000. Před zapnutím v produkci ověřit skutečný přístup přes API a dotykovou práci v Safari. Týdenní revize a Přehled navazují samostatně.
