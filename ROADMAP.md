@@ -200,3 +200,10 @@ Mazání projektů je sjednoceno s migrací 20261219150000: owner/admin, editor 
 ### Etapa 5 · Projektový AI chat
 
 [Asistent v detailu projektu](docs/design-system/etapa-5-projektovy-chat.md) je součástí pilotu Projektů. Pro uchování vláken a odkazů po obnovení je připravena migrace `20261219170000_project_chat_threads.sql`. Před vydáním ověřit migraci a sdílení historie v cílovém prostředí i skutečné volání AI. Navigace zůstává beze změny.
+
+### Etapa 5 · Integrace a regresní kontrola · 19. 12. 2026
+
+[Integrační větev](docs/design-system/etapa-5-integrace.md) `claude/etapa5-integrace` spojuje etapu 5 s main.
+- **Opravy:** opravuje návrat na původní chatový panel a opakované uložení zpráv. Testy už nezávisí na `.env`.
+- **Kontroly:** přibyla `test:etapa5` se 14 scénáři. Migraci chatu ověřil izolovaný Postgres. Prošly všechny kontroly.
+- **Před vydáním:** souhlas se sloučením, migrací `20261219170000` a zapnutím pilotů. Dále živé volání AI a fyzický iPhone.
