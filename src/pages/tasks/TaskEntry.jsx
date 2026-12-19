@@ -220,17 +220,17 @@ export default function TaskEntry({
           <div className="tc-meta">
             {cells.project}
             {t.estimateMinutes && (
-              <>
+              <span className="tc-duration">
                 <Clock size={14} />
                 {formatEstimate(t.estimateMinutes)}
-              </>
+              </span>
             )}
           </div>
           <p>
             {days >= 3 && <strong className="tc-danger">{days} d bez reakce · </strong>}
-            {t.waitingFor ||
-              nextStep(t)?.text ||
-              t.description}
+            {t.status !== "done" && t.waitingFor ? (
+              <><strong>Čekám na{": "}</strong>{t.waitingFor}</>
+            ) : nextStep(t)?.text || t.description}
           </p>
           <div className="tc-meta">
             <strong>{STATUSES[t.status]?.label}</strong>

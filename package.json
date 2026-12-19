@@ -36,6 +36,7 @@
     "test:plan": "node scripts/check-plan.mjs",
     "test:review": "node scripts/check-review.mjs",
     "test:visual-24": "node scripts/check-visual-24.mjs",
+    "test:visual-5": "node scripts/check-visual-5.mjs",
     "test:dashboard": "node scripts/check-dashboard.mjs"
   },
   "dependencies": {

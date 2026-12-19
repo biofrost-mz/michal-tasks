@@ -261,7 +261,7 @@ export default function ProjectAssistant({ app, p, notes }) {
               disabled={busy || !!unsaved}
               onClick={() => {
                 switchTo(undefined);
-                box.current?.focus();
+                box.current?.focus({ preventScroll: true });
               }}
             >
               <Plus size={16} />
@@ -400,6 +400,22 @@ export default function ProjectAssistant({ app, p, notes }) {
               </div>
             </>
           )}
+          {can && (
+            <div className="pc-prompts" role="group" aria-label="Návrhy dotazů">
+              {prompts.map((q) => (
+                <button
+                  key={q}
+                  disabled={busy}
+                  onClick={() => {
+                    type(q);
+                    box.current.focus();
+                  }}
+                >
+                  {q}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         <div className="pc-bottom">
           {notice && <div role="status">{notice}</div>}
@@ -434,20 +450,6 @@ export default function ProjectAssistant({ app, p, notes }) {
           )}
           {can ? (
             <>
-              <div className="pc-prompts">
-                {prompts.map((q) => (
-                  <button
-                    key={q}
-                    disabled={busy}
-                    onClick={() => {
-                      type(q);
-                      box.current.focus();
-                    }}
-                  >
-                    {q}
-                  </button>
-                ))}
-              </div>
               <form
                 onSubmit={(e) => {
                   e.preventDefault();

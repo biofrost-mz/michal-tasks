@@ -1569,16 +1569,43 @@ function TaskDrawerContent() {
           </div>
 
           {/* Title */}
-          <input
-            className="detail-title"
-            value={title}
-            readOnly={!canEditContent}
-            onChange={(e) => {setTitle(e.target.value);if(taskDetailPilot)draftFields.current.title=e.target.value;}}
-            onBlur={() => taskDetailPilot?commitDraft():s({ title })}
-            placeholder="Název úkolu"
-            autoFocus={!task.title}
-            style={{ border: "none", background: "transparent", outline: "none", width: "100%", cursor: "text", color: "var(--text)" }}
-          />
+          {taskDetailPilot ? (
+            <div className="td-title-field">
+              <span aria-hidden="true">{title || "Název úkolu"}</span>
+              <textarea
+                className="detail-title"
+                rows={1}
+                aria-label="Název úkolu"
+                value={title}
+                readOnly={!canEditContent}
+                onChange={(e) => {
+                  const value = e.target.value.replace(/[\r\n]+/g, " ");
+                  setTitle(value);
+                  draftFields.current.title = value;
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    e.currentTarget.blur();
+                  }
+                }}
+                onBlur={() => commitDraft()}
+                placeholder="Název úkolu"
+                autoFocus={!task.title}
+              />
+            </div>
+          ) : (
+            <input
+              className="detail-title"
+              value={title}
+              readOnly={!canEditContent}
+              onChange={(e) => setTitle(e.target.value)}
+              onBlur={() => s({ title })}
+              placeholder="Název úkolu"
+              autoFocus={!task.title}
+              style={{ border: "none", background: "transparent", outline: "none", width: "100%", cursor: "text", color: "var(--text)" }}
+            />
+          )}
 
           {taskDetailPilot&&<StateControls task={task} update={s} disabled={!canEditContent}/>}
           </div>

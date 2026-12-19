@@ -15,7 +15,7 @@
 .pc-main {
   display: flex;
   flex-direction: column;
-  height: clamp(530px, calc(100dvh - 385px), 860px);
+  height: clamp(360px, calc(100dvh - 334px), 860px);
 }
 .pc-top,
 .pc-heading,
@@ -204,9 +204,11 @@
   text-decoration: underline;
 }
 .pc-prompts {
-  overflow-x: auto;
-  scrollbar-width: thin;
-  padding-bottom: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 18px auto 4px;
+  max-width: 580px;
 }
 .pc-prompts button {
   flex: none;
@@ -356,17 +358,25 @@
   max-width: 95px;
 }
 
-.pj-page:has(.pj-tabs button:nth-child(4)[aria-pressed="true"]) .pj-hero {
-  min-height: 94px;
-  padding: 16px 22px;
+/* Keep the conversation in view even with long project descriptions. */
+.pj-page:has([data-section="chat"]) .pj-hero {
+  min-height: 0;
+  flex-wrap: nowrap;
+  padding: 12px 16px;
+  margin-bottom: 10px;
 }
-.pj-page:has(.pj-tabs button:nth-child(4)[aria-pressed="true"]) .pj-hero h1 {
-  font-size: 26px;
+.pj-page:has([data-section="chat"]) .pj-hero .pj-copy {
+  flex: 1;
+  order: 0;
 }
-.pj-page:has(.pj-tabs button:nth-child(4)[aria-pressed="true"])
-  .pj-hero
-  .pj-progress {
-  padding: 10px 14px;
+.pj-page:has([data-section="chat"]) .pj-hero h1 {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 24px;
+}
+.pj-page:has([data-section="chat"]) .pj-hero :is(.pj-progress, small, p) {
+  display: none;
 }
 @container (max-width:850px) {
   .pc-layout {
@@ -392,25 +402,8 @@
   .pj-page .pj-tabs:has(button:nth-child(4)) svg {
     display: none;
   }
-  .pj-page:has(.pj-tabs button:nth-child(4)[aria-pressed="true"]) .pj-hero {
-    padding: 12px;
-    min-height: 52px;
-    margin-bottom: 10px;
-    flex-wrap: nowrap;
-  }
-  .pj-page:has(.pj-tabs button:nth-child(4)[aria-pressed="true"])
-    .pj-hero
-    :is(.pj-progress, .pj-emblem, small, p) {
+  .pj-page:has([data-section="chat"]) .pj-hero .pj-emblem {
     display: none;
-  }
-  .pj-page:has(.pj-tabs button:nth-child(4)[aria-pressed="true"])
-    .pj-hero
-    .pj-copy {
-    flex: 1;
-    order: 0;
-  }
-  .pj-page:has(.pj-tabs button:nth-child(4)[aria-pressed="true"]) .pj-hero h1 {
-    font-size: 20px;
   }
   .pc-top {
     padding: 10px;
@@ -426,9 +419,6 @@
   }
   .pc-top small {
     font-size: 11px;
-  }
-  .pc-main {
-    height: max(490px, calc(100dvh - 305px));
   }
   .pc-stream {
     padding: 13px;
@@ -448,8 +438,8 @@
   .pc-bottom {
     padding: 8px;
   }
-  .pc-prompts {
-    scrollbar-width: none;
+  .pc-prompts button {
+    padding: 8px 10px;
   }
   .pc-source {
     font-size: 13px;
@@ -511,7 +501,51 @@
   .pc-top small span {
     display: none;
   }
-  .pc-main {
-    height: max(450px, calc(100dvh - 332px));
+  .pc-empty {
+    margin: 10px auto;
   }
+}
+
+.pc-bottom {
+  border-top: 1px solid var(--zt-line);
+}
+.pc-stream { min-height: 120px; }
+.pc-main { overflow: auto; }
+@media (max-width:767px) {
+  .pj-page:has([data-section="chat"]) {
+    padding-top: 4px;
+  }
+  .pj-page:has([data-section="chat"]) .pj-back {
+    margin-bottom: 0;
+  }
+  .pj-page:has([data-section="chat"]) .pj-top {
+    margin-bottom: 8px;
+  }
+  .pj-page:has([data-section="chat"]) .pj-hero h1 {
+    font-size: 18px;
+  }
+  .pc-main {
+    height: max(270px, calc(100dvh - 236px - var(--mobile-main-bottom-padding, 80px) - env(safe-area-inset-top, 0px)));
+  }
+  .pc-bottom textarea { max-height: 16dvh; }
+}
+@media (max-height: 660px) and (max-width: 767px) {
+  .pc-bottom form {
+    padding: 6px;
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+  .pc-bottom textarea { min-width: 0; }
+  .pc-bottom form div { gap: 4px; }
+  .pc-bottom form div button:first-child {
+    font-size: 0;
+    gap: 0;
+    width: 36px;
+    height: 36px;
+  }
+  .pc-top { padding: 5px 9px; }
+  .pc-empty { margin: 0 auto; }
+  .pc-empty .pc-mark { display: none; }
+  .pc-empty h2 { font-size: 17px !important; margin-top: 0 !important; }
 }

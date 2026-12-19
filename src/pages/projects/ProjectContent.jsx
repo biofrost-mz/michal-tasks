@@ -276,7 +276,7 @@ function Tasks({ p, app, today, board }) {
               board ? move(t, status) : app.updateTask(t.id, { status })
             }
           />
-          <button className="pj-open" onClick={() => app.setTaskDetail(t.id)}>
+          <button className="pj-open" title={t.title} onClick={() => app.setTaskDetail(t.id)}>
             {t.title}
           </button>
           {board && app.canEditContent && (
@@ -386,13 +386,17 @@ function Tasks({ p, app, today, board }) {
         {STATUS_KEYS.map((k) => (
           <button
             key={k}
+            aria-label={STATUSES[k].label + " · " + lanes[k].length}
             onClick={(e) =>
               e.currentTarget.parentElement.nextElementSibling
                 .querySelector('[data-lane="' + k + '"]')
                 .scrollIntoView({ block: "nearest", inline: "start" })
             }
           >
-            <StatusGlyph status={k} size={15} />
+            <span>
+              <StatusGlyph status={k} size={15} />
+              {lanes[k].length}
+            </span>
             {STATUSES[k].label}
           </button>
         ))}
@@ -542,7 +546,7 @@ export default function ProjectContent({ app, p, today }) {
   });
   return (
     <>
-      <div className="pj-top">
+      <div className="pj-top" data-section={["tasks", "board", "notes", "chat"][tab]}>
         <div className="pj-tabs">
           {[List, Columns3, StickyNote, Sparkles].map((Icon, i) => (
             <button
