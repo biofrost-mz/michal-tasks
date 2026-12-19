@@ -82,7 +82,7 @@ Dva buildy a snímky jsou v `scratch/pwa-update/`.
 - **Kontrola:** `npm run test:feedback` prošel **6/6** na desktopu v tmavém motivu a na iPhonu ve světlém. Prošly i kontroly obrazovek, které potvrzení a oznámení používají: quick, notes, tags, tags-advanced, trash, workspace, appearance, profile, delivery a team.
 - **Úklid `atlas-shell.css`:** odstraněno 42 pravidel s nikde nepoužitými třídami a ze 3 seznamů selektorů jen nepoužitá část, celkem −249 řádků. Třídy `l1`–`l4` zůstávají, skládají se dynamicky v přehledu (`streak-cell`).
 
-## 3p. Verze 2.3.1: obrazovky na telefonu proti návrhům (19. 12.)
+## 3p. Verze 2.3.2: obrazovky na telefonu proti návrhům (20. 12.)
 
 Plán, Projekty, Poznámky a Nastavení jsem nafotil na 390 px ve světlém i tmavém motivu a porovnal s návrhy. Plán a Poznámky odpovídají. U Poznámek jde v testovacích datech posoudit jen záhlaví, karty bez dat porovnat nešly. Opraveno:
 

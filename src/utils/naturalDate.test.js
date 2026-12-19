@@ -1,5 +1,41 @@
 import { describe, expect, it } from "vitest";
-import { parseNaturalDate, parseSmartTaskInput } from "./naturalDate.js";
+import { naturalDateLabel, parseNaturalDate, parseSmartTaskInput } from "./naturalDate.js";
+import { startOfToday } from "../utils.js";
+import { formatDateKey } from "../locale.js";
+
+function keyForOffset(days) {
+  const d = startOfToday();
+  d.setDate(d.getDate() + days);
+  return formatDateKey(d);
+}
+
+describe("naturalDateLabel", () => {
+  it("popisuje relativní termíny bez posunu o den", () => {
+    expect(naturalDateLabel(keyForOffset(0))).toBe("dnes");
+    expect(naturalDateLabel(keyForOffset(1))).toBe("zítra");
+    expect(naturalDateLabel(keyForOffset(2))).toBe("pozítří");
+  });
+
+  it("vzdálenější a minulá data popisuje dnem v týdnu a datem", () => {
+    const DAYS_CS = ["Ne", "Po", "Út", "St", "Čt", "Pá", "So"];
+    for (const offset of [-1, 5]) {
+      const d = startOfToday();
+      d.setDate(d.getDate() + offset);
+      expect(naturalDateLabel(formatDateKey(d))).toBe(
+        `${DAYS_CS[d.getDay()]} ${d.getDate()}. ${d.getMonth() + 1}.`,
+      );
+    }
+  });
+
+  it("prázdný vstup vrací prázdný řetězec", () => {
+    expect(naturalDateLabel("")).toBe("");
+  });
+
+  it("popisek sedí s datem z parseNaturalDate", () => {
+    expect(naturalDateLabel(parseNaturalDate("dneska").date)).toBe("dnes");
+    expect(naturalDateLabel(parseNaturalDate("zitra").date)).toBe("zítra");
+  });
+});
 
 describe("parseNaturalDate", () => {
   it("parsuje česká relativní data a vyčistí text", () => {
