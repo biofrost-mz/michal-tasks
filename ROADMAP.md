@@ -173,3 +173,7 @@ Mazání projektů je sjednoceno s migrací 20261219150000: owner/admin, editor 
 ### Etapa 5 · Projekty
 
 [Přehled, detail a Kanban](docs/design-system/etapa-5-projekty.md) používají stávající projektové odkazy, úkoly a poznámky. Vývojový pilot se zapíná pro sestavení pomocí `VITE_PROJECTS_PILOT=true`. Před vydáním zbývá kontrola zápisů po obnovení stránky na skutečném účtu a dotykového přesunu na iPhonu.
+
+### Etapa 5 · Projektový AI chat
+
+[Asistent v detailu projektu](docs/design-system/etapa-5-projektovy-chat.md) je součástí pilotu Projektů. Pro uchování vláken a odkazů po obnovení je připravena migrace `20261219170000_project_chat_threads.sql`. Před vydáním ověřit migraci a sdílení historie v cílovém prostředí i skutečné volání AI. Navigace zůstává beze změny.

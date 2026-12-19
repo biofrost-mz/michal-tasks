@@ -15,7 +15,7 @@ import {
   Undo2,
 } from "lucide-react";
 import QuickAdd from "../../components/QuickAdd.jsx";
-import ProjectChatPanel from "../../components/ProjectChatPanel.jsx";
+import ProjectAssistant from "./ProjectAssistant.jsx";
 import {
   getRelatedNotes,
   getNoteTaskIds,
@@ -535,7 +535,7 @@ function Notes({ app, p, notes }) {
 }
 export default function ProjectContent({ app, p, today }) {
   const [tab, setTab] = useState(0),
-    [chat, setChat] = useState(false);
+    [opened, setOpened] = useState(false);
   const notes = getRelatedNotes(app.notes, {
     projectId: p.id,
     workspaceId: app.activeWorkspaceId,
@@ -544,39 +544,35 @@ export default function ProjectContent({ app, p, today }) {
     <>
       <div className="pj-top">
         <div className="pj-tabs">
-          {[List, Columns3, StickyNote].map((Icon, i) => (
-            <button key={i} aria-pressed={tab === i} onClick={() => setTab(i)}>
+          {[List, Columns3, StickyNote, Sparkles].map((Icon, i) => (
+            <button
+              key={i}
+              aria-pressed={tab === i}
+              onClick={() => {
+                setTab(i);
+                if (i === 3) setOpened(true);
+              }}
+            >
               <Icon size={16} />
-              {["Úkoly", "Kanban", "Poznámky"][i]}
+              {["Úkoly", "Kanban", "Poznámky", "AI chat"][i]}
             </button>
           ))}
         </div>
-        <button
-          className="pj-ai"
-          aria-label="Projektový AI chat"
-          onClick={() => setChat(true)}
-        >
-          <Sparkles size={17} />
-          <span>AI chat</span>
-        </button>
       </div>
       {app.canEditContent && (
         <div hidden>
           <QuickAdd defaultProjectId={p.id} />
         </div>
       )}
-      {tab === 2 ? (
+      {tab === 3 ? null : tab === 2 ? (
         <Notes app={app} p={p} notes={notes} />
       ) : (
         <Tasks p={p} app={app} today={today} board={tab === 1} />
       )}
-      {chat && (
-        <ProjectChatPanel
-          project={p}
-          tasks={p.tasks}
-          notes={notes}
-          onClose={() => setChat(false)}
-        />
+      {opened && (
+        <div hidden={tab !== 3}>
+          <ProjectAssistant app={app} p={p} notes={notes} />
+        </div>
       )}
     </>
   );
