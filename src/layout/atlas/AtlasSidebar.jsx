@@ -216,7 +216,7 @@ export default function AtlasSidebar({ collapsed, setCollapsed }) {
           setPage("dashboard");
         }
       }} style={{ cursor: "pointer" }}>
-        <MZLogo size={32} style={{ boxShadow: "0 0 16px var(--accent-glow)" }} />
+        <MZLogo size={32} />
         <div className="sb-brand-text">
           <div className="sb-brand-name">Zentero</div>
           <div className="sb-brand-tag">personal OS · v{APP_VERSION}</div>

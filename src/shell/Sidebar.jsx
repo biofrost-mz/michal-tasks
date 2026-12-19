@@ -3,6 +3,7 @@ import { Keyboard, PanelLeft, Plus } from "lucide-react";
 import { useApp } from "../context/AppContext.jsx";
 import { navCounts, visibleTargets } from "../navigation/model.js";
 import { NavIcon } from "./parts.jsx";
+import { ZenteroMark, ZenteroWordmark } from "../brand/ZenteroLogo.jsx";
 
 export function openNewTask(setPage, page) {
   const open = () => window.dispatchEvent(new CustomEvent("openQuickAddModal"));
@@ -22,8 +23,8 @@ export default function Sidebar({ collapsed, setCollapsed, navigate }) {
   return (
     <aside className="zs-rail" aria-label="Postranní panel">
       <div className="zs-rail-brand">
-        <span className="zs-logo" aria-hidden="true">Z</span>
-        <b>Zentero</b>
+        <ZenteroMark size={26} className="zs-logo" />
+        <b><ZenteroWordmark /></b>
         <button type="button" className="zs-icon-btn" aria-label={collapsed ? "Rozbalit navigaci" : "Sbalit navigaci"}
           title={collapsed ? "Rozbalit navigaci" : "Sbalit navigaci"} onClick={() => setCollapsed(!collapsed)}>
           <PanelLeft size={18} />

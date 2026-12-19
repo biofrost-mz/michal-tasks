@@ -3,14 +3,27 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
-    <link rel="icon" type="image/png" href="/icon-192.png" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- Logo a ikony: brand kit Z1.1 (docs/design-system/brand-kit-plan.md). Favicona má širší spáru pro 16 px. -->
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="icon" href="/favicon-16.png" sizes="16x16" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
     <link rel="manifest" href="/manifest.json" crossorigin="use-credentials" />
-    <meta name="theme-color" content="#101614" />
+    <meta name="theme-color" content="#F4F7F5" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#101614" media="(prefers-color-scheme: dark)" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="description" content="Zentero je osobní plánovač úkolů a projektů s AI asistencí, postavený na Reactu a Supabase." />
+    <meta name="description" content="Vše na místě. V hlavě klid. Zentero je osobní plánovač úkolů, projektů a poznámek s AI asistencí." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Zentero" />
+    <meta property="og:title" content="Zentero — Vše na místě. V hlavě klid." />
+    <meta property="og:description" content="Osobní plánovač úkolů, projektů a poznámek s AI asistencí." />
+    <meta property="og:url" content="https://tasks.zichmichal.cz/" />
+    <meta property="og:image" content="https://tasks.zichmichal.cz/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
     
     <!-- Preconnect to Font hosts for optimization -->
     <link rel="preconnect" href="https://api.fontshare.com" />
@@ -45,8 +58,11 @@
         font-family: "Space Grotesk Variable", system-ui, -apple-system, "Segoe UI", sans-serif; transition: opacity 140ms ease-out; }
       .boot--hide { opacity: 0; pointer-events: none; }
       .boot-center { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 400px; transform: translateY(-4vh); }
-      .boot-logo { width: 72px; height: 72px; border-radius: 20px; animation: boot-in 220ms ease-out both; }
-      .boot-word { margin-top: 16px; font-size: 28px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; animation: boot-in 220ms 40ms ease-out both; }
+      /* Znak z brand kitu Z1.1 má pevné brand barvy (ne akcent); nápis „zentero“ bez claimu. */
+      .boot-logo { width: 64px; height: 64px; display: block; animation: boot-in 220ms ease-out both; }
+      .boot-logo path { fill: var(--boot-mark, #49e68a); }
+      html.light { --boot-mark: #00783d; } html.dark { --boot-mark: #49e68a; }
+      .boot-word { margin-top: 18px; font-size: 30px; font-weight: 600; letter-spacing: -.03em; line-height: 1; animation: boot-in 220ms 40ms ease-out both; }
       .boot--steady .boot-logo, .boot--steady .boot-word { animation: none; }
       .boot-status { min-height: 96px; margin-top: 24px; width: 100%; display: flex; flex-direction: column; align-items: center; text-align: center; }
       .boot-bar { width: 128px; height: 4px; border-radius: 4px; background: var(--boot-line, #35463d); overflow: hidden; position: relative; }
@@ -80,7 +96,7 @@
     <title>Zentero</title>
   </head>
   <body>
-    <div id="root"><div class="boot" aria-busy="true"><div class="boot-center"><img class="boot-logo" src="/icon-192.png" width="72" height="72" alt="" /><div class="boot-word">Zen<span>tero</span></div><div class="boot-status"></div></div></div></div>
+    <div id="root"><div class="boot" aria-busy="true"><div class="boot-center"><svg class="boot-logo" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><path d="M 8.96 12.46 Q 8.96 8.96 12.46 8.96 L 50.54 8.96 Q 55.04 8.96 52.13 12.39 L 40.3 26.33 Q 38.04 29 34.54 29 L 12.46 29 Q 8.96 29 8.96 25.5 Z"/><path d="M 23.7 37.67 Q 25.96 35 29.46 35 L 51.54 35 Q 55.04 35 55.04 38.5 L 55.04 51.54 Q 55.04 55.04 51.54 55.04 L 13.46 55.04 Q 8.96 55.04 11.87 51.61 Z"/></svg><div class="boot-word">zentero</div><div class="boot-status"></div></div></div></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

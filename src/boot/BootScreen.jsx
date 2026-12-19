@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { MARK_PATHS } from "../brand/ZenteroLogo.jsx";
 import { bootView } from "./bootState.js";
 import { useOnline } from "./useOnline.js";
 import { APP_VERSION } from "../appMeta.js";
@@ -36,8 +37,10 @@ export default function BootScreen({ phase, loadError = null, hasWorkspace = fal
   return (
     <div className={`boot boot--steady${visible ? "" : " boot--hide"}`} role="status" aria-live="polite" aria-busy={view.kind === "loading"} data-boot={view.kind === "loading" ? phase : view.kind}>
       <div className="boot-center">
-        <img className="boot-logo" src="/icon-192.png" width="72" height="72" alt="" />
-        <div className="boot-word">Zen<span>tero</span></div>
+        <svg className="boot-logo" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
+          {MARK_PATHS.map((d) => <path key={d.slice(0, 12)} d={d} />)}
+        </svg>
+        <div className="boot-word">zentero</div>
         <div className="boot-status">
           {view.kind === "loading" && view.showStatus && (
             <div className="boot-fade" style={{ display: "contents" }}>

@@ -1,6 +1,15 @@
-# Nové logo a ikony · plán implementace
+# Nové logo a ikony · plán a stav implementace
 
 Zdroj: `zentero-brand-kit.zip` a „Produkční Brand Kit & Asset Exporter“ (Z1.1 „Přesný řez“, mřížka 64×64), dodané 19. 12. 2026.
+
+## Stav (19. 12.)
+
+Fáze 1–5 jsou hotové ve větvi `claude/etapa6-integrace`:
+- **Rozhodnutí Michala:** favicona ve variantě „Favicon-opt“ (širší spára, čitelnější v 16 px). Sdílecí obrázek bez domény `zentero.app`. OG meta míří na `tasks.zichmichal.cz`.
+- **Komponenta:** `src/brand/ZenteroLogo.jsx` (`ZenteroLogo`, `ZenteroMark`, `ZenteroWordmark`, `MARK_PATHS`, `CLAIM`) a `brand.css`, test `ZenteroLogo.test.jsx`.
+- **Soubory:** odstraněné `icon.svg`, `icon-zentero.svg` (1,1 MB) a `icon-zentero-opt.svg`, na žádný se neodkazovalo.
+- **Ověření:** lint, 436 testů, build (precache obsahuje nové ikony), `test:boot`, `auth`, `shell`, `pwa-update`, `design`, `delivery`, `onboarding` a `feedback`.
+- **Zbývá:** ověřit na iPhonu (odebrat a znovu přidat na plochu) a ikonu v Androidu. E-maily dostanou nové logo samy přes `icon-zentero.png`.
 
 ## Co kit obsahuje
 

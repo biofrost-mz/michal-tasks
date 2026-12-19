@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import ZenteroLogo from "../brand/ZenteroLogo.jsx";
 import {
   ArrowLeft, Check, CircleAlert, Eye, EyeOff, FolderKanban, KeyRound, Lock, Mail, MailCheck, NotebookPen, Sparkles, User, X,
 } from "lucide-react";
@@ -88,8 +89,7 @@ function FormError({ children }) {
 function Brand({ compact }) {
   return (
     <div className="ag-brand-head">
-      <img className="ag-logo" src="/icon-192.png" width={compact ? 40 : 56} height={compact ? 40 : 56} alt="" />
-      <span className="ag-word">Zentero</span>
+      <ZenteroLogo size={compact ? 30 : 38} claim={!compact} />
     </div>
   );
 }

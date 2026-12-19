@@ -232,3 +232,7 @@ Mazání projektů je sjednoceno s migrací 20261219150000: owner/admin, editor 
 ### Etapa 6 · Integrace · 19. 12. 2026
 
 [Integrační větev](docs/design-system/etapa-6-integrace.md) `claude/etapa6-integrace` spojuje Plán, Týdenní revizi, Přehled a vizuální audity s main. Prošly všechny kontroly včetně RLS testu osobního plánu. Zbývá aplikovat migraci `20261219180000`, zapnout piloty a vyzkoušet je na iPhonu.
+
+### Nové logo a ikony · 19. 12. 2026
+
+[Brand kit Z1.1](docs/design-system/brand-kit-plan.md): nový znak a nápis `zentero` v levém panelu, na startovací obrazovce a na přihlášení (s claimem). Dále favicona, ikony plochy (iOS, PWA, Android maskable), bílý znak pro notifikace, barvy systémové lišty a sdílecí karta. Zbývá ověřit ikonu na iPhonu po novém přidání na plochu.

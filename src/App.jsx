@@ -336,8 +336,11 @@ function AppShell() {
   }, [page]);
 
   useEffect(() => {
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = dk ? '#0e1118' : '#ffffff';
+    // Barva systémové lišty podle motivu aplikace (brand kit: #101614 tmavý, #F4F7F5 světlý).
+    // V index.html jsou dvě meta podle systému; motiv aplikace může být jiný, proto nastavíme obě.
+    document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
+      meta.content = dk ? '#101614' : '#F4F7F5';
+    });
   }, [dk]);
 
   useEffect(() => {

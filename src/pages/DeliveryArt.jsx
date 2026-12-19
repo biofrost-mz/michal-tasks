@@ -1,31 +1,13 @@
 import { LockKeyhole } from "lucide-react";
+import { MARK_PATHS } from "../brand/ZenteroLogo.jsx";
+// Ikona aplikace v náhledech oznámení: znak z brand kitu na podkladu Dark Forest (jako ikona na ploše).
 export function Logo({ size = 26, app = false }) {
   return (
-    <svg
-      className={app ? "app-icon" : "logo"}
-      width={size}
-      height={size}
-      viewBox="0 0 32 32"
-      fill="none"
-      aria-hidden="true"
-    >
-      <rect
-        width="32"
-        height="32"
-        rx="9"
-        fill={app ? "#10271e" : "var(--fg)"}
-      />
-      <path
-        d="M7 10h16L9 22h16"
-        stroke={app ? "white" : "var(--surface)"}
-        strokeWidth="3"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M17 16h8"
-        stroke={app ? "#40f88e" : "var(--bright)"}
-        strokeWidth="3"
-      />
+    <svg className={app ? "app-icon" : "logo"} width={size} height={size} viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <rect width="64" height="64" rx="16" fill={app ? "#10271e" : "var(--fg)"} />
+      <g transform="translate(9.6 9.6) scale(0.7)">
+        {MARK_PATHS.map((d) => <path key={d.slice(0, 12)} d={d} fill={app ? "#49e68a" : "var(--surface)"} />)}
+      </g>
     </svg>
   );
 }

@@ -1,0 +1,21 @@
+/* Logo Zentero (brand kit Z1.1). Barvy jsou pevné brand hodnoty, ne akcent motivu. */
+.zb-mark { display: block; flex: none; }
+.zb-mark path { fill: var(--zb-mark, #00783d); }
+.zb-logo { display: inline-grid; gap: calc(var(--zb-size, 26px) * 0.42); justify-items: start; color: var(--zb-text, #14241f); }
+.zb-lockup { display: inline-flex; align-items: center; gap: calc(var(--zb-size, 26px) * 0.38); }
+.zb-word {
+  display: inline-flex; font-family: "Space Grotesk Variable", "Space Grotesk", system-ui, sans-serif; font-weight: 600;
+  font-size: calc(var(--zb-size, 26px) * 0.85); line-height: 1; letter-spacing: 0; color: var(--zb-text, #14241f);
+}
+.zb-k-z { margin-right: -0.025em; } .zb-k-e1 { margin-right: -0.02em; } .zb-k-n { margin-right: -0.042em; }
+.zb-k-t { margin-right: -0.048em; } .zb-k-e2 { margin-right: -0.015em; } .zb-k-r { margin-right: -0.028em; }
+.zb-claim { font-size: max(13px, calc(var(--zb-size, 26px) * 0.5)); line-height: 1.35; color: var(--zb-muted, #4a6158); }
+
+/* Tmavá varianta: výslovně, nebo „auto“ v tmavém motivu aplikace. */
+[data-variant="dark"], [data-variant="dark"] .zb-mark,
+html.dark [data-variant="auto"], [data-mode="dark"] [data-variant="auto"] {
+  --zb-mark: #49e68a; --zb-text: #eef6f2; --zb-muted: #93aaa0;
+}
+[data-mode="light"] [data-variant="auto"],
+[data-variant="light"] { --zb-mark: #00783d; --zb-text: #14241f; --zb-muted: #4a6158; }
+[data-variant="mono"] { --zb-mark: currentColor; --zb-text: currentColor; --zb-muted: currentColor; }

@@ -9,11 +9,9 @@
   padding: 16px; background: var(--zt-panel, var(--surface)); border-right: 1px solid var(--zt-line, var(--border));
   scrollbar-width: thin; font-family: var(--zt-font, inherit);
 }
-.zs-rail-brand { display: flex; align-items: center; gap: 9px; padding: 0 4px; font-size: 20px; letter-spacing: -0.8px; color: var(--zt-text, var(--text)); }
-.zs-logo {
-  display: grid; place-items: center; width: 29px; height: 29px; border-radius: 9px; flex: none;
-  background: var(--zt-action, #00783d); color: var(--zt-on-action, #fff); font-weight: 800; font-size: 16px;
-}
+.zs-rail-brand { display: flex; align-items: center; gap: 10px; padding: 0 4px; color: var(--zt-text, var(--text)); }
+.zs-logo { flex: none; }
+.zs-rail-brand b { display: inline-flex; --zb-size: 26px; font-weight: inherit; }
 .zs-rail-brand .zs-icon-btn { margin-left: auto; }
 .zs-rail-nav, .zs-rail-projects, .zs-rail-bottom { display: grid; gap: 4px; grid-template-columns: minmax(0, 1fr); }
 .zs-rail-bottom { margin-top: auto; }

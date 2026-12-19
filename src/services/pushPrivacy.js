@@ -29,7 +29,7 @@ export async function displayPush(registration, data) {
         ? "Nové upozornění"
         : (data.body ?? "Máš úkoly ke zpracování."),
       icon: "/icon-192.png",
-      badge: "/icon-192.png",
+      badge: "/badge-monochrome-96.png", // bílý znak na průhledném pozadí (Android stavová lišta)
       tag: data.tag ?? "mt-push",
       data: { url: data.data?.url ?? "/" },
     },
