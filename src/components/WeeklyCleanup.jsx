@@ -30,11 +30,10 @@ function staleDaysLabel(days) {
   return `${Math.floor(days / 30)} m`;
 }
 
-export default function WeeklyCleanup({ onClose }) {
+function LegacyWeeklyCleanup({ onClose }) {
   const { tasks, updateTask, deleteTask, projects, pushUndo } = useApp();
   const toast = useToast();
 
-  // eslint-disable-next-line react-hooks/purity
   const openedAtRef = useRef(Date.now());
 
   const staleTasks = useMemo(() => {
@@ -258,4 +257,16 @@ function actionBtn(color) {
     background: `${color}11`, color, fontSize: 12, fontWeight: 600,
     cursor: "pointer", transition: "background .15s",
   };
+}
+
+const reviewPilot = import.meta.env.VITE_REVIEW_PILOT === "true" || (
+  import.meta.env.DEV && import.meta.env.VITE_REVIEW_PILOT !== "false" &&
+  new URLSearchParams(globalThis.location?.search).get("review") !== "0"
+);
+const Review = React.lazy(() => import("./review/Review.jsx"));
+
+export default function WeeklyCleanup({ onClose }) {
+  const app = useApp();
+  if (!reviewPilot) return <LegacyWeeklyCleanup onClose={onClose} />;
+  return <Review key={JSON.stringify([app.userId, app.activeWorkspaceId])} app={app} onClose={onClose} />;
 }

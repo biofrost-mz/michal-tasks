@@ -1018,7 +1018,7 @@ export function AppProvider({ children }) {
   );
 
   const deleteTask = useCallback(
-    async (id) => {
+    async (id, { fromReview = false } = {}) => {
       const epoch = mutationContextEpochRef.current;
       const inScope = () => epoch === mutationContextEpochRef.current &&
         (!userId || (activeWorkspaceId && loadedContextRef.current.workspaceId === activeWorkspaceId && loadedContextRef.current.userId === userId));
@@ -1044,7 +1044,7 @@ export function AppProvider({ children }) {
         errorMessage: "Úkol se nepodařilo přesunout do koše",
       });
 
-      if (!result.ok || !inScope()) return result;
+      if (!result.ok || !inScope() || fromReview) return result;
       const snapshot = { ...target };
       pushUndo(`"${snapshot.title?.slice(0, 40) || "Bez názvu"}"`, () => inScope() && guardContentEdit() && runOptimisticMutation({
         apply: () => {
@@ -1130,27 +1130,31 @@ export function AppProvider({ children }) {
   }, [activeWorkspaceId, isSystemAdmin, guardContentEdit, guardProjectDelete, tasks, deletedTasks, projects, deletedProjects,
     notes, deletedNotes, acceptTrashNote]);
 
-  const restoreTask = useCallback((id) => {
+  const restoreTask = useCallback((id, options = {}) => {
+    const epoch = mutationContextEpochRef.current;
+    const status = ["doing", "waiting"].includes(options.status) ? options.status : "todo";
+    if (userId && (!activeWorkspaceId || loadedContextRef.current.workspaceId !== activeWorkspaceId)) return;
     if (!guardContentEdit()) return;
     const target = deletedTasks.find((x) => x.id === id);
     if (!target) return;
-    const restored = { ...target, status: "todo", updatedAt: Date.now() };
+    const restored = { ...target, status, updatedAt: Date.now() };
 
-    runOptimisticMutation({
+    return runOptimisticMutation({
       apply: () => {
         setDeletedTasks((prev) => prev.filter((x) => x.id !== id));
         setTasks((prev) => [...prev, restored]);
       },
       persist: () =>
-        taskService.updateTaskDB(id, { status: "todo", updated_at: new Date().toISOString() }),
+        userId ? taskService.updateTaskDB(id, { status, updated_at: new Date().toISOString() }, null, activeWorkspaceId) : Promise.resolve(),
       rollback: () => {
+        if (epoch !== mutationContextEpochRef.current) return;
         setDeletedTasks((prev) => [...prev, target]);
         setTasks((prev) => prev.filter((x) => x.id !== id));
       },
       onError: reportError,
       errorMessage: "Úkol se nepodařilo obnovit",
     });
-  }, [deletedTasks, reportError, guardContentEdit]);
+  }, [deletedTasks, reportError, guardContentEdit, userId, activeWorkspaceId]);
 
   const hardDeleteTask = useCallback((id) => {
     if (!guardContentEdit()) return;

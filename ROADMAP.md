@@ -181,3 +181,7 @@ Mazání projektů je sjednoceno s migrací 20261219150000: owner/admin, editor 
 ### Etapa 6 · Plán
 
 [Časová osa a agenda](docs/design-system/etapa-6-plan.md) jsou ve vývojovém pilotu. Osobní rozvrh, rezervace a vyrovnání kapacity vyžadují migraci 20261219180000. Před zapnutím v produkci ověřit skutečný přístup přes API a dotykovou práci v Safari. Týdenní revize a Přehled navazují samostatně.
+
+### Etapa 6 · Týdenní revize
+
+[Pilot revize](docs/design-system/etapa-6-tydenni-revize.md) je dostupný přes stávající událost otevření úklidu. Přidává filtrovanou frontu, vratnou místní historii, odhad kapacity a tři návrhy priorit. Před nasazením ověřit živou AI, osobní rozvrh a iOS Safari. Dalším celkem etapy 6 je Přehled.
