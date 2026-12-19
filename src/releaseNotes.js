@@ -3,6 +3,14 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "2.3.1",
+    date: "2026-12-19",
+    title: "Správné popisky termínů při rychlém zadání",
+    items: [
+      "Štítek s termínem v okně Nový úkol už není posunutý o den: dnešek ukazuje „dnes“, zítřek „zítra“ a pozítří „pozítří“.",
+    ],
+  },
+  {
     version: "2.3.0",
     date: "2026-12-19",
     title: "Úspornější telefon: filtry v jednom řádku a menší hero",
