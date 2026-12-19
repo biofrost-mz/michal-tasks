@@ -179,7 +179,7 @@ try {
     const { context, page } = await open({ width: 390, height: 844, path: "/#tasks" });
     await page.locator(".tc-entry").first().waitFor();
     await page.getByRole("navigation", { name: "Rychlá navigace" }).getByRole("button", { name: "Přidat úkol" }).click();
-    const modal = page.locator(".modal-dialog");
+    const modal = page.locator(".nt-root .zt-dialog");
     await modal.waitFor();
     await fits(page, modal, "okno nového úkolu");
     await modal.locator('input[name="task-title"]').fill("Z mobilu");

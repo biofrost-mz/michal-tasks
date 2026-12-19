@@ -236,10 +236,10 @@ try {
       await page.evaluate(() =>
         window.dispatchEvent(new CustomEvent("openQuickAddModal")),
       );
-      await page.locator(".modal-dialog").first().waitFor();
+      await page.locator(".nt-root .zt-dialog").first().waitFor();
       await close();
       await page
-        .locator(".modal-dialog")
+        .locator(".nt-root .zt-dialog")
         .first()
         .waitFor({ state: "detached" });
       await page.evaluate(() => (window.reject = true));

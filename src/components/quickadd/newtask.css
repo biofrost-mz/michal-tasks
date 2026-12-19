@@ -1,0 +1,161 @@
+/* Okno „Nový úkol“ — nový design (etapa 9). Tokeny --zt-* platí jen uvnitř DesignRoot. */
+.nt-root .zt-overlay { z-index: 9998; }
+.nt-root .zt-dialog { z-index: 9999; max-height: min(90dvh, 820px); }
+@media (min-width: 768px) { .nt-root .zt-dialog { width: min(620px, 94vw); } }
+.nt-root .zt-actions { justify-content: flex-end; }
+.nt-root .nt-spacer { flex: 1; }
+.nt-root .nt-confirm { flex: 1; font-weight: 650; }
+
+.nt-root .nt { display: grid; gap: 18px; }
+.nt-root .nt section { display: grid; gap: 8px; min-width: 0; }
+.nt-root .nt-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; }
+.nt-root .nt-label { font-size: 13px; font-weight: 650; }
+.nt-root .nt-muted { color: var(--zt-muted); font-size: 13px; }
+.nt-root .nt-head .btn { min-height: 32px; padding-inline: 8px; }
+
+.nt-root .nt-input {
+  width: 100%;
+  min-height: var(--zt-control);
+  padding: 9px 13px;
+  background: var(--zt-canvas);
+  border: 1px solid var(--zt-line);
+  border-radius: var(--zt-field-radius);
+  color: var(--zt-text);
+  outline: 0;
+}
+.nt-root textarea.nt-input { resize: vertical; line-height: 1.5; }
+.nt-root .nt-input::placeholder { color: var(--zt-muted); }
+.nt-root .nt-input:focus-visible { outline: 2px solid var(--zt-focus); outline-offset: 1px; }
+.nt-root .nt-title { font-size: 17px; font-weight: 650; }
+.nt-root select.nt-input { cursor: pointer; }
+
+.nt-root .nt-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.nt-root .nt-grid2 .zt-segments { flex-wrap: wrap; }
+.nt-root .nt-grid2 .zt-segments label { flex: 1 1 calc(50% - 3px); }
+.nt-root .nt-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.nt-root .nt-row .zt-segments { flex: 0 1 220px; }
+
+.nt-root .nt-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.nt-root .nt-chip {
+  --chip: var(--zt-action);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 5px 12px;
+  border: 1px solid var(--zt-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--zt-text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.nt-root .nt-chip:hover { background: var(--zt-quiet); }
+.nt-root .nt-chip[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--chip) 55%, transparent);
+  background: color-mix(in srgb, var(--chip) 13%, var(--zt-panel));
+  color: var(--zt-text);
+}
+.nt-root .nt-select { width: auto; min-height: 34px; padding: 5px 12px; border-radius: 999px; font-size: 13px; }
+.nt-root .nt-select[data-active] { border-color: var(--zt-action); }
+
+.nt-root .nt-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--zt-line);
+  border-radius: 999px;
+  color: var(--zt-muted);
+  cursor: pointer;
+}
+.nt-root .nt-date { position: relative; padding: 0 12px; font-size: 13px; font-weight: 600; }
+.nt-root .nt-date[data-active] { border-color: color-mix(in srgb, var(--zt-action) 55%, transparent); background: color-mix(in srgb, var(--zt-action) 13%, var(--zt-panel)); color: var(--zt-text); }
+.nt-root .nt-date:focus-within { outline: 2px solid var(--zt-focus); outline-offset: 2px; }
+/* Nativní výběr data leží neviditelně přes čip: klepnutí otevře systémový kalendář. */
+.nt-root .nt-date input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0; cursor: pointer; }
+.nt-root .nt-date input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+
+.nt-root .nt-ai { gap: 10px; }
+.nt-root .nt-ai-toggle { justify-self: start; color: var(--zt-ai, var(--zt-action)); }
+.nt-root .nt-ai-panel {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--zt-card-radius);
+  background: color-mix(in srgb, var(--zt-ai, var(--zt-action)) 6%, var(--zt-panel));
+  border: 1px solid color-mix(in srgb, var(--zt-ai, var(--zt-action)) 20%, transparent);
+}
+
+.nt-root .nt-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.nt-root .nt-steps li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 4px 2px 12px;
+  border: 1px solid var(--zt-line);
+  border-radius: var(--zt-field-radius);
+  font-size: 14px;
+}
+.nt-root .nt-steps li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nt-root .nt-add { display: flex; gap: 6px; align-items: center; }
+
+.nt-root .nt-inline { display: flex; align-items: center; gap: 8px; }
+.nt-root .nt-inline .nt-input { flex: 1; }
+.nt-root .nt-color { width: 34px; height: 34px; padding: 0; border: 1px solid var(--zt-line); border-radius: 10px; background: none; cursor: pointer; flex: none; }
+
+.nt-root .nt-templates { display: grid; gap: 8px; justify-items: start; }
+.nt-root .nt-template-list { display: grid; gap: 4px; width: 100%; padding: 6px; border: 1px solid var(--zt-line); border-radius: var(--zt-card-radius); }
+.nt-root .nt-template {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--zt-field-radius);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.nt-root .nt-template:hover { background: var(--zt-quiet); }
+.nt-root .nt-template small { color: var(--zt-muted); }
+
+/* Kontrola návrhů z AI */
+.nt-root .nt-ai-note {
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--zt-card-radius);
+  background: color-mix(in srgb, var(--zt-ai, var(--zt-action)) 8%, var(--zt-panel));
+  color: var(--zt-text);
+}
+.nt-root .nt-ai-note svg { color: var(--zt-ai, var(--zt-action)); margin-top: 2px; }
+.nt-root .nt-ai-note p { margin: 0; font-size: 14px; }
+.nt-root .nt-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.nt-root .nt-card { display: grid; gap: 10px; padding: 12px 14px; border: 1px solid var(--zt-line); border-radius: var(--zt-card-radius); }
+.nt-root .nt-card[data-off] { opacity: 0.6; }
+.nt-root .nt-card-head { display: flex; align-items: center; gap: 10px; }
+.nt-root .nt-card-title { border-color: transparent; background: none; padding-inline: 4px; font-weight: 650; }
+.nt-root .nt-check { width: 20px; height: 20px; accent-color: var(--zt-action); flex: none; cursor: pointer; }
+.nt-root .nt-card-body { display: grid; gap: 10px; padding-left: 30px; }
+.nt-root .nt-dup {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--zt-field-radius);
+  background: color-mix(in srgb, var(--zt-warning) 9%, var(--zt-panel));
+}
+.nt-root .nt-dup p { margin: 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; }
+.nt-root .nt-dup svg { color: var(--zt-warning); }
+.nt-root .nt-dup .zt-segments span { display: inline-flex; gap: 5px; justify-content: center; align-items: center; }
+
+@media (max-width: 500px) {
+  .nt-root .nt-grid2 { grid-template-columns: minmax(0, 1fr); }
+  .nt-root .nt-card-body { padding-left: 0; }
+  .nt-root .zt-actions .nt-spacer { display: none; }
+  .nt-root .zt-actions > .btn { flex: 1 1 auto; }
+  .nt-root .nt-title { font-size: 16px; }
+}

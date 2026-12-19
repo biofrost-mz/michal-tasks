@@ -112,9 +112,9 @@ try {
       );
       await page.getByRole("button", { name: "Skrýt rychlé přidání" }).click();
       await page.locator(".tc-new").click();
-      await page.locator(".modal-dialog").waitFor();
+      await page.locator(".nt-root .zt-dialog").waitFor();
       await page.keyboard.press("Escape");
-      await page.locator(".modal-dialog").waitFor({ state: "detached" });
+      await page.locator(".nt-root .zt-dialog").waitFor({ state: "detached" });
       await page.locator(".tc-buttons button").last().click();
       await modal.getByText("Uložené pohledy").click();
       await modal.getByLabel("Název pohledu").fill("Týmový pohled");

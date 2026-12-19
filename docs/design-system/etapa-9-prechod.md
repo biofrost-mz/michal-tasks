@@ -82,6 +82,15 @@ Dva buildy a snímky jsou v `scratch/pwa-update/`.
 - **Kontrola:** `npm run test:feedback` prošel **6/6** na desktopu v tmavém motivu a na iPhonu ve světlém. Prošly i kontroly obrazovek, které potvrzení a oznámení používají: quick, notes, tags, tags-advanced, trash, workspace, appearance, profile, delivery a team.
 - **Úklid `atlas-shell.css`:** odstraněno 42 pravidel s nikde nepoužitými třídami a ze 3 seznamů selektorů jen nepoužitá část, celkem −249 řádků. Třídy `l1`–`l4` zůstávají, skládají se dynamicky v přehledu (`streak-cell`).
 
+## 3i. Okno „Nový úkol“ v novém stylu (19. 12.)
+
+- Okno z tlačítka „Nový úkol“ (postranní panel, mobilní plus, Shift+Enter v rychlém přidání) je nová komponenta `src/components/quickadd/NewTaskDialog.jsx` se styly `newtask.css`. Je postavená na primitivech `Dialog`, `Field`, `SegmentedControl` a `Button` v DesignRoot. Na mobilu se otevírá jako spodní list.
+- **Logika se nezměnila.** Stav, ukládání, šablony, AI návrh, AI rozpad na podúkoly, slučování duplicit i předvolby prostoru zůstávají v `QuickAdd.jsx`, který zhubl z 2170 na 877 řádků.
+- **Zmizelo:** monospace popisky velkými písmeny, emoji ✨ a 🟢🟡🔴 a fialový gradient.
+- **Termín** je čip s českým datem („ne 20. 12.“) a pod ním neviditelný systémový kalendář. Formát už nezávisí na jazyku prohlížeče (dřív se ukazovalo mm/dd/yyyy).
+- **Rozepsaný úkol** se při zavření (Esc, křížek, Zrušit) nejdřív potvrdí. Prázdné okno se zavře hned.
+- **Kontrola:** test:quick, workspace, tasks, etapa5, dashboard, shell a design (selektor `.nt-root .zt-dialog` místo `.modal-dialog`).
+
 ## 3h. Všechny piloty zapnuté (19. 12.)
 
 V produkčním buildu jsou zapnuté všechny `VITE_*_PILOT`: k dřívějším přibyly Plán, Revize, Přehled (etapa 6), Úkoly, Projekty (etapa 5), Rychlý seznam a Poznámky (etapa 4). Nouzové vypnutí každého zvlášť: `VITE_<X>_PILOT=false` ve Vercelu a nové nasazení. Tabulka v §1 popisuje stav před tímto krokem.
