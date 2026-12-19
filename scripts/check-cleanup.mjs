@@ -99,7 +99,8 @@ try {
     const page = await context.newPage();
     page.setDefaultTimeout(20000);
     page.on("pageerror", (e) => errors.push(`${size.name}: ${e.message}`));
-    await page.goto(`${origin}/#dashboard`);
+    // Týdenní revize z etapy 6 je samostatný pilot (test:review); tady se ověřuje úklid bez něj.
+    await page.goto(`${origin}/?review=0#dashboard`);
     await page.locator(".boot").waitFor({ state: "detached" });
 
     // Týdenní úklid

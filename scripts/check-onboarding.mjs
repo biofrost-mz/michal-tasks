@@ -81,7 +81,7 @@ try {
   browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
   const errors = [];
 
-  const open = async (size, ob = {}, { local = {} } = {}) => {
+  const open = async (size, ob = {}, { local = {}, query = "" } = {}) => {
     const context = await browser.newContext({
       viewport: { width: size.width, height: size.height }, hasTouch: Boolean(size.mobile), isMobile: Boolean(size.mobile),
       deviceScaleFactor: 2, serviceWorkers: "block",
@@ -105,7 +105,7 @@ try {
     const page = await context.newPage();
     page.setDefaultTimeout(20000);
     page.on("pageerror", (e) => errors.push(`${size.name}: ${e.message}`));
-    await page.goto(`${origin}/#dashboard`);
+    await page.goto(`${origin}/${query}#dashboard`);
     await page.locator(".boot").waitFor({ state: "detached" });
     return { context, page };
   };
@@ -190,11 +190,14 @@ try {
 
   // 4b) Úplně prázdný prostor: jen uvítání přehledu, bez druhé karty
   {
-    const { context, page } = await open(SIZES[0], { onboardedAt: new Date(Date.now() - DAY).toISOString(), empty: true });
-    await page.getByText("Pojďme to rozjet").waitFor();
-    assert.equal(await page.locator(".gs-card").count(), 0);
-    ok("prázdný prostor nemá dvě uvítání najednou");
-    await context.close();
+    // Původní Přehled (?dashboard=0) má uvítání „Pojďme to rozjet“, nový Přehled (etapa 6) „Začít s přehledem“.
+    for (const [query, welcome] of [["?dashboard=0", "Pojďme to rozjet"], ["", "Začít s přehledem"]]) {
+      const { context, page } = await open(SIZES[0], { onboardedAt: new Date(Date.now() - DAY).toISOString(), empty: true }, { query });
+      await page.getByText(welcome).first().waitFor();
+      assert.equal(await page.locator(".gs-card").count(), 0);
+      await context.close();
+    }
+    ok("prázdný prostor nemá dvě uvítání najednou (původní i nový Přehled)");
   }
 
   // 4) Existující účet: bez průvodce i bez karty; chyba profilu: bez průvodce

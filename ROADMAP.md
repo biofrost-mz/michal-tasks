@@ -228,3 +228,7 @@ Mazání projektů je sjednoceno s migrací 20261219150000: owner/admin, editor 
 ### Etapa 6 · Přehled
 
 [Pilot Přehledu](docs/design-system/etapa-6-prehled.md) používá osobní plán, stávající mutace úkolů a společné statistiky. Před zapnutím v produkci ověřit dostupnost osobního plánu a skutečný průchod mezi Přehledem a Plánem pro stejný účet a prostor.
+
+### Etapa 6 · Integrace · 19. 12. 2026
+
+[Integrační větev](docs/design-system/etapa-6-integrace.md) `claude/etapa6-integrace` spojuje Plán, Týdenní revizi, Přehled a vizuální audity s main. Prošly všechny kontroly včetně RLS testu osobního plánu. Zbývá aplikovat migraci `20261219180000`, zapnout piloty a vyzkoušet je na iPhonu.
