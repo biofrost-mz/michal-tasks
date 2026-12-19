@@ -5,6 +5,7 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: "node",
+    setupFiles: ["./src/test/setup.js"],
     globals: false,
     pool: "threads",
     testTimeout: 15000,
