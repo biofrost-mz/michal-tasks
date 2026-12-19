@@ -6,13 +6,23 @@ const MAX = 50;
 // Volající si ošetří chyby — když tabulka neexistuje / jsme offline,
 // komponenta spadne zpět na localStorage.
 
+// Bez sloupce thread_id (migrace 20261219170000 nenasazená) PostgREST vrátí 42703/PGRST204.
+const MISSING_COLUMN = ["42703", "PGRST204"];
+
+// Původní panel (návrat z pilotu Projektů) vidí a maže jen původní sdílenou
+// historii (thread_id IS NULL). Vlákna nového chatu tak při návratu zůstanou
+// nedotčená a po opětovném zapnutí pilotu jsou zpět.
 export async function fetchProjectChat(projectId, limit = MAX) {
-  const { data, error } = await supabase
-    .from("project_chats")
-    .select("role, content, created_at")
-    .eq("project_id", projectId)
-    .order("created_at", { ascending: true })
-    .limit(limit);
+  const query = (onlyLegacy) => {
+    let q = supabase
+      .from("project_chats")
+      .select("role, content, created_at")
+      .eq("project_id", projectId);
+    if (onlyLegacy) q = q.is("thread_id", null);
+    return q.order("created_at", { ascending: true }).limit(limit);
+  };
+  let { data, error } = await query(true);
+  if (MISSING_COLUMN.includes(error?.code)) ({ data, error } = await query(false));
   if (error) throw error;
   return (data || []).map((m) => ({
     role: m.role,
@@ -39,10 +49,13 @@ export async function insertProjectChat({
 }
 
 export async function clearProjectChat(projectId) {
-  const { error } = await supabase
-    .from("project_chats")
-    .delete()
-    .eq("project_id", projectId);
+  const remove = (onlyLegacy) => {
+    const q = supabase.from("project_chats").delete().eq("project_id", projectId);
+    return onlyLegacy ? q.is("thread_id", null) : q;
+  };
+  let { error } = await remove(true);
+  // Starší schéma vlákna nemá, smazání celé historie je tam totéž.
+  if (MISSING_COLUMN.includes(error?.code)) ({ error } = await remove(false));
   if (error) throw error;
 }
 
@@ -64,7 +77,7 @@ export async function readConversations(
       .order("id", { ascending: false })
       .limit(limit + 1);
   let result = await query(",thread_id,chat_context");
-  const legacy = ["42703", "PGRST204"].includes(result.error?.code);
+  const legacy = MISSING_COLUMN.includes(result.error?.code);
   if (legacy) result = await query("");
   if (result.error) throw result.error;
   const rows = (result.data || []).filter(
@@ -99,7 +112,9 @@ export async function saveTurn(
       }),
     })),
   );
-  if (error) throw error;
+  // Dvojice má ID z klienta a ukládá se jedním insertem. 23505 při opakování
+  // znamená, že předchozí pokus prošel (jen se ztratila odpověď), nikoli chybu.
+  if (error && error.code !== "23505") throw error;
 }
 
 export async function deleteConversation(

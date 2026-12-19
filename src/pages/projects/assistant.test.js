@@ -11,6 +11,8 @@ import {
   readConversations,
   saveTurn,
   deleteConversation,
+  fetchProjectChat,
+  clearProjectChat,
 } from "../../services/projectChatService.js";
 import { supabase } from "../../supabase.js";
 vi.mock("../../supabase.js", () => ({ supabase: { from: vi.fn() } }));
@@ -133,5 +135,42 @@ describe("Projektový asistent", () => {
       ["project_id", "p"],
       ["thread_id", "a"],
     ]);
+  });
+  it("opakované uložení již uložené dvojice (23505) není chyba, jiná chyba ano", async () => {
+    const q = { insert: vi.fn().mockResolvedValueOnce({ error: { code: "23505" } }).mockResolvedValueOnce({ error: { code: "42501" } }) };
+    supabase.from.mockReturnValue(q);
+    const rows = [{ id: "1", role: "user", content: "Dotaz" }];
+    await expect(saveTurn(scope, rows, false)).resolves.toBeUndefined();
+    await expect(saveTurn(scope, rows, false)).rejects.toMatchObject({ code: "42501" });
+  });
+  it("původní panel čte a maže jen historii bez vlákna, starší schéma celé", async () => {
+    const chain = (result) => {
+      const q = { calls: [] };
+      for (const k of ["select", "eq", "is", "order", "delete"]) q[k] = vi.fn((...a) => { q.calls.push([k, ...a]); return q; });
+      q.limit = vi.fn(() => Promise.resolve(result));
+      q.then = (res, rej) => Promise.resolve(result).then(res, rej);
+      return q;
+    };
+    const withCol = chain({ data: [{ role: "user", content: "A", created_at: "2026-01-01" }], error: null });
+    supabase.from.mockReturnValueOnce(withCol);
+    expect(await fetchProjectChat("p")).toHaveLength(1);
+    expect(withCol.calls).toContainEqual(["is", "thread_id", null]);
+
+    const missing = chain({ error: { code: "42703" } });
+    const plain = chain({ data: [], error: null });
+    supabase.from.mockReturnValueOnce(missing).mockReturnValueOnce(plain);
+    expect(await fetchProjectChat("p")).toEqual([]);
+    expect(plain.calls.some((c) => c[0] === "is")).toBe(false);
+
+    const del = chain({ error: null });
+    supabase.from.mockReturnValueOnce(del);
+    await clearProjectChat("p");
+    expect(del.calls).toEqual([["delete"], ["eq", "project_id", "p"], ["is", "thread_id", null]]);
+
+    const delMissing = chain({ error: { code: "42703" } });
+    const delAll = chain({ error: null });
+    supabase.from.mockReturnValueOnce(delMissing).mockReturnValueOnce(delAll);
+    await clearProjectChat("p");
+    expect(delAll.calls).toEqual([["delete"], ["eq", "project_id", "p"]]);
   });
 });
