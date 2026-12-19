@@ -31,7 +31,7 @@ export default function MobileDock({ navigate }) {
   const item = (t) => (
     <button key={t.id} type="button" className="zs-dock-item" aria-current={current === t.id ? "page" : undefined}
       onClick={() => go(t.id)}>
-      <span className="zs-dock-icon"><NavIcon name={t.icon} size={22} />
+      <span className="zs-dock-icon"><NavIcon name={t.icon} size={19} />
         {t.count && counts[t.count] ? <span className="zs-badge">{counts[t.count] > 99 ? "99+" : counts[t.count]}</span> : null}
       </span>
       <span>{t.short}</span>
@@ -95,13 +95,13 @@ export default function MobileDock({ navigate }) {
             {item(bar[1])}
             {canEditContent ? (
               <button type="button" className="zs-dock-plus" aria-label="Přidat úkol" onClick={() => openNewTask(setPage, page)}>
-                <Plus size={26} />
+                <Plus size={22} />
               </button>
             ) : <span className="zs-dock-spacer" aria-hidden="true" />}
             {item(bar[2])}
             <button ref={moreRef} type="button" className="zs-dock-item" aria-expanded={more} aria-haspopup="dialog"
               aria-current={inMore ? "page" : undefined} onClick={() => setMore((v) => !v)}>
-              <span className="zs-dock-icon"><Ellipsis size={22} />
+              <span className="zs-dock-icon"><Ellipsis size={19} />
                 {counts.quick ? <span className="zs-badge">{counts.quick > 99 ? "99+" : counts.quick}</span> : null}
               </span>
               <span>Více</span>

@@ -492,7 +492,7 @@ function AppShell() {
         /* PWA — docknutá spodní lišta napojená na iOS chin.
            Zaoblené jsou jen horní rohy, boční hrany sahají až ke kraji. */
         html.pwa-standalone {
-          --nav-tabs-height: 44px;
+          --nav-tabs-height: 52px; /* PWA: víc místa od horní hrany lišty */
           --nav-side-gap: 0px;
           --nav-bottom-gap: 0px;
           --nav-inner-safe: 0px;
@@ -507,7 +507,7 @@ function AppShell() {
         }
         @media (display-mode: standalone) {
           :root {
-            --nav-tabs-height: 44px;
+            --nav-tabs-height: 52px;
             --nav-side-gap: 0px;
             --nav-bottom-gap: 0px;
             --nav-inner-safe: 0px;
