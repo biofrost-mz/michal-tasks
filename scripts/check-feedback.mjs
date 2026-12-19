@@ -7,6 +7,9 @@ import { createServer } from "vite";
 // bez dat. API useToast/useConfirm je stejné jako dřív.
 const dir = "scratch/etapa9-oznameni";
 await mkdir(dir, { recursive: true });
+// Izolovaná data: zástupná adresa Supabase (proměnné procesu mají přednost před .env.local).
+process.env.VITE_SUPABASE_URL = "https://example.invalid";
+process.env.VITE_SUPABASE_ANON_KEY = "test-anon-key";
 const server = await createServer({ server: { host: "127.0.0.1", port: 0, open: false }, logLevel: "error" });
 const passed = [];
 const ok = (n) => { passed.push(n); console.log("✓ " + n); };
@@ -22,6 +25,7 @@ try {
   ]) {
     const context = await browser.newContext({ viewport: { width: v.width, height: v.height }, isMobile: !!v.mobile, hasTouch: !!v.mobile, deviceScaleFactor: 2 });
     await context.addInitScript((s) => localStorage.setItem("mt3:settings", JSON.stringify(s)), { themeMode: v.theme, accent: v.accent });
+    await context.route("**/*", (route) => (new URL(route.request().url()).origin === new URL(server.resolvedUrls.local[0]).origin ? route.continue() : route.abort()));
     const page = await context.newPage();
     page.setDefaultTimeout(15000);
     page.on("pageerror", (e) => errors.push(e.message));

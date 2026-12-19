@@ -17,7 +17,8 @@ await mkdir(shots, { recursive: true });
 const build = (out, version) =>
   execFileSync("npx", ["vite", "build", "--outDir", out, "--emptyOutDir", "--logLevel", "error"], {
     stdio: "inherit",
-    env: { ...process.env, VITE_APP_VERSION: version },
+    // Izolovaná data: zástupná adresa Supabase má přednost před .env.local, požadavky mimo server se ruší.
+    env: { ...process.env, VITE_APP_VERSION: version, VITE_SUPABASE_URL: "https://example.invalid", VITE_SUPABASE_ANON_KEY: "test-anon-key" },
   });
 build(outA, "pwa-test-a");
 build(outB, "pwa-test-b");
