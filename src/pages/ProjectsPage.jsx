@@ -1,3 +1,4 @@
+import ProjectStudio from "./projects/ProjectStudio.jsx";
 import React, { useMemo, useRef, useState, useEffect, useCallback } from "react";
 import { useApp } from "../context/AppContext.jsx";
 import { useToast } from "../components/Toast.jsx";
@@ -136,7 +137,7 @@ function SortableKCard({ t, tagsById }) {
   );
 }
 
-export function ProjectDetailPage() {
+function LegacyProjectDetailPage() {
   const {
     projects,
     tasks,
@@ -153,6 +154,7 @@ export function ProjectDetailPage() {
     addNote,
     openNote,
     canEditContent,
+    canDeleteProject,
     activeWorkspaceId,
   } = useApp();
 
@@ -326,16 +328,15 @@ export function ProjectDetailPage() {
             <Icon name={project.status === "archived" ? "refresh-cw" : "archive"} size={13} color="currentColor" strokeWidth={1.8} />
             {project.status === "archived" ? "Obnovit" : "Archivovat"}
           </button>
-          <button
+          {canDeleteProject && <button
             className="btn danger"
             onClick={async () => {
-              if (!(await confirm("Opravdu smazat projekt? Úkoly přejdou do Inboxu."))) return;
+              if (!(await confirm("Přesunout projekt do koše? Úkoly zůstanou propojené až do trvalého odstranění projektu."))) return;
               await deleteProject(project.id);
-              setPage("projects");
             }}
           >
             Smazat
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -551,7 +552,7 @@ export function ProjectDetailPage() {
   );
 }
 
-export default function ProjectsPage() {
+function LegacyProjectsPage() {
   const { projects, tasks, addProject, openProject, updateProject, isMobile, loaded } = useApp();
   const toast = useToast();
 
@@ -1832,4 +1833,23 @@ function AIProjectGeneratorModal({ onClose }) {
       </div>
     </div>
   );
+}
+
+const pilot = import.meta.env.VITE_PROJECTS_PILOT === "true" || (
+  import.meta.env.DEV && import.meta.env.VITE_PROJECTS_PILOT !== "false" &&
+  new URLSearchParams(globalThis.location?.search).get("projects") !== "0"
+);
+
+function Studio({ detail }) {
+  const app = useApp();
+  return <ProjectStudio key={JSON.stringify([app.userId, app.activeWorkspaceId, detail && app.selProject])}
+    app={app} detail={detail} renderGenerator={onClose => <AIProjectGeneratorModal onClose={onClose} />} />;
+}
+
+export default function ProjectsPage() {
+  return pilot ? <Studio /> : <LegacyProjectsPage />;
+}
+
+export function ProjectDetailPage() {
+  return pilot ? <Studio detail /> : <LegacyProjectDetailPage />;
 }

@@ -182,3 +182,21 @@ Po schválení rozšíření pilotu přibylo sedm předvoleb, správa vlastních
 ### Etapa 4 · Rychlý seznam
 
 [Pilot Rychlého seznamu](docs/design-system/etapa-4-rychly-seznam.md) přidává chytré zadávání, vlastní sady, zkratky a kompaktní karty se zachováním původního převodu na úkol. Opraveno převzetí implicitního dotyku, zajištěna izolace zápisů podle prostoru. [Poznámky a Šablony](docs/design-system/etapa-4-poznamky-sablony.md) doplňují knihovnu, revizi, souvislosti, formátovaný výběr šablon a šablony úkolů v QuickAdd. Živé ověření obou sekcí 5/5 v odděleném testovacím prostoru. Etapa 4 je připravena jako pilot k integraci s navigací.
+
+### Etapa 5 · Detail úkolu
+
+[Pilot detailu](docs/design-system/etapa-5-detail.md) zachovává vstup `setTaskDetail(id)`. Migrace 20261219140000 je nasazená; přidává ukládané čekání a odhad práce, živé ověření 14/14.
+
+Mazání projektů je sjednoceno s migrací 20261219150000: owner/admin, editor může upravovat a archivovat. Lokální SQL regresní kontrola prošla; živá kontrola je připravena k samostatnému schválení. Větev etapy 5 začlenila main včetně etap 7 a 8 a nového onboardingu. Úkoly, vizuál Projektů a AI chat zůstávají otevřené.
+
+### Etapa 5 · Moje úkoly
+
+[Seznam, tabulka a karty](docs/design-system/etapa-5-ukoly.md) jsou implementované ve vývojovém pilotu. Zahrnují hlavní úkol, týdenní souhrn, filtry podle odhadu a osoby, uložení rozložení pro prostor a hromadné změny. Produkční aktivace čeká na schválení. Další částí etapy jsou Projekty a projektový AI chat.
+
+### Etapa 5 · Projekty
+
+[Přehled, detail a Kanban](docs/design-system/etapa-5-projekty.md) používají stávající projektové odkazy, úkoly a poznámky. Vývojový pilot se zapíná pro sestavení pomocí `VITE_PROJECTS_PILOT=true`. Před vydáním zbývá kontrola zápisů po obnovení stránky na skutečném účtu a dotykového přesunu na iPhonu.
+
+### Etapa 5 · Projektový AI chat
+
+[Asistent v detailu projektu](docs/design-system/etapa-5-projektovy-chat.md) je součástí pilotu Projektů. Pro uchování vláken a odkazů po obnovení je připravena migrace `20261219170000_project_chat_threads.sql`. Před vydáním ověřit migraci a sdílení historie v cílovém prostředí i skutečné volání AI. Navigace zůstává beze změny.

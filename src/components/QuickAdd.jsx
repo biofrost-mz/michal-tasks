@@ -14,7 +14,7 @@ import { formatDateKey } from '../locale.js'
 import { parseSmartTaskInput, naturalDateLabel } from '../utils/naturalDate.js'
 import { parseAiJsonResult } from '../utils/aiErrors.js'
 
-export default function QuickAdd({ defaultProjectId = null }) {
+export default function QuickAdd({ defaultProjectId = null, defaultDueDate = null }) {
   const { dk, addTask, projects, tags, addProject, addTag, setTaskDetail, isMobile, tasks, updateTask, activeWorkspaceId, userId, workspaceMembers } = useApp();
   const { value: space } = useSpaceSettings(userId, activeWorkspaceId);
   const presetContext = useMemo(() => ({ userId, projects, members: workspaceMembers || [] }), [userId, projects, workspaceMembers]);
@@ -90,7 +90,7 @@ export default function QuickAdd({ defaultProjectId = null }) {
     setAutoReminder(!parsed.remindAt && !dismissedTokens.remindAt && !!space.task.reminder);
     setPriority(preset.priority);
     setProjectId(preset.projectId);
-    setDueDate(preset.dueDate || "");
+    setDueDate(parsed.dueDate || defaultDueDate || preset.dueDate || "");
     setRemindAt(parsed.remindAt || null);
     setTagIds(parsed.tagIds || []);
     setDescription("");
@@ -108,7 +108,7 @@ export default function QuickAdd({ defaultProjectId = null }) {
     setModalOpen(true);
     setVal("");
     setDismissedTokens({});
-  }, [defaultProjectId, projects, smartParsed, tags, val, presetContext, space, dismissedTokens]);
+  }, [defaultDueDate, defaultProjectId, projects, smartParsed, tags, val, presetContext, space, dismissedTokens]);
 
   const applyTaskTemplate = (template) => {
     const preset=taskPreset(space,presetContext,template);
@@ -138,6 +138,7 @@ export default function QuickAdd({ defaultProjectId = null }) {
       description: "",
       status: "todo",
       ...quickPreset(space, presetContext, smartParsed, dismissedTokens, defaultProjectId),
+      ...(defaultDueDate && !smartParsed.dueDate && !dismissedTokens.dueDate ? { dueDate: defaultDueDate } : {}),
       tagIds: smartParsed.tagIds || [],
     };
     let planned;
@@ -172,7 +173,7 @@ export default function QuickAdd({ defaultProjectId = null }) {
         "success",
       );
     }
-  }, [addTask, defaultProjectId, handleOpenModal, setTaskDetail, smartParsed, toast, val, space, presetContext, dismissedTokens, prepareTagAssignment]);
+  }, [addTask, defaultDueDate, defaultProjectId, handleOpenModal, setTaskDetail, smartParsed, toast, val, space, presetContext, dismissedTokens, prepareTagAssignment]);
 
   const handleOpenAiBar = useCallback(() => {
     const seed = val.trim();
@@ -872,6 +873,15 @@ export default function QuickAdd({ defaultProjectId = null }) {
         >
           <div
             className="pop modal-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Nový úkol"
+            onKeyDownCapture={(event) => {
+              if (event.key === "Escape" && !modalTitle.trim() && !description.trim() && !draftSubtasks.length && !showAiDraft && !aiSuggestedTasks && !newProjOpen && !newTagOpen && !templateOpen) {
+                event.stopPropagation();
+                setModalOpen(false);
+              }
+            }}
             style={{
               background: "var(--surface)",
               border: `1px solid ${dk ? "rgba(255, 255, 255, 0.08)" : "rgba(0, 0, 0, 0.08)"}`,
@@ -900,6 +910,7 @@ export default function QuickAdd({ defaultProjectId = null }) {
                 {aiSuggestedTasks ? "AI Návrh úkolů ✨" : "Nový úkol"}
               </div>
               <button
+                aria-label="Zavřít nový úkol"
                 onClick={() => setModalOpen(false)}
                 style={{
                   background: "none",

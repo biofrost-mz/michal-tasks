@@ -282,6 +282,16 @@ export function AppProvider({ children }) {
     return false;
   }, [toast]);
 
+  const canDeleteProject = !userId || ["owner", "admin"].includes(myMembership?.role);
+  const canDeleteProjectRef = useRef(canDeleteProject);
+  canDeleteProjectRef.current = canDeleteProject;
+  const guardProjectDelete = useCallback(() => {
+    if (!guardContentEdit()) return false;
+    if (canDeleteProjectRef.current) return true;
+    toast("Projekty může smazat jen vlastník nebo správce prostoru.", "error");
+    return false;
+  }, [guardContentEdit, toast]);
+
   // Monotónní token pro všechna workspace-load načítání (initial load i switch).
   // Každé nové načtení token zvýší; starší (pomalejší) odpověď se zahodí a
   // nepřepíše novější stav — jinak by rychlé A→B→A přepínání ukázalo cizí data.
@@ -626,27 +636,30 @@ export function AppProvider({ children }) {
     activeWorkspaceId,
     reportError,
     guardContentEdit,
+    guardProjectDelete,
   });
 
   // Přeuspořádání úkolů — přijme nové pole úkolů v požadovaném pořadí
-  const reorderTasks = useCallback((orderedTasks) => {
-    if (!guardContentEdit()) return;
-    const prevTasks = tasksRef.current;
-    const updated = orderedTasks.map((tk, i) => ({ ...tk, position: (i + 1) * 1000 }));
-    setTasks((prev) => {
-      const updatedMap = new Map(updated.map((tk) => [tk.id, tk]));
-      return prev.map((tk) => updatedMap.has(tk.id) ? updatedMap.get(tk.id) : tk);
-    });
-    (async () => {
-      try {
-        await taskService.updateTaskPositions(updated);
-      } catch {
-        // Rollback na původní pořadí + hlášení; jinak by se UI tiše rozešlo s DB.
-        setTasks(prevTasks);
-        reportError("Pořadí úkolů se nepodařilo uložit");
-      }
-    })();
-  }, [reportError, guardContentEdit]);
+  const reorderTasks = useCallback(async (orderedTasks) => {
+    if (!guardContentEdit() || (userId && (!activeWorkspaceId ||
+        loadedContextRef.current.workspaceId !== activeWorkspaceId))) return { ok: false };
+    const epoch = mutationContextEpochRef.current;
+    const ids = new Set(tasksRef.current.map(t => t.id));
+    if (orderedTasks.some(t => !ids.has(t.id))) return { ok: false };
+    const updated = orderedTasks.map(({ id }, i) => ({ id, position: (i + 1) * 1000 }));
+    const positions = new Map(updated.map(t => [t.id, t.position]));
+    try {
+      if (userId) await taskService.updateTaskPositions(updated);
+      if (epoch !== mutationContextEpochRef.current) return { ok: false };
+      setTasks(prev => prev.map(t => positions.has(t.id) ? { ...t, position: positions.get(t.id) } : t));
+      return { ok: true };
+    } catch {
+      // Rollback na původní pořadí + hlášení; jinak by se UI tiše rozešlo s DB.
+      // Pořadí nyní zveřejníme až po potvrzení, takže souběžné editace zůstanou zachované.
+      if (epoch === mutationContextEpochRef.current) reportError("Pořadí úkolů se nepodařilo uložit");
+      return { ok: false };
+    }
+  }, [reportError, guardContentEdit, userId, activeWorkspaceId]);
 
   const reorderProjects = useCallback((orderedProjects) => {
     if (!guardContentEdit()) return;
@@ -703,12 +716,14 @@ export function AppProvider({ children }) {
       position: Date.now(),
       createdAt: Date.now(),
       updatedAt: Date.now(),
-      completedAt: null,
+      completedAt: task?.status === "done" ? Date.now() : null,
       starred: !!task?.starred,
       recurrence: task?.recurrence ?? null,
       remindAt: task?.remindAt ?? null,
       assigneeUserId: task?.assigneeUserId ?? null,
       waitingFor: task?.waitingFor ?? null,
+      waitingContext: task?.waitingContext ?? null,
+      estimateMinutes: task?.estimateMinutes ?? null,
       collaborators: Array.isArray(task?.collaborators) ? task.collaborators : [],
       workspaceId: activeWorkspaceId ?? null,
     };
@@ -903,7 +918,7 @@ export function AppProvider({ children }) {
               // Optimistický update už proběhl výše; zde zápisy stejného úkolu běží
               // sériově ve frontě a při chybě vrátí tracker pouze neúspěšná pole.
               const res = await runOptimisticMutation({
-                persist: () => taskService.updateTaskDB(id, effectiveDbPayload, options.handoff),
+                persist: () => taskService.updateTaskDB(id, effectiveDbPayload, options.handoff, activeWorkspaceId),
                 rollback: () => {
                   if (mutationContextEpochRef.current !== contextEpoch) return;
                   const reconciled = rollbackTaskMutation(taskMutationTrackerRef.current, id, mutationSeq);
@@ -953,6 +968,7 @@ export function AppProvider({ children }) {
             const newTask = {
               id: uuid4(),
               title: committedTaskForSideEffects.title,
+              estimateMinutes: committedTaskForSideEffects.estimateMinutes ?? null,
               description: committedTaskForSideEffects.description,
               status: "todo",
               priority: committedTaskForSideEffects.priority,
@@ -1002,41 +1018,51 @@ export function AppProvider({ children }) {
   );
 
   const deleteTask = useCallback(
-    (id) => {
-      if (!guardContentEdit()) return;
+    async (id) => {
+      const epoch = mutationContextEpochRef.current;
+      const inScope = () => epoch === mutationContextEpochRef.current &&
+        (!userId || (activeWorkspaceId && loadedContextRef.current.workspaceId === activeWorkspaceId && loadedContextRef.current.userId === userId));
+      if (!inScope() || !guardContentEdit()) return { ok: false };
       const target = tasksRef.current.find((x) => x.id === id) ?? null;
-      if (!target) return;
+      if (!target) return { ok: false };
       const updated = { ...target, status: "deleted", updatedAt: Date.now() };
 
       if (taskDetail === id) setTaskDetail(null);
-      runOptimisticMutation({
+      const result = await runOptimisticMutation({
         apply: () => {
           setTasks((p) => p.filter((x) => x.id !== id));
           setDeletedTasks((prev) => [...prev, updated]);
         },
         persist: () =>
-          taskService.updateTaskDB(id, { status: "deleted", updated_at: new Date().toISOString() }),
+          userId ? taskService.updateTaskDB(id, { status: "deleted", updated_at: new Date().toISOString() }, null, activeWorkspaceId) : Promise.resolve(),
         rollback: () => {
-          setTasks((p) => [...p, target]);
+          if (!inScope()) return;
+          setTasks((p) => [...p.filter(t => t.id !== id), target]);
           setDeletedTasks((prev) => prev.filter((x) => x.id !== id));
         },
         onError: reportError,
         errorMessage: "Úkol se nepodařilo přesunout do koše",
       });
 
+      if (!result.ok || !inScope()) return result;
       const snapshot = { ...target };
-      pushUndo(`"${snapshot.title?.slice(0, 40) || "Bez názvu"}"`, () => runOptimisticMutation({
+      pushUndo(`"${snapshot.title?.slice(0, 40) || "Bez názvu"}"`, () => inScope() && guardContentEdit() && runOptimisticMutation({
         apply: () => {
           setDeletedTasks((prev) => prev.filter((x) => x.id !== snapshot.id));
-          setTasks((prev) => [...prev, { ...snapshot, status: "todo", updatedAt: Date.now() }]);
+          setTasks((prev) => [...prev, { ...snapshot, updatedAt: Date.now() }]);
         },
-        persist: () => taskService.updateTaskDB(snapshot.id, { status: "todo", updated_at: new Date().toISOString() }),
-        rollback: () => setTasks((prev) => prev.filter((t) => t.id !== snapshot.id)),
+        persist: () => userId ? taskService.updateTaskDB(snapshot.id, { status: snapshot.status, updated_at: new Date().toISOString() }, null, activeWorkspaceId) : Promise.resolve(),
+        rollback: () => {
+          if (!inScope()) return;
+          setTasks((prev) => prev.filter((t) => t.id !== snapshot.id));
+          setDeletedTasks((prev) => [...prev.filter(t => t.id !== id), updated]);
+        },
         onError: reportError,
       }));
       toast("Úkol přesunut do koše · Cmd+Z pro vrácení", "success");
+      return result;
     },
-    [taskDetail, reportError, toast, pushUndo, guardContentEdit]
+    [taskDetail, reportError, toast, pushUndo, guardContentEdit, activeWorkspaceId, userId]
   );
 
   // CRUD — Tags (vyštěpeno do useTagMutations)
@@ -1079,6 +1105,7 @@ export function AppProvider({ children }) {
     if (!isSystemAdmin || !guardContentEdit() || !activeWorkspaceId || loadedContextRef.current.workspaceId !== activeWorkspaceId) throw new Error("Koš není dostupný.");
     const epoch = mutationContextEpochRef.current;
     const { type, id, action } = command;
+    if (type === "projects" && action !== "restore" && !guardProjectDelete()) throw new Error("Projekt může smazat jen vlastník nebo správce prostoru.");
     const collections = {
       tasks: [tasks, deletedTasks, setTasks, setDeletedTasks],
       projects: [projects, deletedProjects, setProjects, setDeletedProjects],
@@ -1100,7 +1127,7 @@ export function AppProvider({ children }) {
     if (type === "notes") acceptTrashNote(id, action);
     if (type === "tasks") tasksRef.current = action === "restore" ? add(tasksRef.current) : remove(tasksRef.current);
     return result;
-  }, [activeWorkspaceId, isSystemAdmin, guardContentEdit, tasks, deletedTasks, projects, deletedProjects,
+  }, [activeWorkspaceId, isSystemAdmin, guardContentEdit, guardProjectDelete, tasks, deletedTasks, projects, deletedProjects,
     notes, deletedNotes, acceptTrashNote]);
 
   const restoreTask = useCallback((id) => {
@@ -1507,6 +1534,7 @@ export function AppProvider({ children }) {
     workspaceMembers,
     workspaceRole: workspaceMembers.find((m) => m.userId === userId)?.role ?? "viewer",
     canEditContent,
+    canDeleteProject,
     switchWorkspace,
     createWorkspace,
     generateInviteLink,
@@ -1536,7 +1564,7 @@ export function AppProvider({ children }) {
   }), [t, dk, uiSettings, loaded, loadError, dataLoadedAt, onboarding, completeOnboarding, notesLoadError, projects, deletedProjects, tasks, deletedTasks, tags,
     notes, deletedNotes, quickTodos, attachments, workspaces, activeWorkspaceId, workspaceMembers,
     page, selProject, taskDetail, search, dashFilter, tasksPageFilter, openNoteId, cmdOpen,
-    isMobile, errorQueue, userId, userEmail, isSystemAdmin, systemAdminKnown, undoAvailable, canEditContent,
+    isMobile, errorQueue, userId, userEmail, isSystemAdmin, systemAdminKnown, undoAvailable, canEditContent, canDeleteProject,
     setDk, updateUiSettings, saveAppearance, settingsStatus, reloadSettings, setLoadError, setLoaded, updateProfileDisplayName, pushUndo, popUndo,
     addProject, updateProject, deleteProject, restoreProject, hardDeleteProject, reorderProjects,
     pushUndo, popUndo, undoAvailable,

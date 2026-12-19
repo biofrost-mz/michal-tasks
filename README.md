@@ -18,6 +18,7 @@ Osobní webová a mobilní PWA aplikace pro správu úkolů, rychlých poznámek
 
 ### 1. Správa úkolů, lidí a čekání
 - **Úkoly (`TasksPage`, `AtlasTaskCard`, `TaskDrawer`):**
+  - [Pilot Moje úkoly](docs/design-system/etapa-5-ukoly.md) přidává seznam, tabulku a karty nad společnými daty. Ve vývoji je výchozí, v produkčním buildu jej zapíná `VITE_TASKS_PILOT=true`. Prohlížečové scénáře spouští `npm run test:tasks`.
   - Stavy `todo`, `doing`, `waiting`, `done`, priority (`low`, `medium`, `high`), podúkoly (`subtasks`), průběh a fáze (`phases`), tagy, hvězdička (`starred`), termíny (`dueDate`), připomínky (`remindAt`) a deterministické D&D řazení přes atomickou DB RPC `reorder_tasks(items)`.
   - **Chytré opakování (`recurrenceService.js`):** `daily`, `weekdays` (Po–Pá s přeskočením víkendu), `weekly`, `monthly` (korekce konců měsíců, např. 31. → 28./30.), `yearly`.
   - **Lidé & stav „Čeká na“:** Pole `waiting_for` (např. *reakce mailem od Malone*) a `collaborators[]` viditelné přímo jako štítky (`⏳ …`, `👥 …`) na kartách úkolů.

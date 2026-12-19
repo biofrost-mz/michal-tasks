@@ -13,7 +13,9 @@ export function useTaskKeyboard({
 }) {
   useEffect(() => {
     const handler = (e) => {
+      if (e.defaultPrevented || document.querySelector('[role="dialog"], [role="listbox"]')) return;
       const el = document.activeElement;
+      if (e.key === "Enter" && el?.closest("button, a")) return;
       const tag = el?.tagName?.toLowerCase();
       if (tag === "input" || tag === "textarea" || tag === "select" || el?.isContentEditable) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;

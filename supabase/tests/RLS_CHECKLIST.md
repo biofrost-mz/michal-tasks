@@ -9,7 +9,8 @@ Odškrtat proti živé DB (2 testovací účty A/B, 2 workspace).
 
 ## Role
 - [ ] Viewer: nesmí insert/update/delete úkolů
-- [ ] Member: smí CRUD úkolů/poznámek/projektů ve svém workspace
+- [ ] Member: smí CRUD úkolů/poznámek a vytvořit, upravit či archivovat projekty ve svém workspace
+- [ ] Member: nesmí projekt přesunout do koše ani jej trvale smazat; owner/admin smí
 - [ ] Member: nesmí vytvořit pozvánku (`create_workspace_invite` → 42501)
 - [ ] Admin/Owner: smí vytvořit pozvánku; admin pozvánku smí jen owner
 - [ ] Member nesmí měnit role / odebírat členy

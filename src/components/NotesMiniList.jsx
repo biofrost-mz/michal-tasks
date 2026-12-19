@@ -4,7 +4,7 @@ import Icon from './Icon.jsx'
 import { getRelatedNotes, stripNotePlainText } from '../services/noteRelationsService.js'
 
 export default function NotesMiniList({ taskId, projectId }) {
-  const { notes, addNote, openNote, activeWorkspaceId } = useApp();
+  const { notes, addNote, openNote, activeWorkspaceId, canEditContent } = useApp();
   const relevant = getRelatedNotes(notes, {
     taskId,
     projectId,
@@ -13,6 +13,7 @@ export default function NotesMiniList({ taskId, projectId }) {
   });
 
   const handleAdd = () => {
+    if(canEditContent===false)return;
     const n = addNote({ primaryTaskId: taskId || null, primaryProjectId: projectId || null });
     if (n?.id) openNote(n.id);
   };
@@ -43,14 +44,14 @@ export default function NotesMiniList({ taskId, projectId }) {
           )}
         </div>
       ))}
-      <button
+      {canEditContent!==false&&<button className="td-context-add"
         onClick={handleAdd}
         style={{ width: "100%", padding: "6px 12px", borderRadius: 8, border: "1px dashed var(--border-soft)", background: "transparent", color: "var(--text-3)", fontSize: 12, marginTop: 2 }}
         onMouseEnter={(e) => (e.currentTarget.style.color = "var(--accent)")}
         onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-3)")}
       >
         + Přidat poznámku
-      </button>
+      </button>}
     </div>
   );
 }

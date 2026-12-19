@@ -1,0 +1,517 @@
+.pc-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 276px;
+  align-items: start;
+  gap: 18px;
+}
+.pc-main,
+.pc-side section {
+  background: var(--zt-panel);
+  border: 1px solid var(--zt-line);
+  box-shadow: 0 4px 15px #132f2105;
+  border-radius: var(--zt-card-radius, 20px);
+  min-width: 0;
+}
+.pc-main {
+  display: flex;
+  flex-direction: column;
+  height: clamp(530px, calc(100dvh - 385px), 860px);
+}
+.pc-top,
+.pc-heading,
+.pc-label,
+.pc-actions,
+.pc-source,
+.pc-prompts,
+.pc-bottom form div,
+.pc-count,
+.pc-history button,
+.pc-search,
+.pc-group label,
+.pc-step label,
+.pc-side small {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  min-width: 0;
+}
+.pc-top,
+.pc-heading {
+  padding: 14px 20px;
+  letter-spacing: -0.02em;
+  border-bottom: 1px solid var(--zt-line);
+  font-weight: 700;
+  font-size: 16px;
+}
+.pc-top .zt-icon {
+  display: none;
+}
+.pc-top > div {
+  flex: 1;
+}
+.pc-top small,
+.pc-source small {
+  display: block;
+  color: var(--zt-muted);
+  font-size: 12px;
+  font-weight: 550;
+  letter-spacing: 0;
+}
+.pc-mark,
+.pc-actions .pc-plan {
+  background: color-mix(in srgb, var(--zt-ai) 9%, transparent);
+  color: var(--zt-ai);
+  border-radius: 11px;
+  padding: 8px;
+  display: inline-grid;
+  place-items: center;
+}
+.pc-stream {
+  flex: 1;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 20px clamp(15px, 3cqw, 38px);
+  overflow-wrap: anywhere;
+  scrollbar-color: var(--zt-line) transparent;
+}
+.pc-empty {
+  text-align: center;
+  max-width: 370px;
+  margin: 40px auto;
+}
+.pc-empty h2 {
+  font-size: 21px !important;
+  letter-spacing: -0.04em;
+  margin: 12px 0 6px !important;
+}
+.pc-empty p {
+  color: var(--zt-muted);
+  margin: 0;
+}
+.pc-question {
+  margin: 0 0 18px auto;
+  padding: 10px 15px;
+  background: color-mix(in srgb, var(--zt-action) 10%, var(--zt-panel));
+  max-width: 85%;
+  width: fit-content;
+  white-space: pre-wrap;
+  border-radius: 18px 18px 4px;
+  font-weight: 600;
+}
+.pc-label {
+  font-weight: 700;
+  color: var(--zt-ai);
+}
+.pc-response {
+  margin-bottom: 20px;
+}
+.pc-response:last-child {
+  margin-bottom: 0;
+}
+.pc-text {
+  line-height: 1.55;
+}
+.pc-text :is(p, ol, ul) {
+  margin: 7px 0;
+}
+.pc-text :is(h1, h2, h3) {
+  font-size: 16px;
+  letter-spacing: -0.02em;
+  margin: 14px 0 4px;
+}
+.pc-text :is(ul, ol) {
+  padding-left: 20px;
+}
+.pc-text pre {
+  white-space: pre-wrap;
+}
+.pc-refs,
+.pc-group {
+  border: 1px solid var(--zt-line);
+  border-radius: 15px;
+  margin-top: 12px;
+  padding: 0 14px;
+}
+.pj-root .pc-source,
+.pc-history button,
+.pc-side .pc-count {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+  background: none;
+  color: var(--zt-text);
+  font: inherit;
+  cursor: pointer;
+  padding: 11px 0;
+  border: 0;
+}
+.pc-source + .pc-source,
+.pc-group label + label {
+  border-top: 1px solid var(--zt-line);
+}
+.pc-source span,
+.pc-history span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pc-history span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pc-source:hover,
+.pc-history button:hover,
+.pc-side .pc-count:hover,
+.pc-prompts button:hover {
+  color: var(--zt-action);
+}
+.pc-actions {
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.pc-actions button {
+  min-height: 36px;
+  font-weight: 650;
+  font-size: 13px;
+  padding: 5px 8px;
+  gap: 5px;
+}
+.pc-actions button:first-child {
+  color: var(--zt-action);
+}
+.pc-actions .pc-plan {
+  display: inline-flex;
+}
+.pc-actions :nth-child(4) {
+  margin-left: auto;
+}
+.pc-bottom {
+  padding: 10px 18px 16px;
+}
+.pc-bottom [role="alert"],
+.pc-fields [role="alert"] {
+  color: var(--zt-danger);
+  margin-bottom: 10px;
+}
+.pc-bottom [role="status"] {
+  color: var(--zt-action);
+}
+.pc-bottom [role="alert"] button {
+  text-decoration: underline;
+}
+.pc-prompts {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding-bottom: 8px;
+}
+.pc-prompts button {
+  flex: none;
+  padding: 7px 12px;
+  border: 1px solid var(--zt-line);
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 650;
+}
+.pc-bottom form {
+  background: var(--zt-quiet);
+  border-radius: 16px;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+}
+.pc-bottom form:focus-within {
+  border-color: var(--zt-action);
+}
+.pc-bottom textarea {
+  display: block;
+  resize: none;
+  background: none;
+  border: 0;
+  outline: none !important;
+  font: inherit;
+  font-size: 16px;
+  color: inherit;
+  width: 100%;
+}
+.pc-bottom form div {
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--zt-muted);
+}
+.pc-bottom .btn {
+  min-width: 36px;
+  padding: 0;
+  min-height: 36px;
+}
+.pc-side {
+  display: grid;
+  gap: 15px;
+  min-width: 0;
+}
+.pc-side section {
+  padding: 0 16px 14px;
+}
+.pc-heading {
+  font-size: 15px;
+  min-height: 55px;
+  padding: 8px 0;
+  margin-bottom: 6px;
+}
+.pc-heading .btn,
+.pc-count small,
+.pc-group small,
+.pc-group button {
+  margin-left: auto;
+}
+.pc-side small,
+.pc-history small,
+.pc-fields small {
+  color: var(--zt-muted);
+  font-size: 12px;
+}
+.pc-side > section > small {
+  margin-top: 8px;
+}
+.pc-history {
+  max-height: 360px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.pc-history button {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 11px 9px;
+  border-radius: 11px;
+}
+.pc-history [aria-pressed="true"] {
+  color: var(--zt-action);
+  background: var(--zt-quiet);
+}
+.pc-fields {
+  display: grid;
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+.pc-fields :is(input:not([type="checkbox"]), textarea),
+.pc-search {
+  font: inherit;
+  background: var(--zt-quiet);
+  color: var(--zt-text);
+  border: 1px solid var(--zt-line);
+  border-radius: 11px;
+  min-width: 0;
+  width: 100%;
+  padding: 10px 12px;
+}
+.pc-fields input[type="checkbox"] {
+  accent-color: var(--zt-action);
+  width: 17px;
+  height: 17px;
+  flex: none;
+  margin: 0;
+}
+.pc-fields .pc-search input {
+  border: 0;
+  padding: 0;
+}
+.pc-group {
+  margin: 0;
+}
+.pc-group > div {
+  max-height: 24dvh;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.pc-group label {
+  font-size: 13px;
+  padding: 10px 0;
+}
+.pc-group button {
+  border: 0;
+  background: none;
+  color: var(--zt-action);
+  cursor: pointer;
+  font: inherit;
+  flex: none;
+  font-size: 12px;
+}
+.pc-step {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.pc-step > input:not([type="checkbox"]):first-child {
+  grid-column: 1/-1;
+}
+.pc-step label,
+.pc-step small {
+  grid-column: 2;
+}
+.pc-fields .pc-step label input {
+  max-width: 95px;
+}
+
+.pj-page:has(.pj-tabs button:nth-child(4)[aria-pressed="true"]) .pj-hero {
+  min-height: 94px;
+  padding: 16px 22px;
+}
+.pj-page:has(.pj-tabs button:nth-child(4)[aria-pressed="true"]) .pj-hero h1 {
+  font-size: 26px;
+}
+.pj-page:has(.pj-tabs button:nth-child(4)[aria-pressed="true"])
+  .pj-hero
+  .pj-progress {
+  padding: 10px 14px;
+}
+@container (max-width:850px) {
+  .pc-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pc-side {
+    display: none;
+  }
+  .pc-top .zt-icon {
+    display: flex;
+  }
+}
+@container (max-width:540px) {
+  .pj-page .pj-tabs:has(button:nth-child(4)) {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .pj-page .pj-tabs:has(button:nth-child(4)) button {
+    flex: auto;
+    font-size: 12px;
+    padding: 0 5px;
+  }
+  .pj-page .pj-tabs:has(button:nth-child(4)) svg {
+    display: none;
+  }
+  .pj-page:has(.pj-tabs button:nth-child(4)[aria-pressed="true"]) .pj-hero {
+    padding: 12px;
+    min-height: 52px;
+    margin-bottom: 10px;
+    flex-wrap: nowrap;
+  }
+  .pj-page:has(.pj-tabs button:nth-child(4)[aria-pressed="true"])
+    .pj-hero
+    :is(.pj-progress, .pj-emblem, small, p) {
+    display: none;
+  }
+  .pj-page:has(.pj-tabs button:nth-child(4)[aria-pressed="true"])
+    .pj-hero
+    .pj-copy {
+    flex: 1;
+    order: 0;
+  }
+  .pj-page:has(.pj-tabs button:nth-child(4)[aria-pressed="true"]) .pj-hero h1 {
+    font-size: 20px;
+  }
+  .pc-top {
+    padding: 10px;
+    font-size: 14px;
+    gap: 5px;
+  }
+  .pc-top .btn span {
+    display: none;
+  }
+  .pc-top .btn {
+    padding: 0;
+    width: 36px;
+  }
+  .pc-top small {
+    font-size: 11px;
+  }
+  .pc-main {
+    height: max(490px, calc(100dvh - 305px));
+  }
+  .pc-stream {
+    padding: 13px;
+    font-size: 13px;
+  }
+  .pc-actions {
+    gap: 2px;
+  }
+  .pc-actions button {
+    font-size: 12px;
+    padding: 4px;
+    gap: 3px;
+  }
+  .pc-actions .btn {
+    width: 30px;
+  }
+  .pc-bottom {
+    padding: 8px;
+  }
+  .pc-prompts {
+    scrollbar-width: none;
+  }
+  .pc-source {
+    font-size: 13px;
+  }
+  .pc-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.pc-stream {
+  position: relative;
+  overflow-anchor: none;
+}
+.pc-bottom textarea {
+  min-height: 32px;
+  max-height: 120px;
+  field-sizing: content;
+  line-height: 1.4;
+}
+.pc-fields input[type="checkbox"] {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  background: var(--zt-panel);
+  border: 1.5px solid var(--zt-muted);
+  border-radius: 5px;
+}
+.pc-fields input[type="checkbox"]:checked {
+  background: var(--zt-action);
+  border-color: var(--zt-action);
+}
+.pc-fields input[type="checkbox"]:checked:after {
+  content: "";
+  width: 5px;
+  height: 9px;
+  transform: rotate(45deg) translate(-1px, -1px);
+  border: solid var(--zt-on-action);
+  border-width: 0 2px 2px 0;
+}
+.pc-step:has(input[type="checkbox"]) {
+  border-radius: 13px;
+  border: 1px solid var(--zt-line);
+  padding: 10px;
+}
+.pc-step:has(input:checked) {
+  border-color: color-mix(in srgb, var(--zt-action) 40%, var(--zt-line));
+  background: color-mix(in srgb, var(--zt-action) 4%, var(--zt-panel));
+}
+.pc-fields .pc-step:has(input[type="checkbox"]) > input:not([type="checkbox"]) {
+  padding: 6px 0;
+  font-weight: 650;
+  background: transparent;
+  border-color: transparent;
+}
+.pc-fields .pc-step label input {
+  padding: 6px 10px;
+}
+@container (max-width:540px) {
+  .pc-top small span {
+    display: none;
+  }
+  .pc-main {
+    height: max(450px, calc(100dvh - 332px));
+  }
+}

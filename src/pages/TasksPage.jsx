@@ -1,3 +1,4 @@
+import TaskCollection from "./tasks/TaskCollection.jsx";
 import CardTags from "../components/atlas/CardTags.jsx";
 import React, { useMemo, useState, useCallback, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
@@ -133,7 +134,17 @@ export function ListView() {
   return null;
 }
 
+const pilot = import.meta.env.VITE_TASKS_PILOT === "true" || (
+  import.meta.env.DEV && import.meta.env.VITE_TASKS_PILOT !== "false" &&
+  new URLSearchParams(globalThis.location?.search).get("tasks") !== "0"
+);
+
 export default function TasksPage() {
+  const { activeWorkspaceId, userId } = useApp();
+  return pilot ? <TaskCollection key={JSON.stringify([userId, activeWorkspaceId])} /> : <LegacyTasksPage />;
+}
+
+function LegacyTasksPage() {
   const confirm = useConfirm();
   const {
     tasks,
