@@ -20,3 +20,9 @@ Integrační větev `claude/etapa6-integrace` spojuje práci Codexe (`codex/zent
 2. Piloty jsou v produkčním buildu vypnuté: `VITE_PLAN_PILOT`, `VITE_REVIEW_PILOT`, `VITE_DASHBOARD_PILOT`. Zapínají se v `vite.config.js` stejně jako ostatní (`on()`), nouzové vypnutí je `=false` ve Vercelu.
 3. Ručně na iPhonu: přetahování v Plánu, spodní panely Přehledu a revize s klávesnicí.
 4. ✅ 19. 12.: revize volá AI přes `aiService` (`reviewAdvice.js`).
+
+## Produkce (19. 12.)
+
+- Migrace `20261219180000_personal_work_plans` je aplikovaná, se souhlasem Michala. Předem ověřeno: funkce `user_workspace_ids()` a `user_editor_workspace_ids()` existují a pozorovatel do editorských nepatří. Po migraci: RLS zapnuté, tři politiky, anon bez přístupu, mazání ani změna vlastníka nejde.
+- Piloty Plán, Týdenní revize a Přehled jsou v `vite.config.js` zapnuté (`on()`). Spolu s nimi i Úkoly, Projekty, Rychlý seznam a Poznámky.
+- Všechny migrace z repozitáře jsou v produkci. Před vydáním prošel lint, 436 testů, build a 32 prohlížečových kontrol.
