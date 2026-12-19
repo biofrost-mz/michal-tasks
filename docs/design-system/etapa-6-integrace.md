@@ -19,4 +19,4 @@ Integrační větev `claude/etapa6-integrace` spojuje práci Codexe (`codex/zent
 1. Migrace `20261219180000_personal_work_plans.sql` v produkci **není**. Poslední aplikovaná je `20261219170000`. Je potřeba ji aplikovat dřív, než se zapne Plán, Přehled nebo revize. Jinak se osobní rozvrh nenačte (revize a Přehled ukážou náhradní výpočet nebo chybu s opakováním).
 2. Piloty jsou v produkčním buildu vypnuté: `VITE_PLAN_PILOT`, `VITE_REVIEW_PILOT`, `VITE_DASHBOARD_PILOT`. Zapínají se v `vite.config.js` stejně jako ostatní (`on()`), nouzové vypnutí je `=false` ve Vercelu.
 3. Ručně na iPhonu: přetahování v Plánu, spodní panely Přehledu a revize s klávesnicí.
-4. Revize a Přehled volají AI (`ai-task-assist` s `cleanup_review`, denní plán) přímo přes `supabase.functions` v `src/services/reviewAdvice.js`. Funguje to, ale pro jednotnost by mělo jít přes `aiService`.
+4. ✅ 19. 12.: revize volá AI přes `aiService` (`reviewAdvice.js`).

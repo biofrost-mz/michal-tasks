@@ -1,0 +1,48 @@
+/* Prázdné stavy a načítání v novém stylu (etapa 9). Tokeny --zt-* s náhradou
+   za původní proměnné, aby fungovaly i na stránkách mimo DesignRoot. */
+.empty-state {
+  display: grid; justify-items: center; gap: 10px; padding: 56px 24px; text-align: center;
+  color: var(--zt-muted, var(--text-3)); animation: zs-empty-in 240ms ease-out both;
+}
+.empty-state-mark {
+  display: grid; place-items: center; width: 56px; height: 56px; border-radius: 18px; margin-bottom: 6px;
+  background: color-mix(in srgb, var(--zt-action, var(--accent)) 12%, transparent);
+  color: var(--zt-action, var(--accent));
+}
+.empty-state[data-type="done"] .empty-state-mark {
+  background: color-mix(in srgb, var(--zt-success, #16a34a) 16%, transparent); color: var(--zt-success, #16a34a);
+}
+.empty-state[data-type="search"] .empty-state-mark,
+.empty-state[data-type="filter"] .empty-state-mark {
+  background: color-mix(in srgb, var(--zt-text, var(--text)) 7%, transparent); color: var(--zt-muted, var(--text-3));
+}
+.empty-state-title {
+  font-size: 17px; font-weight: 650; line-height: 1.3; color: var(--zt-text, var(--text)); letter-spacing: -0.01em; text-wrap: balance;
+}
+.empty-state-desc { max-width: 340px; font-size: 14px; line-height: 1.55; color: var(--zt-muted, var(--text-3)); text-wrap: pretty; }
+.empty-state-cta {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; margin-top: 8px; padding: 0 18px; border: none; border-radius: 12px;
+  background: var(--zt-action, var(--accent)); color: var(--zt-on-action, var(--bg)); font-size: 14px; font-weight: 600; font-family: inherit; cursor: pointer;
+  transition: background-color .15s, transform .15s;
+}
+.empty-state-cta:hover { background: color-mix(in srgb, var(--zt-action, var(--accent)) 88%, #000); }
+.empty-state-cta:active { transform: translateY(1px); }
+.empty-state-cta:focus-visible { outline: 2px solid var(--zt-focus, var(--accent)); outline-offset: 2px; }
+@keyframes zs-empty-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* Načítání: tlumená plocha z barvy textu, funguje ve světlém i tmavém motivu bez přepínání v JS. */
+.skeleton {
+  --sk-base: color-mix(in srgb, var(--zt-text, var(--text)) 7%, transparent);
+  --sk-hl: color-mix(in srgb, var(--zt-text, var(--text)) 13%, transparent);
+  background: linear-gradient(90deg, var(--sk-base) 25%, var(--sk-hl) 50%, var(--sk-base) 75%);
+  background-size: 200% 100%; animation: skeleton-shimmer 1.4s ease infinite; border-radius: 6px; flex-shrink: 0;
+}
+.skeleton-card {
+  display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px;
+  border: 1px solid var(--zt-line, var(--border)); background: var(--zt-panel, var(--surface));
+}
+.skeleton-card-body { flex: 1; display: grid; gap: 8px; }
+.skeleton-card-meta { display: flex; gap: 6px; }
+@media (prefers-reduced-motion: reduce) {
+  .empty-state, .skeleton { animation: none; }
+}

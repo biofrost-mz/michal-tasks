@@ -82,6 +82,12 @@ Dva buildy a snímky jsou v `scratch/pwa-update/`.
 - **Kontrola:** `npm run test:feedback` prošel **6/6** na desktopu v tmavém motivu a na iPhonu ve světlém. Prošly i kontroly obrazovek, které potvrzení a oznámení používají: quick, notes, tags, tags-advanced, trash, workspace, appearance, profile, delivery a team.
 - **Úklid `atlas-shell.css`:** odstraněno 42 pravidel s nikde nepoužitými třídami a ze 3 seznamů selektorů jen nepoužitá část, celkem −249 řádků. Třídy `l1`–`l4` zůstávají, skládají se dynamicky v přehledu (`streak-cell`).
 
+## 3g. Spodní lišta, prázdné stavy a AI přes službu (19. 12.)
+
+- **Mobilní lišta (`src/shell/`):** v PWA má řádek 52 px místo 44 px, ikony 19 px a plus se do lišty vždy vejde (dřív přetékal a iOS ho ořízl). Počty jsou tlumené štítky vpravo nad ikonou, uvnitř lišty. Červený štítek zůstává jen u zvonku.
+- **Prázdné stavy a načítání:** `EmptyState` a `Skeleton` mají nový styl v `src/components/states/states.css`. Místo ilustrací ikona Lucide v jemném čtverci, tlačítko s plusem. Barvy z tokenů `--zt-*` s náhradou za původní proměnné, takže fungují i na stránkách mimo DesignRoot. API komponent se nezměnilo. Staré styly v `atlas-shell.css` jsou odstraněné.
+- **AI volání:** všechny komponenty volají Edge funkce přes `src/services/aiService.js` (`invokeAiFunction`, `invokeAiDailyPlan` a další). Přímé `supabase.functions.invoke` zůstává jen v `src/supabase.js`.
+
 ## 3f. AI pomocník v detailu úkolu (19. 12.)
 
 - `AITaskAssist` je v novém stylu a sedí do nového detailu. Tokeny `--zt-*` mají záložní hodnoty pro starý detail.
