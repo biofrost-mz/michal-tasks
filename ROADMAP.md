@@ -185,3 +185,7 @@ Mazání projektů je sjednoceno s migrací 20261219150000: owner/admin, editor 
 ### Etapa 6 · Týdenní revize
 
 [Pilot revize](docs/design-system/etapa-6-tydenni-revize.md) je dostupný přes stávající událost otevření úklidu. Přidává filtrovanou frontu, vratnou místní historii, odhad kapacity a tři návrhy priorit. Před nasazením ověřit živou AI, osobní rozvrh a iOS Safari. Dalším celkem etapy 6 je Přehled.
+
+### Etapa 6 · Přehled
+
+[Pilot Přehledu](docs/design-system/etapa-6-prehled.md) používá osobní plán, stávající mutace úkolů a společné statistiky. Před zapnutím v produkci ověřit dostupnost osobního plánu a skutečný průchod mezi Přehledem a Plánem pro stejný účet a prostor.

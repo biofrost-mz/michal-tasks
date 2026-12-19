@@ -84,7 +84,7 @@ Ve složce `scratch` bylo před vznikem vzorníku 32 souborů `zentero-*/preview
 | 5 | [Projektový AI chat](etapa-5-projektovy-chat.md) | `zentero-chat` | Konverzace, výběr podkladů, úkoly a poznámky po potvrzení | ProjectAssistant · ChatTools · `test:project-chat` |
 | 6 | [Plán](etapa-6-plan.md) | `zentero-plan` | Pilot časové osy, agendy, přesunů a kapacity | TimelinePage · WorkPlan |
 | 6 | [Týdenní revize](etapa-6-tydenni-revize.md) | `zentero-revize` | Pilot fronty, historie, kapacity a priorit | WeeklyCleanup · Review |
-| 6 | Přehled | `zentero-prehled` | Dnes, klasické rozložení, statistiky a doporučení | DashboardPage · AIDailyPlan |
+| 6 | [Přehled](etapa-6-prehled.md) | `zentero-prehled` | Pilot Dnes a Klasické, Můj den, statistiky a doporučení | DashboardPage · AIDailyPlan |
 | 7 | Přístup k účtu | `zentero-prihlaseni` | Přihlášení, registrace a obnova hesla | AuthGate |
 | 7 | První spuštění | `zentero-start` | První kroky a přeskočení průvodce | OnboardingWizard · GettingStartedCard |
 | 8 | Administrace a statistiky | `zentero-admin` | Filtry, porovnání, rizika a grafy | AdminPage |

@@ -348,7 +348,7 @@ const GROUP_LABELS = {
   dueDate: "Termín",
 };
 
-export default function DashboardPage() {
+function LegacyDashboardPage() {
   const {
     tasks,
     projects,
@@ -1197,4 +1197,18 @@ export default function DashboardPage() {
       </div>
     </div>
   );
+}
+
+const Dashboard = React.lazy(() => import("./dashboard/Dashboard.jsx"));
+const dashboardPilot = (import.meta.env.VITE_DASHBOARD_PILOT === "true" || (
+  import.meta.env.DEV && import.meta.env.VITE_DASHBOARD_PILOT !== "false")) && (
+  new URLSearchParams(globalThis.location?.search).get("dashboard") !== "0"
+);
+
+export default function DashboardPage() {
+  const app = useApp();
+  if (!dashboardPilot) return <LegacyDashboardPage />;
+  return <React.Suspense fallback={<p role="status">Načítám přehled…</p>}>
+    {app.loaded ? <Dashboard app={app} key={JSON.stringify([app.userId,app.activeWorkspaceId])} /> : <p role="status">Načítám data…</p>}
+  </React.Suspense>;
 }
