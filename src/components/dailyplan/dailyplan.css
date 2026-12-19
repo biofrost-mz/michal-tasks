@@ -1,0 +1,156 @@
+/* AI plán dne — nový design (etapa 9). Běží v novém Přehledu i ve starém (?dashboard=0),
+   proto mají tokeny --zt-* záložní hodnoty z původních proměnných. */
+.adp {
+  --adp-text: var(--zt-text, var(--text));
+  --adp-muted: var(--zt-muted, var(--text-3));
+  --adp-line: var(--zt-line, var(--border));
+  --adp-panel: var(--zt-panel, var(--surface));
+  --adp-quiet: var(--zt-quiet, var(--bg-2));
+  --adp-action: var(--zt-action, var(--accent));
+  --adp-ai: var(--zt-ai, var(--adp-action));
+  border: 1px solid var(--adp-line);
+  border-radius: var(--zt-card-radius, 16px);
+  background: var(--adp-panel);
+  color: var(--adp-text);
+  overflow: hidden;
+}
+.adp .adp-head { display: flex; align-items: center; gap: 8px; padding: 6px 10px 6px 6px; }
+.adp[data-open] .adp-head { border-bottom: 1px solid var(--adp-line); }
+.adp .adp-toggle {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.adp .adp-toggle:hover { background: var(--adp-quiet); }
+.adp .adp .adp-toggle:focus-visible, .adp button:focus-visible { outline: 2px solid var(--zt-focus, var(--adp-action)); outline-offset: 2px; }
+.adp .adp-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--adp-ai) 13%, var(--adp-panel));
+  color: var(--adp-ai);
+}
+.adp .adp-titles { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.adp .adp-titles strong { font-size: 15px; font-weight: 650; }
+.adp .adp-titles small { font-size: 13px; color: var(--adp-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adp .adp-chevron { color: var(--adp-muted); flex: none; transition: transform 0.15s; }
+.adp[data-open] .adp-chevron { transform: rotate(180deg); }
+
+.adp .adp-tools { display: flex; gap: 4px; flex: none; }
+.adp .adp-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--adp-line);
+  border-radius: 10px;
+  background: none;
+  color: var(--adp-muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.adp .adp-tool:hover { color: var(--adp-text); background: var(--adp-quiet); }
+.adp .adp-tool[data-done] { color: var(--adp-action); }
+
+.adp .adp-body { padding: 16px 18px 18px; display: grid; gap: 14px; }
+.adp .adp-plan { font-size: 14px; line-height: 1.7; }
+.adp .adp-plan > :first-child { margin-top: 0; }
+.adp .adp-plan > :last-child { margin-bottom: 0; }
+.adp .adp-plan :is(h1, h2, h3, h4) { font-size: 15px; font-weight: 650; margin: 14px 0 6px; }
+.adp .adp-plan :is(ul, ol) { padding-left: 20px; margin: 6px 0; }
+.adp .adp-plan :is(p, li) { color: var(--adp-text); font-size: 14px; margin: 6px 0; }
+.adp .adp-plan :is(strong, b) { font-size: inherit; letter-spacing: normal; font-weight: 650; }
+.adp .adp-titles strong { letter-spacing: normal; }
+
+.adp .adp-skeleton { display: grid; gap: 10px; padding: 4px 0; }
+.adp .adp-skeleton .skeleton { display: block; height: 14px; border-radius: 6px; }
+
+.adp .adp-error {
+  --tone: var(--zt-danger, #dc2626);
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--tone) 8%, var(--adp-panel));
+  border: 1px solid color-mix(in srgb, var(--tone) 26%, transparent);
+}
+.adp .adp-error[data-severity="warning"] { --tone: var(--zt-warning, #b45309); }
+.adp .adp-error strong { display: block; font-size: 14px; color: var(--tone); }
+.adp .adp-error p { margin: 4px 0 0; font-size: 13px; color: var(--adp-text); line-height: 1.5; }
+.adp .adp-error details { margin-top: 8px; font-size: 12px; color: var(--adp-muted); }
+.adp .adp-error summary { cursor: pointer; }
+.adp .adp-error pre { white-space: pre-wrap; word-break: break-word; margin: 6px 0 0; font-size: 12px; }
+
+.adp .adp-mentioned { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--adp-line); }
+.adp .adp-mentioned-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.adp .adp-mentioned-head > span { font-size: 13px; font-weight: 650; }
+.adp .adp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.adp .adp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 34px;
+  padding: 4px 12px;
+  border: 1px solid var(--adp-line);
+  border-radius: 999px;
+  background: none;
+  color: var(--adp-text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.adp .adp-chip:hover { background: var(--adp-quiet); }
+.adp .adp-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adp .adp-chip em {
+  flex: none;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--adp-action) 14%, var(--adp-panel));
+  color: var(--adp-action);
+}
+.adp .adp-star { color: var(--zt-warning, #d97706); fill: currentColor; flex: none; }
+.adp .adp-note { margin: 0; font-size: 13px; color: var(--adp-muted); line-height: 1.5; }
+
+.adp .adp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 16px;
+  border: 1px solid var(--adp-line);
+  border-radius: var(--zt-button-radius, 12px);
+  background: var(--adp-panel);
+  color: var(--adp-text);
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.adp .adp-btn[data-primary] { border-color: transparent; background: var(--adp-action); color: var(--zt-on-action, var(--bg)); }
+.adp .adp-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.adp .adp-empty { display: grid; justify-items: center; gap: 12px; text-align: center; padding: 4px 0; }
+.adp .adp-empty p { margin: 0; font-size: 14px; color: var(--adp-muted); max-width: 46ch; }
+
+@media (max-width: 500px) {
+  .adp-head { flex-wrap: wrap; padding-right: 6px; }
+  .adp-tools { width: 100%; padding: 0 4px 6px; }
+  .adp-tool { flex: 1; justify-content: center; }
+  .adp-body { padding: 14px; }
+}

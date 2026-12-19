@@ -10,7 +10,9 @@ import {
   DAILY_PLAN_NO_DUE_DATE_NOTE,
   resolveDailyPlanTasks,
 } from '../services/dailyPlanService.js'
-import Icon from './Icon.jsx'
+import { Check, ChevronDown, Copy, RefreshCw, Sparkles, Star } from 'lucide-react'
+import './states/states.css'
+import './dailyplan/dailyplan.css'
 
 /* ─────────────────────────────────────────────
    Cache helpers — plan se ukládá per user+datum
@@ -49,27 +51,10 @@ function getDailyPlanError(error, data = {}) {
    Skeleton loader — pulsující řádky
 ───────────────────────────────────────────── */
 function PlanSkeleton() {
-  const line = (w, mb = 8) => (
-    <div style={{
-      height: 14, width: w, borderRadius: 6,
-      background: "linear-gradient(90deg, var(--border) 25%, var(--border-h) 50%, var(--border) 75%)",
-      backgroundSize: "200% 100%",
-      animation: "shimmer 1.4s infinite",
-      marginBottom: mb,
-    }} />
-  );
   return (
-    <>
-      <style>{`@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}`}</style>
-      <div style={{ padding: "4px 0" }}>
-        {line("70%", 16)}
-        {line("90%")} 
-        {line("60%")}
-        {line("85%", 16)}
-        {line("75%")}
-        {line("50%")}
-      </div>
-    </>
+    <div className="adp-skeleton" aria-hidden="true">
+      {["70%", "90%", "60%", "85%", "75%", "50%"].map((w, i) => <span key={i} className="skeleton" style={{ width: w }} />)}
+    </div>
   );
 }
 
@@ -281,140 +266,63 @@ export default function AIDailyPlan() {
     : null;
 
   return (
-    <div style={{
-      borderRadius: 14,
-      border: "1px solid var(--border)",
-      background: "var(--surface)",
-      overflow: "hidden",
-    }}>
-      {/* Header */}
-      <div
-        onClick={() => setOpen((v) => !v)}
-        style={{
-          display: "flex", alignItems: "center", gap: 10,
-          padding: "13px 16px",
-          cursor: "pointer",
-          background: open
-            ? `linear-gradient(135deg, var(--accent-soft), transparent)`
-            : "transparent",
-          borderBottom: open ? "1px solid var(--border)" : "none",
-          transition: "background .15s",
-        }}
-      >
-        {/* Icon */}
-        <div style={{
-          width: 30, height: 30, borderRadius: 8, flexShrink: 0,
-          background: "linear-gradient(135deg, var(--accent), var(--accent-2))",
-          display: "flex", alignItems: "center", justifyContent: "center",
-        }}>
-          <span style={{ fontSize: 15 }}>✨</span>
-        </div>
-
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 13.5, fontWeight: 700, color: "var(--text)", display: "flex", alignItems: "center", gap: 6 }}>
-            AI Denní plán
-            <span style={{
-              fontSize: 9.5, fontWeight: 700, padding: "1px 6px", borderRadius: 4,
-              background: "linear-gradient(90deg,var(--accent),var(--accent-2))",
-              color: "var(--bg)", letterSpacing: ".04em",
-            }}>AI</span>
+    <section className="adp" data-open={open || undefined}>
+      <div className="adp-head">
+        <button type="button" className="adp-toggle" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+          <span className="adp-mark" aria-hidden="true"><Sparkles size={16} strokeWidth={1.75} /></span>
+          <span className="adp-titles">
+            <strong>AI plán dne</strong>
+            <small>{loading ? "Přemýšlím…" : plan ? `Vytvořeno v ${timeLabel} · ${activeModel}` : "Co dnes udělat jako první?"}</small>
+          </span>
+          <ChevronDown className="adp-chevron" size={16} strokeWidth={1.75} aria-hidden="true" />
+        </button>
+        {plan && !loading && (
+          <div className="adp-tools">
+            <button type="button" className="adp-tool" onClick={handleCopy} title="Kopírovat plán jako Markdown" data-done={copied || undefined}>
+              {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+              <span>{copied ? "Zkopírováno" : "Kopírovat"}</span>
+            </button>
+            <button type="button" className="adp-tool" onClick={(e) => { e.stopPropagation(); generate(); }} title="Vytvořit plán znovu">
+              <RefreshCw size={14} aria-hidden="true" />
+              <span>Obnovit</span>
+            </button>
           </div>
-          <div style={{ fontSize: 12, color: "var(--text-3)", marginTop: 1 }}>
-            {loading ? "Přemýšlím…" : plan ? `Vygenerováno v ${timeLabel} pomocí ${activeModel}` : "Co dnes udělat jako první?"}
-          </div>
-        </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          {plan && !loading && (
-            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              <button
-                onClick={handleCopy}
-                title="Kopírovat plán jako Markdown"
-                style={{
-                  display: "flex", alignItems: "center", gap: 4,
-                  padding: "4px 9px", borderRadius: 6, border: "1px solid var(--border)",
-                  background: "var(--input)", color: copied ? "var(--accent)" : "var(--text-3)", fontSize: 12, cursor: "pointer",
-                  fontWeight: 500, transition: "color .2s",
-                }}
-              >
-                <Icon name={copied ? "check" : "copy"} size={11} color={copied ? "var(--accent)" : "var(--text-3)"} strokeWidth={1.8} />
-                {copied ? "Zkopírováno" : "Kopírovat"}
-              </button>
-              <button
-                onClick={(e) => { e.stopPropagation(); generate(); }}
-                title="Obnovit plán"
-                style={{
-                  display: "flex", alignItems: "center", gap: 4,
-                  padding: "4px 9px", borderRadius: 6, border: "1px solid var(--border)",
-                  background: "var(--input)", color: "var(--text-3)", fontSize: 12, cursor: "pointer",
-                  fontWeight: 500,
-                }}
-              >
-                <Icon name="refresh-cw" size={11} color="var(--text-3)" strokeWidth={2} />
-                Obnovit
-              </button>
-            </div>
-          )}
-          <Icon
-            name={open ? "chevron-up" : "chevron-down"}
-            size={15} color="var(--text-3)" strokeWidth={2}
-          />
-        </div>
+        )}
       </div>
 
-      {/* Body */}
       {open && (
-        <div style={{ padding: "16px 18px 18px" }}>
-          {/* Error state */}
+        <div className="adp-body">
           {error && !loading && (
-            <div style={{
-              padding: "12px 14px", borderRadius: 8,
-              background: error.severity === "warning" ? "#f59e0b12" : "#ef444410",
-              border: error.severity === "warning" ? "1px solid #f59e0b40" : "1px solid #ef444430",
-              marginBottom: 14,
-            }}>
-              <div style={{ fontSize: 13, color: error.severity === "warning" ? "#f59e0b" : "#ef4444", fontWeight: 700, marginBottom: 4 }}>
-                {error.title || "Chyba AI"}
-              </div>
-              <div style={{ fontSize: 12, color: "var(--text-2)", lineHeight: 1.5 }}>{error.message}</div>
+            <div className="adp-error" data-severity={error.severity === "warning" ? "warning" : "error"} role="alert">
+              <strong>{error.title || "Chyba AI"}</strong>
+              <p>{error.message}</p>
               {error.raw && (
-                <details style={{ marginTop: 8, color: "var(--text-3)", fontSize: 11.5 }}>
-                  <summary style={{ cursor: "pointer" }}>Technický detail</summary>
-                  <pre style={{ whiteSpace: "pre-wrap", wordBreak: "break-word", marginTop: 6, fontFamily: "var(--mono)", fontSize: 11 }}>
-                    {error.raw}
-                  </pre>
+                <details>
+                  <summary>Technický detail</summary>
+                  <pre>{error.raw}</pre>
                 </details>
               )}
             </div>
           )}
 
-          {/* Loading skeleton */}
           {loading && <PlanSkeleton />}
 
-          {/* Plan content */}
           {plan && !loading && (
             <>
-              <div
-                dangerouslySetInnerHTML={{ __html: sanitizeHtml(renderMarkdown(plan)) }}
-                style={{ fontSize: 13.5, lineHeight: 1.75, color: "var(--text)" }}
-              />
+              <div className="adp-plan" dangerouslySetInnerHTML={{ __html: sanitizeHtml(renderMarkdown(plan)) }} />
               {(mentionedTasks.length > 0 || ambiguousTitles.length > 0) && (
-                <div style={{
-                  marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--border-soft)",
-                  display: "flex", flexDirection: "column", gap: 8,
-                }}>
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
-                    <span style={{ fontSize: 11.5, fontWeight: 700, color: "var(--text-3)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-                      Úkoly zmíněné v plánu
-                    </span>
+                <div className="adp-mentioned">
+                  <div className="adp-mentioned-head">
+                    <span>Úkoly zmíněné v plánu</span>
                     {topCandidates.length > 0 && (
                       <button
                         type="button"
-                        className={`btn ${targetsToStar.length > 0 ? "primary" : ""}`}
+                        className="adp-btn"
+                        data-primary={targetsToStar.length > 0 || undefined}
                         onClick={handleApplyTop3}
                         disabled={!canEditContent || applyingTop || targetsToStar.length === 0}
-                        style={{ fontSize: 11.5, padding: "4px 10px" }}
                       >
+                        <Star size={14} aria-hidden="true" />
                         {applyingTop
                           ? "Ukládám…"
                           : targetsToStar.length > 0
@@ -424,75 +332,51 @@ export default function AIDailyPlan() {
                     )}
                   </div>
                   {mentionedTasks.length > 0 && (
-                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                    <div className="adp-chips">
                       {mentionedTasks.map((t) => {
                         const willAddTop = targetIdSet.has(t.id);
                         return (
                           <button
                             key={t.id}
                             type="button"
-                            className="btn"
+                            className="adp-chip"
                             onClick={() => setTaskDetail(t.id)}
                             title={willAddTop ? "Otevřít detail úkolu (bude přidán mezi Top úkoly)" : "Otevřít detail úkolu"}
-                            style={{
-                              fontSize: 12, padding: "4px 10px", maxWidth: "100%",
-                              display: "inline-flex", alignItems: "center", gap: 6,
-                              overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-                            }}
                           >
-                            <span>{t.starred ? "⭐ " : ""}{t.title}</span>
-                            {willAddTop && (
-                              <span style={{
-                                fontSize: 10, fontWeight: 700, padding: "1px 5px", borderRadius: 4,
-                                background: "var(--accent-soft)", color: "var(--accent)", flexShrink: 0,
-                              }}>
-                                + Top
-                              </span>
-                            )}
+                            {t.starred && <Star size={13} className="adp-star" aria-label="Top úkol" />}
+                            <span>{t.title}</span>
+                            {willAddTop && <em>+ Top</em>}
                           </button>
                         );
                       })}
                     </div>
                   )}
-                  <div style={{ fontSize: 11.5, color: "var(--text-3)", lineHeight: 1.45 }}>
+                  <p className="adp-note">
                     {DAILY_PLAN_NO_DUE_DATE_NOTE}
                     {ambiguousTitles.length > 0 && (
                       <> Nejednoznačné názvy nebyly automaticky vybrány ({ambiguousTitles.join(", ")}).</>
                     )}
-                  </div>
+                  </p>
                 </div>
               )}
             </>
           )}
 
-          {/* Empty / CTA */}
           {!plan && !loading && !error && (
-            <div style={{ textAlign: "center", padding: "10px 0 4px" }}>
-              <div style={{ fontSize: 13, color: "var(--text-3)", marginBottom: 14 }}>
+            <div className="adp-empty">
+              <p>
                 {activeTasks.length > 0
-                  ? `Mám ${activeTasks.length} aktivních úkolů. AI je projde a navrhne, na co se soustředit.`
-                  : "Nemáš žádné aktivní úkoly — nejdřív je přidej."}
-              </div>
-              <button
-                onClick={generate}
-                disabled={activeTasks.length === 0}
-                style={{
-                  display: "inline-flex", alignItems: "center", gap: 8,
-                  padding: "10px 22px", borderRadius: 10, border: "none",
-                  background: activeTasks.length > 0
-                    ? "linear-gradient(135deg, var(--accent), var(--accent-2))"
-                    : "var(--input)",
-                  color: activeTasks.length > 0 ? "var(--bg)" : "var(--text-3)",
-                  fontSize: 13.5, fontWeight: 600, cursor: activeTasks.length > 0 ? "pointer" : "default",
-                }}
-              >
-                <span style={{ fontSize: 16 }}>✨</span>
+                  ? `Máš ${activeTasks.length} aktivních úkolů. AI je projde a navrhne, na co se soustředit.`
+                  : "Nemáš žádné aktivní úkoly. Nejdřív nějaké přidej."}
+              </p>
+              <button type="button" className="adp-btn" data-primary onClick={generate} disabled={activeTasks.length === 0}>
+                <Sparkles size={15} aria-hidden="true" />
                 Vygenerovat denní plán
               </button>
             </div>
           )}
         </div>
       )}
-    </div>
+    </section>
   );
 }

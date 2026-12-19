@@ -90,6 +90,7 @@ Dva buildy a snímky jsou v `scratch/pwa-update/`.
 - **Termín** je čip s českým datem („ne 20. 12.“) a pod ním neviditelný systémový kalendář. Formát už nezávisí na jazyku prohlížeče (dřív se ukazovalo mm/dd/yyyy).
 - **Rozepsaný úkol** se při zavření (Esc, křížek, Zrušit) nejdřív potvrdí. Prázdné okno se zavře hned.
 - **Kontrola:** test:quick, workspace, tasks, etapa5, dashboard, shell a design (selektor `.nt-root .zt-dialog` místo `.modal-dialog`).
+- **AI plán dne** (`AIDailyPlan.jsx`, styly `src/components/dailyplan/dailyplan.css`) má nový vzhled: ikona Lucide místo ✨, bez gradientů a štítku „AI“. Zmíněné úkoly jsou čipy, Top úkoly mají hvězdičku místo ⭐ a chyby mají tón z tokenů. Logika, cache a izolace prostorů se nezměnily. Tokeny mají záložní hodnoty, takže okno funguje v novém i starém Přehledu. Selektory mají předponu `.adp`, aby je nepřebily obecné styly `.zd`.
 
 ## 3h. Všechny piloty zapnuté (19. 12.)
 
