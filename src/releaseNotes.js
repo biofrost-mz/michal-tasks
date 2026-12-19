@@ -3,6 +3,14 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "2.2.3",
+    date: "2026-12-19",
+    title: "Spodní lišta na svém místě",
+    items: [
+      "Spodní lišta v aplikaci na ploše je kousek nad čárou pro návrat na plochu, takže jsou ikony i popisky dobře vidět a dole zůstává malá mezera.",
+    ],
+  },
+  {
     version: "2.2.2",
     date: "2026-12-19",
     title: "Konec rozmazané horní lišty",
