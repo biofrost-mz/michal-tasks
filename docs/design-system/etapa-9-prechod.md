@@ -87,6 +87,8 @@ Dva buildy a snímky jsou v `scratch/pwa-update/`.
 - **Globální pravidla v `atlas-shell.css` zasahovala do nových stránek.** `.meta, .badge, .tag…` s `!important` dávalo strojopis metadatům úkolů v novém Přehledu a `.due` přidávalo bílý rámeček kolem termínu. Obě pravidla teď platí jen mimo `[data-zt]` a `.zd`.
 - **Hlavička Nastavení** (prostor, profil, členové) je bez strojopisu a verzálek. „Zpět“ je tlačítko s ikonou a role má velké počáteční písmeno. Totéž platí pro odznaky rolí a štítek „V přípravě“.
 - **Jak to bylo nalezeno:** skript prošel nové stránky a vypsal prvky se strojopisem nebo verzálkami a pravidla starých stylů, která na nich platí. Zbylé shody jsou sdílené `Button` (`ui.css`) a obecné třídy (`.panel`, `.row`), které nové styly přebíjejí. Verzálky zůstávají jen u nadpisu „Aktivní projekty“ v postranním panelu, a to záměrně.
+- **Mobilní listy akcí** (`TaskContextSheet` po dlouhém podržení úkolu, `SnoozeSheet` po přejetí doleva) jsou na sdíleném `src/components/sheets/BottomSheet.jsx` (`BottomSheet`, `SheetAction`, styly `sheets.css` se zálohou tokenů). Mají ikony Lucide, tóny z tokenů, zavírají se klávesou Esc a ve vedlejších pohledech mají tlačítko Zpět. Texty sjednocené: „Přidat mezi Top úkoly“, „Vrátit mezi otevřené“.
+- **Audit vyskakovacích oken:** přepínač prostoru, zvonek, hledání, klávesové zkratky, menu účtu, „Více“ na mobilu a „Možnosti úkolu“ už nový styl mají.
 
 ## 3i. Okno „Nový úkol“ v novém stylu (19. 12.)
 
