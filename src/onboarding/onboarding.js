@@ -1,7 +1,11 @@
 // První spuštění (etapa 7): kdy ukázat průvodce a kartu První kroky.
 // Čisté funkce; stav „dokončeno“ patří uživateli (DB onboarded_at + klíč s userId),
 // ne prohlížeči, aby druhý účet ve stejném prohlížeči průvodce neztratil.
-import { sid } from "../services/workspaceService.js";
+// Bez importu workspaceService: ten táhne klienta Supabase a test by bez .env spadl.
+import { derivePromotedTaskId } from "../services/quickTodoPromoteService.js";
+
+// Stejný výpočet jako sid() ve workspaceService.js (deterministické UUID ukázkových řádků).
+const sid = (workspaceId, key) => derivePromotedTaskId(`seed:${key}`, workspaceId);
 
 export const GETTING_STARTED_DAYS = 14;
 export const onboardingKey = (userId) => `mt3:onboarding_done:${userId}`;

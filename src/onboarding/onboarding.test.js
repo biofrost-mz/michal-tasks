@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { gettingStartedItems, isSeedRow, localOnboardedAt, shouldShowGettingStarted, shouldShowWizard } from "./onboarding.js";
 import { sid } from "../services/workspaceService.js";
+
+// workspaceService načítá klienta Supabase; test nesmí záviset na .env.
+vi.mock("../supabase.js", () => ({ supabase: {} }));
 
 const WS = "ba038d10-0000-4000-8000-000000000001";
 
