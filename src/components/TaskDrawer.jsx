@@ -769,6 +769,22 @@ function TaskDrawerContent() {
             <div className="detail-k" id={taskDetailPilot?"td-due-field":undefined}>Termín</div>
             <div className="detail-v" style={{ flexDirection: "column", alignItems: "flex-start", gap: 6 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                {taskDetailPilot ? (
+                  /* Prázdný nativní výběr data iOS neukáže žádný text, proto vlastní český popisek
+                     a neviditelný nativní input přes něj (otevře systémový kalendář). */
+                  <label className="td-date" data-empty={!task.dueDate || undefined} data-disabled={!canEditContent || undefined}>
+                    <CalendarClock size={16} aria-hidden="true" />
+                    <span aria-hidden="true">{task.dueDate ? formatDate(task.dueDate, { weekday: "short", day: "numeric", month: "long", year: "numeric" }) : "Bez termínu"}</span>
+                    <input
+                      type="date"
+                      aria-label="Termín"
+                      disabled={!canEditContent}
+                      value={task.dueDate || ""}
+                      onChange={(e) => s({ dueDate: e.target.value || null })}
+                      onClick={(e) => { try { e.target.showPicker(); } catch { /* jen přímé klepnutí */ } }}
+                    />
+                  </label>
+                ) : (
                 <div style={{ position: "relative", display: "inline-flex", alignItems: "center" }}>
                   <span style={{ position: "absolute", left: 10, pointerEvents: "none", display: "flex", zIndex: 1 }}>
                     <Icon name="calendar" size={14} color="var(--text-3)" strokeWidth={1.75} />
@@ -784,6 +800,7 @@ function TaskDrawerContent() {
                     style={{ maxWidth: 180, width: "auto", paddingLeft: 32 }}
                   />
                 </div>
+                )}
                 {task.dueDate && canEditContent && (
                   <button
                     className="chip"
@@ -812,7 +829,7 @@ function TaskDrawerContent() {
                   );
                 })}
               </div>}
-              <span style={{ fontFamily: "var(--mono)", fontSize: 11, color: "var(--text-3)" }}>
+              <span className="td-created" style={taskDetailPilot ? undefined : { fontFamily: "var(--mono)", fontSize: 11, color: "var(--text-3)" }}>
                 založeno {formatDate(task.createdAt, { day: "numeric", month: "long", year: "numeric" })}
               </span>
             </div>
@@ -1355,17 +1372,35 @@ function TaskDrawerContent() {
 <div className="detail-sect td-reminder">
             <div className="detail-h">Připomínka e-mailem</div>
             <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-              <input
+              {taskDetailPilot ? (
+                <label className="td-date" data-empty={!remindAtDraft || undefined}>
+                  <CalendarClock size={16} aria-hidden="true" />
+                  <span aria-hidden="true">{remindAtDraft ? formatDate(new Date(remindAtDraft).toISOString(), { weekday: "short", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "Vybrat datum a čas"}</span>
+                  <input
                 type="datetime-local"
-                className="detail-input"
+                className={taskDetailPilot ? undefined : "detail-input"}
+                aria-label={taskDetailPilot ? "Připomínka e-mailem" : undefined}
                 value={remindAtDraft}
                 onChange={(e) => setRemindAtDraft(e.target.value)}
                 onBlur={(e) => {
                   const val = e.target.value ? new Date(e.target.value).toISOString() : null;
                   if (val !== (task.remindAt ?? null)) s({ remindAt: val });
                 }}
-                style={{ width: "auto" }}
+                style={taskDetailPilot ? undefined : { width: "auto" }}
               />
+                </label>
+              ) : <input
+                type="datetime-local"
+                className={taskDetailPilot ? undefined : "detail-input"}
+                aria-label={taskDetailPilot ? "Připomínka e-mailem" : undefined}
+                value={remindAtDraft}
+                onChange={(e) => setRemindAtDraft(e.target.value)}
+                onBlur={(e) => {
+                  const val = e.target.value ? new Date(e.target.value).toISOString() : null;
+                  if (val !== (task.remindAt ?? null)) s({ remindAt: val });
+                }}
+                style={taskDetailPilot ? undefined : { width: "auto" }}
+              />}
               {task.remindAt && (
                 <button
                   className="btn danger"

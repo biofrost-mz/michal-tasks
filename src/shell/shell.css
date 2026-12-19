@@ -99,7 +99,7 @@
 }
 .zs-search-pill span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .zs-search-pill kbd {
-  font: 600 12px var(--mono, monospace); padding: 2px 6px; border-radius: 6px; border: 1px solid var(--zt-line, var(--border));
+  font: 600 12px ui-monospace, SFMono-Regular, Menlo, monospace; padding: 2px 6px; border-radius: 6px; border: 1px solid var(--zt-line, var(--border));
 }
 .zs-search-pill.wide { max-width: none; width: 100%; margin: 0 0 14px; }
 .zs-search-pill:hover { border-color: color-mix(in srgb, var(--zt-action, var(--accent)) 40%, var(--zt-line, var(--border))); }
@@ -266,7 +266,7 @@
   color: var(--zt-action, var(--accent)); border-color: color-mix(in srgb, var(--zt-action, var(--accent)) 45%, transparent);
   background: color-mix(in srgb, var(--zt-action, var(--accent)) 10%, transparent);
 }
-.zs-chips kbd { font: 600 11px var(--mono, monospace); opacity: .7; }
+.zs-chips kbd { font: 600 11px ui-monospace, SFMono-Regular, Menlo, monospace; opacity: .7; }
 .zs-switch { display: inline-flex; align-items: center; gap: 6px; flex: none; font-size: 13px; font-weight: 650; color: var(--zt-muted, var(--text-2)); cursor: pointer; min-height: 32px; }
 .zs-switch input { accent-color: var(--zt-action, var(--accent)); width: 16px; height: 16px; }
 .zs-palette-list { flex: 1; overflow: auto; padding: 6px 8px 10px; scrollbar-width: thin; overscroll-behavior: contain; }
@@ -296,7 +296,7 @@
 .zs-palette-foot {
   display: flex; gap: 16px; padding: 9px 16px; border-top: 1px solid var(--zt-line, var(--border)); font-size: 12px; color: var(--zt-muted, var(--text-3));
 }
-.zs-palette-foot kbd { font: 600 11px var(--mono, monospace); padding: 1px 5px; margin-right: 3px; border-radius: 5px; border: 1px solid var(--zt-line, var(--border)); }
+.zs-palette-foot kbd { font: 600 11px ui-monospace, SFMono-Regular, Menlo, monospace; padding: 1px 5px; margin-right: 3px; border-radius: 5px; border: 1px solid var(--zt-line, var(--border)); }
 .zs-foot-space { margin-left: auto; }
 @media (max-width: 767px) {
   .zs-palette-backdrop { padding: calc(8px + env(safe-area-inset-top, 0px)) 8px 8px; }

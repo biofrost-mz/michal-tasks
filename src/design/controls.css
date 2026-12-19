@@ -1,5 +1,9 @@
 /* No global resets. Portals mount under the same data-zt host as the controls. */
 [data-zt] {
+  /* Staré třídy (detail-*, …) berou strojopis z var(--mono). V novém designu ho přesměrujeme
+     na jeho písmo; kód a klávesy mají vlastní pevný strojopis. */
+  --mono: var(--zt-font);
+  --font-mono: var(--zt-font);
   color: var(--zt-text);
   font: 500 14px/1.5 var(--zt-font);
   font-variant-numeric: tabular-nums;

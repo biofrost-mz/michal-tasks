@@ -99,3 +99,27 @@
     font-size: var(--td-title-size) !important;
   }
 }
+
+/* Termín v detailu: český popisek, nativní kalendář neviditelně přes něj (etapa 9). */
+.td-design .td-date {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--zt-line);
+  border-radius: var(--zt-field-radius);
+  background: var(--zt-canvas);
+  color: var(--zt-text);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.td-design .td-date[data-empty] { color: var(--zt-muted); font-weight: 500; }
+.td-design .td-date svg { color: var(--zt-muted); flex: none; }
+.td-design .td-date:focus-within { outline: 2px solid var(--zt-focus); outline-offset: 2px; }
+.td-design .td-date[data-disabled] { cursor: default; opacity: 0.7; }
+.td-design .td-date input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0; margin: 0; cursor: inherit; }
+.td-design .td-date input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; cursor: inherit; }
+.td-design .td-created { font-size: 13px; color: var(--zt-muted); }
