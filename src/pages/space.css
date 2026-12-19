@@ -573,3 +573,10 @@ body:has(.sp-root :is(.zt-dialog, .zt-options)) .mobile-nav-bar {
     }
   }
 }
+
+/* 2.3.1 – telefon: obsah nastavení bez vnořeného rámečku, větší nadpis jako v návrhu. */
+@container space (max-width:510px) {
+  .sp-root[data-zt] .sp-layout {background:transparent;box-shadow:none;border-radius:0;}
+  .sp-root[data-zt] .sp-layout > .sp-between {padding:4px 0 2px;}
+  .sp-root[data-zt] .sp-layout > .sp-between h2 {font-size:26px;letter-spacing:-.03em;}
+}

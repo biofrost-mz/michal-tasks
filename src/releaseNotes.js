@@ -3,6 +3,15 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "2.3.1",
+    date: "2026-12-19",
+    title: "Projekty a nastavení podle návrhu",
+    items: [
+      "Záložky v Projektech vypadají stejně jako v Úkolech a obálky karet jsou nižší, takže se na obrazovku vejde víc projektů.",
+      "Nastavení na telefonu už nemá obsah ve vnořeném rámečku a nadpis je větší, jako v návrhu.",
+    ],
+  },
+  {
     version: "2.3.0",
     date: "2026-12-19",
     title: "Úspornější telefon: filtry v jednom řádku a menší hero",

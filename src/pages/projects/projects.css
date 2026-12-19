@@ -975,3 +975,20 @@
 .pj-lane .pj-add .pj-date {
   flex: 1;
 }
+
+/* 2.3.1 – telefon: záložky projektů stejné jako v Úkolech (posuvné pilulky), nižší obálka karty. */
+@media (max-width: 767px) {
+  .pj-root .pj-filters {display:flex;flex-wrap:nowrap;gap:2px;padding:3px;margin:2px 0 14px;border:0;border-radius:13px;
+    background:color-mix(in srgb,var(--zt-text) 6%,transparent);overflow-x:auto;scrollbar-width:none;
+    mask-image:linear-gradient(90deg,#000 calc(100% - 14px),transparent);}
+  .pj-root .pj-filters::-webkit-scrollbar {display:none;}
+  .pj-root .pj-filters button {flex:none;height:34px;min-height:34px;padding:0 8px;border:0!important;border-radius:10px;gap:5px;
+    font-size:13px;font-weight:650;color:var(--zt-muted);white-space:nowrap;background:none;}
+  .pj-root .pj-filters button[aria-pressed="true"] {background:var(--zt-panel);color:var(--zt-text);
+    box-shadow:0 1px 3px color-mix(in srgb,#000 14%,transparent),0 0 0 1px var(--zt-line);}
+  .pj-root .pj-filters small {background:none!important;padding:0!important;font-size:12px;font-weight:600;color:var(--zt-muted);}
+  .pj-root .pj-filters button[aria-pressed="true"] small {color:var(--zt-action);}
+}
+@media (max-width: 767px) {
+  .pj-root .pj-grid .pj-cover {height:86px;}
+}

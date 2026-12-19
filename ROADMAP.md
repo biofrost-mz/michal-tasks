@@ -246,4 +246,5 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - **2.2.2:** stavová lišta iOS `default` místo `black-translucent`, což odstranilo rozmazaný pruh nahoře v PWA (vyžaduje nové přidání na plochu). Plnější karty.
 - **2.2.3:** spodní lišta v PWA kousek nad čárou Home. Ověřeno na iPhonu.
 - **2.3.0:** na telefonu filtry v jednom řádku (segmentové pilulky) a menší hero v Úkolech i na Přehledu.
+- **2.3.1:** Projekty a Nastavení na telefonu podle návrhu.
 - Diagnostika rozměrů obrazovky v Nastavení › Aplikace pro ladění PWA.
