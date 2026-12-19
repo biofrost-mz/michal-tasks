@@ -206,4 +206,4 @@ Mazání projektů je sjednoceno s migrací 20261219150000: owner/admin, editor 
 [Integrační větev](docs/design-system/etapa-5-integrace.md) `claude/etapa5-integrace` spojuje etapu 5 s main.
 - **Opravy:** opravuje návrat na původní chatový panel a opakované uložení zpráv. Testy už nezávisí na `.env`.
 - **Kontroly:** přibyla `test:etapa5` se 14 scénáři. Migraci chatu ověřil izolovaný Postgres. Prošly všechny kontroly.
-- **Před vydáním:** souhlas se sloučením, migrací `20261219170000` a zapnutím pilotů. Dále živé volání AI a fyzický iPhone.
+- **Stav 19. 12.:** sloučeno do main, migrace `20261219170000` aplikovaná, detail úkolu zapnutý v produkci. Zbývá zapnout Úkoly a Projekty, otestovat živé volání AI a fyzický iPhone.

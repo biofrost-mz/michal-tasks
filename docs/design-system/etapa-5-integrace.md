@@ -57,7 +57,7 @@ Všechny bez `.env` a s izolovanými daty. Přepínače pro sestavení s pilotem
 
 1. Sloučit integrační větev do `main` (Vercel nasadí). Piloty etapy 5 jsou v produkci vypnuté, takže se změní jen opravy chatu ve starém panelu a testy.
 2. ✅ (19. 12.) Aplikovat `20261219170000` (jen přidané sloupce a index, RLS beze změny). Návrat: sloupce zůstávají, nový kód funguje i bez nich.
-3. Zapnout ve Vercelu `VITE_TASK_DETAIL_PILOT`, `VITE_TASKS_PILOT` a `VITE_PROJECTS_PILOT`, nejlépe po jednom, a nasadit. Návrat: proměnnou odebrat a nasadit znovu, případně Instant Rollback.
+3. Detail úkolu ✅ zapnutý v buildu od 19. 12. (`vite.config.js`, nouzově `VITE_TASK_DETAIL_PILOT=false` ve Vercelu a nové nasazení). Zbývá zapnout `VITE_TASK_DETAIL_PILOT`, `VITE_TASKS_PILOT` a `VITE_PROJECTS_PILOT`, nejlépe po jednom, a nasadit. Návrat: proměnnou odebrat a nasadit znovu, případně Instant Rollback.
 
 Edge funkce se nemění. `gemini-project-chat` zůstává.
 

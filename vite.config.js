@@ -131,9 +131,10 @@ function zenteroPwa() {
 
 export default defineConfig(({ command, mode }) => {
   // A literal fallback lets Vite discard pilot-only font assets before PWA precaching.
-  const env = loadEnv(mode, process.cwd(), ['VITE_APPEARANCE_PILOT', 'VITE_PROFILE_PILOT', 'VITE_WORKSPACE_PILOT', 'VITE_DELIVERY_PILOT', 'VITE_TEAM_PILOT', 'VITE_TAGS_PILOT', 'VITE_TRASH_PILOT'])
+  const env = loadEnv(mode, process.cwd(), ['VITE_APPEARANCE_PILOT', 'VITE_PROFILE_PILOT', 'VITE_WORKSPACE_PILOT', 'VITE_DELIVERY_PILOT', 'VITE_TEAM_PILOT', 'VITE_TAGS_PILOT', 'VITE_TRASH_PILOT', 'VITE_TASK_DETAIL_PILOT'])
   // Etapa 9 · skupina 1: nastavení účtu (Vzhled, Profil, Doručování, Tým) je v buildu
   // zapnuté. Nouzové vypnutí: ve Vercelu VITE_<SKUPINA>_PILOT=false a nové nasazení.
+  // Etapa 5 · detail úkolu je v buildu zapnutý od 19. 12. 2026 (stejné nouzové vypnutí).
   const on = (value) => JSON.stringify(value ?? 'true')
   return {
     define: command === 'build' ? {
@@ -144,6 +145,7 @@ export default defineConfig(({ command, mode }) => {
       'import.meta.env.VITE_WORKSPACE_PILOT': JSON.stringify(env.VITE_WORKSPACE_PILOT ?? 'false'),
       'import.meta.env.VITE_PROFILE_PILOT': on(env.VITE_PROFILE_PILOT),
       'import.meta.env.VITE_APPEARANCE_PILOT': on(env.VITE_APPEARANCE_PILOT),
+      'import.meta.env.VITE_TASK_DETAIL_PILOT': on(env.VITE_TASK_DETAIL_PILOT),
     } : {},
     plugins: [
       react(),
