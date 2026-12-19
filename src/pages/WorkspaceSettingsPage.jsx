@@ -458,11 +458,12 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
         .ws-appearance .ws-settings-panels{grid-template-columns:minmax(0,1fr);}
         .workspace-settings-page *{box-sizing:border-box;}
         .ws-settings-hero{margin-bottom:20px;}
-        .ws-back{border:0;background:none;padding:0;cursor:pointer;color:var(--accent);font-family:var(--mono);font-size:11px;font-weight:850;text-transform:uppercase;letter-spacing:.12em;}
+        .ws-back{display:inline-flex;align-items:center;gap:4px;min-height:32px;margin-left:-6px;padding:0 8px;border:0;border-radius:10px;background:none;cursor:pointer;color:var(--text-2);font-size:13px;font-weight:650;}
+        .ws-back:hover{background:var(--bg-2);color:var(--text);}
         .ws-settings-title{margin:10px 0 9px;font-family:var(--font-ui);font-size:30px;line-height:1.05;color:var(--text);letter-spacing:-.03em;font-weight:720;}
-        .ws-settings-meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap;color:var(--text-3);font-family:var(--mono);font-size:11.5px;}
-        .ws-meta-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;border:1px solid var(--border-soft);background:var(--surface);color:var(--text-2);font-family:var(--mono);font-size:11px;font-weight:750;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-        .ws-meta-pill.role{color:var(--accent);background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 28%,var(--border-soft));text-transform:uppercase;}
+        .ws-settings-meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap;color:var(--text-3);font-size:13px;}
+        .ws-meta-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;border:1px solid var(--border-soft);background:var(--surface);color:var(--text-2);font-size:12.5px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+        .ws-meta-pill.role{color:var(--accent);background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 28%,var(--border-soft));}
         .ws-settings-layout{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;align-items:start;}
         .ws-settings-tabs{position:sticky;top:16px;background:var(--surface);border:1px solid var(--border-soft);border-radius:14px;padding:6px;}
         .ws-settings-tabs-inner{display:grid;gap:3px;}
@@ -476,16 +477,16 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
         .ws-card-title-wrap{display:flex;gap:11px;align-items:flex-start;min-width:0;flex:1;}
         .ws-card-icon{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:var(--accent);background:var(--accent-soft);flex:0 0 auto;}
         .ws-card-icon.danger{color:var(--red);background:var(--red-soft);}
-        .ws-section-label{font-family:var(--mono);font-size:10px;color:var(--text-4);text-transform:uppercase;letter-spacing:.1em;margin-bottom:5px;font-weight:850;}
+        .ws-section-label{font-size:12.5px;color:var(--text-3);margin-bottom:4px;font-weight:650;}
         .ws-section-label.danger{color:var(--red);}
         .ws-card-title{font-size:14.5px;color:var(--text);font-weight:800;line-height:1.3;}
         .ws-card-desc{font-size:12.5px;color:var(--text-3);line-height:1.5;margin-top:4px;}
         .ws-card-body{margin-top:14px;}
         .ws-profile-card{display:flex;align-items:center;gap:14px;}
-        .ws-avatar{width:50px;height:50px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:var(--bg);display:grid;place-items:center;font-family:var(--mono);font-size:17px;font-weight:850;flex:0 0 auto;}
+        .ws-avatar{width:50px;height:50px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:var(--bg);display:grid;place-items:center;font-size:17px;font-weight:700;flex:0 0 auto;}
         .ws-profile-name{font-family:var(--font-ui);font-size:18px;font-weight:650;line-height:1.2;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em;}
         .ws-profile-mail{font-size:13px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px;}
-        .ws-profile-role{display:inline-flex;margin-top:7px;padding:3px 8px;border-radius:999px;border:1px solid var(--border-soft);background:var(--bg-2);font-family:var(--mono);font-size:10px;color:var(--text-3);text-transform:uppercase;font-weight:850;}
+        .ws-profile-role{display:inline-flex;margin-top:7px;padding:3px 8px;border-radius:999px;border:1px solid var(--border-soft);background:var(--bg-2);font-size:12px;color:var(--text-3);font-weight:650;}
         .ws-form-row{display:flex;gap:8px;flex-wrap:wrap;}
         .ws-form-hint{font-size:12px;color:var(--text-3);margin-top:8px;line-height:1.45;}
         .ws-danger-button{width:auto;}
@@ -494,8 +495,8 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
         .ws-member-row,.ws-invite-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--border-soft);background:var(--surface);}
         .ws-member-row:nth-child(even),.ws-invite-row:nth-child(even){background:var(--bg-2);}
         .ws-member-row:last-child,.ws-invite-row:last-child{border-bottom:0;}
-        .ws-member-avatar{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-family:var(--mono);font-size:11.5px;font-weight:850;flex:0 0 auto;}
-        .ws-role-badge{font-family:var(--mono);font-size:10.5px;padding:3px 8px;border-radius:999px;text-transform:uppercase;letter-spacing:.06em;font-weight:850;}
+        .ws-member-avatar{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;flex:0 0 auto;}
+        .ws-role-badge{font-size:12px;padding:3px 9px;border-radius:999px;font-weight:650;}
         .ws-mobile-break{display:flex;align-items:center;justify-content:space-between;gap:14px;}
         @media(max-width:767px){
           .workspace-settings-page{
@@ -511,9 +512,7 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
           .ws-back{
             display:inline-flex;
             align-items:center;
-            min-height:30px;
-            font-size:10.5px;
-            letter-spacing:.16em;
+            min-height:36px;
           }
           .ws-settings-title{
             font-size:30px;
@@ -746,11 +745,11 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
       `}</style>
 
       <div className="ws-settings-hero">
-        <button className="ws-back" onClick={() => navigate(() => setPage(prevPage || 'dashboard'))}>← Zpět</button>
+        <button className="ws-back" onClick={() => navigate(() => setPage(prevPage || 'dashboard'))}><Icon name="chevron-left" size={16} color="currentColor" strokeWidth={2} /> Zpět</button>
         <h1 className="ws-settings-title">Nastavení</h1>
         <div className="ws-settings-meta">
           <MetaPill>{active?.name || 'Workspace'}</MetaPill>
-          <MetaPill tone="role">{roleCz(workspaceRole)}</MetaPill>
+          <MetaPill tone="role">{(r => r.charAt(0).toUpperCase() + r.slice(1))(roleCz(workspaceRole) || "")}</MetaPill>
           <span className="ws-settings-email">{userEmail}</span>
         </div>
       </div>
@@ -1036,7 +1035,7 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
                     <div className="ws-invite-list" style={{ marginTop: 8 }}>
                       {invites.map((inv) => (
                         <div key={inv.id} className="ws-invite-row interactive-row">
-                          <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--text)' }}>{inv.role}</span>
+                          <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text)' }}>{inv.role}</span>
                           <span style={{ fontSize: 11.5, color: 'var(--text-3)' }}>vyprší {formatDate(inv.expires_at, { day: 'numeric', month: 'numeric', year: 'numeric' })}</span>
                           <span style={{ flex: 1 }} />
                           <button className="btn danger" style={{ padding: '5px 9px' }} onClick={() => handleRevoke(inv.id)}>Zrušit</button>
@@ -1211,7 +1210,7 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
               </Section>
 
               <Section label="Workspace branding" title="Sdílené barvy workspace" icon="sparkles" action={
-                <span style={{ fontSize: 11, fontWeight: 750, fontFamily: 'var(--mono)', color: 'var(--text-3)', background: 'var(--bg-2)', border: '1px solid var(--border-soft)', borderRadius: 6, padding: '3px 8px', letterSpacing: '.06em', textTransform: 'uppercase' }}>V přípravě</span>
+                <span style={{ fontSize: 12, fontWeight: 650, color: 'var(--text-3)', background: 'var(--bg-2)', border: '1px solid var(--border-soft)', borderRadius: 999, padding: '3px 9px' }}>V přípravě</span>
               }>
                 <div style={mutedText}>Logo, ikona a sdílená accent barva workspace pro celý tým — uložení na backend bude součástí dalšího vydání. Osobní barva je tvoje lokální preference a ostatní ji nevidí.</div>
               </Section>

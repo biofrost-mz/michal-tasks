@@ -82,6 +82,12 @@ Dva buildy a snímky jsou v `scratch/pwa-update/`.
 - **Kontrola:** `npm run test:feedback` prošel **6/6** na desktopu v tmavém motivu a na iPhonu ve světlém. Prošly i kontroly obrazovek, které potvrzení a oznámení používají: quick, notes, tags, tags-advanced, trash, workspace, appearance, profile, delivery a team.
 - **Úklid `atlas-shell.css`:** odstraněno 42 pravidel s nikde nepoužitými třídami a ze 3 seznamů selektorů jen nepoužitá část, celkem −249 řádků. Třídy `l1`–`l4` zůstávají, skládají se dynamicky v přehledu (`streak-cell`).
 
+## 3j. Úniky starého vzhledu do nového (19. 12.)
+
+- **Globální pravidla v `atlas-shell.css` zasahovala do nových stránek.** `.meta, .badge, .tag…` s `!important` dávalo strojopis metadatům úkolů v novém Přehledu a `.due` přidávalo bílý rámeček kolem termínu. Obě pravidla teď platí jen mimo `[data-zt]` a `.zd`.
+- **Hlavička Nastavení** (prostor, profil, členové) je bez strojopisu a verzálek. „Zpět“ je tlačítko s ikonou a role má velké počáteční písmeno. Totéž platí pro odznaky rolí a štítek „V přípravě“.
+- **Jak to bylo nalezeno:** skript prošel nové stránky a vypsal prvky se strojopisem nebo verzálkami a pravidla starých stylů, která na nich platí. Zbylé shody jsou sdílené `Button` (`ui.css`) a obecné třídy (`.panel`, `.row`), které nové styly přebíjejí. Verzálky zůstávají jen u nadpisu „Aktivní projekty“ v postranním panelu, a to záměrně.
+
 ## 3i. Okno „Nový úkol“ v novém stylu (19. 12.)
 
 - Okno z tlačítka „Nový úkol“ (postranní panel, mobilní plus, Shift+Enter v rychlém přidání) je nová komponenta `src/components/quickadd/NewTaskDialog.jsx` se styly `newtask.css`. Je postavená na primitivech `Dialog`, `Field`, `SegmentedControl` a `Button` v DesignRoot. Na mobilu se otevírá jako spodní list.

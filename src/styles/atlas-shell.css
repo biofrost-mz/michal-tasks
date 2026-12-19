@@ -1034,7 +1034,7 @@ input, textarea { background: transparent; border: 0; outline: 0; }
   background: color-mix(in srgb, var(--prio-color) 14%, transparent);
 }
 
-.due {
+.due:not([data-zt] *, .zd *) {
   font-family: var(--mono);
   font-size: 11.5px;
   color: var(--text-2);
@@ -1043,7 +1043,7 @@ input, textarea { background: transparent; border: 0; outline: 0; }
   border-radius: var(--r-pill);
   background: var(--bg-2);
 }
-.due.overdue { color: var(--red); background: var(--red-soft); font-weight: 500; }
+.due.overdue:not([data-zt] *, .zd *) { color: var(--red); background: var(--red-soft); font-weight: 500; }
 
 /* card actions */
 .tcard-acts {
@@ -2439,7 +2439,7 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
     padding: 2px 7px;
     font-size: 10px;
   }
-  .due {
+  .due:not([data-zt] *, .zd *) {
     padding: 2px 7px;
     font-size: 10.5px;
   }
@@ -2533,14 +2533,8 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
 }
 
 /* === TYPOGRAPHIC UNIFICATION (Satoshi & JetBrains Mono) === */
-.meta,
-.badge,
-.tag,
-.shortcut,
-.sb-cal-d,
-.donut-sub,
-.donut-leg-val,
-.donut-num {
+/* Jen pro starý vzhled: nový design ([data-zt], .zd) má vlastní písmo bez strojopisu. */
+:is(.meta, .badge, .tag, .shortcut, .sb-cal-d, .donut-sub, .donut-leg-val, .donut-num):not([data-zt] *, .zd *) {
   font-family: var(--font-mono) !important;
   letter-spacing: 0.04em !important;
 }
