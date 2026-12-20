@@ -3,6 +3,16 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "2.6.0",
+    date: "2026-12-20",
+    title: "Přehlednější Moje úkoly",
+    items: [
+      "Filtry v Přehledu mají sjednocený panel, plynulý přechod aktivní záložky a kompaktní počty úkolů.",
+      "Na telefonu jsou hledání, Mám chvíli, řazení a filtry vedle nadpisu. Záložky lze posouvat prstem.",
+      "Názvy projektů, termíny, odhady a podúkoly na kartách se správně zarovnávají i při delším textu a zůstávají interaktivní.",
+    ],
+  },
+  {
     version: "2.5.2",
     date: "2026-12-20",
     title: "Plynulejší návrat do projektu",

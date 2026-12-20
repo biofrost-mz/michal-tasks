@@ -646,7 +646,7 @@
   border-color: #f9657366;
   border-left-color: #ed3d51;
 }
-.zd .row button {
+.zd .row > button {
   padding: 0;
   width: 34px;
   color: var(--muted);
@@ -1307,10 +1307,10 @@
   .zd .row button.dot {
     width: 33px;
   }
-  .zd .row button {
+  .zd .row > button {
     width: 28px;
   }
-  .zd .row button svg {
+  .zd .row > button svg {
     width: 16px;
   }
   .zd .taskTitle b {
@@ -2926,7 +2926,7 @@
 .zd .zd-page:not(.compact) .row {
   margin-top: 10px;
 }
-.zd .row button {
+.zd .row > button {
   width: 38px;
 }
 .zd .row .taskTitle {
@@ -3062,7 +3062,7 @@
   .zd .bucket {
     margin-bottom: 16px;
   }
-  .zd .row button {
+  .zd .row > button {
     width: 30px;
   }
   .zd .zd-page:not(.compact) .row,
@@ -5385,6 +5385,7 @@
 /* Metadata lead to the relevant editor in the shared task detail. */
 .zd .row .taskTitle {
   display: flex;
+  flex: 1 1 0%;
   min-width: 0;
 }
 .zd .row .taskTitleLink {
@@ -5401,7 +5402,14 @@
   color: var(--fg);
 }
 .zd .row .taskTitleLink:hover { color: var(--accent); }
+.zd .row .meta {
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+}
 .zd .row .meta .metaAction {
+  width: auto;
+  flex: 0 0 auto;
   min-height: 26px;
   max-width: 100%;
   padding: 2px 3px;
@@ -5411,9 +5419,18 @@
   font: inherit;
   gap: 4px;
   border-radius: 6px;
+  white-space: nowrap;
+}
+.zd .row .meta .metaValue {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .zd .row .meta .metaAction:hover { background: var(--soft); color: var(--fg); }
 .zd .row .meta .metaTags {
+  flex: 0 1 auto;
   flex-wrap: wrap;
   gap: 4px;
 }

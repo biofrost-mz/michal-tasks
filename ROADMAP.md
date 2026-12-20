@@ -274,3 +274,9 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - Nativní kalendář je dostupný z piktogramu při zadávání i úpravě termínu. Prohlížečový test ověřuje vyvolání nativního výběru a otevření příslušného detailu.
 
 - **2.5.2:** Zachování aktivní záložky detailu projektu pro daného uživatele a pracovní prostor v průběhu relace prohlížeče.
+
+### Verze 2.6.0 · Moje úkoly v Přehledu
+
+- Fluidní panel podle `zentero-fluid-044.html`: animovaná aktivní záložka, adaptivní počítadla, společný obrys s řazením a filtry na široké ploše, ikonové akce v záhlaví na úzké ploše.
+- Opravená dědičnost pevné šířky ikonových tlačítek na interaktivních metadatech karet úkolů. Dlouhé názvy projektů zůstávají na jednom řádku, ostatní metadata se přirozeně zalamují.
+- Prohlížečový regresní test ověřuje rozměry karet s dlouhými názvy a polohu akcí a posuvného indikátoru v různých šířkách.

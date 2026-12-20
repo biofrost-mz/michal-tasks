@@ -8,7 +8,7 @@ const extra = `
 window.inserts=[]
 const day=i=>{const d=new Date();d.setDate(d.getDate()+i);return d.toLocaleDateString('sv-SE')}
 const space=data["ws-a"]
-space.projects=["Studio Forma","Edice Sever","Kavárna Vlnka","Zentero"].map((name,i)=>({...space.projects[0],name,id:"p"+(i+1),description:"[color:"+["#00855d","#7552cf","#c36028","#2869ce"][i]+"]"}))
+space.projects=["Studio Forma – Individuální ceník a dlouhý název projektu","Edice Sever","Kavárna Vlnka","Zentero"].map((name,i)=>({...space.projects[0],name,id:"p"+(i+1),description:"[color:"+["#00855d","#7552cf","#c36028","#2869ce"][i]+"]"}))
 const titles=["Mobilní verze","Návrh obálky","Focení menu","Testování","Revize návrhu","Kontrola sazby","Výběr fotek","Kalendář","Předání webu","Odeslat do tisku","Nové menu","Úprava ikon","Doplnit reference","Podklady k tisku","Ověřit notifikace","Schválit ceník"]
 space.tasks=titles.map((title,i)=>({...space.tasks[0],title,id:"t"+i,project_id:"p"+(i%4+1),due_date:i===15?"2020-01-01":i===12?day(5):null,estimate_minutes:i===14?null:[120,90,180,60,90,60,60,60,60,60,90,60,45,60,0,45][i],status:i===0?"doing":i===3?"done":i===4?"waiting":"todo"}))
 const dates=Object.fromEntries([0,0,1,0,1,4,4,1,5,6,6,5].map((n,i)=>["t"+i,{date:day(n)}]))
@@ -117,6 +117,31 @@ try {
     const modal = page.locator(".zd [role=dialog]").last();
     const close = () => page.keyboard.press("Escape");
     await snap("today");
+    const toolbar = root.locator(".taskToolbar");
+    const heading = toolbar.getByRole("heading", { name: "Moje úkoly" });
+    const sortButton = toolbar.getByRole("button", { name: "Řazení a skupiny" });
+    const filterButton = toolbar.getByRole("button", { name: "Všechny filtry" });
+    const task = root.locator(".row").filter({ has: page.getByRole("button", { name: "Projekt · Mobilní verze", exact: true }) }).first();
+    const meta = task.getByRole("button", { name: "Projekt · Mobilní verze", exact: true });
+    assert((await meta.boundingBox()).width > 76, "Project metadata must not inherit square icon width");
+    assert((await meta.locator(".metaValue").boundingBox()).height < 25, "Long project name must remain on one line");
+    assert((await task.boundingBox()).height < 190, "Task metadata must not stack into vertical text");
+    await toolbar.screenshot({path: dir + "/task-toolbar" + width + (legacy ? "-legacy" : "") + ".png"});
+    await task.screenshot({path: dir + "/task-row" + width + (legacy ? "-legacy" : "") + ".png"});
+    const headingBox = await heading.boundingBox();
+    const sortBox = await sortButton.boundingBox();
+    const filterBox = await filterButton.boundingBox();
+    assert(Math.abs(sortBox.y - filterBox.y) < 3, "Sort and filter controls align");
+    if (width <= 390) assert(Math.abs(headingBox.y - sortBox.y) < 16, "Mobile actions align with heading");
+    if (width === 1440) assert(sortBox.y > headingBox.y + headingBox.height, "Desktop actions share the filter toolbar");
+    await toolbar.getByRole("button", { name: /^Dnes/ }).click();
+    await page.waitForFunction(() => {
+      const active = document.querySelector('.taskToolbarTrack button[aria-pressed="true"]');
+      const indicator = document.querySelector(".taskToolbarIndicator");
+      return active?.textContent.includes("Dnes") && Math.abs(active.getBoundingClientRect().left - indicator.getBoundingClientRect().left) < 2;
+    });
+    await toolbar.getByRole("button", { name: /^Aktivní/ }).click();
+
     if (width === 1440) {
       await root.locator(".row .metaAction.due").first().click();
       const due = page.getByRole("dialog", { name: "Termín závazku", exact: true });

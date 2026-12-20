@@ -13,7 +13,6 @@ import {
 } from "./today";
 import { CalendarCheck2 } from "lucide-react";
 import { Week, Month } from "./week";
-import { SlidersVertical } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DesignRoot } from "../../design/DesignRoot.jsx";
 import { useDashboard } from "./useDashboard.js";
@@ -34,16 +33,16 @@ import {
   SlidersHorizontal,
   X,
   Star,
-  ListFilter,
   Sparkles,
   ArrowRight,
-  Timer,
   Trash2,
+  Timer,
   Pencil,
 } from "lucide-react";
 
 import { Banner, Focus, Ring, DayInfo } from "./overview";
 import { Quick, Row, Dot, Group, Recommendations, Editor } from "./tasks";
+import TaskToolbar from "./TaskToolbar.jsx";
 import {
   fmt,
   day,
@@ -200,15 +199,6 @@ export default function Dashboard({ app }) {
       anchor.current?.scrollIntoView({ block: "start" }),
     );
   }
-  useEffect(() => {
-    const tabs = anchor.current?.parentElement?.querySelector(".tabscroll"),
-      selected = tabs?.querySelector("[aria-pressed=true]");
-    if (!selected) return;
-    const a = selected.getBoundingClientRect(),
-      b = tabs.getBoundingClientRect();
-    if (a.right > b.right) tabs.scrollLeft += a.right - b.right;
-    if (a.left < b.left) tabs.scrollLeft -= b.left - a.left;
-  }, [view]);
   const matches = (t, term = q) =>
     norm(
       [
@@ -406,54 +396,15 @@ export default function Dashboard({ app }) {
                 ) : (
                   <AIDailyPlan />
                 ))}
-              <div className="bar controls" ref={anchor}>
-                <h2>Moje úkoly</h2>
-                <button
-                  className="localSearch"
-                  aria-label="Hledat v přehledu"
-                  onClick={() => open("Hledat")}
-                >
-                  <Search />
-                </button>
-                <button
-                  className="shortTime"
-                  aria-label="Mám chvíli"
-                  onClick={() => open("Mám chvíli")}
-                >
-                  <Timer />
-                  <span>Mám chvíli</span>
-                </button>
-                <button
-                  aria-label="Řazení a skupiny"
-                  onClick={() => open("Řazení a skupiny")}
-                >
-                  <ListFilter />
-                  <span>Řazení</span>
-                </button>
-              </div>
-              <div className="tabs">
-                <div className="tabscroll">
-                  {Object.keys(lists)
-                    .filter((s, i) => i < 4 || s === "Hotovo" || s === view)
-                    .map((s) => (
-                      <button
-                        key={s}
-                        aria-pressed={s === view}
-                        onClick={() => filter(s)}
-                      >
-                        {s}
-                        <small>{lists[s].length}</small>
-                      </button>
-                    ))}
-                </div>
-                <button
-                  aria-label="Všechny filtry"
-                  onClick={() => open("Všechny filtry")}
-                >
-                  <SlidersVertical />
-                  <span>Filtry</span>
-                </button>
-              </div>
+              <TaskToolbar
+                anchor={anchor}
+                lists={lists}
+                view={view}
+                select={filter}
+                open={open}
+                sort={data.sort}
+                group={data.group}
+              />
               {q && (
                 <button className="clear" onClick={() => search("")}>
                   Hledání · {q}

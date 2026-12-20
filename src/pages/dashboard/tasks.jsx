@@ -70,10 +70,10 @@ export function Row({ t, data, open, update }) {
         </button>
         <div className="meta">
           {p && (
-            <button type="button" className="metaAction" style={{ "--tone": p.color }}
+            <button type="button" className="metaAction" title={p.name} style={{ "--tone": p.color }}
               onClick={() => data.detail(t.id, "project")} aria-label={"Projekt · " + t.title}>
               <ProjectGlyph project={p} />
-              {p.name}
+              <span className="metaValue">{p.name}</span>
             </button>
           )}
           {t.due && (

@@ -1,0 +1,201 @@
+/* One toolbar on desktop; the same controls move to the heading on narrow feeds. */
+.zd .taskFilterRegion {
+  container-type: inline-size;
+  scroll-margin: 20px;
+  margin: 24px 0 15px;
+  min-width: 0;
+}
+.zd .taskToolbar {
+  --toolbar-active: light-dark(#354a40, #414e48);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 6px;
+  row-gap: 12px;
+  isolation: isolate;
+}
+.zd[data-mode="dark"] .taskToolbar {
+  --surface: #202327;
+  --soft: #292e34;
+  --line: #373c43;
+}
+.zd .taskToolbar::before {
+  content: "";
+  grid-area: 2 / 1 / 3 / -1;
+  align-self: stretch;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 15px;
+  box-shadow: 0 2px 6px #152b2208;
+  z-index: -1;
+}
+.zd .taskToolbar h2 {
+  grid-area: 1 / 1;
+  font-size: 24px;
+  letter-spacing: -0.85px;
+  margin: 0;
+  white-space: nowrap;
+}
+.zd .taskToolbarQuick {
+  grid-area: 1 / 2 / 2 / 4;
+  display: flex;
+  gap: 5px;
+  justify-content: flex-end;
+}
+.zd .taskToolbarQuick button {
+  min-height: 40px;
+  border-radius: 11px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.zd .taskToolbarSearch {
+  display: none;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.zd .taskToolbarTime {
+  background: color-mix(in srgb, var(--gold) 13%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--gold) 18%, var(--line));
+  color: var(--gold);
+}
+.zd .taskToolbarTime:hover {
+  background: color-mix(in srgb, var(--gold) 20%, var(--surface));
+}
+.zd .taskToolbarScroll {
+  grid-area: 2 / 1 / 3 / 3;
+  overflow-x: auto;
+  min-width: 0;
+  scrollbar-width: none;
+  margin: 4px 0 4px 4px;
+}
+.zd .taskToolbarScroll::-webkit-scrollbar { display: none; }
+.zd .taskToolbarTrack {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  gap: 2px;
+  width: max-content;
+  min-width: 100%;
+  align-items: stretch;
+}
+.zd .taskToolbarIndicator {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 10px;
+  pointer-events: none;
+  background: var(--toolbar-active);
+  box-shadow: 0 2px 5px #14281c20;
+  z-index: -1;
+  transition: transform 320ms cubic-bezier(.22,1,.36,1), width 320ms cubic-bezier(.22,1,.36,1);
+}
+.zd .taskToolbarTrack button {
+  flex: 1 0 auto;
+  min-height: 40px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  white-space: nowrap;
+  font-size: 13px;
+  gap: 6px;
+  color: var(--muted);
+  transition: color 180ms ease;
+}
+.zd .taskToolbarTrack button:hover { color: var(--fg); background: transparent; }
+.zd .taskToolbarTrack button[aria-pressed="true"],
+.zd .taskToolbarTrack button[aria-pressed="true"]:hover {
+  color: #fff;
+  background: transparent;
+}
+.zd .taskToolbarCount {
+  font-size: 11px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  border-radius: 6px;
+  padding: 2px 5px;
+  color: var(--muted);
+  background: var(--soft);
+}
+.zd .taskToolbarTrack button[aria-pressed="true"] .taskToolbarCount {
+  background: #ffffff29;
+  color: #fff;
+}
+.zd .taskToolbarCount[data-zero] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.zd .taskToolbarActions {
+  grid-area: 2 / 3;
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  padding-left: 4px;
+  border-left: 1px solid var(--line);
+  margin-right: 4px;
+}
+.zd .taskToolbarActions button {
+  min-height: 38px;
+  font-size: 12px;
+  padding: 7px 9px;
+  border-radius: 9px;
+  gap: 5px;
+  white-space: nowrap;
+  color: var(--fg);
+}
+.zd .taskToolbarActions button svg { width: 17px; height: 17px; }
+.zd .taskToolbarActions button[data-active],
+.zd .taskToolbarActions button:hover { background: var(--soft); }
+@container (max-width: 650px) {
+  .zd .taskToolbar {
+    column-gap: 4px;
+    row-gap: 10px;
+  }
+  .zd .taskToolbar h2 { font-size: 20px; letter-spacing: -.5px; }
+  .zd .taskToolbarQuick { grid-area: 1 / 2; gap: 4px; }
+  .zd .taskToolbarQuick .taskToolbarSearch { display: flex; }
+  .zd .taskToolbarQuick button,
+  .zd .taskToolbarActions button {
+    width: 40px;
+    min-height: 40px;
+    padding: 0;
+    flex: none;
+    border-radius: 11px;
+  }
+  .zd .taskToolbarQuick button span,
+  .zd .taskToolbarActions button span { display: none; }
+  .zd .taskToolbarActions {
+    grid-area: 1 / 3;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    gap: 4px;
+  }
+  .zd .taskToolbarActions button {
+    border: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .zd .taskToolbarActions button[data-active] {
+    background: var(--soft);
+    border-color: var(--accent);
+  }
+  .zd .taskToolbarScroll {
+    grid-area: 2 / 1 / 3 / -1;
+    margin: 4px;
+  }
+  .zd .taskToolbarTrack button {
+    min-height: 42px;
+    padding-inline: 10px;
+  }
+}
+@container (max-width: 310px) {
+  .zd .taskToolbar h2 { font-size: 18px; }
+  .zd .taskToolbarQuick button,
+  .zd .taskToolbarActions button { width: 36px; min-height: 38px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .zd .taskToolbarIndicator,
+  .zd .taskToolbarTrack button { transition: none; }
+}
