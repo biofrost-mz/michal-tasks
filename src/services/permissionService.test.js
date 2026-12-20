@@ -144,10 +144,16 @@ describe("permissionService", () => {
     expect(canManageTrash()).toBe(false);
 
     expect(canViewTeamMembers("viewer")).toBe(true);
+    expect(canViewTeamMembers("member")).toBe(true);
+    expect(canViewTeamMembers("guest")).toBe(false);
+    expect(canViewTeamMembers("OWNER")).toBe(false);
     expect(canViewTeamMembers("")).toBe(false);
     expect(canViewTeamMembers(null)).toBe(false);
 
     expect(canCreateBugReport("viewer")).toBe(true);
+    expect(canCreateBugReport("admin")).toBe(true);
+    expect(canCreateBugReport("invalid")).toBe(false);
+    expect(canCreateBugReport("toString")).toBe(false);
     expect(canCreateBugReport("")).toBe(false);
     expect(canCreateBugReport(undefined)).toBe(false);
 

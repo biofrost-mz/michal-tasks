@@ -354,24 +354,29 @@ describe("workspaceService queries, members, validation & lifecycle", () => {
     await expect(checkOpenAssignments("ws-1", "u1")).rejects.toThrow("Otevřené úkoly se nepodařilo ověřit.");
   });
 
-  it("ensurePersonalWorkspace vrátí existující prostor nebo založí nový", async () => {
+  it("ensurePersonalWorkspace vrátí existující prostor, založí nový, a při chybě dotazu nezakládá duplicitní workspace", async () => {
     mocks.query.order.mockReturnValueOnce(mocks.query);
-    mocks.query.limit.mockResolvedValueOnce({ data: [{ workspace_id: "ws-existing" }] });
+    mocks.query.limit.mockResolvedValueOnce({ data: [{ workspace_id: "ws-existing" }], error: null });
     await expect(ensurePersonalWorkspace("u1")).resolves.toBe("ws-existing");
     expect(mocks.query.insert).not.toHaveBeenCalled();
 
     mocks.query.order.mockReturnValueOnce(mocks.query);
-    mocks.query.limit.mockResolvedValueOnce({ data: [] });
+    mocks.query.limit.mockResolvedValueOnce({ data: null, error: { code: "500", message: "network down" } });
+    await expect(ensurePersonalWorkspace("u1")).rejects.toEqual({ code: "500", message: "network down" });
+    expect(mocks.query.insert).not.toHaveBeenCalled();
+
+    mocks.query.order.mockReturnValueOnce(mocks.query);
+    mocks.query.limit.mockResolvedValueOnce({ data: [], error: null });
     mocks.query.insert.mockResolvedValueOnce({ error: null }).mockResolvedValueOnce({ error: null });
     await expect(ensurePersonalWorkspace("u2")).resolves.toBe("11111111-2222-3333-4444-555555555555");
     expect(mocks.from).toHaveBeenCalledWith("workspaces");
     expect(mocks.from).toHaveBeenCalledWith("workspace_members");
   });
 
-  it("seedIfEmpty vytvoří projekt, štítky a úkol pouze když je workspace prázdný", async () => {
+  it("seedIfEmpty vytvoří projekt, štítky a úkol (vč. owner na task_tags) a neodkazuje na nevytvořené seed entity", async () => {
     const wsId = "ba038d10-6814-4e30-b754-afe696dca5dc";
 
-    // Empty workspace -> inserts project, tags, task, task_tags
+    // Empty workspace -> inserts project, tags, task, task_tags with owner
     mocks.query.eq
       .mockResolvedValueOnce({ count: 0, error: null })
       .mockResolvedValueOnce({ count: 0, error: null })
@@ -384,6 +389,24 @@ describe("workspaceService queries, members, validation & lifecycle", () => {
 
     await seedIfEmpty("user-1", wsId);
     expect(mocks.query.insert).toHaveBeenCalledTimes(4);
+    expect(mocks.query.insert.mock.calls[2][0].project_id).toBe(sid(wsId, "seed-proj-test"));
+    expect(mocks.query.insert.mock.calls[3][0]).toEqual({
+      owner: "user-1",
+      task_id: sid(wsId, "seed-task-test"),
+      tag_id: sid(wsId, "seed-tag-it"),
+    });
+
+    // Partially populated workspace (projects + tags exist, tasks empty) -> no dangling project_id / task_tags
+    mocks.query.insert.mockClear();
+    mocks.query.eq
+      .mockResolvedValueOnce({ count: 2, error: null })
+      .mockResolvedValueOnce({ count: 3, error: null })
+      .mockResolvedValueOnce({ count: 0, error: null });
+    mocks.query.insert.mockResolvedValueOnce({ error: null });
+
+    await seedIfEmpty("user-1", wsId);
+    expect(mocks.query.insert).toHaveBeenCalledTimes(1);
+    expect(mocks.query.insert.mock.calls[0][0].project_id).toBeNull();
 
     // Non-empty workspace -> no inserts
     mocks.query.insert.mockClear();

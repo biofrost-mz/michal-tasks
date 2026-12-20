@@ -635,13 +635,18 @@ describe("deleteTaskDB, insertTaskTags & syncTaskTags", () => {
     vi.restoreAllMocks();
   });
 
-  it("deleteTaskDB smaže vazby tagů a pak úkol; propaguje error z tasks delete", async () => {
+  it("deleteTaskDB smaže vazby tagů a pak úkol; propaguje error z task_tags i tasks delete", async () => {
     mockDelete.mockReturnValueOnce({ eq: mockEq }).mockReturnValueOnce({ eq: mockEq });
     mockEq.mockResolvedValueOnce({ error: null }).mockResolvedValueOnce({ error: null });
 
     await expect(deleteTaskDB("t1")).resolves.toBeUndefined();
     expect(mockFrom).toHaveBeenNthCalledWith(1, "task_tags");
     expect(mockFrom).toHaveBeenNthCalledWith(2, "tasks");
+
+    mockDelete.mockReturnValueOnce({ eq: mockEq });
+    mockEq.mockResolvedValueOnce({ error: { code: "42501", message: "tags denied" } });
+    await expect(deleteTaskDB("t-tag-err")).rejects.toEqual({ code: "42501", message: "tags denied" });
+    expect(mockDelete).toHaveBeenCalledTimes(3);
 
     mockDelete.mockReturnValueOnce({ eq: mockEq }).mockReturnValueOnce({ eq: mockEq });
     mockEq.mockResolvedValueOnce({ error: null }).mockResolvedValueOnce({ error: { code: "42501" } });

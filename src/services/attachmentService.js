@@ -60,8 +60,15 @@ export async function insertAttachmentDB(att, userId, workspaceId) {
     storage_path: att.storagePath,
   });
   if (error) {
-    // Roll back the uploaded file
-    await supabase.storage.from("attachments").remove([att.storagePath]);
+    // Roll back the uploaded file without masking the original DB error
+    try {
+      const { error: rollbackError } = await supabase.storage.from("attachments").remove([att.storagePath]);
+      if (rollbackError) {
+        console.warn("insertAttachmentDB rollback failed:", att.storagePath, rollbackError);
+      }
+    } catch (rollbackError) {
+      console.warn("insertAttachmentDB rollback threw:", att.storagePath, rollbackError);
+    }
     throw error;
   }
 }
@@ -69,5 +76,8 @@ export async function insertAttachmentDB(att, userId, workspaceId) {
 export async function deleteAttachmentDB(att) {
   const { error } = await supabase.from("attachments").delete().eq("id", att.id);
   if (error) throw error;
-  await supabase.storage.from("attachments").remove([att.storagePath]);
+  const { error: storageError } = await supabase.storage.from("attachments").remove([att.storagePath]);
+  if (storageError) {
+    console.warn("deleteAttachmentDB storage cleanup failed:", att.storagePath, storageError);
+  }
 }

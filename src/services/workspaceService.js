@@ -207,12 +207,13 @@ export async function acceptWorkspaceInvite(token) {
 }
 
 export async function ensurePersonalWorkspace(userId) {
-  const { data: memberships } = await supabase
+  const { data: memberships, error: memQueryErr } = await supabase
     .from("workspace_members")
     .select("workspace_id")
     .eq("user_id", userId)
     .order("joined_at", { ascending: true })
     .limit(1);
+  if (memQueryErr) throw memQueryErr;
   if (memberships && memberships.length > 0) return memberships[0].workspace_id;
   const wsId = uuid4();
   const { error: wsErr } = await supabase.from("workspaces").insert({
@@ -258,8 +259,9 @@ export async function seedIfEmpty(userId, workspaceId) {
   const projId = sid(workspaceId, SEED.PROJ_TEST);
   const tagItId = sid(workspaceId, SEED.TAG_IT);
   const taskId = sid(workspaceId, SEED.TASK_TEST);
+  const projectSeeded = (pCount || 0) === 0;
 
-  if ((pCount || 0) === 0) {
+  if (projectSeeded) {
     const { error } = await supabase.from("projects").insert({
       id: projId,
       owner: userId,
@@ -279,7 +281,8 @@ export async function seedIfEmpty(userId, workspaceId) {
     .eq("workspace_id", workspaceId);
   if (tCountErr) throw tCountErr;
 
-  if ((tCount || 0) === 0) {
+  const tagsSeeded = (tCount || 0) === 0;
+  if (tagsSeeded) {
     const tags = [
       { key: SEED.TAG_URGENT, name: "urgent",  color: "#ef4444" },
       { key: SEED.TAG_IT,     name: "IT",       color: "#3b82f6" },
@@ -305,16 +308,19 @@ export async function seedIfEmpty(userId, workspaceId) {
       owner: userId,
       created_by: userId,
       workspace_id: workspaceId,
-      project_id: projId,
+      project_id: projectSeeded ? projId : null,
       title: "Testovací úkol",
       status: "todo",
       position: 1000,
     });
     if (tErr) throw tErr;
-    const { error: ttErr } = await supabase.from("task_tags").insert({
-      task_id: taskId,
-      tag_id: tagItId,
-    });
-    if (ttErr) throw ttErr;
+    if (tagsSeeded) {
+      const { error: ttErr } = await supabase.from("task_tags").insert({
+        owner: userId,
+        task_id: taskId,
+        tag_id: tagItId,
+      });
+      if (ttErr) throw ttErr;
+    }
   }
 }

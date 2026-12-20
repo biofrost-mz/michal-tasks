@@ -54,7 +54,7 @@ export function canExportDiagnostics({ isSystemAdmin } = {}) {
 }
 
 export function canViewTeamMembers(role) {
-  return Boolean(role);
+  return WORKSPACE_ROLES.has(role);
 }
 
 export function canManageWorkspace(role) {
@@ -108,7 +108,7 @@ export function canManageTrash({ isSystemAdmin, workspaceRole } = {}) {
 }
 
 export function canCreateBugReport(role) {
-  return Boolean(role);
+  return WORKSPACE_ROLES.has(role);
 }
 
 export function getWorkspacePermissions({ workspaceRole, isSystemAdmin = false, memberCount = 0 } = {}) {

@@ -169,5 +169,31 @@ describe("attachmentService", () => {
 
     await expect(insertAttachmentDB(att, "user-1", "ws-1")).rejects.toEqual(dbErr);
     expect(mocks.remove).toHaveBeenCalledWith(["user-1/report.pdf"]);
+
+    // Rollback throw nesmí přebít původní DB chybu
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    mocks.insert.mockResolvedValueOnce({ error: dbErr });
+    mocks.remove.mockRejectedValueOnce(new Error("storage unavailable"));
+    await expect(insertAttachmentDB(att, "user-1", "ws-1")).rejects.toEqual(dbErr);
+    expect(warnSpy).toHaveBeenCalled();
+
+    // Rollback { error } nesmí přebít původní DB chybu
+    warnSpy.mockClear();
+    mocks.insert.mockResolvedValueOnce({ error: dbErr });
+    mocks.remove.mockResolvedValueOnce({ error: { message: "remove failed" } });
+    await expect(insertAttachmentDB(att, "user-1", "ws-1")).rejects.toEqual(dbErr);
+    expect(warnSpy).toHaveBeenCalled();
+    warnSpy.mockRestore();
+  });
+
+  it("deleteAttachmentDB zaloguje chybu ze Storage, pokud DB delete už proběhl", async () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    mocks.dbDeleteEq.mockResolvedValueOnce({ error: null });
+    mocks.remove.mockResolvedValueOnce({ error: { message: "storage remove failed" } });
+
+    await expect(deleteAttachmentDB({ id: "att-2", storagePath: "user-1/orphan.pdf" }))
+      .resolves.toBeUndefined();
+    expect(warnSpy).toHaveBeenCalled();
+    warnSpy.mockRestore();
   });
 });
