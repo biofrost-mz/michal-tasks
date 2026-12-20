@@ -10,7 +10,7 @@
 }
 .fb-root .fb-toast { pointer-events: auto; animation: fb-in var(--zt-enter, 220ms) ease-out both; }
 .fb-root .fb-toast .zt-notice {
-  background: var(--zt-panel); border-radius: 16px; box-shadow: 0 10px 40px #041e1a2e; padding: 12px 14px;
+  background: var(--zt-panel); border-radius: 16px; box-shadow: 0 10px 40px rgba(8, 10, 18, 0.28); padding: 12px 14px;
 }
 .fb-root .fb-toast .zt-notice > svg { width: 20px; height: 20px; flex: none; color: var(--tone); stroke-width: 1.75; }
 .fb-root .fb-toast .zt-notice strong { font-weight: 600; font-size: 14px; line-height: 1.4; }

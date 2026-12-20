@@ -238,7 +238,7 @@
     border: 1px solid var(--zt-line);
     border-radius: 14px;
     padding: 5px;
-    box-shadow: 0 10px 38px #031b1924;
+    box-shadow: 0 10px 38px rgba(8, 10, 18, 0.22);
     overflow: hidden;
   }
   & .zt-option {
@@ -345,7 +345,7 @@
     position: fixed;
     inset: 0;
     z-index: 200;
-    background: #001d1a70;
+    background: rgba(10, 12, 20, 0.5);
     backdrop-filter: var(--zt-glass);
   }
   & .zt-dialog {
@@ -361,7 +361,7 @@
     background: var(--zt-panel);
     border: 1px solid var(--zt-line);
     border-radius: var(--zt-modal-radius);
-    box-shadow: 0 20px 70px #00191429;
+    box-shadow: 0 20px 70px rgba(8, 10, 18, 0.28);
     overflow: hidden;
   }
   & .zt-heading,
@@ -437,7 +437,7 @@
   }
   & .zt-toast .zt-notice {
     background: var(--zt-panel);
-    box-shadow: 0 8px 42px #041e1a27;
+    box-shadow: 0 8px 42px rgba(8, 10, 18, 0.24);
     border-radius: 18px;
   }
   & .zt-toast-actions {

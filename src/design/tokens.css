@@ -1,14 +1,14 @@
 /* Shared theme, scoped to DesignRoot. Keep legacy :root and portal hosts independent. */
 [data-zt] {
   color-scheme: light;
-  --zt-canvas: light-dark(#f4f7f5, #101614);
-  --zt-panel: light-dark(#ffffff, #1b2521);
-  --zt-quiet: light-dark(#ebf1ed, #29362f);
-  --zt-text: light-dark(#14241f, #eef6f2);
-  --zt-muted: light-dark(#526760, #b0bfb7);
-  --zt-line: light-dark(#dce5df, #35463d);
+  --zt-canvas: light-dark(#f4f7f5, #10121b);
+  --zt-panel: light-dark(#ffffff, #1a1e2a);
+  --zt-quiet: light-dark(#ebf1ed, #252b39);
+  --zt-text: light-dark(#14241f, #f1f4f9);
+  --zt-muted: light-dark(#526760, #9ca7ba);
+  --zt-line: light-dark(#dce5df, #303646);
   --zt-action: light-dark(#00783d, #49e68a);
-  --zt-on-action: light-dark(#ffffff, #102019);
+  --zt-on-action: light-dark(#ffffff, #10121b);
   --zt-focus: var(--zt-action);
   --zt-neutral: light-dark(#576a72, #becdd6);
   --zt-info: light-dark(#225ac8, #8cb4ff);

@@ -132,6 +132,6 @@
   cursor: pointer;
 }
 [data-zt][data-mode="dark"] .td-tags-sheet .td-primary-pill {
-  background: #32ea75;
-  color: #10141b;
+  background: var(--zt-action);
+  color: var(--zt-on-action);
 }

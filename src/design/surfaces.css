@@ -15,9 +15,9 @@
   --paper-bg: color-mix(
     in srgb,
     var(--paper-action) 9%,
-    light-dark(#f9fafb, #0d1010)
+    light-dark(#f9fafb, #10121b)
   );
-  --paper-panel: light-dark(white, #1b2521);
+  --paper-panel: light-dark(white, #1a1e2a);
 }
 :root[data-ui-background] {
   --paper-action: var(--accent);

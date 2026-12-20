@@ -487,8 +487,8 @@
   background: var(--zt-action);
 }
 [data-zt][data-mode="dark"] .td-design .td-sub-row input[type=checkbox]:checked {
-  border-color: #32ea75;
-  background: #32ea75;
+  border-color: var(--zt-action);
+  background: var(--zt-action);
 }
 .td-design .td-sub-row input[type=checkbox]:checked::after {
   content: "";
@@ -772,8 +772,8 @@
   flex-shrink: 0;
 }
 [data-zt][data-mode="dark"] .td-bar-done:not(.is-done) {
-  background: #32ea75;
-  color: #10141b;
+  background: var(--zt-action);
+  color: var(--zt-on-action);
 }
 .td-bar-done.is-done {
   background: var(--zt-quiet);
@@ -1057,8 +1057,8 @@
   flex-shrink: 0;
 }
 [data-zt][data-mode="dark"] .td-primary-pill {
-  background: #32ea75;
-  color: #10141b;
+  background: var(--zt-action);
+  color: var(--zt-on-action);
 }
 .td-primary-pill:disabled {
   opacity: 0.45;
@@ -1566,8 +1566,8 @@
   min-height: 44px;
 }
 [data-zt][data-mode="dark"] .td-followup-copy {
-  background: #32ea75;
-  color: #10141b;
+  background: var(--zt-action);
+  color: var(--zt-on-action);
 }
 .td-followup-card {
   border-radius: 16px;
