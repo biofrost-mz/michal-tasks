@@ -87,7 +87,7 @@ export default function AtlasTopBar() {
           <Icon name="plus" size={13} color="currentColor" strokeWidth={2} />
           Nový úkol
         </button>
-        <NotificationBell variant="atlas" />
+        <div className="tb-utility-pill">
           {/* Sun/moon theme toggle */}
           <button
             className="tb-bell"
@@ -95,8 +95,9 @@ export default function AtlasTopBar() {
             title={dk ? "Přepnout na světlý režim" : "Přepnout na tmavý režim"}
             aria-label={dk ? "Světlý režim" : "Tmavý režim"}
           >
-            <Icon name={dk ? "sun" : "moon"} size={16} color="currentColor" strokeWidth={1.75} />
+            <Icon name={dk ? "sun" : "moon"} size={15} color="currentColor" strokeWidth={1.75} />
           </button>
+          <NotificationBell variant="atlas" />
           {/* User chip — přímá navigace na Nastavení */}
           <button
             className="tb-user"
@@ -106,6 +107,7 @@ export default function AtlasTopBar() {
             <div className="tb-user-av">{initials}</div>
             <span className="tb-user-name">{displayName}</span>
           </button>
+        </div>
       </div>
     </div>
   );
