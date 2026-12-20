@@ -18,7 +18,7 @@ Tento soubor je závazným technickým a provozním návodem pro všechny AI asi
 ## 2. Technologický stack a architektura
 
 - **Frontend:** JavaScript (JSX, bez TypeScriptu), React 19, Vite 7, Custom CSS tokeny (`src/styles/tokens.css`, `src/styles/atlas-shell.css`), `@dnd-kit`, `DOMPurify`.
-- **Stav & mutace:** `src/context/AppContext.jsx` + vyčleněné mutation hooky v `src/context/mutations/` (`useNoteMutations.js`, `useProjectMutations.js`, `useTagMutations.js`) + doménové služby v `src/services/`.
+- **Stav & mutace:** `src/context/AppContext.jsx` + vyčleněné mutation hooky v `src/context/mutations/` (`useNoteMutations.js`, `useProjectMutations.js`, `useTagMutations.js`, `useTaskMutations.js`) + doménové služby v `src/services/`.
 - **Backend:** Supabase PostgreSQL (RLS podle `workspace_id`) + Deno Edge funkce v `supabase/functions/` se sdílenou vrstvou `_shared/ai.ts`, `_shared/validate.ts`, `_shared/email.ts`.
 - **Autoritativní dokumenty:**
   - [`README.md`](./README.md) — aktuální přehled funkcí, architektury, Edge funkcí a nasazení.
