@@ -1,5 +1,5 @@
 import {useState} from "react";
-import {Flag, Pencil, Hourglass, Plus, X, Clock, Minus, ChevronRight} from "lucide-react";
+import {Flag, Mail, Pencil, Hourglass, Plus, Sparkles, X, Clock, Minus, ChevronRight} from "lucide-react";
 import {STATUSES, PRIORITIES} from "../../constants.js";
 import {Dialog,Field,Select,IconButton} from "../../design/Controls.jsx";
 import {Button} from "../ui/index.js";
@@ -16,10 +16,48 @@ export function StateControls({task,update,disabled}) {
   const priorities=[{value:"none",label:<span className="td-option-label" data-priority="none"><PriorityGlyph/> Bez priority</span>},...Object.entries(PRIORITIES).map(([value,v])=>({value,label:<span className="td-option-label" data-priority={value}><PriorityGlyph priority={value}/>{v.label}</span>}))];
   return <div className="td-state-controls"><div className="td-choice" data-status={task.status}><small>Stav</small><Select aria-label="Stav úkolu" disabled={disabled} value={task.status} onChange={status=>update({status})} options={values}/></div><div className="td-choice" data-priority={task.priority||"none"}><small>Priorita</small><Select aria-label="Priorita úkolu" disabled={disabled} value={task.priority||"none"} onChange={priority=>update({priority:priority==="none"?null:priority})} options={priorities}/></div></div>;
 }
-export function WaitingBox({task,onEdit,canEdit}) {
+export function WaitingBox({task,onEdit,canEdit,onFollowup,onAnalyzeEmail}) {
   const waiting=readWaitingContext(task);
   if(task.status!=="waiting"&&!task.waitingFor)return null;
-  return <section className="td-wait"><header><span><Hourglass size={17}/> Čekám na</span>{canEdit&&<button type="button" className="td-text-button" onClick={onEdit}><Pencil size={14}/> Upravit</button>}</header><div>{waiting.people.length>0&&<strong>{waiting.people.join(", ")}</strong>}<p>{waiting.reason||(!waiting.people.length?"Zatím bez upřesnění":"Bez uvedeného důvodu")}</p></div></section>;
+  const hasReason = Boolean(waiting.reason);
+  return (
+    <section className="td-wait">
+      <header>
+        <span><Hourglass size={17}/> Čekám na</span>
+        {canEdit && hasReason && (
+          <button type="button" className="td-text-button" onClick={onEdit} aria-label="Upravit čekání">
+            <Pencil size={14}/> Upravit
+          </button>
+        )}
+      </header>
+      <div>
+        {waiting.people.length>0 && <strong>{waiting.people.join(", ")}</strong>}
+        {hasReason ? (
+          <p>{waiting.reason}</p>
+        ) : canEdit ? (
+          <button type="button" className="td-wait-empty-btn" onClick={onEdit}>
+            <Plus size={15} aria-hidden="true"/> Doplnit důvod čekání
+          </button>
+        ) : (
+          <p>{!waiting.people.length ? "Zatím bez upřesnění" : "Bez uvedeného důvodu"}</p>
+        )}
+        {(onFollowup || onAnalyzeEmail) && (
+          <div className="td-wait-actions">
+            {onFollowup && (
+              <button type="button" className="td-wait-action-pill" onClick={onFollowup}>
+                <Sparkles size={13} aria-hidden="true"/> Připravit follow-up
+              </button>
+            )}
+            {onAnalyzeEmail && (
+              <button type="button" className="td-wait-action-pill" onClick={onAnalyzeEmail}>
+                <Mail size={13} aria-hidden="true"/> Analyzovat e-mail
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </section>
+  );
 }
 export function WaitingDialog({task,people,onClose,onSave}) {
   const initial=readWaitingContext(task),[names,setNames]=useState(initial.people),[reason,setReason]=useState(initial.reason),[person,setPerson]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState("");

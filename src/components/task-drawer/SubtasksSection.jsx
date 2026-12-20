@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { ChevronDown, MoreHorizontal, Pencil, Pin, Trash2 } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { ChevronDown, MoreHorizontal, Pencil, Pin, Plus, Sparkles, Trash2 } from "lucide-react";
 import Icon from "../Icon.jsx";
 import { taskDetailPilot } from "../tasks/taskPilot.js";
 import { uuid4 } from "../../utils.js";
@@ -7,14 +7,16 @@ import { uuid4 } from "../../utils.js";
 /* ─────────────────────────────────────────────
    SubtasksSection — unchanged production logic
 ───────────────────────────────────────────── */
-export default function SubtasksSection({ task, updateTask, canEdit = true }) {
+export default function SubtasksSection({ task, updateTask, canEdit = true, menuResetKey, onOpenAi }) {
   const [input, setInput] = useState("");
+  const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [editText, setEditText] = useState("");
   const [showAll, setShowAll] = useState(false);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const inputRef = React.useRef(null);
+  const collapseAdd = Boolean(onOpenAi);
 
   const subtasks = task.subtasks || [];
   const done = subtasks.filter((s) => s.done).length;
@@ -72,18 +74,28 @@ export default function SubtasksSection({ task, updateTask, canEdit = true }) {
   return (
     <>
       <div className="detail-h">
-        <span>Podúkoly · {subtasks.length}</span>
+        <span>{collapseAdd ? "Podúkoly" : `Podúkoly · ${subtasks.length}`}</span>
         {subtasks.length > 0 && (
           <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontFamily: "var(--mono)", color: "var(--text-3)" }}>
-            {done}/{subtasks.length}
-            <span style={{ width: 60, height: 4, borderRadius: 2, background: "var(--border-soft)", overflow: "hidden", display: "inline-block" }}>
-              <span style={{ display: "block", width: `${(done / subtasks.length) * 100}%`, height: "100%", background: "var(--green)", borderRadius: 2, transition: "width .2s" }} />
-            </span>
+            {collapseAdd ? `${done} / ${subtasks.length}` : (
+              <>
+                {done}/{subtasks.length}
+                <span style={{ width: 60, height: 4, borderRadius: 2, background: "var(--border-soft)", overflow: "hidden", display: "inline-block" }}>
+                  <span style={{ display: "block", width: `${(done / subtasks.length) * 100}%`, height: "100%", background: "var(--green)", borderRadius: 2, transition: "width .2s" }} />
+                </span>
+              </>
+            )}
           </span>
         )}
       </div>
 
-      {canEdit && (
+      {collapseAdd && subtasks.length > 0 && (
+        <div className="td-sub-progress" aria-hidden="true">
+          <span style={{ width: `${(done / subtasks.length) * 100}%` }} />
+        </div>
+      )}
+
+      {canEdit && !collapseAdd && (
         <div className="row" style={{ gap: 6 }}>
           <input
             ref={inputRef}
@@ -123,7 +135,7 @@ export default function SubtasksSection({ task, updateTask, canEdit = true }) {
       )}
 
       {subtasks.length > 0 && (
-        <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 6 }}>
+        <div className={collapseAdd ? "td-sub-list" : undefined} style={collapseAdd ? undefined : { marginTop: 12, display: "flex", flexDirection: "column", gap: 6 }}>
           {visible.map((s) => (
             <SubtaskRow
               key={s.id}
@@ -145,6 +157,7 @@ export default function SubtasksSection({ task, updateTask, canEdit = true }) {
               onStartEdit={startEdit}
               onSaveEdit={saveEdit}
               onCancelEdit={() => setEditingId(null)}
+              menuResetKey={menuResetKey}
             />
           ))}
         </div>
@@ -154,6 +167,39 @@ export default function SubtasksSection({ task, updateTask, canEdit = true }) {
           {showAll ? "Sbalit podúkoly" : `Zobrazit všech ${subtasks.length} podúkolů`}
           <ChevronDown size={16} />
         </button>
+      )}
+      {canEdit && collapseAdd && (
+        adding ? (
+          <div className="td-sub-add-form">
+            <input
+              ref={inputRef}
+              autoFocus
+              className="detail-input"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") { e.preventDefault(); addSubtask(); }
+                if (e.key === "Escape") { e.stopPropagation(); setAdding(false); setInput(""); }
+              }}
+              placeholder="Název podúkolu…"
+              aria-label="Název podúkolu"
+            />
+            <button type="button" className="td-primary-pill" disabled={!input.trim()} onClick={addSubtask}>
+              Přidat
+            </button>
+          </div>
+        ) : (
+          <div className="td-sub-actions">
+            <button type="button" className="td-sub-action-btn" onClick={() => setAdding(true)}>
+              <Plus size={16} aria-hidden="true" />
+              Přidat podúkol
+            </button>
+            <button type="button" className="td-sub-action-btn" onClick={onOpenAi}>
+              <Sparkles size={15} aria-hidden="true" />
+              AI návrh
+            </button>
+          </div>
+        )
       )}
     </>
   );
@@ -171,10 +217,28 @@ function SubtaskRow({
   onCancelEdit,
   canEdit,
   onPinNext,
+  menuResetKey,
 }) {
   const [hovered, setHovered] = useState(false);
-  const [menu, setMenu] = useState(false);
+  const [openKey, setOpenKey] = useState(null);
+  const menuWrapRef = React.useRef(null);
   const isEditing = editingId === subtask.id;
+  const menu = openKey !== null && openKey === menuResetKey;
+
+  const setMenu = (next) => {
+    setOpenKey(next ? menuResetKey : null);
+  };
+
+  useEffect(() => {
+    if (!menu) return;
+    const onOutside = (e) => {
+      if (menuWrapRef.current && !menuWrapRef.current.contains(e.target)) {
+        setOpenKey(null);
+      }
+    };
+    document.addEventListener("mousedown", onOutside);
+    return () => document.removeEventListener("mousedown", onOutside);
+  }, [menu]);
 
   return (
     <label
@@ -227,7 +291,7 @@ function SubtaskRow({
       )}
 
       {!isEditing && canEdit && taskDetailPilot && (
-        <div className="td-sub-menu">
+        <div className="td-sub-menu" ref={menuWrapRef}>
           <button
             aria-label={`Možnosti podúkolu ${subtask.text}`}
             type="button"
