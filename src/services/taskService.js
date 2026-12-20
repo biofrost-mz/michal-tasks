@@ -289,7 +289,8 @@ export async function updateTaskPositions(tasks) {
 }
 
 export async function deleteTaskDB(id) {
-  await supabase.from("task_tags").delete().eq("task_id", id);
+  const { error: tagError } = await supabase.from("task_tags").delete().eq("task_id", id);
+  if (tagError) throw tagError;
   const { error } = await supabase.from("tasks").delete().eq("id", id);
   if (error) throw error;
 }

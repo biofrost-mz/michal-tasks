@@ -2,11 +2,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   acceptWorkspaceInvite,
   checkOpenAssignments,
-  fetchWorkspaceInvites,
-  revokeWorkspaceInvite,
   createWorkspace,
+  ensurePersonalWorkspace,
+  fetchMembers,
+  fetchWorkspaceInvites,
+  fetchWorkspaces,
   generateWorkspaceInviteLink,
+  leaveWorkspace,
+  normalizeWorkspace,
+  removeWorkspaceMember,
   renameWorkspace,
+  revokeWorkspaceInvite,
+  seedIfEmpty,
   sid,
   updateMemberRole,
 } from "./workspaceService.js";
@@ -20,6 +27,7 @@ const mocks = vi.hoisted(() => {
   query.delete = vi.fn(() => query);
   query.eq = vi.fn(() => query);
   query.neq = vi.fn(() => query);
+  query.in = vi.fn(() => ({ data: [], error: null }));
   query.is = vi.fn(() => query);
   query.gt = vi.fn(() => query);
   query.order = vi.fn(() => ({ data: [], error: null }));
@@ -218,5 +226,200 @@ describe("workspaceService seed ids", () => {
     expect(sid(ws, "seed-proj-test")).toBe(id);
     expect(sid(ws, "seed-tag-it")).not.toBe(id);
     expect(sid("ffffffff-6814-4e30-b754-afe696dca5dc", "seed-proj-test")).not.toBe(id);
+  });
+});
+
+describe("workspaceService queries, members, validation & lifecycle", () => {
+  beforeEach(() => {
+    Object.values(mocks.query).forEach((fn) => fn.mockClear());
+    mocks.from.mockClear();
+    mocks.rpc.mockReset();
+    mocks.uuid4.mockClear();
+    mocks.query.eq.mockImplementation(() => mocks.query);
+    mocks.query.insert.mockImplementation(() => mocks.query);
+    mocks.query.delete.mockImplementation(() => mocks.query);
+    mocks.query.in.mockImplementation(() => ({ data: [], error: null }));
+    mocks.query.limit.mockImplementation(() => mocks.query);
+  });
+
+  it("normalizeWorkspace převede záznam s časovým razítkem i bez něj", () => {
+    const ws = normalizeWorkspace({
+      role: "owner",
+      workspaces: { id: "ws-1", name: "Osobní", created_at: "2026-06-01T10:00:00Z" },
+    });
+    expect(ws).toEqual({
+      id: "ws-1",
+      name: "Osobní",
+      role: "owner",
+      createdAt: new Date("2026-06-01T10:00:00Z").getTime(),
+    });
+
+    const before = Date.now();
+    const fallback = normalizeWorkspace({ role: "member", workspaces: { id: "ws-2", name: "Tým" } });
+    expect(fallback.createdAt).toBeGreaterThanOrEqual(before);
+  });
+
+  it("fetchWorkspaces vrací normalizované prostory a propaguje chybu", async () => {
+    mocks.query.eq.mockResolvedValueOnce({
+      data: [{ role: "admin", workspaces: { id: "ws-1", name: "Tým", created_at: null } }],
+      error: null,
+    });
+    const list = await fetchWorkspaces("user-1");
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ id: "ws-1", name: "Tým", role: "admin" });
+
+    mocks.query.eq.mockResolvedValueOnce({ data: null, error: { message: "db error" } });
+    await expect(fetchWorkspaces("user-1")).rejects.toEqual({ message: "db error" });
+  });
+
+  it("fetchMembers doplní profily, přežije výpadek user_profiles a propaguje chybu členů", async () => {
+    mocks.query.eq.mockResolvedValueOnce({
+      data: [{ user_id: "u1", role: "owner", joined_at: "2026-01-01" }],
+      error: null,
+    });
+    mocks.query.in.mockResolvedValueOnce({
+      data: [{ id: "u1", email: "a@b.cz", display_name: "Michal" }],
+    });
+
+    await expect(fetchMembers("ws-1")).resolves.toEqual([
+      { userId: "u1", role: "owner", joinedAt: "2026-01-01", email: "a@b.cz", displayName: "Michal" },
+    ]);
+
+    mocks.query.eq.mockResolvedValueOnce({
+      data: [{ user_id: "u2", role: "member", joined_at: "2026-01-02" }],
+      error: null,
+    });
+    mocks.query.in.mockRejectedValueOnce(new Error("user_profiles missing"));
+
+    await expect(fetchMembers("ws-1")).resolves.toEqual([
+      { userId: "u2", role: "member", joinedAt: "2026-01-02", email: null, displayName: null },
+    ]);
+
+    mocks.query.eq.mockResolvedValueOnce({ data: null, error: { message: "members failed" } });
+    await expect(fetchMembers("ws-1")).rejects.toEqual({ message: "members failed" });
+  });
+
+  it("removeWorkspaceMember a leaveWorkspace respektují expectedRole a propagují error", async () => {
+    mocks.query.single.mockResolvedValueOnce({ error: null });
+    await expect(removeWorkspaceMember("ws-1", "u2", "member")).resolves.toBeUndefined();
+    expect(mocks.query.eq).toHaveBeenCalledWith("role", "member");
+
+    mocks.query.single.mockResolvedValueOnce({ error: { message: "role mismatch" } });
+    await expect(removeWorkspaceMember("ws-1", "u2", "member")).rejects.toEqual({ message: "role mismatch" });
+
+    mocks.query.eq
+      .mockReturnValueOnce(mocks.query)
+      .mockResolvedValueOnce({ error: null });
+    await expect(leaveWorkspace("ws-1", "u2")).resolves.toBeUndefined();
+  });
+
+  it("generateWorkspaceInviteLink odmítne neplatnou roli, neoprávněnou roli a propaguje RPC chybu", async () => {
+    await expect(generateWorkspaceInviteLink({
+      workspaceId: "ws-1",
+      role: "owner",
+      currentUserRole: "owner",
+      origin: "https://tasks.example.test",
+    })).rejects.toThrow("Neplatná role pozvánky.");
+
+    await expect(generateWorkspaceInviteLink({
+      workspaceId: "ws-1",
+      role: "member",
+      currentUserRole: "member",
+      origin: "https://tasks.example.test",
+    })).rejects.toThrow("Nemáš oprávnění zvát členy.");
+
+    const rpcErr = { code: "42501", message: "forbidden" };
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: rpcErr });
+    await expect(generateWorkspaceInviteLink({
+      workspaceId: "ws-1",
+      role: "member",
+      currentUserRole: "owner",
+      origin: "https://tasks.example.test",
+    })).rejects.toEqual(rpcErr);
+  });
+
+  it("acceptWorkspaceInvite propaguje zprávu z RPC nebo výchozí fallback text", async () => {
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: { code: "P0001", message: "expired" } });
+    await expect(acceptWorkspaceInvite("tok")).rejects.toThrow("expired");
+
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: {} });
+    await expect(acceptWorkspaceInvite("tok")).rejects.toThrow("Pozvánka není platná nebo vypršela");
+  });
+
+  it("checkOpenAssignments vyhodí chybu při DB erroru nebo nevalidní odpovědi", async () => {
+    mocks.query.limit.mockResolvedValueOnce({ data: null, error: { message: "query fail" } });
+    await expect(checkOpenAssignments("ws-1", "u1")).rejects.toEqual({ message: "query fail" });
+
+    mocks.query.limit.mockResolvedValueOnce({ data: null, error: null });
+    await expect(checkOpenAssignments("ws-1", "u1")).rejects.toThrow("Otevřené úkoly se nepodařilo ověřit.");
+  });
+
+  it("ensurePersonalWorkspace vrátí existující prostor, založí nový, a při chybě dotazu nezakládá duplicitní workspace", async () => {
+    mocks.query.order.mockReturnValueOnce(mocks.query);
+    mocks.query.limit.mockResolvedValueOnce({ data: [{ workspace_id: "ws-existing" }], error: null });
+    await expect(ensurePersonalWorkspace("u1")).resolves.toBe("ws-existing");
+    expect(mocks.query.insert).not.toHaveBeenCalled();
+
+    mocks.query.order.mockReturnValueOnce(mocks.query);
+    mocks.query.limit.mockResolvedValueOnce({ data: null, error: { code: "500", message: "network down" } });
+    await expect(ensurePersonalWorkspace("u1")).rejects.toEqual({ code: "500", message: "network down" });
+    expect(mocks.query.insert).not.toHaveBeenCalled();
+
+    mocks.query.order.mockReturnValueOnce(mocks.query);
+    mocks.query.limit.mockResolvedValueOnce({ data: [], error: null });
+    mocks.query.insert.mockResolvedValueOnce({ error: null }).mockResolvedValueOnce({ error: null });
+    await expect(ensurePersonalWorkspace("u2")).resolves.toBe("11111111-2222-3333-4444-555555555555");
+    expect(mocks.from).toHaveBeenCalledWith("workspaces");
+    expect(mocks.from).toHaveBeenCalledWith("workspace_members");
+  });
+
+  it("seedIfEmpty vytvoří projekt, štítky a úkol (vč. owner na task_tags) a neodkazuje na nevytvořené seed entity", async () => {
+    const wsId = "ba038d10-6814-4e30-b754-afe696dca5dc";
+
+    // Empty workspace -> inserts project, tags, task, task_tags with owner
+    mocks.query.eq
+      .mockResolvedValueOnce({ count: 0, error: null })
+      .mockResolvedValueOnce({ count: 0, error: null })
+      .mockResolvedValueOnce({ count: 0, error: null });
+    mocks.query.insert
+      .mockResolvedValueOnce({ error: null })
+      .mockResolvedValueOnce({ error: null })
+      .mockResolvedValueOnce({ error: null })
+      .mockResolvedValueOnce({ error: null });
+
+    await seedIfEmpty("user-1", wsId);
+    expect(mocks.query.insert).toHaveBeenCalledTimes(4);
+    expect(mocks.query.insert.mock.calls[2][0].project_id).toBe(sid(wsId, "seed-proj-test"));
+    expect(mocks.query.insert.mock.calls[3][0]).toEqual({
+      owner: "user-1",
+      task_id: sid(wsId, "seed-task-test"),
+      tag_id: sid(wsId, "seed-tag-it"),
+    });
+
+    // Partially populated workspace (projects + tags exist, tasks empty) -> no dangling project_id / task_tags
+    mocks.query.insert.mockClear();
+    mocks.query.eq
+      .mockResolvedValueOnce({ count: 2, error: null })
+      .mockResolvedValueOnce({ count: 3, error: null })
+      .mockResolvedValueOnce({ count: 0, error: null });
+    mocks.query.insert.mockResolvedValueOnce({ error: null });
+
+    await seedIfEmpty("user-1", wsId);
+    expect(mocks.query.insert).toHaveBeenCalledTimes(1);
+    expect(mocks.query.insert.mock.calls[0][0].project_id).toBeNull();
+
+    // Non-empty workspace -> no inserts
+    mocks.query.insert.mockClear();
+    mocks.query.eq
+      .mockResolvedValueOnce({ count: 1, error: null })
+      .mockResolvedValueOnce({ count: 5, error: null })
+      .mockResolvedValueOnce({ count: 2, error: null });
+
+    await seedIfEmpty("user-1", wsId);
+    expect(mocks.query.insert).not.toHaveBeenCalled();
+
+    // Error on count query -> throws
+    mocks.query.eq.mockResolvedValueOnce({ count: null, error: { message: "count fail" } });
+    await expect(seedIfEmpty("user-1", wsId)).rejects.toEqual({ message: "count fail" });
   });
 });

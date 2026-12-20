@@ -1,13 +1,24 @@
 import { describe, expect, it } from "vitest";
 import {
   canChangeMemberRole,
+  canCreateBugReport,
   canEditWorkspace,
+  canExportDiagnostics,
   canInviteMembers,
   canLeaveWorkspace,
+  canManageTrash,
+  canManageWorkspace,
   canRemoveMember,
+  canRunAiDiagnostics,
+  canViewAdminDiagnostics,
+  canViewAdminTab,
+  canViewProductionLogs,
   canViewSystemAdmin,
+  canViewTeamMembers,
   getLeaveWorkspaceBlockReason,
   getWorkspacePermissions,
+  isWorkspaceAdmin,
+  isWorkspaceOwner,
   normalizeWorkspaceRole,
 } from "./permissionService.js";
 
@@ -80,5 +91,98 @@ describe("permissionService", () => {
       canEditWorkspace: false,
       canLeaveWorkspace: true,
     });
+  });
+
+  it("fails closed on null, non-string, and prototype-key roles", () => {
+    expect(normalizeWorkspaceRole(null)).toBe("viewer");
+    expect(normalizeWorkspaceRole("")).toBe("viewer");
+    expect(normalizeWorkspaceRole("OWNER")).toBe("viewer");
+    expect(normalizeWorkspaceRole("toString")).toBe("viewer");
+    expect(normalizeWorkspaceRole({})).toBe("viewer");
+
+    expect(isWorkspaceOwner("owner")).toBe(true);
+    expect(isWorkspaceOwner("admin")).toBe(false);
+    expect(isWorkspaceOwner(null)).toBe(false);
+
+    expect(isWorkspaceAdmin("owner")).toBe(true);
+    expect(isWorkspaceAdmin("admin")).toBe(true);
+    expect(isWorkspaceAdmin("member")).toBe(false);
+    expect(isWorkspaceAdmin("unknown")).toBe(false);
+
+    expect(canManageWorkspace("owner")).toBe(true);
+    expect(canManageWorkspace("admin")).toBe(true);
+    expect(canManageWorkspace("member")).toBe(false);
+    expect(canManageWorkspace(undefined)).toBe(false);
+  });
+
+  it("guards all system admin tabs and capabilities strictly", () => {
+    const validTabs = ["overview", "health", "diagnostics", "ai", "logs", "users", "trash"];
+    for (const tab of validTabs) {
+      expect(canViewAdminTab(tab, { isSystemAdmin: true })).toBe(true);
+      expect(canViewAdminTab(tab, { isSystemAdmin: false })).toBe(false);
+      expect(canViewAdminTab(tab)).toBe(false);
+    }
+
+    expect(canViewAdminTab("unknown-tab", { isSystemAdmin: true })).toBe(false);
+    expect(canViewAdminTab("__proto__", { isSystemAdmin: true })).toBe(false);
+
+    expect(canViewAdminDiagnostics({ isSystemAdmin: true })).toBe(true);
+    expect(canViewAdminDiagnostics()).toBe(false);
+    expect(canViewProductionLogs({ isSystemAdmin: true })).toBe(true);
+    expect(canViewProductionLogs()).toBe(false);
+    expect(canRunAiDiagnostics({ isSystemAdmin: true })).toBe(true);
+    expect(canRunAiDiagnostics()).toBe(false);
+    expect(canExportDiagnostics({ isSystemAdmin: true })).toBe(true);
+    expect(canExportDiagnostics()).toBe(false);
+  });
+
+  it("checks trash management, team visibility, and bug report permissions", () => {
+    expect(canManageTrash({ isSystemAdmin: true, workspaceRole: "viewer" })).toBe(true);
+    expect(canManageTrash({ isSystemAdmin: false, workspaceRole: "admin" })).toBe(true);
+    expect(canManageTrash({ isSystemAdmin: false, workspaceRole: "owner" })).toBe(true);
+    expect(canManageTrash({ isSystemAdmin: false, workspaceRole: "member" })).toBe(false);
+    expect(canManageTrash()).toBe(false);
+
+    expect(canViewTeamMembers("viewer")).toBe(true);
+    expect(canViewTeamMembers("member")).toBe(true);
+    expect(canViewTeamMembers("guest")).toBe(false);
+    expect(canViewTeamMembers("OWNER")).toBe(false);
+    expect(canViewTeamMembers("")).toBe(false);
+    expect(canViewTeamMembers(null)).toBe(false);
+
+    expect(canCreateBugReport("viewer")).toBe(true);
+    expect(canCreateBugReport("admin")).toBe(true);
+    expect(canCreateBugReport("invalid")).toBe(false);
+    expect(canCreateBugReport("toString")).toBe(false);
+    expect(canCreateBugReport("")).toBe(false);
+    expect(canCreateBugReport(undefined)).toBe(false);
+
+    expect(getWorkspacePermissions()).toMatchObject({
+      role: "viewer",
+      isSystemAdmin: false,
+      canViewSystemAdmin: false,
+      canViewAdminDiagnostics: false,
+      canViewProductionLogs: false,
+      canRunAiDiagnostics: false,
+      canExportDiagnostics: false,
+      canManageWorkspace: false,
+      canEditWorkspace: false,
+      canInviteMembers: false,
+      canLeaveWorkspace: true,
+      canManageTrash: false,
+      leaveWorkspaceBlockReason: null,
+    });
+  });
+
+  it("fails closed when changing/removing members with invalid roles", () => {
+    expect(canChangeMemberRole("unknown", "viewer")).toBe(false);
+    expect(canChangeMemberRole("owner", "unknown")).toBe(true); // normalized to viewer
+    expect(canChangeMemberRole("member", "admin")).toBe(false);
+    expect(canChangeMemberRole("viewer", "viewer")).toBe(false);
+
+    expect(canRemoveMember("unknown", "viewer")).toBe(false);
+    expect(canRemoveMember("viewer", "viewer")).toBe(false);
+    expect(canRemoveMember("member", "viewer")).toBe(false);
+    expect(canRemoveMember("owner", "member", { isSelf: false })).toBe(true);
   });
 });
