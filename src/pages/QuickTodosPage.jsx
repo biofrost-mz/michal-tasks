@@ -1,7 +1,8 @@
 import React, { useState, useRef, useCallback, useEffect, useLayoutEffect } from 'react'
-import { ArrowUp, Plus, CalendarDays, Flag, Tag, AlignLeft, Search, Settings2, MoreHorizontal, Star, Pencil, ArrowUpRight, Trash2, Check, History } from 'lucide-react'
+import { ArrowUp, Plus, CalendarDays, ChevronRight, Flag, Tag, AlignLeft, Search, Settings2, MoreHorizontal, Star, Pencil, ArrowUpRight, Trash2, Check, History } from 'lucide-react'
 import { DesignRoot } from '../design/DesignRoot.jsx'
 import { Dialog, Field, IconButton, Select } from '../design/Controls.jsx'
+import TagsPickerSheet from '../components/task-drawer/TagsPickerSheet.jsx'
 import { Button } from '../components/ui/index.js'
 import { Silk } from './TeamArt.jsx'
 import QuickPanel from './quick/QuickPanel.jsx'
@@ -39,11 +40,12 @@ function openNativeDatePicker(input) {
 /* ─────────────────────────────────────────────
    QuickTodoCard — Atlas .tcard design with swipe support
 ───────────────────────────────────────────── */
-function QuickTodoCard({ todo, onArchive, onDelete, onPromote, isPromoting = false, isPartialPromote = false, isMobile, canEdit, hintOffset = 0, rightSwipe = "off", onFavorite, favorite = false }) {
+function QuickTodoCard({ todo, onArchive, onDelete, onPromote, isPromoting = false, isPartialPromote = false, isMobile, canEdit, hintOffset = 0, rightSwipe = "off", onFavorite, favorite = false, tagOptions = [], onCreateTag }) {
   const { updateQuickTodo, restoreQuickTodo } = useApp();
   const toast = useToast();
   const confirm = useConfirm();
   const [menu, setMenu] = useState(false);
+  const [editTagsOpen, setEditTagsOpen] = useState(false);
   const [expandedRow, setExpandedRow] = useState(false);
   const hasMore = quickPilot && (todo.tags?.length > 2 || todo.tags?.some(tag => tag.length > 18) || todo.description?.length > 64 || todo.text?.length > 65);
   const [offsetX, setOffsetX] = useState(0);
@@ -194,6 +196,163 @@ function QuickTodoCard({ todo, onArchive, onDelete, onPromote, isPromoting = fal
   const statusClass = "todo";
 
   if (isEditing && canEdit) {
+    const cancelEdit = () => {
+      setEditText(todo.text || "");
+      setEditDesc(todo.description || "");
+      setEditPrio(todo.priority || "");
+      setEditDue(todo.dueDate || "");
+      setEditTags(todo.tags ? todo.tags.join(", ") : "");
+      setIsEditing(false);
+    };
+    const saveEdit = async () => {
+      if (!canEdit) return;
+      const text = editText.trim();
+      if (!text) return;
+      const parsedTags = editTags
+        .split(",")
+        .map((s) => s.trim().replace(/^#/, ""))
+        .filter(Boolean);
+
+      const result = await updateQuickTodo(todo.id, {
+        text,
+        description: editDesc.trim() || null,
+        priority: editPrio || null,
+        dueDate: editDue || null,
+        tags: parsedTags.length ? parsedTags : null,
+      });
+      if (result?.ok) setIsEditing(false);
+    };
+
+    if (quickPilot) {
+      const currentTags = uniqueTags(editTags.split(","));
+      const toggleEditTag = (name) => {
+        const exists = currentTags.some((t) => fold(t) === fold(name));
+        setEditTags(
+          (exists ? currentTags.filter((t) => fold(t) !== fold(name)) : [...currentTags, name]).join(", "),
+        );
+      };
+      const dueChoices = [
+        ["Dnes", localDay()],
+        ["Zítra", localDay(1)],
+        ["Pozítří", localDay(2)],
+        ["Bez termínu", ""],
+      ];
+      const prioChoices = [
+        ["high", PRIORITY_CONFIG.high?.label || "Vysoká", PRIORITY_CONFIG.high?.color || "#ef4444"],
+        ["medium", PRIORITY_CONFIG.medium?.label || "Střední", PRIORITY_CONFIG.medium?.color || "#f59e0b"],
+        ["low", PRIORITY_CONFIG.low?.label || "Nízká", PRIORITY_CONFIG.low?.color || "#22c55e"],
+        ["", "Bez priority", "var(--zt-muted)"],
+      ];
+
+      return (
+        <Dialog
+          open
+          title="Upravit položku"
+          onClose={cancelEdit}
+          footer={(
+            <div className="qq-dialog-split-foot">
+              <button type="button" className="qq-ghost-btn" onClick={cancelEdit}>Zrušit</button>
+              <button type="button" className="qq-primary-pill" disabled={!editText.trim()} onClick={saveEdit}>Uložit</button>
+            </div>
+          )}
+        >
+          <div className="qq-panel qq-edit-sheet">
+            <Field label="Název">
+              <input
+                className="detail-input"
+                value={editText}
+                onChange={(e) => setEditText(e.target.value)}
+                placeholder="Co je potřeba udělat…"
+              />
+            </Field>
+            <Field label="Popis">
+              <textarea
+                className="detail-input"
+                value={editDesc}
+                onChange={(e) => setEditDesc(e.target.value)}
+                placeholder="Doplň podrobnosti…"
+                rows={3}
+              />
+            </Field>
+            <div className="qq-field-block">
+              <label className="qq-field-label" htmlFor={`qq-edit-due-${todo.id}`}>Termín</label>
+              <input
+                id={`qq-edit-due-${todo.id}`}
+                type="date"
+                className="detail-input"
+                value={editDue}
+                onChange={(e) => setEditDue(e.target.value)}
+              />
+              <div className="qq-date-pills">
+                {dueChoices.map(([label, date]) => (
+                  <button
+                    key={label}
+                    type="button"
+                    className={`qq-date-pill ${editDue === date ? "is-active" : ""}`}
+                    onClick={() => setEditDue(date)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="qq-field-block">
+              <span className="qq-field-label">Priorita</span>
+              <div className="qq-prio-grid">
+                {prioChoices.map(([key, label, color]) => (
+                  <button
+                    key={key || "none"}
+                    type="button"
+                    className={`qq-prio-btn ${(editPrio || "") === key ? "is-active" : ""}`}
+                    aria-pressed={(editPrio || "") === key}
+                    onClick={() => setEditPrio(key)}
+                  >
+                    <Flag size={15} style={{ color, flexShrink: 0 }} aria-hidden="true" />
+                    <span>{label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="qq-field-block">
+              <span className="qq-field-label">Štítky</span>
+              <button
+                type="button"
+                className="qq-picker-row"
+                onClick={() => setEditTagsOpen(true)}
+              >
+                <Tag size={16} style={{ color: "var(--zt-action)", flexShrink: 0 }} aria-hidden="true" />
+                <span className="qq-picker-row-val">
+                  {currentTags.length === 0 ? "Vybrat štítky…" : currentTags.join(", ")}
+                </span>
+                <ChevronRight size={16} style={{ color: "var(--zt-muted)", flexShrink: 0 }} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+          {editTagsOpen && (
+            <Dialog open title="Štítky" onClose={() => setEditTagsOpen(false)}>
+              <TagsPickerSheet
+                tags={tagOptions}
+                selectedIds={tagOptions
+                  .filter((tg) => currentTags.some((n) => fold(n) === fold(tg.name)))
+                  .map((tg) => tg.id)}
+                canEditContent={canEdit}
+                onToggleTag={(tagName) => toggleEditTag(tagName)}
+                onCreateTag={(name) => {
+                  const trimmed = name.trim();
+                  if (!trimmed || !canEdit) return;
+                  onCreateTag?.(trimmed);
+                  if (!currentTags.some((n) => fold(n) === fold(trimmed))) {
+                    setEditTags([...currentTags, trimmed].join(", "));
+                  }
+                }}
+                onDone={() => setEditTagsOpen(false)}
+              />
+            </Dialog>
+          )}
+        </Dialog>
+      );
+    }
+
     return (
       <div
         className="tcard todo editing"
@@ -500,7 +659,7 @@ export default function QuickTodosPage() {
 }
 
 function QuickTodosWorkspace() {
-  const { isMobile, quickTodos, addQuickTodo, archiveQuickTodo, restoreQuickTodo, deleteQuickTodo, clearArchivedQuickTodos, addTask, tags, setTaskDetail, canEditContent, loaded, userId, activeWorkspaceId } = useApp();
+  const { isMobile, quickTodos, addQuickTodo, archiveQuickTodo, restoreQuickTodo, deleteQuickTodo, clearArchivedQuickTodos, addTask, tags, addTag, setTaskDetail, canEditContent, loaded, userId, activeWorkspaceId } = useApp();
   const confirm = useConfirm();
   const toast = useToast();
   const [input, setInput] = useState("");
@@ -512,6 +671,7 @@ function QuickTodosWorkspace() {
   const [prefs, setPrefs] = useState(()=>readPreferences(preferenceKey(userId,activeWorkspaceId)));
   const [searchOpen, setSearchOpen] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
+  const [filterTagsOpen, setFilterTagsOpen] = useState(false);
   const submitLock = useRef(false);
   const savePrefs = (next) => {
     try { localStorage.setItem(preferenceKey(userId,activeWorkspaceId),JSON.stringify(next));setPrefs(next);return true; }
@@ -529,6 +689,7 @@ function QuickTodosWorkspace() {
   const [hintOffset, setHintOffset] = useState(0);
   const [sortBy, setSortBy] = useState("created");
   const [filterPrio, setFilterPrio] = useState(null);
+  const [filterTag, setFilterTag] = useState("all");
   const [search, setSearch] = useState("");
   const [promotingIds, setPromotingIds] = useState(() => new Set());
   const [partialVersion, setPartialVersion] = useState(0);
@@ -569,8 +730,42 @@ function QuickTodosWorkspace() {
   const rawActive = quickTodos.filter((q) => !q.done);
   const archived = quickTodos.filter((q) => q.done);
 
+  const createWorkspaceTagIfMissing = (name) => {
+    const trimmed = name.trim();
+    if (!trimmed || !canEditContent) return;
+    const exists = tags.some((tg) => fold(tg.name) === fold(trimmed));
+    if (!exists && addTag) {
+      const palette = ["#e11d48", "#db2777", "#c084fc", "#6366f1", "#3b82f6", "#06b6d4", "#14b8a6", "#10b981", "#f59e0b", "#f97316"];
+      addTag({ name: trimmed, color: palette[Math.floor(Math.random() * palette.length)] });
+    }
+  };
+  const allQuickTags = React.useMemo(() => {
+    const byKey = new Map();
+    for (const tg of tags || []) {
+      if (tg?.name && !byKey.has(fold(tg.name))) {
+        byKey.set(fold(tg.name), { id: tg.name, name: tg.name, color: tg.color || "var(--zt-action)" });
+      }
+    }
+    for (const q of quickTodos) {
+      for (const name of q.tags || []) {
+        if (name && !byKey.has(fold(name))) {
+          byKey.set(fold(name), { id: name, name, color: "var(--zt-action)" });
+        }
+      }
+    }
+    return [...byKey.values()].sort((a, b) => a.name.localeCompare(b.name, "cs"));
+  }, [tags, quickTodos]);
+
   const active = React.useMemo(() => {
-    let list = filterPrio ? rawActive.filter((q) => q.priority === filterPrio) : rawActive;
+    let list = filterPrio === "none"
+      ? rawActive.filter((q) => !q.priority)
+      : filterPrio
+        ? rawActive.filter((q) => q.priority === filterPrio)
+        : rawActive;
+    if (filterTag && filterTag !== "all") {
+      const target = fold(filterTag);
+      list = list.filter((q) => (q.tags || []).some((t) => fold(t) === target));
+    }
     if (quickPilot && tab === "today") list = list.filter(q=>q.dueDate && q.dueDate <= localDay());
     if (search.trim()) {
       const s = fold(search.trim());
@@ -587,7 +782,7 @@ function QuickTodosWorkspace() {
       });
     }
     return list;
-  }, [rawActive, sortBy, filterPrio, search, tab]);
+  }, [rawActive, sortBy, filterPrio, filterTag, search, tab]);
 
   useEffect(() => { if (!isMobile && !quickPilot) inputRef.current?.focus(); }, [isMobile]);
 
@@ -814,17 +1009,185 @@ function QuickTodosWorkspace() {
         </div>
       )}
 
-      {quickPilot && detailField && canEditContent && <Dialog open title={detailField} onClose={()=>setDetailField("")} footer={<Button onClick={()=>setDetailField("")}>Hotovo</Button>}><div className="qq-panel">
-        {detailField === "Termín" && <><div className="qq-actions">{[["Dnes",localDay()],["Zítra",localDay(1)],["Bez termínu",""]].map(([label,date])=><Button variant={dueDate===date?"primary":"secondary"} key={label} onClick={()=>setDueDate(date)}>{label}</Button>)}</div><Field label="Vlastní termín"><input type="date" className="detail-input" value={dueDate} onChange={e=>setDueDate(e.target.value)}/></Field></>}
-        {detailField === "Priorita" && <div className="qq-priority-options">{[["", {label:"Bez priority",color:"var(--zt-muted)"}],...Object.entries(PRIORITY_CONFIG)].map(([key,cfg])=><button type="button" className="qq-menu-row" key={key} aria-pressed={(priority||"")===key} onClick={()=>setPriority(key||null)}><Flag size={17} style={{color:cfg.color}}/> {cfg.label}{(priority||"")===key && <Check size={17}/>}</button>)}</div>}
-        {detailField === "Štítky" && <><Field label="Štítky oddělené čárkou"><input className="detail-input" value={tagsRaw} onChange={e=>setTagsRaw(e.target.value)} placeholder="Nákup, Práce…"/></Field><div className="qq-tag-options">{tags.map(tag=><button key={tag.id} type="button" className="qq-tag" aria-pressed={uniqueTags(tagsRaw.split(",")).some(name=>fold(name)===fold(tag.name))} onClick={()=>{const current=uniqueTags(tagsRaw.split(","));setTagsRaw((current.some(n=>fold(n)===fold(tag.name))?current.filter(n=>fold(n)!==fold(tag.name)):[...current,tag.name]).join(", "));}}><Tag size={13} style={{color:tag.color}}/>{tag.name}</button>)}</div></>}
-        {detailField === "Popis" && <Field label="Popis položky"><textarea className="detail-input" rows={4} value={description} onChange={e=>setDescription(e.target.value)}/></Field>}
-      </div></Dialog>}
+      {quickPilot && detailField && canEditContent && (
+        <Dialog
+          open
+          title={detailField}
+          onClose={() => setDetailField("")}
+          footer={detailField === "Štítky" ? undefined : (
+            <div className="qq-dialog-split-foot">
+              <span />
+              <button type="button" className="qq-primary-pill" onClick={() => setDetailField("")}>Hotovo</button>
+            </div>
+          )}
+        >
+          <div className="qq-panel">
+            {detailField === "Termín" && (
+              <>
+                <div className="qq-date-pills">
+                  {[["Dnes", localDay()], ["Zítra", localDay(1)], ["Pozítří", localDay(2)], ["Bez termínu", ""]].map(([label, date]) => (
+                    <button
+                      key={label}
+                      type="button"
+                      className={`qq-date-pill ${dueDate === date ? "is-active" : ""}`}
+                      onClick={() => setDueDate(date)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <Field label="Vlastní termín">
+                  <input type="date" className="detail-input" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+                </Field>
+              </>
+            )}
+            {detailField === "Priorita" && (
+              <div className="qq-prio-grid">
+                {[
+                  ["high", PRIORITY_CONFIG.high?.label || "Vysoká", PRIORITY_CONFIG.high?.color || "#ef4444"],
+                  ["medium", PRIORITY_CONFIG.medium?.label || "Střední", PRIORITY_CONFIG.medium?.color || "#f59e0b"],
+                  ["low", PRIORITY_CONFIG.low?.label || "Nízká", PRIORITY_CONFIG.low?.color || "#22c55e"],
+                  ["", "Bez priority", "var(--zt-muted)"],
+                ].map(([key, label, color]) => (
+                  <button
+                    key={key || "none"}
+                    type="button"
+                    className={`qq-prio-btn ${(priority || "") === key ? "is-active" : ""}`}
+                    aria-pressed={(priority || "") === key}
+                    onClick={() => setPriority(key || null)}
+                  >
+                    <Flag size={15} style={{ color, flexShrink: 0 }} aria-hidden="true" />
+                    <span>{label}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {detailField === "Štítky" && (
+              <TagsPickerSheet
+                tags={allQuickTags}
+                selectedIds={allQuickTags
+                  .filter((tg) => uniqueTags(tagsRaw.split(",")).some((n) => fold(n) === fold(tg.name)))
+                  .map((tg) => tg.id)}
+                canEditContent={canEditContent}
+                onToggleTag={(tagName) => {
+                  const current = uniqueTags(tagsRaw.split(","));
+                  const exists = current.some((n) => fold(n) === fold(tagName));
+                  setTagsRaw((exists ? current.filter((n) => fold(n) !== fold(tagName)) : [...current, tagName]).join(", "));
+                }}
+                onCreateTag={(name) => {
+                  const trimmed = name.trim();
+                  if (!trimmed || !canEditContent) return;
+                  const exists = tags.some((tg) => fold(tg.name) === fold(trimmed));
+                  if (!exists && addTag) {
+                    const palette = ["#e11d48", "#db2777", "#c084fc", "#6366f1", "#3b82f6", "#06b6d4", "#14b8a6", "#10b981", "#f59e0b", "#f97316"];
+                    addTag({ name: trimmed, color: palette[Math.floor(Math.random() * palette.length)] });
+                  }
+                  const current = uniqueTags(tagsRaw.split(","));
+                  if (!current.some((n) => fold(n) === fold(trimmed))) {
+                    setTagsRaw([...current, trimmed].join(", "));
+                  }
+                }}
+                onDone={() => setDetailField("")}
+              />
+            )}
+            {detailField === "Popis" && (
+              <Field label="Popis položky">
+                <textarea className="detail-input" rows={4} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Doplň podrobnosti…" />
+              </Field>
+            )}
+          </div>
+        </Dialog>
+      )}
       {quickPilot && input.trim() && (smartParsed.length>1 || smartParsed[0]?.text!==input.trim()) && <div className="qq-preview"><span>{parsed.length} {parsed.length===1 ? "položka" : "položek"} · {parsed.map(i=>i.text).join(" / ")}</span><button type="button" onClick={()=>setSmart(!smart)}>{smart ? "Použít původní text" : "Chytré zadání"}</button></div>}
       {saveError && <p className="qq-danger" role="alert">{saveError}</p>}
       {quickPilot && <div className="qq-toolbar"><div className="qq-tabs" role="group" aria-label="Zobrazení rychlého seznamu">{[["active","Aktivní",rawActive.length],["today","Dnes",rawActive.filter(q=>q.dueDate&&q.dueDate<=localDay()).length],["archive","Archiv",archived.length]].map(([key,label,count])=><button key={key} aria-pressed={tab===key} onClick={()=>setTab(key)}>{label} <small>{count}</small></button>)}</div><IconButton label="Hledat" icon={Search} aria-pressed={searchOpen} onClick={()=>{setSearchOpen(!searchOpen);if(searchOpen)setSearch("");}}/><IconButton label="Filtry a řazení" icon={Settings2} aria-pressed={filterOpen} onClick={()=>setFilterOpen(!filterOpen)}/></div>}
       {quickPilot && searchOpen && <input className="detail-input qq-search" aria-label="Hledat v seznamu" placeholder="Hledat…" value={search} onChange={e=>setSearch(e.target.value)}/>}
-      {quickPilot && filterOpen && <div className="qq-filters"><Select aria-label="Řadit" value={sortBy} onChange={setSortBy} options={[{value:"created",label:"Nejnovější"},{value:"priority",label:"Priorita"},{value:"due",label:"Termín"}]}/><Select aria-label="Priorita" value={filterPrio||"all"} onChange={v=>setFilterPrio(v==="all"?null:v)} options={[{value:"all",label:"Všechny priority"},...Object.entries(PRIORITY_CONFIG).map(([value,c])=>({value,label:c.label}))]}/></div>}
+      {quickPilot && filterOpen && (
+        <Dialog
+          open
+          title="Filtry a řazení"
+          onClose={() => setFilterOpen(false)}
+          footer={(
+            <div className="qq-dialog-split-foot">
+              <button
+                type="button"
+                className="qq-ghost-btn"
+                onClick={() => { setSortBy("created"); setFilterPrio(null); setFilterTag("all"); }}
+              >
+                Vymazat filtry
+              </button>
+              <button type="button" className="qq-primary-pill" onClick={() => setFilterOpen(false)}>
+                Zobrazit · {active.length}
+              </button>
+            </div>
+          )}
+        >
+          <div className="qq-panel">
+            <Field label="Řazení">
+              <Select
+                aria-label="Řadit"
+                value={sortBy}
+                onChange={setSortBy}
+                options={[
+                  { value: "created", label: "Nejnovější" },
+                  { value: "priority", label: "Priorita" },
+                  { value: "due", label: "Termín" },
+                ]}
+              />
+            </Field>
+            <div className="qq-field-block">
+              <span className="qq-field-label">Priorita</span>
+              <div className="qq-prio-grid">
+                {[
+                  ["high", PRIORITY_CONFIG.high?.label || "Vysoká", PRIORITY_CONFIG.high?.color || "#ef4444"],
+                  ["medium", PRIORITY_CONFIG.medium?.label || "Střední", PRIORITY_CONFIG.medium?.color || "#f59e0b"],
+                  ["low", PRIORITY_CONFIG.low?.label || "Nízká", PRIORITY_CONFIG.low?.color || "#22c55e"],
+                  ["none", "Bez priority", "var(--zt-muted)"],
+                ].map(([key, label, color]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    className={`qq-prio-btn ${filterPrio === key ? "is-active" : ""}`}
+                    aria-pressed={filterPrio === key}
+                    onClick={() => setFilterPrio((prev) => (prev === key ? null : key))}
+                  >
+                    <Flag size={15} style={{ color, flexShrink: 0 }} aria-hidden="true" />
+                    <span>{label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="qq-field-block">
+              <span className="qq-field-label">Štítek</span>
+              <button
+                type="button"
+                className="qq-picker-row"
+                onClick={() => setFilterTagsOpen(true)}
+              >
+                <Tag size={16} style={{ color: "var(--zt-action)", flexShrink: 0 }} aria-hidden="true" />
+                <span className="qq-picker-row-val">
+                  {filterTag === "all" ? "Všechny štítky" : filterTag}
+                </span>
+                <ChevronRight size={16} style={{ color: "var(--zt-muted)", flexShrink: 0 }} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+          {filterTagsOpen && (
+            <Dialog open title="Štítky" onClose={() => setFilterTagsOpen(false)}>
+              <TagsPickerSheet
+                tags={allQuickTags}
+                selectedIds={filterTag === "all" ? [] : [filterTag]}
+                canEditContent={true}
+                onToggleTag={(tagName) => {
+                  setFilterTag((prev) => (prev === tagName ? "all" : tagName));
+                  setFilterTagsOpen(false);
+                }}
+                onDone={() => setFilterTagsOpen(false)}
+              />
+            </Dialog>
+          )}
+        </Dialog>
+      )}
       {/* Sort + filter controls — only shown when there's something to sort/filter */}
       {!quickPilot && rawActive.length > 1 && (
         <div style={{ display: "flex", flexDirection: "column", gap: 8, marginBottom: 14 }}>
@@ -940,6 +1303,8 @@ function QuickTodosWorkspace() {
                 rightSwipe={prefs.rightSwipe}
                 onFavorite={favoriteItem}
                 favorite={prefs.favorites.some(f=>fold(f.text)===fold(todo.text))}
+                tagOptions={allQuickTags}
+                onCreateTag={createWorkspaceTagIfMissing}
               />
             </div>
           ))}
@@ -989,7 +1354,29 @@ function QuickTodosWorkspace() {
       )}
       {quickPilot && tab === "archive" && !archived.length && <EmptyState type="todos" title="Archiv je prázdný" description="Dokončené položky najdeš tady."/>}
       {quickPilot && canEditContent && <button className="qq-shortcuts-btn" onClick={()=>setPanel("favorites")}><History size={16}/> Zkratky, historie a vlastní sady</button>}
-      {quickPilot && panel && canEditContent && <QuickPanel value={panel} onChange={handleAdd} onClose={()=>setPanel("")} input={input} setInput={setInput} onSubmit={submitItems} archived={archived} active={rawActive} prefs={prefs} savePrefs={savePrefs} canEdit={canEditContent} saving={saving} error={saveError}/>}
+      {quickPilot && panel && canEditContent && (
+        <QuickPanel
+          value={panel}
+          onChange={handleAdd}
+          onClose={() => setPanel("")}
+          input={input}
+          setInput={setInput}
+          onSubmit={submitItems}
+          archived={archived}
+          active={rawActive}
+          prefs={prefs}
+          savePrefs={savePrefs}
+          canEdit={canEditContent}
+          saving={saving}
+          error={saveError}
+          tags={allQuickTags}
+          dueDate={dueDate}
+          setDueDate={setDueDate}
+          tagsRaw={tagsRaw}
+          setTagsRaw={setTagsRaw}
+          onCreateTag={createWorkspaceTagIfMissing}
+        />
+      )}
     </div>
   );
 }

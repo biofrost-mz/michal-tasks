@@ -1,12 +1,25 @@
 import React, { useEffect, useRef, useState } from "react";
 import ZenteroLogo from "../brand/ZenteroLogo.jsx";
 import {
-  ArrowLeft, Check, CircleAlert, Eye, EyeOff, FolderKanban, KeyRound, Lock, Mail, MailCheck, NotebookPen, Sparkles, User, X,
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  CircleAlert,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Link2,
+  Mail,
+  MailCheck,
+  Moon,
+  Sun,
+  User,
+  X,
 } from "lucide-react";
 import { DesignRoot } from "../design/DesignRoot.jsx";
 import { Notice } from "../design/Feedback.jsx";
-import { SegmentedControl } from "../design/Controls.jsx";
 import Button from "../components/ui/Button.jsx";
+import AuthScene from "./AuthScene.jsx";
 import { useApp } from "../context/AppContext.jsx";
 import { useToast } from "../components/Toast.jsx";
 import { supabase } from "../supabase.js";
@@ -15,19 +28,17 @@ import {
 } from "./authLogic.js";
 import "./auth.css";
 
-// Přístup k účtu (etapa 7) v novém stylu: přihlášení heslem nebo odkazem,
-// registrace, zapomenuté heslo, nastavení nového hesla. Chyby u pole nebo pod tlačítkem.
+// Přístup k účtu (etapa 7 + redesign podle zentero-prihlaseni/preview.html):
+// přihlášení heslem nebo odkazem, registrace (včetně potvrzení hesla),
+// zapomenuté heslo a nastavení nového hesla.
 
-const FEATURES = [
-  { icon: <FolderKanban size={20} strokeWidth={1.75} aria-hidden="true" />, title: "Úkoly a projekty", text: "Stavy, termíny, priority a přehled toho, co hoří." },
-  { icon: <NotebookPen size={20} strokeWidth={1.75} aria-hidden="true" />, title: "Poznámky u projektů", text: "Zápisy a šablony vedle úkolů, ke kterým patří." },
-  { icon: <Sparkles size={20} strokeWidth={1.75} aria-hidden="true" />, title: "Plán dne s AI", text: "Návrh, čemu se dnes věnovat, z tvých vlastních úkolů." },
-];
-
-function TextField({ id, label, icon: Icon, error, hint, inputRef, trailing, ...input }) {
+function TextField({ id, label, labelAction, icon: Icon, error, hint, inputRef, trailing, ...input }) {
   return (
     <div className="zt-field">
-      <label htmlFor={id}>{label}</label>
+      <div className="ag-label-row">
+        <label htmlFor={id}>{label}</label>
+        {labelAction}
+      </div>
       <div className="input-wrap ag-input">
         {Icon && <Icon size={18} strokeWidth={1.75} className="input-wrap__icon" aria-hidden="true" />}
         <input
@@ -46,15 +57,15 @@ function TextField({ id, label, icon: Icon, error, hint, inputRef, trailing, ...
   );
 }
 
-function PasswordField({ id, label, value, onChange, error, autoComplete, inputRef, checklist = false }) {
+function PasswordField({ id, label, labelAction, value, onChange, error, autoComplete, inputRef, checklist = false, placeholder = "Zadej heslo" }) {
   const [show, setShow] = useState(false);
   const rules = passwordChecklist(value);
   return (
     <div className="ag-stack-sm">
       <TextField
-        id={id} label={label} icon={Lock} error={error} inputRef={inputRef}
+        id={id} label={label} labelAction={labelAction} icon={KeyRound} error={error} inputRef={inputRef}
         type={show ? "text" : "password"} value={value} onChange={(e) => onChange(e.target.value)}
-        autoComplete={autoComplete}
+        autoComplete={autoComplete} placeholder={placeholder}
         trailing={(
           <button type="button" className="ag-eye" onClick={() => setShow((v) => !v)} aria-label={show ? "Skrýt heslo" : "Zobrazit heslo"} title={show ? "Skrýt heslo" : "Zobrazit heslo"}>
             {show ? <EyeOff size={18} strokeWidth={1.75} /> : <Eye size={18} strokeWidth={1.75} />}
@@ -95,11 +106,18 @@ function Brand({ compact }) {
 }
 
 export default function AuthScreen({ recovery = false, sessionKnown = true, hasSession = false, invite = false, linkError = null, onRecoveryDone }) {
-  const { uiSettings, isMobile } = useApp();
+  const { uiSettings, updateUiSettings, dk, setDk, isMobile } = useApp();
   const toast = useToast();
+  const isDark = uiSettings?.mode === "dark" || (uiSettings?.mode !== "light" && !!dk);
+  const toggleTheme = () => {
+    const nextDark = !isDark;
+    setDk?.(nextDark);
+    updateUiSettings?.({ mode: nextDark ? "dark" : "light" });
+  };
   const [view, setView] = useState(recovery ? "reset" : linkError ? "magic" : "signin"); // signin | magic | signup | forgot | sent | reset
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [sending, setSending] = useState(false);
@@ -107,7 +125,7 @@ export default function AuthScreen({ recovery = false, sessionKnown = true, hasS
   const [formError, setFormError] = useState(null);
   const [sent, setSent] = useState(null); // { type: magic|signup|reset, email }
   const [resendIn, setResendIn] = useState(0);
-  const refs = { email: useRef(null), password: useRef(null), name: useRef(null), newPassword: useRef(null) };
+  const refs = { email: useRef(null), password: useRef(null), confirmPassword: useRef(null), name: useRef(null), newPassword: useRef(null) };
   const headingRef = useRef(null);
 
   useEffect(() => {
@@ -132,7 +150,7 @@ export default function AuthScreen({ recovery = false, sessionKnown = true, hasS
   // Zobrazí chyby u polí a zaměří první z nich.
   const fail = (fieldErrors) => {
     setErrors(fieldErrors);
-    const first = ["name", "email", "password", "newPassword"].find((k) => fieldErrors[k]);
+    const first = ["name", "email", "password", "confirmPassword", "newPassword"].find((k) => fieldErrors[k]);
     if (first) refs[first].current?.focus();
     return true;
   };
@@ -198,6 +216,8 @@ export default function AuthScreen({ recovery = false, sessionKnown = true, hasS
     if (err) fe.email = err;
     if (!password) fe.password = "Vyplň heslo.";
     else if (!isPasswordStrongEnough(password)) fe.password = "Heslo ještě nesplňuje pravidla níže.";
+    if (!confirmPassword) fe.confirmPassword = "Potvrď heslo.";
+    else if (confirmPassword !== password) fe.confirmPassword = "Hesla se neshodují.";
     if (Object.keys(fe).length) return fail(fe);
     setErrors({});
     return run(async () => {
@@ -282,33 +302,26 @@ export default function AuthScreen({ recovery = false, sessionKnown = true, hasS
     </header>
   );
 
-  const signinTabs = (
-    <SegmentedControl
-      label="Způsob přihlášení"
-      value={view === "magic" ? "magic" : "signin"}
-      onChange={(v) => go(v)}
-      options={[{ value: "signin", label: "Heslem" }, { value: "magic", label: "Odkazem e-mailem" }]}
-    />
-  );
-
   let body;
   if (view === "reset") {
     const expired = sessionKnown && !hasSession;
     body = (
       <>
-        {heading("Nastav nové heslo", expired ? null : "Zvol heslo, kterým se budeš přihlašovat.")}
+        {heading("Nové heslo", expired ? null : "Zvol nové heslo pro svůj účet.")}
         {!sessionKnown ? (
           <p className="ag-muted" role="status">Ověřuji odkaz z e-mailu…</p>
         ) : expired ? (
           <>
-            <Notice type="warning" title="Odkaz pro obnovu hesla vypršel">Odkaz už byl použit nebo je starý. Pošli si nový.</Notice>
-            <Button variant="primary" size="lg" className="ag-full" onClick={() => go("forgot")}>Poslat nový odkaz</Button>
+            <Notice type="warning" title="Odkaz už neplatí">Vyžádej si nový odkaz a otevři nejnovější zprávu ve schránce.</Notice>
+            <Button variant="primary" size="lg" className="ag-full ag-cta" onClick={() => go("forgot")}>Poslat nový odkaz</Button>
           </>
         ) : (
           <form className="ag-stack" onSubmit={updatePassword} noValidate>
             <PasswordField id="ag-new-password" label="Nové heslo" value={newPassword} onChange={setNewPassword} error={errors.newPassword} autoComplete="new-password" inputRef={refs.newPassword} checklist />
             <FormError>{formError}</FormError>
-            <Button type="submit" variant="primary" size="lg" className="ag-full" loading={sending}>{sending ? "Ukládám…" : "Uložit nové heslo"}</Button>
+            <Button type="submit" variant="primary" size="lg" className="ag-full ag-cta" loading={sending}>
+              {sending ? "Ukládám…" : "Uložit nové heslo"}
+            </Button>
           </form>
         )}
       </>
@@ -341,51 +354,85 @@ export default function AuthScreen({ recovery = false, sessionKnown = true, hasS
     body = (
       <>
         <button type="button" className="ag-back" onClick={() => go("signin")}><ArrowLeft size={18} strokeWidth={1.75} aria-hidden="true" /> Zpět na přihlášení</button>
-        {heading("Zapomenuté heslo", "Pošleme ti odkaz, přes který si nastavíš nové heslo.")}
+        {heading("Zapomenuté heslo", "Zadej e-mail svého účtu. Pošleme ti odkaz pro nastavení nového hesla.")}
         <form className="ag-stack" onSubmit={sendReset} noValidate>
           {emailField(true)}
           <FormError>{formError}</FormError>
-          <Button type="submit" variant="primary" size="lg" className="ag-full" loading={sending}>{sending ? "Odesílám…" : "Poslat odkaz"}</Button>
+          <Button type="submit" variant="primary" size="lg" className="ag-full ag-cta" loading={sending}>
+            {sending ? "Odesílám…" : "Poslat odkaz pro obnovu"}
+            {!sending && <ArrowRight size={17} strokeWidth={2} aria-hidden="true" />}
+          </Button>
         </form>
       </>
     );
   } else if (view === "signup") {
     body = (
       <>
-        {heading("Vytvořit účet", "Stačí jméno, e-mail a heslo. Pak potvrdíš e-mail.")}
+        <button type="button" className="ag-back" onClick={() => go("signin")}><ArrowLeft size={18} strokeWidth={1.75} aria-hidden="true" /> Zpět na přihlášení</button>
+        {heading("Vytvoř si účet", "Začni s vlastním prostorem v Zenteru.")}
         <form className="ag-stack" onSubmit={signUp} noValidate>
-          <TextField id="ag-name" label="Jméno" icon={User} error={errors.name} inputRef={refs.name} autoComplete="name" placeholder="Jan Novák" value={fullName} onChange={(e) => setFullName(e.target.value)} />
+          <TextField id="ag-name" label="Jméno a příjmení" icon={User} error={errors.name} inputRef={refs.name} autoComplete="name" placeholder="Eva Malá" value={fullName} onChange={(e) => setFullName(e.target.value)} />
           {emailField()}
           <PasswordField id="ag-password" label="Heslo" value={password} onChange={setPassword} error={errors.password} autoComplete="new-password" inputRef={refs.password} checklist />
+          <PasswordField id="ag-password-confirm" label="Heslo znovu" value={confirmPassword} onChange={setConfirmPassword} error={errors.confirmPassword} autoComplete="new-password" inputRef={refs.confirmPassword} placeholder="Zadej heslo znovu" />
           <FormError>{formError}</FormError>
-          <Button type="submit" variant="primary" size="lg" className="ag-full" loading={sending}>{sending ? "Vytvářím účet…" : "Vytvořit účet"}</Button>
+          <Button type="submit" variant="primary" size="lg" className="ag-full ag-cta" loading={sending}>
+            {sending ? "Vytvářím účet…" : "Vytvořit účet"}
+            {!sending && <ArrowRight size={17} strokeWidth={2} aria-hidden="true" />}
+          </Button>
         </form>
         <p className="ag-switch">Už máš účet? <button type="button" className="ag-link" onClick={() => go("signin")}>Přihlásit se</button></p>
       </>
     );
-  } else {
-    const magic = view === "magic";
+  } else if (view === "magic") {
     body = (
       <>
-        {heading("Přihlášení", magic ? "Pošleme ti odkaz, kterým se přihlásíš bez hesla." : "Přihlas se e-mailem a heslem.")}
-        {signinTabs}
-        <form className="ag-stack" onSubmit={magic ? sendMagic : signIn} noValidate>
+        <button type="button" className="ag-back" onClick={() => go("signin")}><ArrowLeft size={18} strokeWidth={1.75} aria-hidden="true" /> Zpět na přihlášení</button>
+        {heading("Přihlášení bez hesla", "Na e-mail ti přijde jednorázový odkaz pro přihlášení.")}
+        <form className="ag-stack" onSubmit={sendMagic} noValidate>
           {emailField(true)}
-          {!magic && (
-            <div className="ag-stack-sm">
-              <PasswordField id="ag-password" label="Heslo" value={password} onChange={setPassword} error={errors.password} autoComplete="current-password" inputRef={refs.password} />
-              <button type="button" className="ag-link ag-right" onClick={() => go("forgot")}>Zapomenuté heslo?</button>
-            </div>
-          )}
           <FormError>{formError}</FormError>
           {formError && /nemáme účet/.test(formError) && (
             <button type="button" className="ag-link" onClick={() => go("signup")}>Vytvořit účet s tímto e-mailem</button>
           )}
-          <Button type="submit" variant="primary" size="lg" className="ag-full" loading={sending}>
-            {sending ? (magic ? "Odesílám…" : "Přihlašuji…") : magic ? "Poslat odkaz" : "Přihlásit se"}
+          <Button type="submit" variant="primary" size="lg" className="ag-full ag-cta" loading={sending}>
+            {sending ? "Odesílám…" : "Poslat přihlašovací odkaz"}
+            {!sending && <ArrowRight size={17} strokeWidth={2} aria-hidden="true" />}
           </Button>
         </form>
-        <p className="ag-switch">Nemáš účet? <button type="button" className="ag-link" onClick={() => go("signup")}>Vytvořit účet</button></p>
+      </>
+    );
+  } else {
+    body = (
+      <>
+        {heading("Vítej zpátky", "Přihlas se do svého prostoru.")}
+        <form className="ag-stack" onSubmit={signIn} noValidate>
+          {emailField(true)}
+          <PasswordField
+            id="ag-password"
+            label="Heslo"
+            labelAction={<button type="button" className="ag-link ag-label-link" onClick={() => go("forgot")}>Zapomenuté heslo?</button>}
+            value={password}
+            onChange={setPassword}
+            error={errors.password}
+            autoComplete="current-password"
+            inputRef={refs.password}
+          />
+          <FormError>{formError}</FormError>
+          {formError && /nemáme účet/.test(formError) && (
+            <button type="button" className="ag-link" onClick={() => go("signup")}>Vytvořit účet s tímto e-mailem</button>
+          )}
+          <Button type="submit" variant="primary" size="lg" className="ag-full ag-cta" loading={sending}>
+            {sending ? "Přihlašuji…" : "Přihlásit se"}
+            {!sending && <ArrowRight size={17} strokeWidth={2} aria-hidden="true" />}
+          </Button>
+        </form>
+        <div className="ag-divider" aria-hidden="true"><span>nebo</span></div>
+        <Button type="button" variant="secondary" size="lg" className="ag-full ag-magic-btn" onClick={() => go("magic")}>
+          <Link2 size={17} strokeWidth={1.85} aria-hidden="true" />
+          Přihlásit se odkazem
+        </Button>
+        <p className="ag-switch">Ještě nemáš účet? <button type="button" className="ag-link" onClick={() => go("signup")}>Zaregistrovat se</button></p>
       </>
     );
   }
@@ -394,32 +441,32 @@ export default function AuthScreen({ recovery = false, sessionKnown = true, hasS
   const showLinkError = linkError && (view === "signin" || view === "magic");
 
   return (
-    <DesignRoot settings={uiSettings} className="ag-root">
-      {!isMobile && (
-        <aside className="ag-brand" aria-label="O aplikaci">
-          <Brand />
-          <p className="ag-claim">Úkoly, projekty a poznámky na jednom místě. Klidně, přehledně a bez šumu.</p>
-          <ul className="ag-features">
-            {FEATURES.map(({ icon, title, text }) => (
-              <li key={title}>
-                <span className="ag-feature-mark">{icon}</span>
-                <span><strong>{title}</strong><span>{text}</span></span>
-              </li>
-            ))}
-          </ul>
-        </aside>
-      )}
+    <DesignRoot settings={{ ...uiSettings, mode: isDark ? "dark" : "light" }} className="ag-root">
+      <header className="ag-topbar">
+        <Brand compact={isMobile} />
+        <button
+          type="button"
+          className="ag-theme-btn"
+          aria-label={isDark ? "Přepnout na světlý režim" : "Přepnout na tmavý režim"}
+          title={isDark ? "Světlý režim" : "Tmavý režim"}
+          onClick={toggleTheme}
+        >
+          {isDark ? <Sun size={18} strokeWidth={1.85} /> : <Moon size={18} strokeWidth={1.85} />}
+        </button>
+      </header>
       <main className="ag-main">
-        {isMobile && <Brand compact />}
-        <section className="ag-card" data-view={view}>
-          {showInvite && (
-            <Notice type="info" title="Máš pozvánku do sdíleného prostoru">
-              Přihlas se, nebo si vytvoř účet. Prostor se pak otevře sám.
-            </Notice>
-          )}
-          {showLinkError && <Notice type="warning" title="Odkaz nefunguje">{linkError}</Notice>}
-          {body}
-        </section>
+        <div className="ag-shell">
+          {!isMobile && <AuthScene dark={isDark} />}
+          <section className="ag-card" data-view={view}>
+            {showInvite && (
+              <Notice type="info" title="Máš pozvánku do sdíleného prostoru">
+                Přihlas se, nebo si vytvoř účet. Prostor se pak otevře sám.
+              </Notice>
+            )}
+            {showLinkError && <Notice type="warning" title="Odkaz nefunguje">{linkError}</Notice>}
+            {body}
+          </section>
+        </div>
       </main>
     </DesignRoot>
   );
