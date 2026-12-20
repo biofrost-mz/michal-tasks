@@ -117,6 +117,13 @@ try {
     const modal = page.locator(".zd [role=dialog]").last();
     const close = () => page.keyboard.press("Escape");
     await snap("today");
+    if (width === 1440) {
+      await root.locator(".row .metaAction.due").first().click();
+      const due = page.getByRole("dialog", { name: "Termín závazku", exact: true });
+      await due.waitFor();
+      await due.getByRole("button", { name: "Zavřít nabídku" }).click();
+      await page.getByRole("button", { name: "Zavřít detail úkolu" }).click();
+    }
     if (width <= 620) {
       const stats = root.locator("#metrics");
       assert(

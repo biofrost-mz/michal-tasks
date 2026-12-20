@@ -1,3 +1,4 @@
+import { openNativeDatePicker } from "../../utils/openNativeDatePicker.js";
 import { scheduled } from "./today";
 import { useState } from "react";
 import {
@@ -388,6 +389,7 @@ export function Batch({ data, text, commit, active, doneToday }) {
                       Termín
                       <input
                         type="date"
+                        onClick={openNativeDatePicker}
                         value={t.due}
                         onChange={(e) => update(t, { due: e.target.value })}
                       />

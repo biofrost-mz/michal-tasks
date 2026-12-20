@@ -203,7 +203,13 @@ export function AppProvider({ children }) {
   const [openNoteId, setOpenNoteId] = useState(null);
   const [cmdOpen, setCmdOpen] = useState(false);
 
-  const [taskDetail, setTaskDetail] = useState(null);
+  const [{ id: taskDetail, section: taskDetailSection }, setTaskDetailRequest] = useState({
+    id: null,
+    section: null,
+  });
+  const setTaskDetail = useCallback((id, section = null) => {
+    setTaskDetailRequest({ id, section: id ? section : null });
+  }, []);
   const [search, setSearch] = useState("");
   const [dashFilter, setDashFilter] = useState(null);
 
@@ -569,7 +575,7 @@ export function AppProvider({ children }) {
     setPage("notes");
     setOpenNoteId(id);
     setTaskDetail(null);
-  }, [setPage]);
+  }, [setPage, setTaskDetail]);
 
   const updateProfileDisplayName = useCallback(async (displayName) => {
     const trimmed = displayName.trim();
@@ -640,6 +646,7 @@ export function AppProvider({ children }) {
     setSelProject,
     openProject,
     taskDetail,
+    taskDetailSection,
     setTaskDetail,
     search,
     setSearch,
@@ -707,7 +714,7 @@ export function AppProvider({ children }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [t, dk, uiSettings, loaded, loadError, dataLoadedAt, onboarding, completeOnboarding, notesLoadError, projects, deletedProjects, tasks, deletedTasks, tags,
     notes, deletedNotes, quickTodos, attachments, workspaces, activeWorkspaceId, workspaceMembers,
-    page, selProject, taskDetail, search, dashFilter, tasksPageFilter, openNoteId, cmdOpen,
+    page, selProject, taskDetail, taskDetailSection, search, dashFilter, tasksPageFilter, openNoteId, cmdOpen,
     isMobile, errorQueue, userId, userEmail, isSystemAdmin, systemAdminKnown, undoAvailable, canEditContent, canDeleteProject,
     setDk, updateUiSettings, saveAppearance, settingsStatus, reloadSettings, setLoadError, setLoaded, updateProfileDisplayName, pushUndo, popUndo,
     addProject, updateProject, deleteProject, restoreProject, hardDeleteProject, reorderProjects,

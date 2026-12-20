@@ -1,3 +1,4 @@
+import { openNativeDatePicker } from "../../utils/openNativeDatePicker.js";
 import { initialPicks } from "./model.js";
 import { Chip, TagPicker, allTags } from "./tags";
 import * as D from "@radix-ui/react-dialog";
@@ -52,48 +53,58 @@ export function Row({ t, data, open, update }) {
       >
         <Dot status={t.status} />
       </button>
-      <button
-        className="taskTitle"
-        onPointerDown={(e) => {
-          if (e.button === 0) ref.current = setTimeout(more, 550);
-        }}
-        onPointerUp={stop}
-        onPointerCancel={stop}
-        onPointerLeave={stop}
-        onClick={() => open("Detail", t.id)}
-      >
-        <b>{t.title}</b>
-        {t.desc && <small>{t.desc}</small>}
+      <div className="taskTitle">
+        <button
+          type="button"
+          className="taskTitleLink"
+          onPointerDown={(e) => {
+            if (e.button === 0) ref.current = setTimeout(more, 550);
+          }}
+          onPointerUp={stop}
+          onPointerCancel={stop}
+          onPointerLeave={stop}
+          onClick={() => open("Detail", t.id)}
+        >
+          <b>{t.title}</b>
+          {t.desc && <small>{t.desc}</small>}
+        </button>
         <div className="meta">
           {p && (
-            <span style={{ "--tone": p.color }}>
+            <button type="button" className="metaAction" style={{ "--tone": p.color }}
+              onClick={() => data.detail(t.id, "project")} aria-label={"Projekt · " + t.title}>
               <ProjectGlyph project={p} />
               {p.name}
-            </span>
+            </button>
           )}
           {t.due && (
-            <span className="due">
+            <button type="button" className="metaAction due" onClick={() => data.detail(t.id, "due")}
+              aria-label={"Termín · " + t.title}>
               <CalendarDays />
               {when(t.due)}
-            </span>
+            </button>
           )}
-          <span>
+          <button type="button" className="metaAction" onClick={() => data.detail(t.id, "estimate")}
+            aria-label={"Odhad · " + t.title}>
             <Clock />
             {t.min ? duration(t.min) : "Bez odhadu"}
-          </span>
+          </button>
           {t.steps.length > 0 && (
-            <span>
+            <button type="button" className="metaAction" onClick={() => data.detail(t.id, "subtasks")}
+              aria-label={"Podúkoly · " + t.title}>
               <ListChecks />
               {t.steps.filter((s) => s.done).length}/{t.steps.length}
-            </span>
+            </button>
           )}
           {t.recurrence && <Repeat />}
-          {t.tags.slice(0, 2).map((tag) => (
-            <Chip key={tag} name={tag} data={data} />
-          ))}
-          {t.tags.length > 2 && "+" + (t.tags.length - 2)}
+          {t.tags.length > 0 && (
+            <button type="button" className="metaAction metaTags" aria-label={"Štítky · " + t.title}
+              onClick={() => data.detail(t.id, "tags")}>
+              {t.tags.slice(0, 2).map((tag) => <Chip key={tag} name={tag} data={data} />)}
+              {t.tags.length > 2 && "+" + (t.tags.length - 2)}
+            </button>
+          )}
         </div>
-      </button>
+      </div>
       <button
         className={"flag " + t.priority}
         aria-label={"Priorita · " + t.title}
@@ -310,6 +321,7 @@ export function Editor({ data, save, t, back, update }) {
             Termín
             <input
               type="date"
+              onClick={openNativeDatePicker}
               value={draft.due}
               onChange={(e) =>
                 patch({ due: e.target.value, remindAt: null, remind: "" })

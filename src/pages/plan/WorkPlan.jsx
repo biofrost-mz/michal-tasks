@@ -1,3 +1,4 @@
+import { openNativeDatePicker } from "../../utils/openNativeDatePicker.js";
 import { useEffect, useRef, useState } from "react";
 import {
   CalendarRange,
@@ -657,6 +658,7 @@ function Calendar({ app }) {
                       {i ? "Termín odevzdání" : "Den práce"}
                       <input
                         type="date"
+                        onClick={openNativeDatePicker}
                         value={edit[k]}
                         onChange={(e) =>
                           draft({ ...edit, [k]: e.target.value })

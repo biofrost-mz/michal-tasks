@@ -117,9 +117,9 @@ export function useDashboard(app, close) {
       schedule.plan.capacity,
       schedule.plan.exceptions,
     ),
-    detail: (id) => {
+    detail: (id, section) => {
       close();
-      app.setTaskDetail(id);
+      app.setTaskDetail(id, section);
     },
   };
   function patch(v) {

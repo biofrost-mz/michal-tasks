@@ -16,6 +16,7 @@ import {
   ChevronDown,
   Check,
   ArrowRight,
+  Tags,
 } from "lucide-react";
 import QuickAdd from "../../components/QuickAdd.jsx";
 import ProjectAssistant from "./ProjectAssistant.jsx";
@@ -35,13 +36,16 @@ import {
 import { formatEstimate } from "../../utils/taskDetailFields.js";
 import { dateLabel, fold } from "../tasks/collection.js";
 import { begin } from "./drag.js";
+import { openNativeDatePicker } from "../../utils/openNativeDatePicker.js";
 import { formatDate } from "../../locale.js";
 
-export function Due({ task: t, today }) {
+export function Due({ task: t, today, onClick }) {
   const date = t.dueDate;
+  const Element = onClick ? "button" : "small";
   return (
-    <small
-      className="pj-due"
+    <Element
+      className={onClick ? "pj-due pj-meta-action" : "pj-due"}
+      {...(onClick ? { type: "button", onClick, "aria-label": "Termín · " + t.title } : {})}
       data-when={
         date && t.status !== "done"
           ? date < today
@@ -54,7 +58,7 @@ export function Due({ task: t, today }) {
     >
       <CalendarDays size={13} />
       {dateLabel(date, today)}
-    </small>
+    </Element>
   );
 }
 function Add({ app, p, status = "todo", close }) {
@@ -107,6 +111,7 @@ function Add({ app, p, status = "todo", close }) {
         <input
           aria-label="Termín"
           type="date"
+          onClick={openNativeDatePicker}
           disabled={busy}
           value={date}
           onChange={(e) => setDate(e.target.value)}
@@ -275,7 +280,8 @@ function Tasks({ p, app, today, board, boardRef }) {
     if (status && ["ArrowLeft", "ArrowRight"].includes(e.key)) move(t, status);
   }
   function row(t) {
-    const label = tag(t);
+    const labels = t.tagIds.map((id) => app.tags.find((item) => item.id === id)).filter(Boolean);
+    const shownLabels = labels.slice(0, 2);
     return (
       <div
         key={t.id}
@@ -329,27 +335,35 @@ function Tasks({ p, app, today, board, boardRef }) {
             change={(priority) => app.updateTask(t.id, { priority })}
           />
         </div>
-        <Due task={t} today={today} />
-        <small className="pj-time">
-          {t.estimateMinutes ? (
+        <Due task={t} today={today} onClick={app.canEditContent ? () => app.setTaskDetail(t.id, "due") : undefined} />
+        <button
+          type="button"
+          className="pj-time pj-meta-action"
+          disabled={!app.canEditContent}
+          aria-label={"Odhad · " + t.title}
+          onClick={() => app.setTaskDetail(t.id, "estimate")}
+        >
+          <Clock size={13} />
+          {t.estimateMinutes ? formatEstimate(t.estimateMinutes) : "—"}
+        </button>
+        <button
+          type="button"
+          className="pj-tag pj-meta-action"
+          aria-label={"Štítky · " + t.title}
+          title={labels.map((label) => label.name).join(", ") || "Přidat štítek"}
+          onClick={() => app.setTaskDetail(t.id, "tags")}
+        >
+          {shownLabels.length ? (
             <>
-              <Clock size={13} />
-              {formatEstimate(t.estimateMinutes)}
+              {shownLabels.map((label) => (
+                <small key={label.id} style={{ "--tag-color": label.color || "var(--zt-action)" }}>
+                  <i aria-hidden="true" />{label.name}
+                </small>
+              ))}
+              {labels.length > shownLabels.length && <small className="pj-tag-more">+{labels.length - shownLabels.length}</small>}
             </>
-          ) : !board ? (
-            "—"
-          ) : null}
-        </small>
-        <span className="pj-tag">
-          {label ? (
-            <small>
-              {label.name}
-              {t.tagIds.length > 1 ? " +" + (t.tagIds.length - 1) : ""}
-            </small>
-          ) : !board ? (
-            "—"
-          ) : null}
-        </span>
+          ) : <span className="pj-empty-tag"><Tags size={14} /> Štítky</span>}
+        </button>
       </div>
     );
   }

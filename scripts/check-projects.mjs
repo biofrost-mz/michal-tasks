@@ -7,9 +7,14 @@ import { fixture } from "./task-fixture.mjs";
 const extra = `
 window.inserts=[]
 const original=supabase.from
-supabase.from=(table)=>new Proxy(original(table),{get(target,key){if(key==="insert")return row=>{window.inserts.push({table,row});return {error:null,select:()=>Promise.resolve({data:[{id:row.id}],error:null})}};return target[key]}})
+supabase.from=(table)=>new Proxy(original(table),{get(target,key){if(table==="task_tags"&&key==="select")return ()=>({in:(_,ids)=>Promise.resolve({data:ids.filter(id=>id==="ex01").flatMap(task_id=>["tag1","tag2","tag3"].map(tag_id=>({task_id,tag_id}))),error:null})});if(key==="insert")return row=>{window.inserts.push({table,row});return {error:null,select:()=>Promise.resolve({data:[{id:row.id}],error:null})}};return target[key]}})
 data["ws-b"].projects=[{id:"b1",name:"Dům",status:"active",workspace_id:"ws-b",owner:user.id}]
 const space=data["ws-a"]
+space.tags=[
+  {id:"tag1",name:"IT",color:"#e5ab00",workspace_id:"ws-a",owner:user.id},
+  {id:"tag2",name:"Web OC",color:"#80bc00",workspace_id:"ws-a",owner:user.id},
+  {id:"tag3",name:"Elischka",color:"#ee7928",workspace_id:"ws-a",owner:user.id},
+]
 space.projects[0].description="Nový web a vizuální identita studia [color:#00855d]"
 space.notes=[{id:"n1",title:"Podklady pro grafika",content:"<b>Podklady</b> do pátku",extra_project_ids:["p1"],primary_task_id:"t1",workspace_id:"ws-a"},{id:"n2",title:"Soukromá poznámka",workspace_id:"ws-a"}]
 const names=["Edice Sever","Kavárna Vlnka","Zentero","Portréty 2027","Domov"]
@@ -51,6 +56,10 @@ try {
     await context.addInitScript(() => {
       localStorage.setItem("lastWorkspaceId", "ws-a");
       localStorage.setItem("mt3:onboarding_done", "1");
+      window.datePickerCalls = 0;
+      HTMLInputElement.prototype.showPicker = function () {
+        if (this.type === "date") window.datePickerCalls++;
+      };
     });
     await context.route("**/*", (route) => {
       const url = new URL(route.request().url());
@@ -89,6 +98,13 @@ try {
       root.getByRole("button", { name, exact: true }).first().click();
     const root = page.locator(".pj-page");
     await snap("grid");
+    if (width === 1440) {
+      await root.locator(".pj-next").getByRole("button", { name: /^Termín ·/ }).first().click();
+      const due = page.getByRole("dialog", { name: "Termín závazku", exact: true });
+      await due.waitFor();
+      await due.getByRole("button", { name: "Zavřít nabídku" }).click();
+      await page.getByRole("button", { name: "Zavřít detail úkolu" }).click();
+    }
     await root.locator(".pj-star").first().click();
     await root.getByRole("button", { name: "Seznam", exact: true }).click();
     await snap("list");
@@ -127,6 +143,25 @@ try {
     await root.locator(".pj-panel").waitFor();
     await snap("tasks");
     if (width === 1440) {
+      await root.locator(".pj-add .pj-date").click();
+      assert.equal(await page.evaluate(() => window.datePickerCalls), 1);
+      const taskRow = root.locator('[data-id="ex01"]');
+      await taskRow.getByRole("button", { name: "Štítky · Publikovat web" }).click();
+      const sheet = page.getByRole("dialog", { name: "Štítky", exact: true });
+      await sheet.waitFor();
+      assert.equal(await sheet.getByRole("option", { selected: true }).count(), 3);
+      await page.screenshot({path: dir + "/project-tags" + width + ".png"});
+      await sheet.getByRole("button", { name: "Hotovo" }).click();
+      await page.getByRole("button", { name: "Zavřít detail úkolu" }).click();
+      await taskRow.getByRole("button", { name: "Termín · Publikovat web" }).click();
+      const due = page.getByRole("dialog", { name: "Termín závazku", exact: true });
+      await due.waitFor();
+      await due.locator(".td-date-picker-wrap > svg").click();
+      assert.equal(await page.evaluate(() => window.datePickerCalls), 2);
+      await due.getByRole("button", { name: "Zavřít nabídku" }).click();
+      await page.getByRole("button", { name: "Zavřít detail úkolu" }).click();
+    }
+    if (width === 1440) {
       await root.getByLabel("Nový úkol", { exact: true }).fill("Ověřit náhled");
       await click("Přidat úkol");
       await page.waitForFunction(() =>
@@ -145,7 +180,13 @@ try {
     const first = root.locator('[data-id="ex01"]');
     const dest = root.locator('[data-lane="doing"]');
     if (width === 1440) {
-      await first.dragTo(dest, { targetPosition: { x: 80, y: 205 } });
+      await first.getByRole("button", { name: "Odhad · Publikovat web" }).click();
+      const estimate = page.getByRole("dialog", { name: "Odhad práce", exact: true });
+      await estimate.waitFor();
+      await page.keyboard.press("Escape");
+      await estimate.waitFor({ state: "detached" });
+      await page.getByRole("button", { name: "Zavřít detail úkolu" }).click();
+      await first.locator(".pj-grip").dragTo(dest, { targetPosition: { x: 80, y: 205 } });
       await dest.locator('[data-id="ex01"]').waitFor();
       await click("Vrátit přesun");
       await root.locator('[data-lane="todo"] [data-id="ex01"]').waitFor();
@@ -170,7 +211,8 @@ try {
         });
       await touch("touchStart", grip.y + 10);
       await touch("touchMove", grip.y + 50);
-      await touch("touchMove", grip.y + 145);
+      const next = await root.locator('[data-id="ex02"]').boundingBox();
+      await touch("touchMove", next.y + next.height - 4);
       await touch("touchEnd");
       await page.waitForFunction(() => window.reorders.length > 0);
       assert.equal(

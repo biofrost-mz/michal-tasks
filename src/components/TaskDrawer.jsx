@@ -54,6 +54,7 @@ import AttachmentsMiniList from './AttachmentsMiniList.jsx'
 import NotesMiniList from './NotesMiniList.jsx'
 import AITaskAssist from './AITaskAssist.jsx'
 import AssigneeSelector from './task-drawer/AssigneeSelector.jsx'
+import { openNativeDatePicker } from "../utils/openNativeDatePicker.js";
 import DetailSheet from './task-drawer/DetailSheet.jsx'
 import FollowupSheetBody from './task-drawer/FollowupSheetBody.jsx'
 import TagsPickerSheet from './task-drawer/TagsPickerSheet.jsx'
@@ -93,7 +94,7 @@ export default function TaskDrawer() {
 }
 
 function TaskDrawerContent() {
-  const { tasks, projects, tags, addTag, updateTask, deleteTask, addTask, addProject, taskDetail, setTaskDetail, isMobile, canEditContent, userId, activeWorkspaceId, workspaceMembers } = useApp();
+  const { tasks, projects, tags, addTag, updateTask, deleteTask, addTask, addProject, taskDetail, taskDetailSection, setTaskDetail, isMobile, canEditContent, userId, activeWorkspaceId, workspaceMembers } = useApp();
   const {value:space} = useSpaceSettings(userId,activeWorkspaceId);
   const toast = useToast();
   const confirm = useConfirm();
@@ -114,7 +115,10 @@ function TaskDrawerContent() {
   const [followupTone, setFollowupTone] = useState("friendly");
   const [followupDraft, setFollowupDraft] = useState(null);
   const [recordingFollowup, setRecordingFollowup] = useState(false);
-  const [detailModal,setDetailModal]=useState("");
+  const [detailModal,setDetailModal]=useState(() => {
+    if (!taskDetailPilot || !["tags", "due", "estimate", "project"].includes(taskDetailSection)) return "";
+    return taskDetailSection === "tags" || canEditContent ? taskDetailSection : "";
+  });
   const [scrolled,setScrolled]=useState(false);
   const [descExpanded,setDescExpanded]=useState(false);
   const [commExpanded,setCommExpanded]=useState(false);
@@ -246,7 +250,16 @@ function TaskDrawerContent() {
     const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
     const visible = () => [...(dialog?.querySelectorAll(FOCUSABLE) || [])].filter((el) => el.offsetParent !== null);
 
-    const tid = setTimeout(() => { (visible()[0] || dialog)?.focus?.(); }, 30);
+    const tid = setTimeout(() => {
+      if (detailModalRef.current) return;
+      if (taskDetailSection === "subtasks") {
+        const subtasks = dialog?.querySelector(".td-subtasks");
+        subtasks?.scrollIntoView({ block: "start" });
+        subtasks?.querySelector("button")?.focus({ preventScroll: true });
+        return;
+      }
+      (visible()[0] || dialog)?.focus?.();
+    }, 30);
     const onKey = (e) => {
       if (taskDetailPilot && (detailModalRef.current || e.target.closest?.(".zt-dialog,.zt-options,.td-sheet"))) return;
       if (e.key === "Escape") { e.stopPropagation(); closeRef.current?.(); return; }
@@ -264,7 +277,7 @@ function TaskDrawerContent() {
       document.removeEventListener("keydown", onKey, true);
       if (prevFocused && typeof prevFocused.focus === "function") prevFocused.focus();
     };
-  }, [taskDetail]);
+  }, [taskDetail, taskDetailSection]);
 
   if (!task) return null;
 
@@ -1390,16 +1403,18 @@ function TaskDrawerContent() {
                   <button type="button" className="td-due-chip" onClick={() => { s({ dueDate: shiftDateKey(7) }); setDetailModal(""); }}>Za týden</button>
                 </div>
                 <span className="td-due-other-label">Jiný termín</span>
-                <div className="td-date-picker-wrap">
+                <label className="td-date-picker-wrap">
                   <CalendarClock size={18} aria-hidden="true" />
                   <input
                     id="td-due-field"
+                    aria-label="Termín"
                     type="date"
+                    onClick={openNativeDatePicker}
                     value={task.dueDate || ""}
                     disabled={!canEditContent}
                     onChange={(e) => s({ dueDate: e.target.value || null })}
                   />
-                </div>
+                </label>
                 {task.dueDate && canEditContent && (
                   <button
                     type="button"

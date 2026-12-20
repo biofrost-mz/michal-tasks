@@ -266,3 +266,9 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - Na telefonu průběh projektu zůstává viditelný i v Kanbanu; navigace sloupců je nad záložkami.
 - Projektový zápisník má rychlé zadání názvu, oddělený výběr rozsahu a karty s vazbou na úkol nebo projekt.
 - Ověření v prohlížeči přes `test:projects`, včetně režimu jen pro čtení, přesouvání, mobilu a původního obalu. Živý zápis a fyzický iPhone nebyly v rámci této úpravy testovány.
+
+### Verze 2.5.1 · Interakce a čitelnost projektových úkolů
+
+- Ovládání štítků, termínu a odhadu otevírá přímo odpovídající editor v detailu úkolu. Kanban zachovává přesouvání myší i dotykem.
+- Štítky mají vlastní barvy a mezery, vybrané řádky v nabídkách samostatné obrysy.
+- Nativní kalendář je dostupný z piktogramu při zadávání i úpravě termínu. Prohlížečový test ověřuje vyvolání nativního výběru a otevření příslušného detailu.

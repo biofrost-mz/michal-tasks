@@ -457,14 +457,21 @@ export default function ProjectStudio({ app, detail, renderGenerator }) {
                       </div>
                       <Progress p={p} />
                       {p.next ? (
-                        <button
-                          className="pj-next"
-                          onClick={() => app.setTaskDetail(p.next.id)}
-                        >
-                          <StatusGlyph status={p.next.status} />
-                          <span>{p.next.title}</span>
-                          <Due task={p.next} today={today} />
-                        </button>
+                        <div className="pj-next">
+                          <button
+                            type="button"
+                            className="pj-next-task"
+                            onClick={() => app.setTaskDetail(p.next.id)}
+                          >
+                            <StatusGlyph status={p.next.status} />
+                            <span>{p.next.title}</span>
+                          </button>
+                          <Due
+                            task={p.next}
+                            today={today}
+                            onClick={can ? () => app.setTaskDetail(p.next.id, "due") : undefined}
+                          />
+                        </div>
                       ) : (
                         <span className="pj-next">
                           <Check size={16} />

@@ -2,7 +2,7 @@ export function begin(e, move) {
   if (
     e.button !== 0 ||
     !e.isPrimary ||
-    e.target.closest(".pj-pick") ||
+    e.target.closest(".pj-pick, .pj-meta-action") ||
     (e.pointerType !== "mouse" && !e.target.closest(".pj-grip"))
   )
     return;

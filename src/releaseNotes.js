@@ -3,6 +3,16 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "2.5.1",
+    date: "2026-12-20",
+    title: "Interaktivnější projektové úkoly",
+    items: [
+      "Karty Kanbanu mají čitelnější štítky a samostatné ovládání priority, odhadu a termínu.",
+      "Kliknutí na štítky, termín nebo odhad otevře příslušnou část detailu úkolu také z projektového seznamu a Přehledu.",
+      "Kalendář reaguje na kliknutí na celé datum a vybrané štítky mají oddělené obrysy.",
+    ],
+  },
+  {
     version: "2.5.0",
     date: "2026-12-20",
     title: "Projekty podle schváleného návrhu",

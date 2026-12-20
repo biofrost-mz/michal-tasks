@@ -23,6 +23,7 @@ export default function DetailSheet({
   useEffect(() => {
     if (!open) return;
     const prevFocused = document.activeElement;
+    const drawer = sheetRef.current?.closest(".td-detail");
 
     const focusTimer = setTimeout(() => {
       const node = sheetRef.current;
@@ -31,11 +32,23 @@ export default function DetailSheet({
     }, 20);
 
     const onKeyDown = (e) => {
-      if (e.key !== "Escape") return;
       if (e.target?.closest?.(".zt-dialog, .zt-options")) return;
-      e.preventDefault();
-      e.stopPropagation();
-      onCloseRef.current?.();
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        onCloseRef.current?.();
+      } else if (e.key === "Tab") {
+        const sheet = sheetRef.current;
+        const focusable = [...(sheet?.querySelectorAll('button:not(:disabled), input:not(:disabled), textarea:not(:disabled), select:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])') || [])]
+          .filter((element) => element.offsetParent !== null);
+        const first = focusable[0];
+        const last = focusable.at(-1);
+        if (!first) return;
+        if (!sheet.contains(document.activeElement) || document.activeElement === sheet || (e.shiftKey && document.activeElement === first) || (!e.shiftKey && document.activeElement === last)) {
+          e.preventDefault();
+          (e.shiftKey ? last : first).focus();
+        }
+      }
     };
 
     // Capture on window so Escape closes only the active sheet before TaskDrawer sees it.
@@ -43,8 +56,9 @@ export default function DetailSheet({
     return () => {
       clearTimeout(focusTimer);
       window.removeEventListener("keydown", onKeyDown, true);
-      if (prevFocused && prevFocused.isConnected && typeof prevFocused.focus === "function") {
-        prevFocused.focus({ preventScroll: true });
+      const restore = drawer?.isConnected && !drawer.contains(prevFocused) ? drawer : prevFocused;
+      if (restore?.isConnected && typeof restore.focus === "function") {
+        restore.focus({ preventScroll: true });
       }
     };
   }, [open]);

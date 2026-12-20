@@ -1,3 +1,4 @@
+import { openNativeDatePicker } from "../../utils/openNativeDatePicker.js";
 import { useEffect, useState, useMemo } from "react";
 import {
   List,
@@ -935,6 +936,7 @@ export default function TaskCollection() {
               <input
                 aria-label="Termín"
                 type="date"
+                onClick={openNativeDatePicker}
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
               />

@@ -1,3 +1,4 @@
+import { openNativeDatePicker } from "../../utils/openNativeDatePicker.js";
 import { useState } from "react";
 import { ChevronRight, NotebookPen, Search, Plus } from "lucide-react";
 import DOMPurify from "dompurify";
@@ -363,6 +364,7 @@ export function Action({ mode, message, question, p, app, close, done }) {
           <Field label={plan ? "Společný termín" : "Termín"}>
             <input
               type="date"
+              onClick={openNativeDatePicker}
               value={date}
               onChange={(e) => setDate(e.target.value)}
             />
