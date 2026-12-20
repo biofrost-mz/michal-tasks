@@ -250,3 +250,11 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - **2.3.2:** Projekty a Nastavení na telefonu podle návrhu.
 - **2.3.3:** spodní lišta v PWA o 6 px výš.
 - Diagnostika rozměrů obrazovky v Nastavení › Aplikace pro ladění PWA.
+
+
+### Verze 2.4.0 · Přehled v přípravě
+
+- Mobilní ovládání v záhlaví a u seznamu úkolů, jemný vypínatelný vzor pozadí, neutrální tmavé formuláře. Stávající statistiky zachovány.
+- Můj den s filtrováním výběru a doplněním práce do kapacity. Automatický výběr respektuje uzamčení, existující plánované dny, vyřazení pro dnešek a odhady.
+- Rychlé volby termínu v editoru Přehledu používají stejnou obsluhu připomínek jako kalendář.
+- Kontroly: `test:dashboard`, `test:shell`, `dayCapacity.test.js`, lint, Vitest a build. Samostatná větev před nasazením.

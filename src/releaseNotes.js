@@ -3,6 +3,16 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "2.4.0",
+    date: "2026-12-20",
+    title: "Přehled příjemnější na telefonu",
+    items: [
+      "Přizpůsobení najdeš přímo v záhlaví Přehledu, hledání úkolů u seznamu. Nový jemný vzor pozadí lze vypnout.",
+      "Můj den má přehlednější výběr úkolů a dokáže doplnit práci do volné kapacity podle priority a odhadu.",
+      "Při úpravě úkolu lze rychle vybrat dnešek, zítřek, termín za týden nebo termín odstranit.",
+    ],
+  },
+  {
     version: "2.3.3",
     date: "2026-12-20",
     title: "Spodní lišta o kousek výš",

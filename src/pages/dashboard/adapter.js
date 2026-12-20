@@ -34,6 +34,7 @@ export function preferences(key, name) {
     classic: !!saved?.classic,
     compact: !!saved?.compact,
     simple: !!saved?.simple,
+    noPattern: !!saved?.noPattern,
     hideStats: !!saved?.hideStats,
     hideWeek: !!saved?.hideWeek,
     hideAI: !!saved?.hideAI,

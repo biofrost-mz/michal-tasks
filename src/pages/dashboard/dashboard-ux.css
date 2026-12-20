@@ -1,0 +1,438 @@
+/* Dashboard-specific refinement. The statistics layout is inherited unchanged. */
+.zd.zd-pattern {
+  background-image: radial-gradient(
+    circle at center,
+    light-dark(#849b9024, #8996a119) 0.65px,
+    transparent 0.8px
+  );
+  background-size: 18px 18px;
+}
+.zd[data-mode="dark"] {
+  --field: #2a2e34;
+  --subtle: #2a2e34;
+}
+.zd[data-mode="dark"]
+  :is(
+    [role="dialog"] input:not([type="checkbox"], [type="range"]),
+    [role="dialog"] textarea,
+    .dropdown .dropdown-trigger,
+    .formEnd button:first-child
+  ) {
+  background: var(--field);
+  border-color: var(--line);
+}
+.zd[data-mode="dark"] [role="dialog"] .head .modalicon {
+  background: var(--field);
+}
+.zd[data-mode="dark"] [role="dialog"] .edit .draftTitle input {
+  background: transparent;
+  padding-inline: 0;
+}
+.zd[data-mode="dark"] .daily {
+  background: var(--surface);
+}
+.zd[data-mode="dark"] .daily .dayBody:hover {
+  color: var(--fg);
+}
+.zd .heropair .banner .sky,
+.zd .heropair .banner .sky:hover {
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  padding-inline: 0;
+}
+.zd .heroSettings,
+.zd .localSearch {
+  display: none;
+}
+.zd .banner h1 {
+  text-wrap: balance;
+}
+.zd .datePresets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: -4px;
+}
+.zd .datePresets button {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--subtle);
+  color: var(--muted);
+  font-size: 12px;
+}
+.zd .datePresets button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--surface);
+  color: var(--accent);
+}
+.zd .daySmart {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--subtle);
+}
+.zd .daySmart > div {
+  flex: 1;
+  min-width: 0;
+}
+.zd .daySmart b,
+.zd .daySmart small {
+  display: block;
+}
+.zd .daySmart b {
+  font-size: 13px;
+}
+.zd .daySmart small {
+  font-size: 12px;
+  margin-top: 3px;
+  line-height: 1.4;
+}
+.zd .daySmart button {
+  flex: none;
+  min-height: 38px;
+  padding-inline: 10px;
+  background: var(--surface);
+  color: var(--accent);
+  border: 1px solid var(--line);
+}
+.zd .dayPickerActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.zd .dayPickerActions button {
+  color: var(--accent);
+  min-height: 38px;
+  padding-inline: 6px;
+  font-size: 12px;
+}
+.zd .pickerTabs {
+  display: flex;
+  gap: 4px;
+  overflow: auto;
+  scrollbar-width: none;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--subtle);
+}
+.zd .pickerTabs button {
+  white-space: nowrap;
+  min-height: 34px;
+  font-size: 12px;
+  padding-inline: 9px;
+}
+.zd .pickerTabs button[aria-pressed="true"] {
+  background: var(--surface);
+  box-shadow: 0 1px 5px #0001;
+  color: var(--accent);
+}
+.zd [data-panel="Můj den"] .dayChoices {
+  display: grid;
+  gap: 0;
+  max-height: none;
+  overflow: visible;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  margin: 0;
+  padding: 0;
+}
+.zd [data-panel="Můj den"] .dayChoices button {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) 64px;
+  align-items: center;
+  gap: 9px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  padding: 12px 10px;
+  min-height: 62px;
+  background: transparent;
+}
+.zd [data-panel="Můj den"] .dayChoices button:first-child {
+  border-radius: 13px 13px 0 0;
+}
+.zd [data-panel="Můj den"] .dayChoices button:last-child {
+  border-radius: 0 0 13px 13px;
+  border-bottom: 0;
+}
+.zd [data-panel="Můj den"] .dayChoices button:only-child {
+  border-radius: 13px;
+}
+.zd [data-panel="Můj den"] .dayChoices button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+}
+.zd[data-mode="dark"]
+  [data-panel="Můj den"]
+  .dayChoices
+  button[aria-pressed="true"] {
+  background: var(--field);
+}
+.zd .dayChoices button .pickSquare {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--muted);
+  border-radius: 6px;
+  background: transparent;
+}
+.zd .dayChoices button[aria-pressed="true"] .pickSquare {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--zt-on-action);
+}
+.zd .pickSquare svg {
+  width: 14px;
+  height: 14px;
+}
+.zd .dayChoices button .pickCopy b {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.zd .dayChoices button .pickCopy b i[data-status] {
+  width: 14px;
+  height: 14px;
+  margin-top: 3px;
+  background: transparent;
+  flex: none;
+}
+.zd .dayChoices button .pickCopy small {
+  display: block;
+  font-size: 12px;
+  line-height: 1.45;
+  margin-top: 4px;
+}
+.zd .dayChoices button .pickTime {
+  font-size: 11px;
+  text-align: right;
+  white-space: normal;
+}
+.zd [data-panel="Můj den"] .daySave {
+  position: sticky;
+  bottom: -1px;
+  z-index: 4;
+  display: grid;
+  gap: 7px;
+  padding-top: 10px;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 24px 0 3px var(--surface);
+}
+.zd .daySave small {
+  font-size: 11.5px;
+  text-align: center;
+}
+.zd [data-panel="Můj den"] .daySave .stick {
+  position: static;
+  box-shadow: none;
+  min-height: 42px;
+}
+.zd [role="dialog"] {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+  overscroll-behavior: contain;
+}
+.zd [role="dialog"] .head {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+@media (max-width: 767px) {
+  .zd .zd-tools {
+    display: none;
+  }
+  .zd .heroSettings {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    inset: 12px 12px auto auto;
+    width: 34px;
+    min-height: 34px;
+    padding: 0;
+    border: 1px solid #ffffff3b;
+    color: white;
+    background: #08222166;
+    border-radius: 11px;
+    backdrop-filter: blur(12px);
+  }
+  .zd .heropair .banner .glass {
+    inset: 12px 53px auto auto;
+    min-height: 34px;
+    padding: 6px 9px;
+    border-radius: 11px;
+  }
+  .zd .heropair .banner .glass b {
+    font-size: 16px;
+  }
+  .zd .heropair .banner .date {
+    font-size: 11px;
+    padding-right: 112px;
+    line-height: 1.2;
+  }
+  .zd .heropair .banner h1 {
+    max-width: 100%;
+    font-size: 26px;
+  }
+  .zd .heropair .banner .sky {
+    font-size: 12px;
+  }
+  .zd .controls {
+    gap: 5px;
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+  .zd .controls h2 {
+    font-size: 21px;
+    margin-right: auto;
+    white-space: nowrap;
+  }
+  .zd .controls .localSearch {
+    display: flex;
+  }
+  .zd .controls button {
+    width: 38px;
+    min-height: 38px;
+    flex: none;
+    padding: 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+  }
+  .zd .controls button span {
+    display: none;
+  }
+  .zd .tabscroll {
+    mask-image: none;
+    scroll-padding-inline: 6px;
+  }
+  .zd .row .taskTitle b {
+    font-size: 16px;
+    line-height: 1.35;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+  }
+  .zd .compact .row .taskTitle b {
+    -webkit-line-clamp: 1;
+  }
+  .zd .fresh .daily {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 6px;
+    padding: 12px 14px 5px;
+  }
+  .zd .fresh .daily .bar {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .zd .fresh .daily .dayBody {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    min-height: 54px;
+    padding: 0;
+  }
+  .zd .fresh .daily .dayBody .gauge {
+    width: 52px;
+    height: 52px;
+  }
+  .zd .daily .dayBody > span {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+  }
+  .zd .daily .dayBody > span b {
+    font-size: 16px;
+  }
+  .zd .daily .dayBody > span small {
+    font-size: 12px;
+  }
+  .zd .fresh .daily .load {
+    display: flex;
+    min-height: 20px;
+    font-size: 11px;
+    gap: 4px;
+    flex-wrap: wrap;
+    margin: 0;
+  }
+  .zd .fresh .daily .loadTrack {
+    height: 6px;
+    min-height: 6px;
+    flex-shrink: 0;
+    width: 100%;
+    margin: 0;
+  }
+  .zd .fresh .daily .dayFoot {
+    width: 100%;
+    margin-top: 3px;
+    justify-content: space-between;
+  }
+  .zd .fresh .daily .dayFoot button {
+    min-height: 34px;
+  }
+  .zd [role="dialog"] .head button {
+    width: 40px;
+    min-height: 40px;
+    flex: none;
+  }
+  .zd [role="dialog"] .formEnd button {
+    min-height: 40px;
+  }
+  .zd .daySmart small {
+    font-size: 11px;
+  }
+  .zd [data-panel="Můj den"] .dayChoices button {
+    grid-template-columns: 20px minmax(0, 1fr) 52px;
+    padding: 12px 8px;
+    gap: 8px;
+  }
+}
+@media (max-width: 355px) {
+  .zd .controls h2 {
+    font-size: 19px;
+  }
+  .zd .heropair .banner h1 {
+    font-size: 24px;
+  }
+  .zd .dayPickerActions button {
+    font-size: 11px;
+  }
+}
+/* Neutral colors for the dashboard's cards and dialogs, leaving metric cards alone. */
+.zd[data-mode="dark"] {
+  --bg: #15181c;
+}
+.zd[data-mode="dark"]
+  :is(.daily, .panel:not(.focus), .quick, .row, [role="dialog"]) {
+  --surface: #202327;
+  --soft: #292e34;
+  --line: #373c43;
+}
+.zd[data-mode="dark"] [data-panel="Můj den"] .daycard {
+  background: var(--field);
+}
+.zd[data-mode="dark"]
+  :is(
+    .controls button,
+    .tabs > button,
+    .tabscroll button[aria-pressed="true"],
+    .ai .plan
+  ) {
+  background: #292e34;
+  border-color: #373c43;
+}

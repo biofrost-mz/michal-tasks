@@ -24,7 +24,7 @@ import {
   Sparkles,
   Copy,
 } from "lucide-react";
-import { parse, labels, priorities, duration, when } from "./model.js";
+import { parse, labels, priorities, duration, when, day } from "./model.js";
 import { buildTaskSuggestionReason } from "../../services/dashboardService";
 export function Dot({ status }) {
   return <i data-status={status}>{status === "done" && <Check />}</i>;
@@ -327,6 +327,26 @@ export function Editor({ data, save, t, back, update }) {
               onChange={(e) => patch({ min: e.target.value })}
             />
           </label>
+        </div>
+        <div className="datePresets" aria-label="Rychlá volba termínu">
+          {[
+            ["Dnes", day()],
+            ["Zítra", day(1)],
+            ["+7 dní", day(7)],
+            ["Bez termínu", ""],
+          ].map(([label, date]) => (
+            <button
+              type="button"
+              key={label}
+              aria-pressed={draft.due === date}
+              onClick={() => {
+                if (draft.due !== date)
+                  patch({ due: date, remindAt: null, remind: "" });
+              }}
+            >
+              {label}
+            </button>
+          ))}
         </div>
 
         <label>

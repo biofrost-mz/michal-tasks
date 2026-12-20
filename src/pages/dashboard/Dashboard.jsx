@@ -22,6 +22,7 @@ import QuickAdd from "../../components/QuickAdd.jsx";
 import AIDailyPlan from "../../components/AIDailyPlan.jsx";
 import { fetchWeather, getCachedWeather } from "../../data/weather.js";
 import "./dashboard.css";
+import "./dashboard-ux.css";
 import * as D from "@radix-ui/react-dialog";
 import {
   ArrowUpRight,
@@ -302,7 +303,10 @@ export default function Dashboard({ app }) {
           <QuickAdd />
         </div>
       )}
-      <DesignRoot settings={app.uiSettings} className="zd">
+      <DesignRoot
+        settings={app.uiSettings}
+        className={"zd" + (data.noPattern ? "" : " zd-pattern")}
+      >
         <div
           aria-busy={busy}
           className={
@@ -315,12 +319,14 @@ export default function Dashboard({ app }) {
           <div className="zd-tools">
             <h2>Přehled</h2>
             <button
+              className="pageSearch"
               aria-label="Hledat v přehledu"
               onClick={() => open("Hledat")}
             >
               <Search />
             </button>
             <button
+              className="pageSettings"
               aria-label="Přizpůsobit přehled"
               onClick={() => open("Přizpůsobit přehled")}
             >
@@ -402,9 +408,20 @@ export default function Dashboard({ app }) {
                 ))}
               <div className="bar controls" ref={anchor}>
                 <h2>Moje úkoly</h2>
-                <button onClick={() => open("Mám chvíli")}>
+                <button
+                  className="localSearch"
+                  aria-label="Hledat v přehledu"
+                  onClick={() => open("Hledat")}
+                >
+                  <Search />
+                </button>
+                <button
+                  className="shortTime"
+                  aria-label="Mám chvíli"
+                  onClick={() => open("Mám chvíli")}
+                >
                   <Timer />
-                  Mám chvíli
+                  <span>Mám chvíli</span>
                 </button>
                 <button
                   aria-label="Řazení a skupiny"
@@ -836,6 +853,7 @@ export default function Dashboard({ app }) {
                           </button>
                           {[
                             ["simple", "Jednoduché záhlaví"],
+                            ["noPattern", "Skrýt vzor pozadí"],
                             ["hideStats", "Skrýt statistiky"],
                             ["hideAI", "Skrýt doporučení"],
                             ["compact", "Kompaktní úkoly"],

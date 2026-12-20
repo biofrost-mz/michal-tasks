@@ -117,12 +117,30 @@ try {
     const modal = page.locator(".zd [role=dialog]").last();
     const close = () => page.keyboard.press("Escape");
     await snap("today");
+    if (width <= 620) {
+      const stats = root.locator("#metrics");
+      assert(
+        !(await stats.isVisible()),
+        "Statistiky jsou na telefonu výchozí skryté",
+      );
+      await click("Statistiky");
+      await stats.waitFor();
+      await click("Statistiky");
+      await stats.waitFor({ state: "hidden" });
+    }
     assert(
       await root.evaluate((el) => el.scrollWidth <= el.clientWidth + 2),
       "content overflow",
     );
     await click("Přizpůsobit přehled");
     await snap("custom");
+    await modal.getByRole("button", { name: "Skrýt vzor pozadí" }).click();
+    assert(
+      !(await root.evaluate((el) =>
+        el.closest(".zd").classList.contains("zd-pattern"),
+      )),
+    );
+    await modal.getByRole("button", { name: "Skrýt vzor pozadí" }).click();
     await modal.getByText("Klasické", { exact: true }).click();
     await modal.getByText("Hotovo", { exact: true }).click();
     await snap("classic");
@@ -135,6 +153,16 @@ try {
     if (width !== 375) {
       await click("Nový úkol");
       await modal.getByLabel("Název úkolu").fill("Nový první krok");
+      await modal.getByRole("button", { name: "Zítra", exact: true }).click();
+      assert.equal(
+        await modal
+          .getByRole("button", { name: "Zítra", exact: true })
+          .getAttribute("aria-pressed"),
+        "true",
+      );
+      await modal
+        .getByRole("button", { name: "Bez termínu", exact: true })
+        .click();
       await snap("edit");
       await modal.getByRole("button", { name: "Přidat úkol" }).click();
       await modal.waitFor({ state: "detached" });
@@ -144,6 +172,21 @@ try {
       assert.equal(row.workspace_id, "ws-a");
       await click("Upravit");
       await snap("day");
+      await modal
+        .locator(".pickerTabs")
+        .getByRole("button", { name: /Vybrané/ })
+        .click();
+      assert.equal(await modal.locator(".dayChoices button").count(), 2);
+      await modal.getByRole("button", { name: "Vyčistit výběr" }).click();
+      assert.equal(await modal.locator(".dayChoices button").count(), 0);
+      await modal.getByRole("button", { name: "Doplnit", exact: true }).click();
+      assert((await modal.locator(".dayChoices button").count()) > 0);
+      assert(
+        !(await modal.locator(".daycard").innerText()).includes("Nad kapacitu"),
+      );
+      await snap("day-fit");
+      await close();
+      await click("Upravit");
       await modal.getByRole("button", { name: /Focení menu/ }).click();
       await modal.getByText(/Uložit výběr/).click();
       await modal.waitFor({ state: "detached" });

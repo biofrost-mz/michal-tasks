@@ -31,7 +31,13 @@ import {
   AlignJustify,
   ArrowDownUp,
 } from "lucide-react";
-import { day, duration, when } from "./model.js";
+import {
+  day,
+  duration,
+  when,
+  eligibleDayAddition,
+  fillDayCapacity,
+} from "./model.js";
 export const scheduled = (t) => t.inToday;
 export const schedule = (include) =>
   include
@@ -53,8 +59,14 @@ function Gauge({ done, total }) {
         />
       </svg>
       <b>
-        {pc}
-        <small>%</small>
+        {total ? (
+          <>
+            {pc}
+            <small>%</small>
+          </>
+        ) : (
+          "–"
+        )}
       </b>
     </div>
   );
@@ -93,22 +105,38 @@ export function DailyCard({
         <Gauge done={doneToday.length} total={total} />
         <span>
           <b>
-            {doneToday.length} z {total} hotovo
+            {total
+              ? doneToday.length + " z " + total + " hotovo"
+              : "Den bez plánu"}
           </b>
           <small>
             {left
               ? "Zbývá práce na " + duration(left)
               : list.length
                 ? "Zbývají úkoly bez odhadu"
-                : "Nic dalšího na dnes"}
+                : total
+                  ? "Nic dalšího na dnes"
+                  : "Vyber úkoly, až budeš připraven."}
           </small>
         </span>
         <ChevronRight />
       </button>
       <div className="bar load">
-        <small>Kapacita dne</small>
+        <small>
+          {!data.planReady
+            ? "Kapacita dne"
+            : sum > data.capacity
+              ? "Nad kapacitu o " + duration(sum - data.capacity)
+              : !data.capacity
+                ? "Volný den"
+                : "Kapacita dne"}
+        </small>
         <b className={sum > data.capacity ? "red" : ""}>
-          {duration(sum)} / {duration(data.capacity)}
+          {data.planReady
+            ? data.capacity || sum
+              ? duration(sum) + " / " + duration(data.capacity)
+              : "Bez plánované práce"
+            : "Načítání plánu…"}
         </b>
       </div>
       <div
@@ -177,11 +205,13 @@ export function DayCapacity({ list, doneToday, capacity, heading }) {
         />
       </div>
       <small>
-        {free < 0
-          ? "Nad kapacitu o " + duration(-free)
-          : free
-            ? "Volno " + duration(free)
-            : "Kapacita naplněna"}
+        {capacity === 0 && sum === 0
+          ? "Volný den · bez plánované práce"
+          : free < 0
+            ? "Nad kapacitu o " + duration(-free)
+            : free
+              ? "Volno " + duration(free)
+              : "Kapacita naplněna"}
         {completed > 0 && " · hotovo " + duration(completed)}
       </small>
     </div>
@@ -190,13 +220,33 @@ export function DayCapacity({ list, doneToday, capacity, heading }) {
 export function DayPicker({ ctx }) {
   const { active, doneToday, commit, data } = ctx;
   const [ids, select] = useState(active.filter(scheduled).map((t) => t.id)),
-    [q, query] = useState("");
+    [q, query] = useState(""),
+    [only, setOnly] = useState("all");
   const [initialSelection] = useState(ids);
+  const selectedTasks = active.filter((t) => ids.includes(t.id));
+  const unknown = selectedTasks.filter((t) => !t.min).length;
+  const free = data.capacity - minutes(doneToday) - minutes(selectedTasks);
+  const urgent = (t) => t.overdue || t.status === "doing" || t.starred;
+  const { additions, remaining } = fillDayCapacity(active, ids, free, day());
+  const eligible = (t) => eligibleDayAddition(t, ids, day());
+  const addUrgent = active
+    .filter((t) => eligible(t) && urgent(t))
+    .map((t) => t.id);
+  const clearable = selectedTasks.some((t) => !t.locked);
   const normalize = (s) =>
     s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
   const project = (t) =>
     data.projects.find((p) => p.id === t.p)?.name || "Bez projektu";
   const matches = active
+    .filter(
+      (t) =>
+        only === "all" ||
+        (only === "selected"
+          ? ids.includes(t.id)
+          : only === "urgent"
+            ? urgent(t)
+            : !t.min),
+    )
     .filter((t) =>
       normalize(t.title + " " + project(t)).includes(normalize(q.trim())),
     )
@@ -208,19 +258,70 @@ export function DayPicker({ ctx }) {
   return (
     <>
       <DayCapacity
-        list={active.filter((t) => ids.includes(t.id))}
+        list={selectedTasks}
         doneToday={doneToday}
         capacity={data.capacity}
         heading="Vybráno"
       />
-      <p>Vyber si práci na dnešek. Termíny odevzdání se nezmění.</p>
+      <div className="daySmart">
+        <div>
+          <b>Využít volný čas</b>
+          <small>
+            {unknown
+              ? unknown + " bez odhadu · kapacita je orientační"
+              : free <= 0
+                ? "Denní kapacita je využitá."
+                : additions.length
+                  ? "Vejde se ještě " + duration(free - remaining) + " práce."
+                  : "Další úkol se do volné kapacity nevejde."}
+          </small>
+        </div>
+        <button
+          disabled={!additions.length}
+          onClick={() => select([...ids, ...additions])}
+        >
+          <Sparkles /> Doplnit
+        </button>
+      </div>
+      <div className="dayPickerActions">
+        <button
+          disabled={!addUrgent.length}
+          onClick={() => select([...ids, ...addUrgent])}
+        >
+          <AlarmClock /> Vybrat naléhavé
+        </button>
+        <button
+          disabled={!clearable}
+          onClick={() =>
+            select(selectedTasks.filter((t) => t.locked).map((t) => t.id))
+          }
+        >
+          Vyčistit výběr
+        </button>
+      </div>
       <input
         aria-label="Najít úkol"
         placeholder="Hledat úkol nebo projekt"
         value={q}
         onChange={(e) => query(e.target.value)}
       />
-      <div className="choices">
+      <div className="pickerTabs" aria-label="Filtrovat výběr">
+        {[
+          ["all", "Vše"],
+          ["selected", "Vybrané (" + ids.length + ")"],
+          ["urgent", "Naléhavé"],
+          ["noestimate", "Bez odhadu"],
+        ].map(([key, label]) => (
+          <button
+            key={key}
+            aria-pressed={only === key}
+            onClick={() => setOnly(key)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="choices dayChoices">
         {matches.map((t) => (
           <button
             key={t.id}
@@ -234,9 +335,14 @@ export function DayPicker({ ctx }) {
               )
             }
           >
-            <i>{ids.includes(t.id) && <Check />}</i>
-            <span>
-              {t.title}
+            <span className="pickSquare">
+              {ids.includes(t.id) && <Check />}
+            </span>
+            <span className="pickCopy">
+              <b>
+                <i data-status={t.status} aria-hidden="true" />
+                {t.title}
+              </b>
               <small>
                 {project(t)}
                 {t.locked
@@ -247,25 +353,32 @@ export function DayPicker({ ctx }) {
                 · <span className={t.overdue ? "red" : ""}>{when(t.due)}</span>
               </small>
             </span>
-            <small>{t.min ? duration(t.min) : "Bez odhadu"}</small>
+            <small className="pickTime">
+              {t.min ? duration(t.min) : "Bez odhadu"}
+            </small>
           </button>
         ))}
         {!matches.length && <p>Žádné úkoly.</p>}
       </div>
-      <button
-        className="primary stick"
-        onClick={() =>
-          commit(
-            data.tasks.map((t) =>
-              t.status === "done" || scheduled(t) === ids.includes(t.id)
-                ? t
-                : { ...t, ...schedule(ids.includes(t.id)) },
-            ),
-          )
-        }
-      >
-        Uložit výběr · {ids.length}
-      </button>
+      <div className="daySave">
+        <small>Termíny odevzdání zůstávají stejné.</small>
+        <button
+          className="primary stick"
+          onClick={() =>
+            commit(
+              data.tasks.map((t) =>
+                t.status === "done" ||
+                t.locked ||
+                scheduled(t) === ids.includes(t.id)
+                  ? t
+                  : { ...t, ...schedule(ids.includes(t.id)) },
+              ),
+            )
+          }
+        >
+          Uložit výběr · {ids.length}
+        </button>
+      </div>
     </>
   );
 }

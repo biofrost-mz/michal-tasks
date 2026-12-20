@@ -1,3 +1,4 @@
+import { SlidersHorizontal } from "lucide-react";
 import { Waves } from "./waves";
 import { DailyCard, scheduled } from "./today";
 import { fetchWeather } from "../../data/weather";
@@ -130,6 +131,13 @@ export function Banner({
               <ChevronRight />
             </button>
           </div>
+          <button
+            className="heroSettings"
+            aria-label="Přizpůsobit přehled"
+            onClick={() => open("Přizpůsobit přehled")}
+          >
+            <SlidersHorizontal />
+          </button>
           <button
             className="glass"
             aria-label={clockLabel}

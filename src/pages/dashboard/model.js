@@ -93,3 +93,28 @@ export function initialPicks(suggestions, committed, capacity) {
   }
   return ids;
 }
+
+// Automatic suggestions leave explicitly scheduled, skipped and locked work alone.
+export function eligibleDayAddition(task, selectedIds, today) {
+  return (
+    !task.locked &&
+    !selectedIds.includes(task.id) &&
+    !task.planDay &&
+    task.skipDay !== today &&
+    !["waiting", "done", "deleted"].includes(task.status)
+  );
+}
+
+export function fillDayCapacity(active, selectedIds, free, today) {
+  let remaining = Math.max(0, free);
+  const additions = [];
+  for (const task of active
+    .filter((t) => eligibleDayAddition(t, selectedIds, today) && t.min > 0)
+    .sort((a, b) => score(b) - score(a))) {
+    if (task.min <= remaining) {
+      additions.push(task.id);
+      remaining -= task.min;
+    }
+  }
+  return { additions, remaining };
+}
