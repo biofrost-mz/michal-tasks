@@ -48,6 +48,14 @@
   --space-12: 48px;
   --space-16: 64px;
   --space-20: 80px;
+  --page-pad-x: 32px;
+  --page-pad-top: 24px;
+}
+@media (max-width: 767px) {
+  :root {
+    --page-pad-x: 14px;
+    --page-pad-top: 16px;
+  }
 }
 
 /* ── Hustota — compact zmenší padding o ~25% ─────────────────── */

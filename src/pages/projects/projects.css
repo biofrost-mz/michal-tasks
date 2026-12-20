@@ -6,9 +6,10 @@
   min-width: 0;
 }
 .pj-page {
-  max-width: 1320px;
-  margin: auto;
-  padding: 22px clamp(12px, 2.4vw, 36px)
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: var(--page-pad-top, 24px) var(--page-pad-x, 32px)
     calc(var(--mobile-main-bottom-padding, 40px) + 32px);
   container-type: inline-size;
 }

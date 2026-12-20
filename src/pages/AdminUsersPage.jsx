@@ -243,7 +243,7 @@ export default function AdminUsersPage() {
   return (
     <div className="admin-users-page">
       <style>{`
-        .admin-users-page{padding:28px 24px;max-width:1100px;margin:0 auto;}
+        .admin-users-page{padding:var(--page-pad-top, 24px) var(--page-pad-x, 32px) 48px;width:100%;max-width:none;margin:0;}
         .admin-users-page *{box-sizing:border-box;}
         .au-head{display:flex;align-items:center;gap:14px;margin-bottom:8px;}
         .au-head h1{margin:0;font-size:22px;font-weight:850;color:var(--text);}

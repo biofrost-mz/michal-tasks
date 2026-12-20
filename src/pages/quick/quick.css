@@ -1,4 +1,4 @@
-.qq-root { max-width:1100px; margin-inline:auto; }
+.qq-root { width:100%; max-width:none; margin-inline:0; }
 .qq-root .ph { display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; }
 .qq-progress { display:flex; align-items:center; gap:9px; font-size:12px; color:var(--text); white-space:nowrap; }
 .qq-progress>span { width:32px; height:32px; border-radius:50%; background:conic-gradient(var(--accent) var(--percent),var(--border) 0); position:relative; }

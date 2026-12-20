@@ -36,6 +36,8 @@
   --zt-modal-radius: 24px;
   --zt-fast: 140ms;
   --zt-enter: 220ms;
+  --page-pad-x: 32px;
+  --page-pad-top: 24px;
 }
 [data-zt][data-mode="dark"] {
   color-scheme: dark;

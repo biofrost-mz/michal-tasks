@@ -1,6 +1,6 @@
 .tr-root[data-zt] {
-  max-width: 1120px;
-  margin: auto;
+  max-width: none;
+  margin: 0;
   width: 100%;
   min-width: 0;
   container: trash/inline-size;

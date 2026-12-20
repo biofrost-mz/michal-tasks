@@ -1,5 +1,5 @@
 .nl-root {height:100%; min-height:0; color:var(--zt-text);font-family:var(--zt-font);}
-.nl-library {max-width:1180px;margin:0 auto;padding:24px 24px 92px;display:grid;gap:17px;align-content:start;height:100%;overflow:auto;}
+.nl-library {width:100%;max-width:none;margin:0;padding:var(--page-pad-top, 24px) var(--page-pad-x, 32px) 92px;display:grid;gap:17px;align-content:start;height:100%;overflow:auto;}
 .nl-heading,.nl-heading>div,.nl-toolbar,.nl-section-title,.nl-card-title,.nl-card-meta,.nl-card-meta>span {display:flex;align-items:center;gap:9px;min-width:0;}
 .nl-heading,.nl-section-title {justify-content:space-between;}
 .nl-heading h1 {font-size:clamp(25px,3vw,34px);letter-spacing:-.04em;margin:0;font-weight:650;white-space:nowrap;}

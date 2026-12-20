@@ -456,8 +456,8 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
     <div className={`content workspace-settings-page${showAppearance || showProfile || showSpace || showDelivery || showTeam ? " ws-appearance" : ""}`}>
       <style>{`
         body:has(.workspace-settings-page) .fab{display:none!important;}
-        .workspace-settings-page{max-width:880px;margin:0 auto;box-sizing:border-box;}
-        .workspace-settings-page.ws-appearance{max-width:1230px;}
+        .workspace-settings-page{width:100%;max-width:none;margin:0;box-sizing:border-box;}
+        .workspace-settings-page.ws-appearance{max-width:none;}
         .ws-appearance .ws-settings-panels{grid-template-columns:minmax(0,1fr);}
         .workspace-settings-page *{box-sizing:border-box;}
         .ws-settings-hero{margin-bottom:20px;}

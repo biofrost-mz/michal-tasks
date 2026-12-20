@@ -7,9 +7,10 @@
   container-type: inline-size;
 }
 .tc-page {
-  max-width: 1280px;
-  margin: auto;
-  padding: 22px clamp(12px, 3cqw, 38px)
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: var(--page-pad-top, 24px) var(--page-pad-x, 32px)
     calc(var(--mobile-main-bottom-padding, 40px) + 32px);
 }
 .tc-root :where(button:not(.btn, .zt-trigger)) {

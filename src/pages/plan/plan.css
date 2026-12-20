@@ -815,10 +815,11 @@
   display: none;
 }
 .zp-wrap {
-  padding: 22px clamp(12px, 2.5cqw, 35px)
+  padding: var(--page-pad-top, 24px) var(--page-pad-x, 32px)
     calc(var(--mobile-main-bottom-padding, 40px) + 32px);
-  max-width: 1450px;
-  margin: auto;
+  width: 100%;
+  max-width: none;
+  margin: 0;
 }
 .zp-wrap .heading {
   margin-top: 0;
