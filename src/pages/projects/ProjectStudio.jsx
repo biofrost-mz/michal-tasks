@@ -332,7 +332,7 @@ export default function ProjectStudio({ app, detail, renderGenerator }) {
                   toggle={() => toggle(selected)}
                   edit={can ? () => setEdit(selected) : null}
                 />
-                <ProjectContent p={selected} app={app} today={today} />
+                <ProjectContent key={JSON.stringify([app.userId, app.activeWorkspaceId, selected.id])} p={selected} app={app} today={today} />
               </div>
             ) : (
               <p>Projekt už není dostupný.</p>

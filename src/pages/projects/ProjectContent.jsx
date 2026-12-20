@@ -612,8 +612,25 @@ function Notes({ app, p, notes }) {
   );
 }
 export default function ProjectContent({ app, p, today }) {
-  const [tab, setTab] = useState(0),
-    [opened, setOpened] = useState(false);
+  const tabKey = "zt:project-tab:" + JSON.stringify([app.userId, app.activeWorkspaceId, p.id]);
+  const [tab, setTab] = useState(() => {
+    try {
+      const value = Number(sessionStorage.getItem(tabKey));
+      return Number.isInteger(value) && value >= 0 && value <= 3 ? value : 0;
+    } catch {
+      return 0;
+    }
+  });
+  const [opened, setOpened] = useState(tab === 3);
+  function selectTab(value) {
+    setTab(value);
+    if (value === 3) setOpened(true);
+    try {
+      sessionStorage.setItem(tabKey, String(value));
+    } catch {
+      // The active tab still works for the current page.
+    }
+  }
   const boardRef = useRef(null);
   const notes = getRelatedNotes(app.notes, {
     projectId: p.id,
@@ -651,10 +668,7 @@ export default function ProjectContent({ app, p, today }) {
             <button
               key={i}
               aria-pressed={tab === i}
-              onClick={() => {
-                setTab(i);
-                if (i === 3) setOpened(true);
-              }}
+              onClick={() => selectTab(i)}
             >
               <Icon size={16} />
               {["Úkoly", "Kanban", "Poznámky", "AI chat"][i]}

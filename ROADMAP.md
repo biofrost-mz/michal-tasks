@@ -272,3 +272,5 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - Ovládání štítků, termínu a odhadu otevírá přímo odpovídající editor v detailu úkolu. Kanban zachovává přesouvání myší i dotykem.
 - Štítky mají vlastní barvy a mezery, vybrané řádky v nabídkách samostatné obrysy.
 - Nativní kalendář je dostupný z piktogramu při zadávání i úpravě termínu. Prohlížečový test ověřuje vyvolání nativního výběru a otevření příslušného detailu.
+
+- **2.5.2:** Zachování aktivní záložky detailu projektu pro daného uživatele a pracovní prostor v průběhu relace prohlížeče.

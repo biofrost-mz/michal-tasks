@@ -180,6 +180,14 @@ try {
     const first = root.locator('[data-id="ex01"]');
     const dest = root.locator('[data-lane="doing"]');
     if (width === 1440) {
+      await first.getByRole("button", { name: "Štítky · Publikovat web" }).click();
+      const boardTags = page.getByRole("dialog", { name: "Štítky", exact: true });
+      await boardTags.getByRole("button", { name: "Hotovo" }).click();
+      await page.getByRole("button", { name: "Zavřít detail úkolu" }).click();
+      assert.equal(await root.getByRole("button", { name: "Kanban", exact: true }).getAttribute("aria-pressed"), "true");
+      await page.reload();
+      await root.locator(".pj-lanes").waitFor();
+      assert.equal(await root.getByRole("button", { name: "Kanban", exact: true }).getAttribute("aria-pressed"), "true");
       await first.getByRole("button", { name: "Odhad · Publikovat web" }).click();
       const estimate = page.getByRole("dialog", { name: "Odhad práce", exact: true });
       await estimate.waitFor();

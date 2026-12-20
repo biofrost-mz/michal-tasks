@@ -3,6 +3,12 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "2.5.2",
+    date: "2026-12-20",
+    title: "Plynulejší návrat do projektu",
+    items: ["Po zavření detailu úkolu nebo obnovení stránky zůstane otevřená poslední záložka projektu, například Kanban."],
+  },
+  {
     version: "2.5.1",
     date: "2026-12-20",
     title: "Interaktivnější projektové úkoly",
