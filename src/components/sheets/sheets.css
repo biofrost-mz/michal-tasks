@@ -3,7 +3,7 @@
   position: fixed;
   inset: 0;
   z-index: 2147483000;
-  background: #001d1a70;
+  background: rgba(10, 12, 20, 0.5);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
   animation: bs-fade 0.16s ease-out;
@@ -27,7 +27,7 @@
   color: var(--bs-text);
   border-radius: 22px 22px 0 0;
   border-top: 1px solid var(--bs-line);
-  box-shadow: 0 -12px 40px #00191426;
+  box-shadow: 0 -12px 40px rgba(8, 10, 18, 0.28);
   padding-bottom: calc(12px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
   animation: bs-up 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
 }

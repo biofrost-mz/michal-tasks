@@ -129,7 +129,7 @@
 }
 .zd .primary,
 .zd .primary:hover {
-  color: light-dark(white, #092016);
+  color: light-dark(white, #10121b);
   background: var(--accent);
   padding: 0 18px;
   min-height: 44px;

@@ -101,20 +101,20 @@
 /* ── Barvy — dark mód ─────────────────────────────────────────── */
 .dark {
   /* Pozadí */
-  --bg:       #0d0f19;
-  --bg-2:     #111422;
-  --card:     #181b28;
-  --card-h:   #1e2235;
-  --input:    #1a1d2c;
-  --kanban:   #0f1120;
+  --bg:       #10121b;
+  --bg-2:     #151924;
+  --card:     #1a1e2a;
+  --card-h:   #252b39;
+  --input:    #252b39;
+  --kanban:   #131621;
 
   /* Text */
-  --text-1:   #edf1f9;
-  --text-2:   #8d96a8;
-  --text-3:   #545e72;
+  --text-1:   #f1f4f9;
+  --text-2:   #9ca7ba;
+  --text-3:   #6e7a90;
 
   /* Hranice */
-  --border:   #252a3c;
+  --border:   #303646;
   --border-h: color-mix(in srgb, var(--accent) 28%, transparent);
 
   /* Stíny — vícevrstvé pro hloubku */
@@ -123,7 +123,7 @@
   --shadow-lg: 0 12px 32px rgba(0,0,0,0.5), 0 4px 12px rgba(0,0,0,0.35);
 
   /* Toast */
-  --toast-bg: #1e2235;
+  --toast-bg: #1a1e2a;
 
   /* Accent fallback (přepíše AppContext) */
   --accent:      #e3a850;
