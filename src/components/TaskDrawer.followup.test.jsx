@@ -109,9 +109,15 @@ function createTask(id, overrides = {}) {
 }
 
 async function openPeopleFold(container = document.body) {
-  // Nový detail (etapa 9) skrývá Lidé a follow-up do sbalitelného řádku.
-  const fold = [...container.querySelectorAll(".td-fold-people .td-fold-head")][0];
-  if (fold && fold.getAttribute("aria-expanded") !== "true") await act(async () => { fold.click(); });
+  // Nový detail rozbalí Lidé inline a follow-up / čekání otevře v in-drawer DetailSheetu.
+  const existingDialog = container.querySelector('.td-sheet[aria-label="Lidé"]');
+  if (existingDialog) return;
+  const row = container.querySelector(".td-row-people");
+  if (row && row.getAttribute("aria-expanded") !== "true") {
+    await act(async () => { row.click(); });
+  }
+  const openBtn = findButtonByText(container, "Čekání a follow-up");
+  if (openBtn) await act(async () => { openBtn.click(); });
 }
 
 function findButtonByText(container, text) {
@@ -250,5 +256,204 @@ describe("TaskDrawer follow-up (R01 & R04 session token)", () => {
     expect(mockConfirm).toHaveBeenCalledTimes(2);
     expect(mockUpdateTask).toHaveBeenCalledTimes(1);
     expect(mockUpdateTask.mock.calls[0][0]).toBe("task-a");
+  });
+
+  it("zavře detail kliknutím na backdrop (.td-overlay), nikoliv klikem uvnitř (.td-detail)", async () => {
+    await act(async () => {
+      root.render(<TaskDrawer />);
+    });
+
+    const overlay = container.querySelector(".td-overlay");
+    const detail = container.querySelector(".td-detail");
+    expect(overlay).toBeTruthy();
+    expect(detail).toBeTruthy();
+
+    await act(async () => {
+      detail.click();
+    });
+    expect(appState.taskDetail).toBe("task-a");
+
+    await act(async () => {
+      overlay.click();
+    });
+    expect(appState.taskDetail).toBeNull();
+  });
+
+  it("nezobrazuje duplicitní pole Termín a zachovává jediný řádek Termín závazku", async () => {
+    await act(async () => {
+      root.render(<TaskDrawer />);
+    });
+
+    const deadlineButtons = [...container.querySelectorAll(".td-deadline > button")];
+    expect(deadlineButtons).toHaveLength(1);
+    expect(deadlineButtons[0].textContent).toContain("Termín závazku");
+    expect(container.querySelectorAll(".td-quick-meta")).toHaveLength(0);
+  });
+
+  it("otevře Štítky v DetailSheet a Escape zavře jen sheet bez zavření celého draweru", async () => {
+    appState.tags = [
+      { id: "tag-1", name: "Web", color: "#3b82f6" },
+      { id: "tag-2", name: "Design", color: "#a855f7" },
+    ];
+    await act(async () => {
+      root.render(<TaskDrawer />);
+    });
+
+    const tagsRow = findButtonByText(container, "Štítky");
+    expect(tagsRow).toBeTruthy();
+    await act(async () => {
+      tagsRow.click();
+    });
+
+    const tagsSheet = container.querySelector('.td-sheet[aria-label="Štítky"]');
+    expect(tagsSheet).toBeTruthy();
+    expect(tagsSheet.textContent).toContain("Web");
+    expect(tagsSheet.textContent).toContain("Design");
+
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    });
+
+    expect(container.querySelector('.td-sheet[aria-label="Štítky"]')).toBeNull();
+    expect(appState.taskDetail).toBe("task-a");
+  });
+
+  it("otevře AI asistent v DetailSheet", async () => {
+    await act(async () => {
+      root.render(<TaskDrawer />);
+    });
+
+    const aiRow = container.querySelector(".td-ai-row");
+    expect(aiRow).toBeTruthy();
+    await act(async () => {
+      aiRow.click();
+    });
+
+    const aiSheet = container.querySelector('.td-sheet[aria-label="AI asistent"]');
+    expect(aiSheet).toBeTruthy();
+    expect(aiSheet.textContent).toContain("Analyzovat e-mail");
+  });
+
+  it("rozbalí Popis inline a otevře Upravit popis v DetailSheet", async () => {
+    await act(async () => {
+      root.render(<TaskDrawer />);
+    });
+
+    const descRow = container.querySelector(".td-row-desc");
+    expect(descRow).toBeTruthy();
+    await act(async () => {
+      descRow.click();
+    });
+    expect(descRow.getAttribute("aria-expanded")).toBe("true");
+
+    const editLink = findButtonByText(container, "Upravit popis");
+    expect(editLink).toBeTruthy();
+    await act(async () => {
+      editLink.click();
+    });
+
+    const descSheet = container.querySelector('.td-sheet[aria-label="Upravit popis"]');
+    expect(descSheet).toBeTruthy();
+    expect(descSheet.textContent).toContain("Popis · Markdown");
+    expect(descSheet.textContent).toContain("Uložit");
+  });
+
+  it("rozbalí Komunikace inline a zobrazí akce čekání, follow-upu i analýzy e-mailu", async () => {
+    await act(async () => {
+      root.render(<TaskDrawer />);
+    });
+
+    const commRow = container.querySelector(".td-row-comm");
+    expect(commRow).toBeTruthy();
+    await act(async () => {
+      commRow.click();
+    });
+
+    expect(container.textContent).toContain("Nastavit čekání");
+    expect(container.textContent).toContain("Připravit follow-up");
+    expect(container.textContent).toContain("Analyzovat e-mail");
+  });
+
+  it("otevře plné menu Možnosti se všemi akcemi úkolu", async () => {
+    await act(async () => {
+      root.render(<TaskDrawer />);
+    });
+
+    const optionsBtn = container.querySelector('button[aria-label="Možnosti"]');
+    expect(optionsBtn).toBeTruthy();
+    await act(async () => {
+      optionsBtn.click();
+    });
+
+    const optionsSheet = container.querySelector('.td-sheet[aria-label="Možnosti"]');
+    expect(optionsSheet).toBeTruthy();
+    expect(optionsSheet.textContent).toContain("AI asistent");
+    expect(optionsSheet.textContent).toContain("Název úkolu");
+    expect(optionsSheet.textContent).toContain("Čekání");
+    expect(optionsSheet.textContent).toContain("Analýza e-mailu");
+    expect(optionsSheet.textContent).toContain("Opakování");
+    expect(optionsSheet.textContent).toContain("Duplikovat");
+    expect(optionsSheet.textContent).toContain("Smazat úkol");
+  });
+
+  it("otevře Čekání jako in-drawer DetailSheet s výběrem osob a důvodem", async () => {
+    await act(async () => {
+      root.render(<TaskDrawer />);
+    });
+
+    const editWaitBtn = findButtonByText(container, "Doplnit důvod čekání") || findButtonByText(container, "Upravit");
+    expect(editWaitBtn).toBeTruthy();
+    await act(async () => {
+      editWaitBtn.click();
+    });
+
+    const waitSheet = container.querySelector('.td-sheet[aria-label="Čekání"]');
+    expect(waitSheet).toBeTruthy();
+    expect(waitSheet.textContent).toContain("Na koho čekám");
+    expect(waitSheet.textContent).toContain("Na co čekám");
+    expect(waitSheet.textContent).toContain("Ukončit čekání");
+  });
+
+  it("otevře Follow-up jako in-drawer DetailSheet s přepínačem Tykání/Vykání", async () => {
+    await act(async () => {
+      root.render(<TaskDrawer />);
+    });
+
+    const commRow = container.querySelector(".td-row-comm");
+    await act(async () => {
+      commRow.click();
+    });
+    const followupBtn = findButtonByText(container, "Připravit follow-up");
+    expect(followupBtn).toBeTruthy();
+    await act(async () => {
+      followupBtn.click();
+    });
+
+    const followupSheet = container.querySelector('.td-sheet[aria-label="Follow-up"]');
+    expect(followupSheet).toBeTruthy();
+    expect(followupSheet.textContent).toContain("Tykání");
+    expect(followupSheet.textContent).toContain("Vykání");
+  });
+
+  it("rozbalí Lidé inline a otevře Přidat osobu v DetailSheet", async () => {
+    await act(async () => {
+      root.render(<TaskDrawer />);
+    });
+
+    const peopleRow = container.querySelector(".td-row-people");
+    await act(async () => {
+      peopleRow.click();
+    });
+    expect(peopleRow.getAttribute("aria-expanded")).toBe("true");
+
+    const addPersonBtn = findButtonByText(container, "Přidat spolupracovníka");
+    expect(addPersonBtn).toBeTruthy();
+    await act(async () => {
+      addPersonBtn.click();
+    });
+
+    const addSheet = container.querySelector('.td-sheet[aria-label="Přidat osobu"]');
+    expect(addSheet).toBeTruthy();
+    expect(addSheet.querySelector('input[placeholder*="Vybrat nebo zadat jméno"]')).toBeTruthy();
   });
 });

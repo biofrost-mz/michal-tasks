@@ -1,10 +1,12 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { useApp } from '../context/AppContext.jsx'
 import Icon from './Icon.jsx'
 import { getRelatedNotes, stripNotePlainText } from '../services/noteRelationsService.js'
 
 export default function NotesMiniList({ taskId, projectId }) {
   const { notes, addNote, openNote, activeWorkspaceId, canEditContent } = useApp();
+  const [creating, setCreating] = useState(false);
+  const [newTitle, setNewTitle] = useState("");
   const relevant = getRelatedNotes(notes, {
     taskId,
     projectId,
@@ -12,9 +14,12 @@ export default function NotesMiniList({ taskId, projectId }) {
     includeArchived: false,
   });
 
-  const handleAdd = () => {
-    if(canEditContent===false)return;
-    const n = addNote({ primaryTaskId: taskId || null, primaryProjectId: projectId || null });
+  const handleCreate = () => {
+    const trimmed = newTitle.trim();
+    if (canEditContent === false || !trimmed) return;
+    const n = addNote({ title: trimmed, primaryTaskId: taskId || null, primaryProjectId: projectId || null });
+    setNewTitle("");
+    setCreating(false);
     if (n?.id) openNote(n.id);
   };
 
@@ -44,14 +49,52 @@ export default function NotesMiniList({ taskId, projectId }) {
           )}
         </div>
       ))}
-      {canEditContent!==false&&<button className="td-context-add"
-        onClick={handleAdd}
-        style={{ width: "100%", padding: "6px 12px", borderRadius: 8, border: "1px dashed var(--border-soft)", background: "transparent", color: "var(--text-3)", fontSize: 12, marginTop: 2 }}
-        onMouseEnter={(e) => (e.currentTarget.style.color = "var(--accent)")}
-        onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-3)")}
-      >
-        + Přidat poznámku
-      </button>}
+      {canEditContent !== false && (
+        creating ? (
+          <div className="td-note-create">
+            <input
+              autoFocus
+              className="detail-input"
+              value={newTitle}
+              onChange={(e) => setNewTitle(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && newTitle.trim()) { e.preventDefault(); handleCreate(); }
+                if (e.key === "Escape") { e.stopPropagation(); setCreating(false); setNewTitle(""); }
+              }}
+              placeholder="Název poznámky…"
+              aria-label="Název nové poznámky"
+            />
+            <div className="td-note-create-actions">
+              <button
+                type="button"
+                className="td-link-btn is-muted"
+                onClick={() => { setCreating(false); setNewTitle(""); }}
+              >
+                Zrušit
+              </button>
+              <button
+                type="button"
+                className="td-primary-pill"
+                disabled={!newTitle.trim()}
+                onClick={handleCreate}
+              >
+                Vytvořit
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="td-context-add"
+            onClick={() => setCreating(true)}
+            style={{ width: "100%", padding: "6px 12px", borderRadius: 8, border: "1px dashed var(--border-soft)", background: "transparent", color: "var(--text-3)", fontSize: 12, marginTop: 2 }}
+            onMouseEnter={(e) => (e.currentTarget.style.color = "var(--accent)")}
+            onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-3)")}
+          >
+            + Přidat poznámku
+          </button>
+        )
+      )}
     </div>
   );
 }

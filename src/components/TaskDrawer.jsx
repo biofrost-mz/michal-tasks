@@ -1,11 +1,48 @@
 import { useTagAssignment } from "../hooks/useTagAssignment.js";
 import React, { useState, useEffect, useRef, useCallback } from 'react'
-import { ArrowLeft, Trash2, CalendarClock, Clock, ChevronDown, Check, Copy, RotateCcw, NotebookPen, Paperclip, Users, History, MessagesSquare, Bell, Repeat } from 'lucide-react'
+import {
+  AlignLeft,
+  Bell,
+  CalendarClock,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Clock,
+  Copy,
+  Folder,
+  History,
+  Hourglass,
+  Inbox,
+  Mail,
+  MessagesSquare,
+  MoreHorizontal,
+  NotebookPen,
+  Paperclip,
+  Pencil,
+  Plus,
+  Repeat,
+  RotateCcw,
+  Sparkles,
+  Star,
+  Tag,
+  Trash2,
+  UserCheck,
+  Users,
+  X,
+} from 'lucide-react'
 import { DesignRoot } from '../design/DesignRoot.jsx'
 import { Button } from './ui/index.js'
 import { Silk } from '../pages/TeamArt.jsx'
 import { taskDetailPilot } from './tasks/taskPilot.js'
-import { StateControls, WaitingBox, WaitingDialog, EstimateDialog, DetailFold, DetailGroup } from './tasks/TaskDetailControls.jsx'
+import {
+  PriorityGlyph,
+  StatusGlyph,
+  WaitingBox,
+  EstimateDialog,
+} from './tasks/TaskDetailControls.jsx'
+import { icons as projectIcons, colors as projectColors } from '../pages/projects/ProjectArt.jsx'
+import { theme as projectTheme } from '../pages/projects/projectTheme.js'
+import { STATUSES, PRIORITIES } from '../constants.js'
 import { readWaitingContext, formatEstimate, dueUrgency } from '../utils/taskDetailFields.js'
 import './tasks/detail.css'
 import { allowed, useSpaceSettings, workspacePilot } from '../context/workspacePreferences.js'
@@ -16,6 +53,11 @@ import Icon from './Icon.jsx'
 import AttachmentsMiniList from './AttachmentsMiniList.jsx'
 import NotesMiniList from './NotesMiniList.jsx'
 import AITaskAssist from './AITaskAssist.jsx'
+import AssigneeSelector from './task-drawer/AssigneeSelector.jsx'
+import DetailSheet from './task-drawer/DetailSheet.jsx'
+import FollowupSheetBody from './task-drawer/FollowupSheetBody.jsx'
+import TagsPickerSheet from './task-drawer/TagsPickerSheet.jsx'
+import WaitingSheetBody from './task-drawer/WaitingSheetBody.jsx'
 import SubtasksSection from './task-drawer/SubtasksSection.jsx'
 import TaskOrganizationSection from './task-drawer/TaskOrganizationSection.jsx'
 import TaskPeopleFollowupSection from './task-drawer/TaskPeopleFollowupSection.jsx'
@@ -23,7 +65,7 @@ import TaskEmailSection from './task-drawer/TaskEmailSection.jsx'
 import TaskPhasesSection from './task-drawer/TaskPhasesSection.jsx'
 import { TaskReminderSection, TaskRecurrenceSection } from './task-drawer/TaskScheduleSection.jsx'
 import { formatDate, formatDateTime, formatDateKey } from '../locale.js'
-import { RECURRENCE_LABELS } from '../services/recurrenceService.js'
+import { RECURRENCE_LABELS, RECURRENCE_OPTIONS } from '../services/recurrenceService.js'
 import { projectColor, triggerConfettiBurst, startOfToday, uuid4 } from '../utils.js'
 import { invokeAiFunction } from '../services/aiService.js'
 import { parseAiJsonResult } from '../utils/aiErrors.js'
@@ -73,11 +115,20 @@ function TaskDrawerContent() {
   const [followupDraft, setFollowupDraft] = useState(null);
   const [recordingFollowup, setRecordingFollowup] = useState(false);
   const [detailModal,setDetailModal]=useState("");
+  const [scrolled,setScrolled]=useState(false);
+  const [descExpanded,setDescExpanded]=useState(false);
+  const [commExpanded,setCommExpanded]=useState(false);
+  const [peopleExpanded,setPeopleExpanded]=useState(false);
+  const [selectedPerson,setSelectedPerson]=useState(null);
+  const [personQuery,setPersonQuery]=useState("");
+  const [newProjectName,setNewProjectName]=useState("");
+  const [projectQuery,setProjectQuery]=useState("");
   const [draftError,setDraftError]=useState("");
   const [draftSaving,setDraftSaving]=useState(false);
   const draftFields=useRef({title:null,description:null});
   const draftPromise=useRef(null);
   const closingRef=useRef(false);
+  const detailModalRef=useRef("");
 
   // Refs pro bezpečné asynchronní operace a prevenci race condition při přepnutí úkolu
   const activeTaskIdRef = useRef(null);
@@ -114,6 +165,11 @@ function TaskDrawerContent() {
     setFollowupLoading(false);
     setFollowupDraft(null);
     setRecordingFollowup(false);
+    setDescExpanded(false);
+    setCommExpanded(false);
+    setPeopleExpanded(false);
+    setSelectedPerson(null);
+    setPersonQuery("");
   }, [task?.id]);
 
   useEffect(() => {
@@ -177,8 +233,9 @@ function TaskDrawerContent() {
       }
     }finally{closingRef.current=false;}
   };
-  // Drž v refu vždy nejnovější closeDrawer (kvůli ESC handleru níže).
+  // Drž v refu vždy nejnovější closeDrawer a detailModal (kvůli ESC handleru níže).
   useEffect(() => { closeRef.current = closeDrawer; });
+  useEffect(() => { detailModalRef.current = detailModal; }, [detailModal]);
 
   // A11y: ESC zavře, fokus se přesune do dialogu a uvnitř ho udrží (focus-trap),
   // po zavření se vrátí na prvek, ze kterého se drawer otevřel.
@@ -191,7 +248,7 @@ function TaskDrawerContent() {
 
     const tid = setTimeout(() => { (visible()[0] || dialog)?.focus?.(); }, 30);
     const onKey = (e) => {
-      if (taskDetailPilot && e.target.closest?.(".zt-dialog,.zt-options")) return;
+      if (taskDetailPilot && (detailModalRef.current || e.target.closest?.(".zt-dialog,.zt-options,.td-sheet"))) return;
       if (e.key === "Escape") { e.stopPropagation(); closeRef.current?.(); return; }
       if (e.key === "Tab" && dialog) {
         const els = visible();
@@ -406,8 +463,93 @@ function TaskDrawerContent() {
 
   const taskNumber = String(task.id).slice(0, 8);
   const projectObj = projects.find((p) => p.id === task.projectId);
-  const tomorrow=startOfToday();tomorrow.setDate(tomorrow.getDate()+1);
-  const urgency=dueUrgency(task,formatDateKey(startOfToday()),formatDateKey(tomorrow));
+  const renderProjectIcon = (proj, size = 18) => {
+    if (!proj) return <Folder size={size} aria-hidden="true" />;
+    const idx = projectTheme(proj);
+    const ProjIcon = projectIcons[idx] || Folder;
+    return <ProjIcon size={size} strokeWidth={1.85} style={{ color: projectColors[idx] || "var(--zt-action)", flexShrink: 0 }} aria-hidden="true" />;
+  };
+  const tomorrow = startOfToday();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const todayKey = formatDateKey(startOfToday());
+  const tomorrowKey = formatDateKey(tomorrow);
+  const urgency = dueUrgency(task, todayKey, tomorrowKey);
+  const dueLabel = !task.dueDate
+    ? "Nastavit"
+    : urgency === "late"
+      ? `Po termínu · ${formatDate(task.dueDate, { day: "numeric", month: "numeric" })}`
+      : urgency === "today"
+        ? `Dnes · ${formatDate(task.dueDate, { day: "numeric", month: "long" })}`
+        : urgency === "soon"
+          ? `Zítra · ${formatDate(task.dueDate, { day: "numeric", month: "long" })}`
+          : formatDate(task.dueDate, { weekday: "short", day: "numeric", month: "long" });
+  const shiftDateKey = (days) => {
+    const d = startOfToday();
+    d.setDate(d.getDate() + days);
+    return formatDateKey(d);
+  };
+  const selectedTags = tags.filter((tg) => (task.tagIds || []).includes(tg.id));
+  const toggleTagInSheet = async (id) => {
+    if (!canEditContent) return;
+    const currentIds = task.tagIds || [];
+    if (currentIds.includes(id)) {
+      s({ tagIds: currentIds.filter((t) => t !== id) });
+      return;
+    }
+    const taskId = task.id;
+    const session = detailSessionRef.current;
+    const planned = await prepareTagAssignment({ ...task, tagIds: [...currentIds, id] }, currentIds);
+    if (!planned || !mountedRef.current || activeTaskIdRef.current !== taskId || detailSessionRef.current !== session) return;
+    const patch = Object.fromEntries(
+      ["priority", "assigneeUserId", "remindAt", "subtasks"]
+        .filter((field) => Object.hasOwn(planned, field) && planned[field] !== task[field])
+        .map((field) => [field, planned[field]])
+    );
+    const result = await updateTask(taskId, (current) => {
+      const liveIds = current.tagIds || [];
+      if (liveIds.includes(id) || liveIds.length !== currentIds.length || !currentIds.every((t) => liveIds.includes(t))) return null;
+      if (Object.keys(patch).some((field) => current[field] !== task[field])) return null;
+      return { ...patch, tagIds: [...currentIds, id] };
+    });
+    if (!result?.ok) toast("Změnu štítku se nepodařilo potvrdit.", "error");
+  };
+  const createTagInSheet = (name) => {
+    const trimmed = name.trim();
+    if (!trimmed || !canEditContent) return;
+    const match = tags.find((tg) => tg.name.trim().toLowerCase() === trimmed.toLowerCase());
+    if (match) {
+      if (!(task.tagIds || []).includes(match.id)) toggleTagInSheet(match.id);
+      return;
+    }
+    const BRAND_COLORS = [
+      "#e11d48", "#db2777", "#c084fc", "#6366f1", "#3b82f6",
+      "#06b6d4", "#14b8a6", "#10b981", "#f59e0b", "#f97316",
+    ];
+    const randomColor = BRAND_COLORS[Math.floor(Math.random() * BRAND_COLORS.length)];
+    const newTg = addTag({ name: trimmed, color: randomColor });
+    if (newTg) {
+      s({ tagIds: [...(task.tagIds || []), newTg.id] });
+      toast("Tag vytvořen a přiřazen", "success");
+    }
+  };
+  const createProjectInSheet = () => {
+    const trimmed = newProjectName.trim();
+    if (!trimmed || !canEditContent) return;
+    const created = addProject({ name: trimmed });
+    if (!created?.id) return;
+    s({ projectId: created.id });
+    setNewProjectName("");
+    setDetailModal("");
+    toast("Projekt vytvořen a přiřazen", "success");
+  };
+  const getMemberInitials = (m) => {
+    if (m?.displayName) {
+      const parts = m.displayName.trim().split(/\s+/);
+      if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+      return m.displayName.slice(0, 2).toUpperCase();
+    }
+    return (m?.email || m?.userId || "?").slice(0, 2).toUpperCase();
+  };
   const waitPeople=[...new Set([...(workspaceMembers||[]).map(member=>member.displayName||member.email).filter(Boolean),...(task.collaborators||[]),...tasks.flatMap(item=>readWaitingContext(item).people)])];
   const saveDetailField=async patch=>{const result=await s(patch);if(result?.ok&&Object.hasOwn(patch,"waitingFor"))setWaitingForDraft(patch.waitingFor||"");return !!result?.ok;};
 
@@ -444,9 +586,12 @@ function TaskDrawerContent() {
   const peopleNames = [assigneeName ? (assigneeName.displayName || assigneeName.email) : null, ...(task.collaborators || [])].filter(Boolean);
   const peopleSummary = peopleNames.length ? (assigneeName ? `Řeší ${peopleNames[0]}${peopleNames.length > 1 ? ` + ${peopleNames.length - 1}` : ""}` : peopleNames.join(", ")) : "Nikdo nepřiřazen";
   const lastPhase = (task.phases || []).at(-1);
-  const phaseSummary = lastPhase ? `${formatDate(new Date(lastPhase.date).toISOString(), { day: "numeric", month: "numeric" })} · ${lastPhase.text}` : "Zatím bez záznamu";
+  const descSummary = desc.trim() ? desc.trim().replace(/\s+/g, " ") : "Zatím prázdné";
+  const phaseSummary = lastPhase ? `${formatDate(new Date(lastPhase.date).toISOString(), { day: "numeric", month: "numeric" })} · ${lastPhase.text}` : "Zatím prázdné";
   const reminderSummary = task.remindAt ? formatDate(new Date(task.remindAt).toISOString(), { weekday: "short", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "Vypnuto";
   const recurrenceSummary = task.recurrence ? (RECURRENCE_LABELS[task.recurrence] || task.recurrence) : "Žádné";
+  const statusMeta = STATUSES[task.status] || STATUSES.todo;
+  const priorityMeta = task.priority ? PRIORITIES[task.priority] : null;
 
   const organizationSection = (
     <TaskOrganizationSection
@@ -516,7 +661,14 @@ function TaskDrawerContent() {
   </>;
   const subtasksSection = <>
 <div className="detail-sect td-subtasks">
-            <SubtasksSection key={task.id} task={task} updateTask={updateTask} canEdit={canEditContent} />
+            <SubtasksSection
+              key={task.id}
+              task={task}
+              updateTask={updateTask}
+              canEdit={canEditContent}
+              menuResetKey={detailModal}
+              onOpenAi={canEditContent && taskDetailPilot ? () => setDetailModal("ai") : undefined}
+            />
           </div>
   </>;
   const peopleSection = (
@@ -599,7 +751,7 @@ function TaskDrawerContent() {
   return (
     <div
       className={`overlay ${taskDetailPilot?"td-overlay":""}`}
-      onClick={taskDetailPilot?undefined:closeDrawer}
+      onClick={closeDrawer}
       style={isMobile ? {
         zIndex: 9999,
         padding: 0,
@@ -661,98 +813,470 @@ function TaskDrawerContent() {
         )}
 
         {/* ── Header ── */}
-        <div className="detail-top" style={isMobile ? { background: "var(--bg-2)", flexShrink: 0 } : undefined}>
-          <div className="detail-top-l">{taskDetailPilot?<button type="button" className="td-back" onClick={closeDrawer}><ArrowLeft size={17}/> Zpět</button>:`Detail úkolu · #${taskNumber}`}</div>
-          {taskDetailPilot&&<span className="td-header-project">{projectObj?.name||"Bez projektu"}</span>}
-          <div className="row">
-            <button className="icon-btn" aria-label="Zavřít detail úkolu" onClick={closeDrawer}>
-              <Icon name="x" size={14} color="var(--text-2)" strokeWidth={2} />
-            </button>
+        {taskDetailPilot ? (
+          <>
+            <div className="td-pattern" aria-hidden="true"><Silk /></div>
+            <div className={`td-nav ${scrolled ? "moved" : ""}`}>
+              <button
+                type="button"
+                className="td-nav-project"
+                disabled={!canEditContent}
+                onClick={() => setDetailModal("project")}
+                title={projectObj?.name || "Bez projektu"}
+              >
+                {renderProjectIcon(projectObj, 18)}
+                <span className="td-nav-project-text">
+                  <small>PROJEKT</small>
+                  <strong>
+                    <span>{projectObj?.name || "Bez projektu"}</span>
+                    {canEditContent && <ChevronDown size={13} aria-hidden="true" />}
+                  </strong>
+                </span>
+              </button>
+              <div className="td-nav-pill">
+                <button
+                  type="button"
+                  className={`td-nav-btn ${task.starred ? "is-starred" : ""}`}
+                  aria-pressed={!!task.starred}
+                  aria-label={task.starred ? "Odebrat z TOP" : "Přidat do TOP"}
+                  title={task.starred ? "Odebrat z TOP" : "Přidat do TOP"}
+                  disabled={!canEditContent}
+                  onClick={() => s({ starred: !task.starred })}
+                >
+                  <Star size={17} fill={task.starred ? "currentColor" : "none"} />
+                </button>
+                <button
+                  type="button"
+                  className="td-nav-btn"
+                  aria-label="Možnosti"
+                  title="Možnosti"
+                  onClick={() => setDetailModal("options")}
+                >
+                  <MoreHorizontal size={18} />
+                </button>
+                <span className="td-nav-sep" aria-hidden="true" />
+                <button
+                  type="button"
+                  className="td-nav-btn"
+                  aria-label="Zavřít detail úkolu"
+                  title="Zavřít"
+                  onClick={closeDrawer}
+                >
+                  <X size={18} />
+                </button>
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="detail-top" style={isMobile ? { background: "var(--bg-2)", flexShrink: 0 } : undefined}>
+            <div className="detail-top-l">{`Detail úkolu · #${taskNumber}`}</div>
+            <div className="row">
+              <button className="icon-btn" aria-label="Zavřít detail úkolu" onClick={closeDrawer}>
+                <Icon name="x" size={14} color="var(--text-2)" strokeWidth={2} />
+              </button>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* ── Body ── */}
         <div
           className={`detail-body ${taskDetailPilot?"td-body":""}`}
+          onScroll={taskDetailPilot ? (e) => setScrolled(e.currentTarget.scrollTop > 24) : undefined}
           style={isMobile ? {
             flex: 1,
             overflowY: "auto",
-            paddingBottom: taskDetailPilot ? 24 : "calc(104px + env(safe-area-inset-bottom, 0px))",
-            scrollPaddingBottom: taskDetailPilot ? 24 : "calc(104px + env(safe-area-inset-bottom, 0px))",
+            paddingBottom: taskDetailPilot ? 108 : "calc(104px + env(safe-area-inset-bottom, 0px))",
+            scrollPaddingBottom: taskDetailPilot ? 108 : "calc(104px + env(safe-area-inset-bottom, 0px))",
           } : undefined}
         >
-
-          {/* Star + Project pill + Priority + Due (top row) */}
-          <div className={taskDetailPilot?"td-hero":""}>
-          {taskDetailPilot&&<Silk/>}
-          <div className="row td-hero-meta">
-            <button
-              className={`icon-btn star ${task.starred ? "on" : ""}`}
-              disabled={!canEditContent}
-              onClick={() => s({ starred: !task.starred })}
-              title={task.starred ? "Odebrat z TOP" : "Přidat do TOP"}
-            >
-              <Icon name="star" size={18} color="#eab308" fill={task.starred ? "#eab308" : "none"} strokeWidth={1.75} />
-            </button>
-            {projectObj && (
-              <span className="proj-pill" style={{ "--proj-color": projectColor(projectObj.id) }}>
-                <span className="pp-dot" />
-                {projectObj.name}
-              </span>
-            )}
-            {!taskDetailPilot&&<PrioChip priority={task.priority} />}
-            {!taskDetailPilot&&task.dueDate && (
-              <span className={`due ${task.dueDate < formatDateKey(startOfToday()) ? "overdue" : ""}`}>
-                {task.dueDate}
-              </span>
-            )}
-          </div>
-
-          {/* Title */}
           {taskDetailPilot ? (
-            <div className="td-title-field">
-              <span aria-hidden="true">{title || "Název úkolu"}</span>
-              <textarea
+            <>
+              <div className={`td-title-field ${isDone ? "is-done" : ""}`}>
+                <span aria-hidden="true">{title || "Název úkolu"}</span>
+                <textarea
+                  className="detail-title"
+                  rows={1}
+                  aria-label="Název úkolu"
+                  value={title}
+                  readOnly={!canEditContent}
+                  onChange={(e) => {
+                    const value = e.target.value.replace(/[\r\n]+/g, " ");
+                    setTitle(value);
+                    draftFields.current.title = value;
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                      e.preventDefault();
+                      e.currentTarget.blur();
+                    }
+                  }}
+                  onBlur={() => commitDraft()}
+                  placeholder="Název úkolu"
+                  autoFocus={!task.title}
+                />
+              </div>
+
+              {draftError && (
+                <div className="td-draft-error" role="alert">
+                  <strong>{draftError}</strong>
+                  <div>
+                    <Button variant="secondary" onClick={() => setDraftError("")}>Pokračovat v úpravách</Button>
+                    <Button variant="danger" onClick={() => { draftFields.current = { title: null, description: null }; setTitle(task.title); setDesc(task.description || ""); setDraftError(""); }}>Zahodit změny</Button>
+                  </div>
+                </div>
+              )}
+
+              <div className="td-props">
+                <button
+                  type="button"
+                  className="td-prop-btn"
+                  data-status={task.status}
+                  disabled={!canEditContent}
+                  aria-label={`Stav · ${statusMeta.label}`}
+                  onClick={() => setDetailModal("status")}
+                >
+                  <StatusGlyph status={task.status} size={17} />
+                  <span>{statusMeta.label}</span>
+                  <ChevronDown size={14} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className="td-prop-btn"
+                  data-priority={task.priority || "none"}
+                  disabled={!canEditContent}
+                  aria-label={`Priorita · ${priorityMeta ? priorityMeta.label : "Bez priority"}`}
+                  onClick={() => setDetailModal("priority")}
+                >
+                  <PriorityGlyph priority={task.priority} size={15} />
+                  <span>{priorityMeta ? priorityMeta.label : "Bez priority"}</span>
+                  <ChevronDown size={14} aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="td-deadline" data-urgency={urgency}>
+                <button
+                  type="button"
+                  disabled={!canEditContent}
+                  onClick={() => setDetailModal("due")}
+                >
+                  <CalendarClock size={18} aria-hidden="true" />
+                  <span className="td-deadline-label">Termín závazku</span>
+                  <strong>{dueLabel}</strong>
+                  <ChevronRight size={16} className="td-chev" aria-hidden="true" />
+                </button>
+              </div>
+
+              {subtasksSection}
+
+              <WaitingBox
+                task={task}
+                onEdit={() => setDetailModal("waiting")}
+                canEdit={canEditContent}
+                onFollowup={() => setDetailModal("followup")}
+                onAnalyzeEmail={() => setDetailModal("communication")}
+              />
+
+              <section className="td-sect">
+                <h3 className="td-sect-title">Kontext</h3>
+                <div className="td-card">
+                  <div className="td-inline-group">
+                    <button
+                      type="button"
+                      className="td-row td-row-desc"
+                      aria-expanded={descExpanded}
+                      onClick={() => setDescExpanded((v) => !v)}
+                    >
+                      <AlignLeft size={19} className="td-row-icon" aria-hidden="true" />
+                      <span className="td-row-text">
+                        <strong>Popis</strong>
+                        {!descExpanded && <small>{descSummary}</small>}
+                      </span>
+                      {descExpanded
+                        ? <ChevronDown size={16} className="td-chev" aria-hidden="true" />
+                        : <ChevronRight size={16} className="td-chev" aria-hidden="true" />}
+                    </button>
+                    {descExpanded && (
+                      <div className="td-inline-panel">
+                        {desc.trim()
+                          ? <div className="td-inline-desc">{renderMarkdown(desc)}</div>
+                          : <p className="td-inline-muted">Zatím bez popisu</p>}
+                        {canEditContent && (
+                          <button
+                            type="button"
+                            className="td-inline-edit-link"
+                            onClick={() => { setDescPreview(false); setDetailModal("description"); }}
+                          >
+                            <Pencil size={14} aria-hidden="true" />
+                            Upravit popis
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  <button type="button" className="td-row" onClick={() => setDetailModal("notes")}>
+                    <NotebookPen size={19} className="td-row-icon" aria-hidden="true" />
+                    <span className="td-row-text">
+                      <strong>Poznámky</strong>
+                      <small>Související poznámky k úkolu</small>
+                    </span>
+                    <ChevronRight size={16} className="td-chev" aria-hidden="true" />
+                  </button>
+                  <button type="button" className="td-row" onClick={() => setDetailModal("attachments")}>
+                    <Paperclip size={19} className="td-row-icon" aria-hidden="true" />
+                    <span className="td-row-text">
+                      <strong>Přílohy</strong>
+                      <small>Soubory do 10 MB</small>
+                    </span>
+                    <ChevronRight size={16} className="td-chev" aria-hidden="true" />
+                  </button>
+                  <div className="td-inline-group">
+                    <button
+                      type="button"
+                      className="td-row td-row-people"
+                      aria-expanded={peopleExpanded}
+                      onClick={() => setPeopleExpanded((v) => !v)}
+                    >
+                      <Users size={19} className="td-row-icon" aria-hidden="true" />
+                      <span className="td-row-text">
+                        <strong>Lidé</strong>
+                        {!peopleExpanded && <small>{peopleSummary}</small>}
+                      </span>
+                      {assigneeName && (
+                        <span className="td-avatar-badge" aria-hidden="true">
+                          {getMemberInitials(assigneeName)}
+                        </span>
+                      )}
+                      {peopleExpanded
+                        ? <ChevronDown size={16} className="td-chev" aria-hidden="true" />
+                        : <ChevronRight size={16} className="td-chev" aria-hidden="true" />}
+                    </button>
+                    {peopleExpanded && (
+                      <div className="td-inline-panel">
+                        {assigneeName && (
+                          <div className="td-person-row">
+                            <span className="td-person-avatar" aria-hidden="true">
+                              {getMemberInitials(assigneeName)}
+                            </span>
+                            <span className="td-person-name">{assigneeName.displayName || assigneeName.email}</span>
+                            <span className="td-person-badge">
+                              <UserCheck size={12} aria-hidden="true" /> Řešitel
+                            </span>
+                            {canEditContent && (
+                              <button
+                                type="button"
+                                className="td-person-more"
+                                aria-label={`Možnosti osoby ${assigneeName.displayName || assigneeName.email}`}
+                                onClick={() => {
+                                  setSelectedPerson({
+                                    type: "assignee",
+                                    name: assigneeName.displayName || assigneeName.email,
+                                    initials: getMemberInitials(assigneeName),
+                                  });
+                                  setDetailModal("person");
+                                }}
+                              >
+                                <MoreHorizontal size={17} />
+                              </button>
+                            )}
+                          </div>
+                        )}
+                        {(task.collaborators || []).map((collab) => {
+                          const initials = collab.trim().split(/\s+/).slice(0, 2).map((p) => p[0]).join("").toUpperCase() || "?";
+                          return (
+                            <div key={collab} className="td-person-row">
+                              <span className="td-person-avatar" aria-hidden="true">{initials}</span>
+                              <span className="td-person-name">{collab}</span>
+                              {canEditContent && (
+                                <button
+                                  type="button"
+                                  className="td-person-more"
+                                  aria-label={`Možnosti osoby ${collab}`}
+                                  onClick={() => {
+                                    setSelectedPerson({ type: "collab", name: collab, initials });
+                                    setDetailModal("person");
+                                  }}
+                                >
+                                  <MoreHorizontal size={17} />
+                                </button>
+                              )}
+                            </div>
+                          );
+                        })}
+                        {!assigneeName && !(task.collaborators || []).length && (
+                          <p className="td-inline-muted">Nikdo nepřiřazen</p>
+                        )}
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 4 }}>
+                          <button
+                            type="button"
+                            className="td-link-btn is-muted"
+                            style={{ fontSize: 12.5 }}
+                            onClick={() => setDetailModal("people")}
+                          >
+                            Čekání a follow-up
+                          </button>
+                          {canEditContent && (
+                            <button
+                              type="button"
+                              className="td-inline-edit-link"
+                              onClick={() => { setPersonQuery(""); setDetailModal("add-person"); }}
+                            >
+                              <Plus size={15} aria-hidden="true" />
+                              Přidat spolupracovníka
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                  <button type="button" className="td-row" onClick={() => setDetailModal("phases")}>
+                    <History size={19} className="td-row-icon" aria-hidden="true" />
+                    <span className="td-row-text">
+                      <strong>Průběh</strong>
+                      <small>{phaseSummary}</small>
+                    </span>
+                    <ChevronRight size={16} className="td-chev" aria-hidden="true" />
+                  </button>
+                  <div className="td-inline-group">
+                    <button
+                      type="button"
+                      className="td-row td-row-comm"
+                      aria-expanded={commExpanded}
+                      onClick={() => setCommExpanded((v) => !v)}
+                    >
+                      <MessagesSquare size={19} className="td-row-icon" aria-hidden="true" />
+                      <span className="td-row-text">
+                        <strong>Komunikace</strong>
+                        {!commExpanded && <small>Čekání, e-mail a follow-up</small>}
+                      </span>
+                      {commExpanded
+                        ? <ChevronDown size={16} className="td-chev" aria-hidden="true" />
+                        : <ChevronRight size={16} className="td-chev" aria-hidden="true" />}
+                    </button>
+                    {commExpanded && (
+                      <div className="td-inline-panel">
+                        {canEditContent && (
+                          <button type="button" className="td-inline-subrow" onClick={() => setDetailModal("waiting")}>
+                            <Hourglass size={16} className="td-row-icon" aria-hidden="true" />
+                            <span>Nastavit čekání</span>
+                            <ChevronRight size={15} className="td-chev" aria-hidden="true" />
+                          </button>
+                        )}
+                        <button type="button" className="td-inline-subrow" onClick={() => setDetailModal("followup")}>
+                          <Sparkles size={16} className="td-row-icon" aria-hidden="true" />
+                          <span>Připravit follow-up</span>
+                          <ChevronRight size={15} className="td-chev" aria-hidden="true" />
+                        </button>
+                        <button type="button" className="td-inline-subrow" onClick={() => setDetailModal("communication")}>
+                          <Mail size={16} className="td-row-icon" aria-hidden="true" />
+                          <span>Analyzovat e-mail</span>
+                          <ChevronRight size={15} className="td-chev" aria-hidden="true" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </section>
+
+              {canEditContent && (
+                <button type="button" className="td-ai-row" onClick={() => setDetailModal("ai")}>
+                  <Sparkles size={18} aria-hidden="true" />
+                  <span>AI asistent</span>
+                  <ChevronRight size={16} className="td-chev" aria-hidden="true" />
+                </button>
+              )}
+
+              <section className="td-sect">
+                <h3 className="td-sect-title">Organizace</h3>
+                <div className="td-card td-org-card">
+                  <button type="button" className="td-row td-row-inline" disabled={!canEditContent} onClick={() => setDetailModal("project")}>
+                    {renderProjectIcon(projectObj, 18)}
+                    <strong>Projekt</strong>
+                    <span className="td-row-val">{projectObj?.name || "Bez projektu"}</span>
+                    <ChevronRight size={16} className="td-chev" aria-hidden="true" />
+                  </button>
+                  <button type="button" className="td-row td-row-inline" onClick={() => setDetailModal("tags")}>
+                    <Tag size={18} className="td-row-icon" aria-hidden="true" />
+                    <strong>Štítky</strong>
+                    <span className="td-row-val td-row-tags">
+                      {selectedTags.length === 0 ? (
+                        "Žádné"
+                      ) : (
+                        <>
+                          <span
+                            className="td-tag-dot"
+                            style={{ background: selectedTags[0].color || "var(--zt-action)" }}
+                            aria-hidden="true"
+                          />
+                          <span>
+                            {selectedTags[0].name}
+                            {selectedTags.length > 1 ? ` +${selectedTags.length - 1}` : ""}
+                          </span>
+                        </>
+                      )}
+                    </span>
+                    <ChevronRight size={16} className="td-chev" aria-hidden="true" />
+                  </button>
+                  <button type="button" className="td-row td-row-inline" onClick={() => setDetailModal("reminder")}>
+                    <Bell size={18} className="td-row-icon" aria-hidden="true" />
+                    <strong>Připomínka</strong>
+                    <span className="td-row-val">{reminderSummary}</span>
+                    <ChevronRight size={16} className="td-chev" aria-hidden="true" />
+                  </button>
+                  <button type="button" className="td-row td-row-inline" onClick={() => setDetailModal("recurrence")}>
+                    <Repeat size={18} className="td-row-icon" aria-hidden="true" />
+                    <strong>Opakování</strong>
+                    <span className="td-row-val">{recurrenceSummary}</span>
+                    <ChevronRight size={16} className="td-chev" aria-hidden="true" />
+                  </button>
+                  <button type="button" className="td-row td-row-inline" disabled={!canEditContent} onClick={() => setDetailModal("estimate")}>
+                    <Clock size={18} className="td-row-icon" aria-hidden="true" />
+                    <strong>Odhad práce</strong>
+                    <span className="td-row-val">{formatEstimate(task.estimateMinutes)}</span>
+                    <ChevronRight size={16} className="td-chev" aria-hidden="true" />
+                  </button>
+                </div>
+              </section>
+            </>
+          ) : (
+            <>
+              {/* Star + Project pill + Priority + Due (legacy top row) */}
+              <div className="row td-hero-meta">
+                <button
+                  className={`icon-btn star ${task.starred ? "on" : ""}`}
+                  disabled={!canEditContent}
+                  onClick={() => s({ starred: !task.starred })}
+                  title={task.starred ? "Odebrat z TOP" : "Přidat do TOP"}
+                >
+                  <Icon name="star" size={18} color="#eab308" fill={task.starred ? "#eab308" : "none"} strokeWidth={1.75} />
+                </button>
+                {projectObj && (
+                  <span className="proj-pill" style={{ "--proj-color": projectColor(projectObj.id) }}>
+                    <span className="pp-dot" />
+                    {projectObj.name}
+                  </span>
+                )}
+                <PrioChip priority={task.priority} />
+                {task.dueDate && (
+                  <span className={`due ${task.dueDate < formatDateKey(startOfToday()) ? "overdue" : ""}`}>
+                    {task.dueDate}
+                  </span>
+                )}
+              </div>
+
+              <input
                 className="detail-title"
-                rows={1}
-                aria-label="Název úkolu"
                 value={title}
                 readOnly={!canEditContent}
-                onChange={(e) => {
-                  const value = e.target.value.replace(/[\r\n]+/g, " ");
-                  setTitle(value);
-                  draftFields.current.title = value;
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-                    e.preventDefault();
-                    e.currentTarget.blur();
-                  }
-                }}
-                onBlur={() => commitDraft()}
+                onChange={(e) => setTitle(e.target.value)}
+                onBlur={() => s({ title })}
                 placeholder="Název úkolu"
                 autoFocus={!task.title}
+                style={{ border: "none", background: "transparent", outline: "none", width: "100%", cursor: "text", color: "var(--text)" }}
               />
-            </div>
-          ) : (
-            <input
-              className="detail-title"
-              value={title}
-              readOnly={!canEditContent}
-              onChange={(e) => setTitle(e.target.value)}
-              onBlur={() => s({ title })}
-              placeholder="Název úkolu"
-              autoFocus={!task.title}
-              style={{ border: "none", background: "transparent", outline: "none", width: "100%", cursor: "text", color: "var(--text)" }}
-            />
-          )}
 
-          {taskDetailPilot&&<StateControls task={task} update={s} disabled={!canEditContent}/>}
-          </div>
-          {taskDetailPilot&&draftError&&<div className="td-draft-error" role="alert"><strong>{draftError}</strong><div><Button variant="secondary" onClick={()=>setDraftError("")}>Pokračovat v úpravách</Button><Button variant="danger" onClick={()=>{draftFields.current={title:null,description:null};setTitle(task.title);setDesc(task.description||"");setDraftError("");}}>Zahodit změny</Button></div></div>}
-          {taskDetailPilot&&<div className="td-quick-meta"><button type="button" data-urgency={urgency} onClick={()=>document.getElementById("td-due-field")?.scrollIntoView({block:"center",behavior:"instant"})}><CalendarClock size={19}/><span><small>Termín</small><strong>{task.dueDate?formatDate(task.dueDate,{day:"numeric",month:"long"}):"Bez termínu"}</strong></span>{urgency!=="normal"&&<small>{urgency==="late"?"Po termínu":urgency==="today"?"Dnes":"Zítra"}</small>}</button><button type="button" disabled={!canEditContent} onClick={()=>setDetailModal("estimate")}><Clock size={19}/><span><small>Odhad práce</small><strong>{formatEstimate(task.estimateMinutes)}</strong></span><ChevronDown size={16}/></button></div>}
-          {taskDetailPilot&&<WaitingBox task={task} onEdit={()=>setDetailModal("waiting")} canEdit={canEditContent}/>}
-          {taskDetailPilot?<div className="td-columns"><div className="td-column">{subtasksSection}<DetailGroup title="Kontext" className="td-context">{descriptionSection}<DetailFold icon={NotebookPen} title="Poznámky" summary="Související poznámky k úkolu" className="td-fold-notes">{notesSection}</DetailFold><DetailFold icon={Paperclip} title="Přílohy" summary="Soubory do 10 MB" className="td-fold-attachments">{attachmentsSection}</DetailFold><DetailFold icon={Users} title="Lidé" count={peopleNames.length||null} summary={peopleSummary} className="td-fold-people">{peopleSection}</DetailFold><DetailFold icon={History} title="Průběh" count={(task.phases||[]).length||null} summary={phaseSummary} className="td-fold-phases">{phasesSection}</DetailFold><DetailFold icon={MessagesSquare} title="Komunikace" summary="Čekání, e-mail a follow-up" className="td-fold-email">{emailSection}</DetailFold></DetailGroup>{assistantSection}</div><div className="td-column"><DetailGroup title="Organizace" className="td-organization">{organizationSection}<DetailFold icon={Bell} title="Připomínka" summary={reminderSummary} className="td-fold-reminder">{reminderSection}</DetailFold><DetailFold icon={Repeat} title="Opakování" summary={recurrenceSummary} className="td-fold-repeat">{recurrenceSection}</DetailFold></DetailGroup><p className="td-meta-line">Vytvořeno {formatDateTime(task.createdAt)} · Upraveno {formatDateTime(task.updatedAt)}{task.completedAt?` · Dokončeno ${formatDateTime(task.completedAt)}`:""}</p></div></div>:<>{organizationSection}{descriptionSection}{assistantSection}{subtasksSection}{peopleSection}{emailSection}{phasesSection}{reminderSection}{recurrenceSection}{attachmentsSection}{notesSection}</>}
+              {organizationSection}{descriptionSection}{assistantSection}{subtasksSection}{peopleSection}{emailSection}{phasesSection}{reminderSection}{recurrenceSection}{attachmentsSection}{notesSection}
+            </>
+          )}
           {/* ── Footer metadata ── */}
           {!taskDetailPilot&&<div style={{ borderTop: "1px solid var(--border-soft)", paddingTop: 12, marginTop: 28, fontSize: 12, color: "var(--text-3)", fontFamily: "var(--mono)" }}>
             <div>Vytvořeno: {formatDateTime(task.createdAt)}</div>
@@ -782,15 +1306,536 @@ function TaskDrawerContent() {
         </div>
         {taskDetailPilot && (
           <div className="td-footbar">
-            <span className="td-footbar-state" role="status">{draftSaving ? "Ukládám…" : "Uloženo"}</span>
-            {canEditContent && <>
-              <button type="button" className="td-footbar-icon" aria-label="Duplikovat úkol" title="Duplikovat" onClick={duplicateTask}><Copy size={18}/></button>
-              <button type="button" className="td-footbar-icon" data-danger aria-label="Smazat úkol" title="Smazat" onClick={removeTask}><Trash2 size={18}/></button>
-              <Button size="lg" variant={isDone ? "secondary" : "primary"} className="td-footbar-done" onClick={toggleDone}>{isDone ? <><RotateCcw size={17}/> Vrátit</> : <><Check size={18}/> Dokončit</>}</Button>
-            </>}
+            <div className="td-bar">
+              <span className="td-footbar-state" role="status">
+                <Inbox size={15} aria-hidden="true" />
+                {draftSaving ? "Ukládám…" : "Uloženo"}
+              </span>
+              <button type="button" className="td-bar-icon" aria-label="Komunikace" title="Komunikace" onClick={() => setDetailModal("communication")}>
+                <MessagesSquare size={18} />
+              </button>
+              <button type="button" className="td-bar-icon" aria-label="Připomínka" title="Připomínka" onClick={() => setDetailModal("reminder")}>
+                <Bell size={18} />
+              </button>
+              {canEditContent && (
+                <button
+                  type="button"
+                  className={`td-bar-done ${isDone ? "is-done" : ""}`}
+                  onClick={toggleDone}
+                >
+                  {isDone ? <><RotateCcw size={16} /> Vrátit</> : <><Check size={17} /> Dokončit</>}
+                </button>
+              )}
+            </div>
           </div>
         )}
-        {taskDetailPilot && detailModal==="waiting" && canEditContent && <WaitingDialog task={task} people={waitPeople} onClose={()=>setDetailModal("")} onSave={saveDetailField}/>}
+
+        {/* ── In-drawer modal sheets (zentero-ukoly preview) ── */}
+        {taskDetailPilot && (
+          <>
+            <DetailSheet open={detailModal === "status"} title="Stav" onClose={() => setDetailModal("")}>
+              <div className="td-choice-list">
+                {Object.entries(STATUSES).map(([key, meta]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    className={`td-choice-row ${task.status === key ? "is-active-outline" : ""}`}
+                    data-status={key}
+                    data-selected={task.status === key ? "true" : undefined}
+                    onClick={() => { s({ status: key }); setDetailModal(""); }}
+                  >
+                    <StatusGlyph status={key} size={18} />
+                    <span>{meta.label}</span>
+                    {task.status === key && <Check size={16} className="td-choice-check" aria-hidden="true" />}
+                  </button>
+                ))}
+              </div>
+            </DetailSheet>
+
+            <DetailSheet open={detailModal === "priority"} title="Priorita" onClose={() => setDetailModal("")}>
+              <div className="td-choice-list">
+                <button
+                  type="button"
+                  className={`td-choice-row ${!task.priority ? "is-active-outline" : ""}`}
+                  data-priority="none"
+                  data-selected={!task.priority ? "true" : undefined}
+                  onClick={() => { s({ priority: null }); setDetailModal(""); }}
+                >
+                  <PriorityGlyph size={17} />
+                  <span>Bez priority</span>
+                  {!task.priority && <Check size={16} className="td-choice-check" aria-hidden="true" />}
+                </button>
+                {Object.entries(PRIORITIES).map(([key, meta]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    className={`td-choice-row ${task.priority === key ? "is-active-outline" : ""}`}
+                    data-priority={key}
+                    data-selected={task.priority === key ? "true" : undefined}
+                    onClick={() => { s({ priority: key }); setDetailModal(""); }}
+                  >
+                    <PriorityGlyph priority={key} size={17} />
+                    <span>{meta.label}</span>
+                    {task.priority === key && <Check size={16} className="td-choice-check" aria-hidden="true" />}
+                  </button>
+                ))}
+              </div>
+            </DetailSheet>
+
+            <DetailSheet open={detailModal === "due"} title="Termín závazku" onClose={() => setDetailModal("")}>
+              <div className="td-due-sheet">
+                <div className="td-due-quick-row">
+                  <button type="button" className="td-due-chip" onClick={() => { s({ dueDate: shiftDateKey(0) }); setDetailModal(""); }}>Dnes</button>
+                  <button type="button" className="td-due-chip" onClick={() => { s({ dueDate: shiftDateKey(1) }); setDetailModal(""); }}>Zítra</button>
+                  <button type="button" className="td-due-chip" onClick={() => { s({ dueDate: shiftDateKey(7) }); setDetailModal(""); }}>Za týden</button>
+                </div>
+                <span className="td-due-other-label">Jiný termín</span>
+                <div className="td-date-picker-wrap">
+                  <CalendarClock size={18} aria-hidden="true" />
+                  <input
+                    id="td-due-field"
+                    type="date"
+                    value={task.dueDate || ""}
+                    disabled={!canEditContent}
+                    onChange={(e) => s({ dueDate: e.target.value || null })}
+                  />
+                </div>
+                {task.dueDate && canEditContent && (
+                  <button
+                    type="button"
+                    className="td-link-btn is-danger"
+                    style={{ alignSelf: "flex-start" }}
+                    onClick={() => { s({ dueDate: null }); setDetailModal(""); }}
+                  >
+                    Odebrat termín
+                  </button>
+                )}
+              </div>
+            </DetailSheet>
+
+            <DetailSheet open={detailModal === "project"} title="Projekt" onClose={() => { setProjectQuery(""); setDetailModal(""); }}>
+              <input
+                type="search"
+                className="td-tag-search"
+                value={projectQuery}
+                onChange={(e) => setProjectQuery(e.target.value)}
+                placeholder="Hledat projekt…"
+                aria-label="Hledat projekt"
+                style={{ marginBottom: 10 }}
+                data-no-autofocus
+              />
+              <div className="td-choice-list">
+                {!projectQuery.trim() && (
+                  <button
+                    type="button"
+                    className="td-choice-row"
+                    data-selected={!task.projectId ? "true" : undefined}
+                    disabled={!canEditContent}
+                    onClick={() => { s({ projectId: null }); setProjectQuery(""); setDetailModal(""); }}
+                  >
+                    <Folder size={17} aria-hidden="true" />
+                    <span>Bez projektu</span>
+                    {!task.projectId && <Check size={16} className="td-choice-check" aria-hidden="true" />}
+                  </button>
+                )}
+                {projects
+                  .filter((p) => !p.deleted && p.status !== "deleted")
+                  .filter((p) => !projectQuery.trim() || p.name.toLowerCase().includes(projectQuery.trim().toLowerCase()))
+                  .map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    className="td-choice-row"
+                    data-selected={task.projectId === p.id ? "true" : undefined}
+                    disabled={!canEditContent}
+                    onClick={() => { s({ projectId: p.id }); setProjectQuery(""); setDetailModal(""); }}
+                  >
+                    {renderProjectIcon(p, 18)}
+                    <span>{p.name}</span>
+                    {task.projectId === p.id && <Check size={16} className="td-choice-check" aria-hidden="true" />}
+                  </button>
+                ))}
+              </div>
+              {canEditContent && (
+                <div className="td-inline-create">
+                  <input
+                    className="detail-input"
+                    value={newProjectName}
+                    onChange={(e) => setNewProjectName(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); createProjectInSheet(); } }}
+                    placeholder="Nový projekt…"
+                    data-no-autofocus
+                  />
+                  <button type="button" className="td-primary-pill" disabled={!newProjectName.trim()} onClick={createProjectInSheet}>
+                    <Plus size={15} /> Vytvořit
+                  </button>
+                </div>
+              )}
+            </DetailSheet>
+
+            <DetailSheet open={detailModal === "tags"} title="Štítky" className="td-sheet-scroll" onClose={() => setDetailModal("")}>
+              <TagsPickerSheet
+                task={task}
+                tags={tags}
+                canEditContent={canEditContent}
+                onToggleTag={toggleTagInSheet}
+                onCreateTag={createTagInSheet}
+                onDone={() => setDetailModal("")}
+              />
+            </DetailSheet>
+
+            <DetailSheet open={detailModal === "description"} title="Upravit popis" className="td-sheet-tall" onClose={() => setDetailModal("")}>
+              <div className="td-desc-sheet">
+                <span className="td-sheet-label">Popis · Markdown</span>
+                {descPreview ? (
+                  <div className="td-desc-preview">
+                    {desc.trim() ? renderMarkdown(desc) : <p className="td-inline-muted">Zatím bez popisu</p>}
+                  </div>
+                ) : (
+                  <textarea
+                    className="td-desc-textarea"
+                    value={desc}
+                    readOnly={!canEditContent}
+                    onChange={(e) => { setDesc(e.target.value); draftFields.current.description = e.target.value; }}
+                    placeholder="Poznámky, kontext, odkazy… (podporuje Markdown)"
+                  />
+                )}
+                <div className="td-sheet-split-foot">
+                  <button
+                    type="button"
+                    className="td-link-btn"
+                    onClick={() => setDescPreview((v) => !v)}
+                  >
+                    {descPreview ? "Upravit" : "Náhled"}
+                  </button>
+                  {canEditContent && (
+                    <button
+                      type="button"
+                      className="td-primary-pill"
+                      onClick={async () => {
+                        if (await commitDraft()) {
+                          setDescPreview(true);
+                          setDetailModal("");
+                        }
+                      }}
+                    >
+                      Uložit
+                    </button>
+                  )}
+                </div>
+              </div>
+            </DetailSheet>
+
+            <DetailSheet open={detailModal === "notes"} title="Poznámky" onClose={() => setDetailModal("")}>
+              {notesSection}
+            </DetailSheet>
+
+            <DetailSheet open={detailModal === "attachments"} title="Přílohy" onClose={() => setDetailModal("")}>
+              {attachmentsSection}
+            </DetailSheet>
+
+            <DetailSheet open={detailModal === "person" && !!selectedPerson} title="Osoba" onClose={() => { setSelectedPerson(null); setDetailModal(""); }}>
+              {selectedPerson && (
+                <div className="td-choice-list">
+                  <div className="td-person-sheet-head">
+                    <span className="td-person-avatar" aria-hidden="true">{selectedPerson.initials}</span>
+                    <span>{selectedPerson.name}</span>
+                  </div>
+                  {selectedPerson.type === "assignee" ? (
+                    <button
+                      type="button"
+                      className="td-choice-row"
+                      onClick={() => { setSelectedPerson(null); setDetailModal("people"); }}
+                    >
+                      <UserCheck size={17} className="td-choice-row-icon" aria-hidden="true" />
+                      <span>Změnit řešitele</span>
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    className="td-choice-row is-danger"
+                    onClick={() => {
+                      if (selectedPerson.type === "assignee") {
+                        s({ assigneeUserId: null });
+                      } else {
+                        removeCollaborator(selectedPerson.name);
+                      }
+                      setSelectedPerson(null);
+                      setDetailModal("");
+                    }}
+                  >
+                    <span>Odebrat z úkolu</span>
+                  </button>
+                </div>
+              )}
+            </DetailSheet>
+
+            <DetailSheet open={detailModal === "add-person"} title="Přidat osobu" onClose={() => { setPersonQuery(""); setDetailModal(""); }}>
+              <div className="td-tags-sheet">
+                <input
+                  type="search"
+                  className="td-tag-search"
+                  value={personQuery}
+                  onChange={(e) => setPersonQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    const name = personQuery.trim();
+                    if (e.key === "Enter" && name && canEditContent) {
+                      e.preventDefault();
+                      const existing = Array.isArray(task.collaborators) ? task.collaborators : [];
+                      if (!existing.some((c) => c.trim().toLowerCase() === name.toLowerCase())) {
+                        s({ collaborators: [...existing, name] });
+                      }
+                      setPersonQuery("");
+                      setDetailModal("");
+                    }
+                  }}
+                  placeholder="Vybrat nebo zadat jméno..."
+                  aria-label="Vybrat nebo zadat jméno"
+                  data-no-autofocus
+                />
+                <div className="td-choice-list">
+                  {personQuery.trim() && !waitPeople.some((n) => n.toLowerCase() === personQuery.trim().toLowerCase()) && (
+                    <button
+                      type="button"
+                      className="td-choice-row"
+                      style={{ color: "var(--zt-action)" }}
+                      onClick={() => {
+                        const name = personQuery.trim();
+                        const existing = Array.isArray(task.collaborators) ? task.collaborators : [];
+                        if (!existing.some((c) => c.trim().toLowerCase() === name.toLowerCase())) {
+                          s({ collaborators: [...existing, name] });
+                        }
+                        setPersonQuery("");
+                        setDetailModal("");
+                      }}
+                    >
+                      <Plus size={16} aria-hidden="true" />
+                      <span>Přidat „{personQuery.trim()}“</span>
+                    </button>
+                  )}
+                  {waitPeople
+                    .filter((name) => !personQuery.trim() || name.toLowerCase().includes(personQuery.trim().toLowerCase()))
+                    .map((name) => (
+                      <button
+                        key={name}
+                        type="button"
+                        className="td-choice-row"
+                        onClick={() => {
+                          const existing = Array.isArray(task.collaborators) ? task.collaborators : [];
+                          if (!existing.some((c) => c.trim().toLowerCase() === name.toLowerCase())) {
+                            s({ collaborators: [...existing, name] });
+                          }
+                          setPersonQuery("");
+                          setDetailModal("");
+                        }}
+                      >
+                        <span>{name}</span>
+                      </button>
+                    ))}
+                </div>
+              </div>
+            </DetailSheet>
+
+            <DetailSheet open={detailModal === "people"} title="Lidé" onClose={() => setDetailModal("")}>
+              <div className="td-sheet-stack">
+                <div className="td-sheet-field">
+                  <span className="detail-k">Řešitel</span>
+                  <AssigneeSelector
+                    currentAssigneeId={task.assigneeUserId}
+                    disabled={!canEditContent}
+                    onChange={(userId) => s({ assigneeUserId: userId })}
+                  />
+                </div>
+                {peopleSection}
+              </div>
+            </DetailSheet>
+
+            <DetailSheet open={detailModal === "phases"} title="Průběh" onClose={() => setDetailModal("")}>
+              {phasesSection}
+            </DetailSheet>
+
+            <DetailSheet open={detailModal === "communication"} title="Komunikace" onClose={() => setDetailModal("")}>
+              {emailSection}
+            </DetailSheet>
+
+            <DetailSheet open={detailModal === "reminder"} title="Připomínka" onClose={() => setDetailModal("")}>
+              <div className="td-reminder-sheet">
+                <p className="td-sheet-helper">Nastavte e-mailovou připomínku. Termín úkolu zůstane stejný.</p>
+                <label className="td-sheet-field">
+                  <span className="td-sheet-label">Datum a čas</span>
+                  <input
+                    type="datetime-local"
+                    className="detail-input"
+                    value={remindAtDraft}
+                    disabled={!canEditContent}
+                    onChange={(e) => setRemindAtDraft(e.target.value)}
+                  />
+                </label>
+                <div className="td-sheet-split-foot">
+                  {task.remindAt && canEditContent ? (
+                    <button
+                      type="button"
+                      className="td-link-btn is-danger"
+                      onClick={() => {
+                        setRemindAtDraft("");
+                        s({ remindAt: null });
+                        setDetailModal("");
+                      }}
+                    >
+                      Zrušit připomínku
+                    </button>
+                  ) : <span />}
+                  {canEditContent && (
+                    <button
+                      type="button"
+                      className="td-primary-pill"
+                      onClick={() => {
+                        s({ remindAt: remindAtDraft ? new Date(remindAtDraft).toISOString() : null });
+                        setDetailModal("");
+                      }}
+                    >
+                      Uložit
+                    </button>
+                  )}
+                </div>
+              </div>
+            </DetailSheet>
+
+            <DetailSheet open={detailModal === "recurrence"} title="Opakování" onClose={() => setDetailModal("")}>
+              <div className="td-choice-list">
+                <button
+                  type="button"
+                  className={`td-choice-row ${!task.recurrence ? "is-active-outline" : ""}`}
+                  data-selected={!task.recurrence ? "true" : undefined}
+                  disabled={!canEditContent}
+                  onClick={() => { s({ recurrence: null }); setDetailModal(""); }}
+                >
+                  <span>Žádné</span>
+                  {!task.recurrence && <Check size={16} className="td-choice-check" aria-hidden="true" />}
+                </button>
+                {RECURRENCE_OPTIONS.map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    className={`td-choice-row ${task.recurrence === key ? "is-active-outline" : ""}`}
+                    data-selected={task.recurrence === key ? "true" : undefined}
+                    disabled={!canEditContent}
+                    onClick={() => { s({ recurrence: key }); setDetailModal(""); }}
+                  >
+                    <span>{RECURRENCE_LABELS[key] || key}</span>
+                    {task.recurrence === key && <Check size={16} className="td-choice-check" aria-hidden="true" />}
+                  </button>
+                ))}
+              </div>
+            </DetailSheet>
+
+            <DetailSheet open={detailModal === "ai"} title="AI asistent" onClose={() => setDetailModal("")}>
+              <div className="td-sheet-stack">
+                {assistantSection}
+                <div className="td-ai-comm-links">
+                  <h4 className="td-sheet-subhead">Komunikace</h4>
+                  <button type="button" className="td-row" onClick={() => setDetailModal("communication")}>
+                    <MessagesSquare size={18} className="td-row-icon" aria-hidden="true" />
+                    <span className="td-row-text">
+                      <strong>Analyzovat e-mail</strong>
+                      <small>Vyčíst úkol a další kroky z e-mailu</small>
+                    </span>
+                    <ChevronRight size={16} className="td-chev" aria-hidden="true" />
+                  </button>
+                  <button type="button" className="td-row" onClick={() => setDetailModal("followup")}>
+                    <Sparkles size={18} className="td-row-icon" aria-hidden="true" />
+                    <span className="td-row-text">
+                      <strong>Připravit follow-up</strong>
+                      <small>Vygenerovat zdvořilé připomenutí</small>
+                    </span>
+                    <ChevronRight size={16} className="td-chev" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            </DetailSheet>
+
+            <DetailSheet open={detailModal === "options"} title="Možnosti" onClose={() => setDetailModal("")}>
+              <div className="td-options-sheet">
+                <div className="td-choice-list">
+                  {canEditContent && (
+                    <>
+                      <button type="button" className="td-choice-row" onClick={() => setDetailModal("ai")}>
+                        <Sparkles size={17} className="td-choice-row-icon" aria-hidden="true" />
+                        <span>AI asistent</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="td-choice-row"
+                        onClick={() => {
+                          setDetailModal("");
+                          setTimeout(() => {
+                            dialogRef.current?.querySelector(".td-title-field textarea")?.focus();
+                          }, 30);
+                        }}
+                      >
+                        <Pencil size={17} className="td-choice-row-icon" aria-hidden="true" />
+                        <span>Název úkolu</span>
+                      </button>
+                      <button type="button" className="td-choice-row" onClick={() => setDetailModal("waiting")}>
+                        <Hourglass size={17} className="td-choice-row-icon" aria-hidden="true" />
+                        <span>Čekání</span>
+                      </button>
+                    </>
+                  )}
+                  <button type="button" className="td-choice-row" onClick={() => setDetailModal("communication")}>
+                    <Mail size={17} className="td-choice-row-icon" aria-hidden="true" />
+                    <span>Analýza e-mailu</span>
+                  </button>
+                  {canEditContent && (
+                    <>
+                      <button type="button" className="td-choice-row" onClick={() => setDetailModal("recurrence")}>
+                        <Repeat size={17} className="td-choice-row-icon" aria-hidden="true" />
+                        <span>Opakování</span>
+                      </button>
+                      <button type="button" className="td-choice-row" onClick={() => { setDetailModal(""); duplicateTask(); }}>
+                        <Copy size={17} className="td-choice-row-icon" aria-hidden="true" />
+                        <span>Duplikovat</span>
+                      </button>
+                      <button type="button" className="td-choice-row is-danger" onClick={() => { setDetailModal(""); removeTask(); }}>
+                        <Trash2 size={17} aria-hidden="true" />
+                        <span>Smazat úkol</span>
+                      </button>
+                    </>
+                  )}
+                </div>
+                <div className="td-options-meta">
+                  <div className="td-options-code">Úkol #{taskNumber}</div>
+                  <div><span>Vytvořeno</span><strong>{formatDateTime(task.createdAt)}</strong></div>
+                  <div><span>Upraveno</span><strong>{formatDateTime(task.updatedAt)}</strong></div>
+                  {task.completedAt && <div><span>Dokončeno</span><strong>{formatDateTime(task.completedAt)}</strong></div>}
+                </div>
+              </div>
+            </DetailSheet>
+            <DetailSheet open={detailModal === "waiting" && canEditContent} title="Čekání" onClose={() => setDetailModal("")}>
+              <WaitingSheetBody
+                task={task}
+                people={waitPeople}
+                onSave={saveDetailField}
+                onClose={() => setDetailModal("")}
+              />
+            </DetailSheet>
+
+            <DetailSheet open={detailModal === "followup"} title="Follow-up" onClose={() => setDetailModal("")}>
+              <FollowupSheetBody
+                canEditContent={canEditContent}
+                followupTone={followupTone}
+                setFollowupTone={setFollowupTone}
+                followupLoading={followupLoading}
+                followupDraft={followupDraft}
+                recordingFollowup={recordingFollowup}
+                onGenerateFollowup={handleGenerateFollowup}
+                onCopyFollowup={handleCopyFollowup}
+                onRecordFollowupSent={handleRecordFollowupSent}
+              />
+            </DetailSheet>
+          </>
+        )}
+
         {taskDetailPilot && detailModal==="estimate" && canEditContent && <EstimateDialog task={task} onClose={()=>setDetailModal("")} onSave={saveDetailField}/>}
       </div>
     </div>
