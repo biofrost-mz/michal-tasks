@@ -92,17 +92,88 @@ export function plural(n, one, few, many) {
   return many;
 }
 
-/** Spojí odvozená upozornění se stavem; vyřízená a odložená (do času) skryje. */
+export const SNOOZE_OPTIONS = [
+  { id: "1h", label: "Za hodinu" },
+  { id: "3h", label: "Za 3 hodiny" },
+  { id: "am", label: "Zítra ráno", when: "8:00" },
+  { id: "mon", label: "V pondělí", when: "8:00" },
+];
+
+/** Spojí odvozená upozornění se stavem; vyřízená a odložená (do času) skryje z `visible`, ale vrátí je v `all`. */
 export function applyNotificationState(list, state, now = Date.now()) {
   const s = state || {};
   const visible = [];
+  const all = [];
   for (const n of list) {
     const st = s[n.id];
-    if (st?.resolved) continue;
-    if (st?.snoozedUntil && st.snoozedUntil > now) continue;
-    visible.push({ ...n, read: Boolean(st?.read) });
+    const resolved = Boolean(st?.resolved);
+    const snoozedUntil = st?.snoozedUntil && st.snoozedUntil > now ? st.snoozedUntil : 0;
+    const item = { ...n, read: Boolean(st?.read), resolved, snoozedUntil };
+    all.push(item);
+    if (resolved || snoozedUntil) continue;
+    visible.push(item);
   }
-  return { visible, unread: visible.filter((n) => !n.read).length };
+  return { visible, all, unread: visible.filter((n) => !n.read).length };
+}
+
+export function needsAction(n) {
+  if (!n || n.resolved || n.snoozedUntil) return false;
+  if (n.kind === "remind" || n.kind === "assigned" || n.kind === "quick") return true;
+  if (n.kind === "due" && (n.severity === "high" || n.severity === "medium")) return true;
+  return false;
+}
+
+export function relativeLabel(at, now = Date.now()) {
+  const diffMin = Math.max(0, Math.floor((now - (at || now)) / 60000));
+  if (diffMin < 1) return "právě teď";
+  if (diffMin < 60) return `před ${diffMin} min`;
+  const h = Math.floor(diffMin / 60);
+  if (h < 24) return `před ${h} h`;
+  const d = Math.floor(h / 24);
+  if (d === 1) return "včera";
+  return `před ${d} d`;
+}
+
+export function daySection(n, now = Date.now()) {
+  if (n.severity === "high" && !n.read) return "HNED";
+  const todayStart = keyToTime(dateKey(now));
+  const at = n.at || now;
+  if (at >= todayStart) return "DNES";
+  if (at >= todayStart - DAY) return "VČERA";
+  if (at >= todayStart - 7 * DAY) return "TENTO TÝDEN";
+  return "STARŠÍ";
+}
+
+export function muteKey(userId, workspaceId) {
+  return userId && workspaceId ? `${VERSION}:mute:${userId}:${workspaceId}` : null;
+}
+
+export function readMuteUntil(userId, workspaceId, storage = globalThis.localStorage) {
+  const key = muteKey(userId, workspaceId);
+  if (!key || !storage) return 0;
+  try {
+    const val = Number(storage.getItem(key) || 0);
+    return Number.isFinite(val) ? val : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function writeMuteUntil(userId, workspaceId, until, storage = globalThis.localStorage) {
+  const key = muteKey(userId, workspaceId);
+  if (!key || !storage) return 0;
+  try {
+    if (until > 0) storage.setItem(key, String(until));
+    else storage.removeItem(key);
+  } catch { /* jen pohodlí */ }
+  return until;
+}
+
+export function nextMorning(now = Date.now()) {
+  const d = new Date(now);
+  if (d.getHours() >= 7) d.setDate(d.getDate() + 1);
+  d.setHours(7, 0, 0, 0);
+  return d.getTime();
 }
 
 export function filterNotifications(list, filter) {
@@ -139,9 +210,24 @@ export function writeNotifState(userId, workspaceId, ids, patch, { storage = glo
   return next;
 }
 
-/** Odložení: „za 3 hodiny“ nebo „zítra v 8:00“. Po uplynutí se vrátí jako nepřečtené (patch read:false). */
+/** Odložení: „za hodinu“, „za 3 hodiny“, „zítra v 8:00“, nebo „v pondělí v 8:00“. */
 export function snoozeUntil(option, now = Date.now()) {
+  if (option === "1h") return now + 3600000;
   if (option === "3h") return now + 3 * 3600000;
+  if (option === "pm") {
+    const d = new Date(now);
+    d.setHours(15, 0, 0, 0);
+    if (d.getTime() <= now) d.setDate(d.getDate() + 1);
+    return d.getTime();
+  }
+  if (option === "mon") {
+    const d = new Date(now);
+    const day = d.getDay();
+    const add = (8 - day) % 7 || 7;
+    d.setDate(d.getDate() + add);
+    d.setHours(8, 0, 0, 0);
+    return d.getTime();
+  }
   const d = new Date(now);
   d.setDate(d.getDate() + 1);
   d.setHours(8, 0, 0, 0);
