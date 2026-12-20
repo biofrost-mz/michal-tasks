@@ -43,9 +43,13 @@ describe("toProjectUpdatePayload", () => {
     });
   });
 
-  it("propustí updated_at kvůli současným voláním z aplikace", () => {
+  it("propustí updated_at a vynechá undefined hodnoty", () => {
     expect(toProjectUpdatePayload({
+      name: undefined,
+      description: undefined,
       status: "deleted",
+      position: undefined,
+      updatedAt: undefined,
       updated_at: "2026-07-01T09:00:00Z",
     })).toEqual({
       status: "deleted",
@@ -193,7 +197,14 @@ describe("insertProject & updateProjectPositions errors", () => {
     expect(mockInsert).toHaveBeenCalledTimes(1);
   });
 
-  it("updateProjectPositions propaguje první chybu", async () => {
+  it("updateProjectPositions filtruje podle workspace_id pokud je předáno a propaguje první chybu", async () => {
+    mockUpdate.mockReturnValueOnce({ eq: mockEq });
+    mockEq.mockReturnValueOnce({ eq: mockEq }).mockResolvedValueOnce({ error: null });
+    await updateProjectPositions([{ id: "p-ws", position: 300 }], "ws-1");
+    expect(mockEq).toHaveBeenNthCalledWith(1, "id", "p-ws");
+    expect(mockEq).toHaveBeenNthCalledWith(2, "workspace_id", "ws-1");
+
+    mockEq.mockReset();
     const err = { code: "500", message: "update failed" };
     mockUpdate.mockReturnValueOnce({ eq: mockEq }).mockReturnValueOnce({ eq: mockEq });
     mockEq.mockResolvedValueOnce({ error: null }).mockResolvedValueOnce({ error: err });

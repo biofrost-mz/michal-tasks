@@ -95,13 +95,12 @@ describe("aiProjectSaveReportService", () => {
     expect(r2.projectLinked).toBe(1);
     expect(r2.projectUnlinked).toBe(1);
 
-    // Třetí se stejným názvem ani neznámý název nesmí zvýšit createdTasks
-    const r3 = recordAiProjectTaskPersisted({ id: "id-3", title: "Úkol A" }, { projectLinked: true });
-    expect(r3.createdTasks).toBe(2);
-    const r4 = recordAiProjectTaskPersisted({ id: "id-4", title: "Cizí úkol" }, { projectLinked: true });
-    expect(r4.createdTasks).toBe(2);
-    const r5 = recordAiProjectTaskPersisted({ title: "Úkol A" }, { projectLinked: true });
-    expect(r5.createdTasks).toBe(2);
+    // Třetí se stejným názvem ani neznámý název nesmí zvýšit createdTasks ani přepisovat report
+    localStorage.setItem.mockClear();
+    expect(recordAiProjectTaskPersisted({ id: "id-3", title: "Úkol A" }, { projectLinked: true })).toBeNull();
+    expect(recordAiProjectTaskPersisted({ id: "id-4", title: "Cizí úkol" }, { projectLinked: true })).toBeNull();
+    expect(recordAiProjectTaskPersisted({ title: "Úkol A" }, { projectLinked: true })).toBeNull();
+    expect(localStorage.setItem).not.toHaveBeenCalled();
   });
 
   it("započítá uložené a přeskočené tagy jen pro sledované taskIds", () => {
@@ -117,8 +116,29 @@ describe("aiProjectSaveReportService", () => {
     const skipped = recordAiProjectTaskTagsPersisted("t-1", ["tag-c"], false);
     expect(skipped.tagAssignmentsSkipped).toBe(1);
 
-    const ignored = recordAiProjectTaskTagsPersisted("unknown-id", ["tag-x"], true);
-    expect(ignored.tagAssignmentsSaved).toBe(2);
+    localStorage.setItem.mockClear();
+    expect(recordAiProjectTaskTagsPersisted("unknown-id", ["tag-x"], true)).toBeNull();
+    expect(recordAiProjectTaskTagsPersisted("", ["tag-x"], true)).toBeNull();
+    expect(localStorage.setItem).not.toHaveBeenCalled();
+  });
+
+  it("bezpečně přežije chyby localStorage při čtení, zápisu i mazání", () => {
+    localStorage.setItem.mockImplementationOnce(() => {
+      throw new Error("QuotaExceededError");
+    });
+    expect(startAiProjectSaveReport({ tasks: [{ title: "A", tags: [] }] })).toBeNull();
+
+    localStorage.getItem.mockImplementationOnce(() => {
+      throw new Error("SecurityError");
+    });
+    expect(finalizeAiProjectSaveReport()).toBeNull();
+
+    startAiProjectSaveReport({ tasks: [{ title: "B", tags: [] }] });
+    recordAiProjectTaskPersisted({ id: "t-b", title: "B" }, { projectLinked: true });
+    localStorage.removeItem.mockImplementationOnce(() => {
+      throw new Error("remove blocked");
+    });
+    expect(() => finalizeAiProjectSaveReport()).not.toThrow();
   });
 
   it("buildAiProjectSaveReportSummary správně vrací success i warning", () => {

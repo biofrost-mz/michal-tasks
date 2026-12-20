@@ -44,6 +44,12 @@ describe("getAiErrorMessage", () => {
     expect(longErr.message.endsWith("…")).toBe(true);
   });
 
+  it("neoznačí obecné 'chybí' jako chybu konfigurace API klíče", () => {
+    expect(getAiErrorMessage(new Error("Chybí oprávnění k tomuto úkolu")).type).toBe("unknown");
+    expect(getAiErrorMessage(new Error("Chybí API klíč")).type).toBe("configuration");
+    expect(getAiErrorMessage(new Error("Server configuration missing")).type).toBe("configuration");
+  });
+
   it("formatAiToast spojí title a message", () => {
     const text = formatAiToast({ status: 401, message: "invalid token" });
     expect(text).toContain("AI vyžaduje nové přihlášení:");
@@ -52,8 +58,8 @@ describe("getAiErrorMessage", () => {
 });
 
 describe("parseAiJsonResult", () => {
-  it("parses JSON wrapped in a markdown code block", () => {
-    const parsed = parseAiJsonResult('```json\n{"priority":"high","reason":"Test"}\n```');
+  it("parses JSON wrapped in a markdown code block with surrounding whitespace", () => {
+    const parsed = parseAiJsonResult('  \n```json\n{"priority":"high","reason":"Test"}\n```\n  ');
 
     expect(parsed).toEqual({ priority: "high", reason: "Test" });
   });

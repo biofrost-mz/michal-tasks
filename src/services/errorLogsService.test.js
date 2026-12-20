@@ -99,14 +99,22 @@ describe("errorLogsService", () => {
     }
   });
 
-  it("saves and reads local error logs", () => {
-    saveLocalErrorLog({ id: "1", message: "První chyba" });
+  it("saves and reads local error logs and dispatches redacted event detail", () => {
+    saveLocalErrorLog({
+      id: "1",
+      message: "První chyba code=secret999",
+      url: "https://x.test/?invite=tok123",
+    });
     saveLocalErrorLog({ id: "2", message: "Druhá chyba" });
 
     const logs = getLocalErrorLogs();
     expect(logs).toHaveLength(2);
     expect(logs[0].message).toBe("Druhá chyba");
-    expect(logs[1].message).toBe("První chyba");
+    expect(logs[1].message).not.toContain("secret999");
+
+    const firstEvent = globalThis.window.dispatchEvent.mock.calls[0][0];
+    expect(firstEvent.type).toBe("mt3:error_logged");
+    expect(JSON.stringify(firstEvent.detail)).not.toMatch(/secret999|invite=tok123/);
   });
 
   it("keeps only the latest 50 local logs", () => {

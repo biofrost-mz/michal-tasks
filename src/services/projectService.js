@@ -60,11 +60,11 @@ export function toProjectUpdatePayload(payload = {}) {
   const directFields = ["name", "description", "status", "position"];
 
   directFields.forEach((field) => {
-    if (hasOwn(payload, field)) next[field] = payload[field];
+    if (hasOwn(payload, field) && payload[field] !== undefined) next[field] = payload[field];
   });
 
-  if (hasOwn(payload, "updatedAt")) next.updated_at = payload.updatedAt;
-  if (hasOwn(payload, "updated_at")) next.updated_at = payload.updated_at;
+  if (hasOwn(payload, "updatedAt") && payload.updatedAt !== undefined) next.updated_at = payload.updatedAt;
+  if (hasOwn(payload, "updated_at") && payload.updated_at !== undefined) next.updated_at = payload.updated_at;
 
   return next;
 }
@@ -95,11 +95,13 @@ export async function updateProjectDB(id, payload, workspaceId) {
   if (error || data?.id !== id) throw error || new Error("Zápis projektu nebyl potvrzen.");
 }
 
-export async function updateProjectPositions(projects) {
+export async function updateProjectPositions(projects, workspaceId = null) {
   const results = await Promise.all(
-    projects.map((project) =>
-      supabase.from("projects").update({ position: project.position }).eq("id", project.id)
-    )
+    projects.map((project) => {
+      let query = supabase.from("projects").update({ position: project.position }).eq("id", project.id);
+      if (workspaceId) query = query.eq("workspace_id", workspaceId);
+      return query;
+    })
   );
   const failed = results.find((result) => result?.error);
   if (failed) throw failed.error;
