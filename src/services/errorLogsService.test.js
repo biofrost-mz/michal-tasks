@@ -1,13 +1,39 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../supabase.js", () => ({ supabase: {} }));
+const mocks = vi.hoisted(() => ({
+  getSession: vi.fn(),
+  invoke: vi.fn(),
+  select: vi.fn(),
+  order: vi.fn(),
+  limit: vi.fn(),
+  deleteFn: vi.fn(),
+  inFn: vi.fn(),
+  ltFn: vi.fn(),
+}));
+
+vi.mock("../supabase.js", () => ({
+  supabase: {
+    auth: { getSession: mocks.getSession },
+    functions: { invoke: mocks.invoke },
+    from: vi.fn(() => ({
+      select: mocks.select,
+      delete: mocks.deleteFn,
+    })),
+  },
+}));
 import { APP_VERSION } from "../appMeta.js";
 import {
   clearLocalErrorLogs,
   createSimulatedErrorLog,
+  deleteRemoteErrorLogsByIds,
+  deleteRemoteErrorLogsOlderThan,
+  fetchRemoteErrorLogs,
   getLocalErrorLogs,
+  redactLocalErrorLog,
   sanitizeErrorLog,
+  saveErrorLog,
   saveLocalErrorLog,
+  sendRemoteErrorLog,
 } from "./errorLogsService.js";
 
 function installLocalStorageMock() {
@@ -107,5 +133,78 @@ describe("errorLogsService", () => {
     expect(log.type).toBe("simulated");
     expect(log.message).toContain("Testovací chyba");
     expect(log.url).toBe("https://tasks.example.test/admin");
+  });
+
+  it("redactLocalErrorLog a getLocalErrorLogs zvládají nevalidní vstupy i chyby localStorage", () => {
+    expect(redactLocalErrorLog(null)).toBeNull();
+    expect(redactLocalErrorLog("str")).toBe("str");
+    expect(redactLocalErrorLog({ id: 1 })).toEqual({ id: 1 });
+
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    localStorage.getItem.mockImplementationOnce(() => "{broken-json");
+    expect(getLocalErrorLogs()).toEqual([]);
+
+    localStorage.setItem.mockImplementationOnce(() => {
+      throw new Error("QuotaExceededError");
+    });
+    expect(saveLocalErrorLog({ id: 2, message: "x" })).toBe(false);
+
+    localStorage.removeItem.mockImplementationOnce(() => {
+      throw new Error("storage blocked");
+    });
+    expect(clearLocalErrorLogs()).toBe(false);
+    expect(warnSpy).toHaveBeenCalledTimes(3);
+    warnSpy.mockRestore();
+  });
+
+  it("sanitizeErrorLog doplňuje výchozí hodnoty a ignoruje ne-číselná lineno/colno", () => {
+    const s = sanitizeErrorLog({ lineno: "abc", colno: undefined });
+    expect(s.severity).toBe("error");
+    expect(s.type).toBe("client_error");
+    expect(s.message).toBe("Neznámá chyba");
+    expect(s.filename).toBeNull();
+    expect(s.lineno).toBeNull();
+    expect(s.colno).toBeNull();
+    expect(s.stack).toBeNull();
+  });
+
+  it("fetchRemoteErrorLogs, deleteRemoteErrorLogsByIds a deleteRemoteErrorLogsOlderThan", async () => {
+    mocks.select.mockReturnValueOnce({ order: mocks.order });
+    mocks.order.mockReturnValueOnce({ limit: mocks.limit });
+    mocks.limit.mockResolvedValueOnce({ data: [{ id: "e1" }], error: null });
+    await expect(fetchRemoteErrorLogs(20)).resolves.toEqual([{ id: "e1" }]);
+    expect(mocks.limit).toHaveBeenCalledWith(20);
+
+    mocks.select.mockReturnValueOnce({ order: mocks.order });
+    mocks.order.mockReturnValueOnce({ limit: mocks.limit });
+    mocks.limit.mockResolvedValueOnce({ data: null, error: { message: "fetch fail" } });
+    await expect(fetchRemoteErrorLogs()).rejects.toEqual({ message: "fetch fail" });
+
+    await expect(deleteRemoteErrorLogsByIds([])).resolves.toBe(0);
+    expect(mocks.deleteFn).not.toHaveBeenCalled();
+
+    mocks.deleteFn.mockReturnValueOnce({ in: mocks.inFn });
+    mocks.inFn.mockResolvedValueOnce({ error: null });
+    await expect(deleteRemoteErrorLogsByIds(["e1", "e2"])).resolves.toBe(2);
+
+    mocks.deleteFn.mockReturnValueOnce({ in: mocks.inFn });
+    mocks.inFn.mockResolvedValueOnce({ error: { message: "del fail" } });
+    await expect(deleteRemoteErrorLogsByIds(["e1"])).rejects.toEqual({ message: "del fail" });
+
+    mocks.deleteFn.mockReturnValueOnce({ lt: mocks.ltFn });
+    mocks.ltFn.mockResolvedValueOnce({ error: null });
+    const cutoff = await deleteRemoteErrorLogsOlderThan(7);
+    expect(typeof cutoff).toBe("string");
+    expect(mocks.ltFn).toHaveBeenCalledWith("created_at", cutoff);
+
+    mocks.deleteFn.mockReturnValueOnce({ lt: mocks.ltFn });
+    mocks.ltFn.mockResolvedValueOnce({ error: { message: "lt fail" } });
+    await expect(deleteRemoteErrorLogsOlderThan(7)).rejects.toEqual({ message: "lt fail" });
+  });
+
+  it("saveErrorLog uloží lokálně a sendRemoteErrorLog v test/dev režimu bez flagu neodesílá", async () => {
+    expect(saveErrorLog({ id: "s1", message: "test" })).toBe(true);
+    await expect(sendRemoteErrorLog({ type: "t", message: "m", filename: "f" })).resolves.toBe(false);
+    expect(mocks.invoke).not.toHaveBeenCalled();
   });
 });
