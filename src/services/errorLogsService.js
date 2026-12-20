@@ -2,6 +2,8 @@ import { APP_VERSION } from "../appMeta.js";
 import { redactSecrets, safeUrl } from "../utils/redact.js";
 
 const ERR_KEY = "mt3:system_errors";
+const REMOTE_ERROR_DEDUP_MS = 30_000;
+const MAX_SENT_RECENTLY = 200;
 const REMOTE_ERROR_LOGGING_ENABLED =
   import.meta.env.PROD || import.meta.env.VITE_ENABLE_REMOTE_ERROR_LOGGING === "true";
 const sentRecently = new Map();
@@ -40,12 +42,24 @@ export function sanitizeErrorLog(errorLog) {
   };
 }
 
+function pruneSentRecently(now) {
+  for (const [k, ts] of sentRecently) {
+    if (now - ts >= REMOTE_ERROR_DEDUP_MS) sentRecently.delete(k);
+  }
+  while (sentRecently.size >= MAX_SENT_RECENTLY) {
+    const oldestKey = sentRecently.keys().next().value;
+    if (oldestKey === undefined) break;
+    sentRecently.delete(oldestKey);
+  }
+}
+
 function shouldSendRemote(errorLog) {
   const key = `${errorLog.type}:${errorLog.message}:${errorLog.filename}`;
   const now = Date.now();
+  pruneSentRecently(now);
   const lastSent = sentRecently.get(key) || 0;
 
-  if (now - lastSent < 30_000) return false;
+  if (now - lastSent < REMOTE_ERROR_DEDUP_MS) return false;
   sentRecently.set(key, now);
   return true;
 }
@@ -97,10 +111,11 @@ export function redactLocalErrorLog(errorLog) {
 export function saveLocalErrorLog(errorLog) {
   try {
     const list = getLocalErrorLogs();
-    list.unshift(redactLocalErrorLog(errorLog));
+    const safeLog = redactLocalErrorLog(errorLog);
+    list.unshift(safeLog);
     if (list.length > 50) list.pop();
     localStorage.setItem(ERR_KEY, JSON.stringify(list));
-    dispatchErrorLogEvent(errorLog);
+    dispatchErrorLogEvent(safeLog);
     return true;
   } catch (error) {
     console.warn("Nepodařilo se uložit chybový log:", error);

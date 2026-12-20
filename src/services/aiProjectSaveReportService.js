@@ -37,27 +37,39 @@ function getStorage() {
 function readPendingReport() {
   const storage = getStorage();
   if (!storage) return null;
-  const report = safeParse(storage.getItem(REPORT_KEY), null);
-  if (!report) return null;
-  if (report.expiresAt && report.expiresAt < now()) {
-    storage.removeItem(REPORT_KEY);
+  try {
+    const report = safeParse(storage.getItem(REPORT_KEY), null);
+    if (!report) return null;
+    if (report.expiresAt && report.expiresAt < now()) {
+      storage.removeItem(REPORT_KEY);
+      return null;
+    }
+    return report;
+  } catch {
     return null;
   }
-  return report;
 }
 
 function writePendingReport(report) {
   const storage = getStorage();
   if (!storage) return null;
-  storage.setItem(REPORT_KEY, JSON.stringify(report));
-  window.dispatchEvent(new CustomEvent("zentero:ai_project_save_report_updated", { detail: report }));
-  return report;
+  try {
+    storage.setItem(REPORT_KEY, JSON.stringify(report));
+    window.dispatchEvent(new CustomEvent("zentero:ai_project_save_report_updated", { detail: report }));
+    return report;
+  } catch {
+    return null;
+  }
 }
 
 function clearPendingReport() {
   const storage = getStorage();
   if (!storage) return;
-  storage.removeItem(REPORT_KEY);
+  try {
+    storage.removeItem(REPORT_KEY);
+  } catch {
+    /* ignore storage cleanup errors */
+  }
   window.dispatchEvent(new CustomEvent("zentero:ai_project_save_report_updated", { detail: null }));
 }
 
@@ -118,7 +130,7 @@ function scheduleFinalize() {
 export function recordAiProjectTaskPersisted(task, result = {}) {
   const updated = updateReport((report) => {
     const matchedTitle = findExpectedTitle(report, task?.title);
-    if (!matchedTitle || !task?.id) return report;
+    if (!matchedTitle || !task?.id) return null;
 
     report.matchedTitles = {
       ...(report.matchedTitles || {}),
@@ -140,7 +152,7 @@ export function recordAiProjectTaskPersisted(task, result = {}) {
 
 export function recordAiProjectTaskTagsPersisted(taskId, tagIds = [], ok = true) {
   const updated = updateReport((report) => {
-    if (!taskId || !report.taskIds?.[taskId]) return report;
+    if (!taskId || !report.taskIds?.[taskId]) return null;
     const count = uniqueCount(tagIds);
     if (ok) report.tagAssignmentsSaved += count;
     else report.tagAssignmentsSkipped += count;

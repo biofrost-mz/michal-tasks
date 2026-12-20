@@ -62,7 +62,19 @@ export function getAiErrorMessage(error, data = {}) {
     };
   }
 
-  if (lower.includes("api key") || lower.includes("invalid x-api-key") || lower.includes("chybí") || lower.includes("chybi") || lower.includes("server configuration")) {
+  if (
+    lower.includes("api key") ||
+    lower.includes("invalid x-api-key") ||
+    lower.includes("server configuration") ||
+    lower.includes("chybí api") ||
+    lower.includes("chybi api") ||
+    lower.includes("chybí klíč") ||
+    lower.includes("chybi klic") ||
+    lower.includes("chybí konfigurace") ||
+    lower.includes("chybi konfigurace") ||
+    lower.includes("není nastaven") ||
+    lower.includes("neni nastaven")
+  ) {
     return {
       type: "configuration",
       severity: "error",
@@ -108,7 +120,7 @@ export function formatAiToast(error, data = {}) {
 
 export function parseAiJsonResult(raw) {
   if (typeof raw !== "string") return raw;
-  const cleaned = raw.replace(/^```[a-z]*\n?/i, "").replace(/```$/i, "").trim();
+  const cleaned = raw.trim().replace(/^```[a-z]*\n?/i, "").replace(/```$/i, "").trim();
   try {
     return JSON.parse(cleaned);
   } catch (error) {
