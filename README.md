@@ -37,7 +37,7 @@ Osobní webová a mobilní PWA aplikace pro správu úkolů, rychlých poznámek
 - **AI roztřídění Inboxu (`AIInboxTriage.jsx` → `triage_inbox`):** Jedním klikem roztřídí až 15 nezařazených úkolů (doplní projekt, prioritu, termín, tagy).
 - **AI Denní plán (`AIDailyPlan.jsx`, `dailyPlanService.js` → `ai-daily-plan`):** Bere v potaz aktuální čas v `Europe/Prague`, `waiting_for` i `collaborators`, zobrazí klikací tlačítka zmíněných úkolů, 1-klik akci **Přidat N mezi Top úkoly** (`{ starred: true }`, beze změny termínů — `Z02`) a striktní izolaci stavu, cache i asynchronních požadavků podle `userId:workspaceId` (`R04`).
 - [Pilot Týdenní revize](docs/design-system/etapa-6-tydenni-revize.md) přidává průchod výběrem, historii, výhled a další kroky. V produkčním buildu jej zapíná `VITE_REVIEW_PILOT=true`. Kontrola přes `npm run test:review`.
-- [Přehled](docs/design-system/etapa-6-prehled.md) propojuje Můj den s Plánem a nabízí výběr úkolů podle volné kapacity (2.4.0 v přípravě). Produkční sestavení vyžaduje `VITE_DASHBOARD_PILOT=true`, kontrola běží přes `npm run test:dashboard`.
+- [Přehled](docs/design-system/etapa-6-prehled.md) propojuje Můj den s Plánem a nabízí výběr úkolů podle volné kapacity (2.4.0). Produkční sestavení vyžaduje `VITE_DASHBOARD_PILOT=true`, kontrola běží přes `npm run test:dashboard`.
 - **AI Týdenní čistka (`WeeklyCleanup.jsx` → `cleanup_review`):** Review úkolů bez aktivity ≥ 14 dní.
 - **AI Projektový plánovač & Chat (`ai-project-planner`, `gemini-project-chat`):** Vygenerování struktury nového projektu a kontextový chat nad existujícím projektem (včetně `waitingFor`, `collaborators` a popisů úkolů).
 

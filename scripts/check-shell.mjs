@@ -106,6 +106,19 @@ try {
     await page.getByRole("button", { name: /Studio Forma/ }).first().waitFor();
     await snap("dashboard");
     ok(`${width}: obal se vykreslí bez přetečení`);
+    if (!mobile) {
+      const project = page.locator(".zs-rail-projects").getByRole("button", { name: "Web Forma" });
+      await project.locator(".zs-project-icon svg").waitFor();
+      await project.click();
+      await page.waitForFunction(() => location.hash.startsWith("#project-detail"));
+      await page.locator(".pj-hero").waitFor();
+      const glyph = await project.locator(".zs-project-icon svg").getAttribute("class");
+      const cover = await page.locator(".pj-hero .pj-emblem svg").getAttribute("class");
+      assert.equal(glyph, cover, "Postranní panel používá piktogram projektu");
+      await page.goto(origin + "/#dashboard");
+      await page.locator(".zs-top").waitFor();
+      ok(`${width}: projektový piktogram je viditelný a odpovídá detailu projektu`);
+    }
 
     // Upozornění: termín dnes (t1) + Rychlý seznam (q1) = 2 nepřečtená
     const bell = page.getByRole("button", { name: /^Upozornění/ }).first();

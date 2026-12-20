@@ -4,6 +4,8 @@ import { useApp } from "../context/AppContext.jsx";
 import { navCounts, visibleTargets } from "../navigation/model.js";
 import { NavIcon } from "./parts.jsx";
 import { ZenteroMark, ZenteroWordmark } from "../brand/ZenteroLogo.jsx";
+import { icons, colors } from "../pages/projects/ProjectArt.jsx";
+import { theme } from "../pages/projects/projectTheme.js";
 
 export function openNewTask(setPage, page) {
   const open = () => window.dispatchEvent(new CustomEvent("openQuickAddModal"));
@@ -55,14 +57,20 @@ export default function Sidebar({ collapsed, setCollapsed, navigate }) {
       {active.length > 0 && (
         <div className="zs-rail-projects">
           <small>Aktivní projekty</small>
-          {active.map((p) => (
-            <button key={p.id} type="button" title={p.name}
-              aria-current={page === "project-detail" && selProject === p.id ? "page" : undefined}
-              onClick={() => navigate("project-detail", { id: p.id })}>
-              <span className="zs-dot" style={{ background: p.color || "var(--zt-action, var(--accent))" }} aria-hidden="true" />
-              <span>{p.name}</span>
-            </button>
-          ))}
+          {active.map((p) => {
+            const index = theme(p);
+            const Icon = icons[index];
+            return (
+              <button key={p.id} type="button" title={p.name} aria-label={p.name}
+                aria-current={page === "project-detail" && selProject === p.id ? "page" : undefined}
+                onClick={() => navigate("project-detail", { id: p.id })}>
+                <span className="zs-project-icon" style={{ "--project-tone": colors[index] }} aria-hidden="true">
+                  <Icon size={16} strokeWidth={1.85} />
+                </span>
+                <span>{p.name}</span>
+              </button>
+            );
+          })}
         </div>
       )}
 

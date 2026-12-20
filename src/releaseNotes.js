@@ -10,6 +10,7 @@ export const RELEASES = [
       "Přizpůsobení najdeš přímo v záhlaví Přehledu, hledání úkolů u seznamu. Nový jemný vzor pozadí lze vypnout.",
       "Můj den má přehlednější výběr úkolů a dokáže doplnit práci do volné kapacity podle priority a odhadu.",
       "Při úpravě úkolu lze rychle vybrat dnešek, zítřek, termín za týden nebo termín odstranit.",
+      "Aktivní projekty v postranním panelu mají stejné piktogramy jako jejich projektové karty.",
     ],
   },
   {

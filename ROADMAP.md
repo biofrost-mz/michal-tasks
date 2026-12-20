@@ -257,4 +257,5 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - Mobilní ovládání v záhlaví a u seznamu úkolů, jemný vypínatelný vzor pozadí, neutrální tmavé formuláře. Stávající statistiky zachovány.
 - Můj den s filtrováním výběru a doplněním práce do kapacity. Automatický výběr respektuje uzamčení, existující plánované dny, vyřazení pro dnešek a odhady.
 - Rychlé volby termínu v editoru Přehledu používají stejnou obsluhu připomínek jako kalendář.
-- Kontroly: `test:dashboard`, `test:shell`, `dayCapacity.test.js`, lint, Vitest a build. Samostatná větev před nasazením.
+- Aktivní projekty v postranním panelu využívají stávající projektové motivy a piktogramy i při sbaleném panelu.
+- Kontroly: `test:dashboard`, `test:shell`, `dayCapacity.test.js`, lint, Vitest a build.

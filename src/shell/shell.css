@@ -35,12 +35,17 @@
   margin: 0 12px 6px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
   color: var(--zt-muted, var(--text-3));
 }
-.zs-dot { display: block; width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.zs-rail .zs-project-icon {
+  display: grid; place-items: center; flex: 0 0 26px; width: 26px; height: 26px;
+  border-radius: 8px; background: color-mix(in srgb, var(--project-tone) 15%, var(--zt-panel, var(--surface)));
+  color: color-mix(in srgb, var(--project-tone) 68%, var(--zt-text, var(--text)));
+}
+.zs-rail .zs-project-icon svg { flex: none; }
 .zs-rail-new { min-height: 44px; }
 /* Úzký panel: ručně sbalený, nebo automaticky na tabletu (768–1023 px). */
 .app.collapsed .zs-rail { padding: 16px 12px; align-items: stretch; }
 .app.collapsed .zs-rail-brand b,
-.app.collapsed .zs-rail button span:not(.zs-dot),
+.app.collapsed .zs-rail button span:not(.zs-project-icon),
 .app.collapsed .zs-rail button small,
 .app.collapsed .zs-rail-projects > small { display: none; }
 .app.collapsed .zs-rail-brand { flex-direction: column; }
@@ -51,7 +56,7 @@
   .app.zs-app .zs-rail { padding: 16px 12px; align-items: stretch; }
   .app.zs-app .zs-rail-brand b,
   .app.zs-app .zs-rail-brand .zs-icon-btn,
-  .app.zs-app .zs-rail button span:not(.zs-dot),
+  .app.zs-app .zs-rail button span:not(.zs-project-icon),
   .app.zs-app .zs-rail button small,
   .app.zs-app .zs-rail-projects > small { display: none; }
   .app.zs-app .zs-rail-brand { justify-content: center; }
