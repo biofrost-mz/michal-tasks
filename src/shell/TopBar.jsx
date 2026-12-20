@@ -77,19 +77,22 @@ export default function TopBar({ navigate }) {
       <button type="button" className="zs-search-pill" aria-label="Hledat a příkazy" onClick={() => setCmdOpen(true)}>
         <Search size={18} aria-hidden="true" />
         <span>Hledat v Zenteru…</span>
+        <kbd>⌘K</kbd>
       </button>
       <div className="zs-top-actions">
-        <button type="button" className="zs-round" aria-label={dk ? "Přepnout na světlý režim" : "Přepnout na tmavý režim"}
-          title="Změnit motiv" onClick={() => setDk(!dk)}>
-          {dk ? <Sun size={18} /> : <Moon size={18} />}
-        </button>
-        <Bell navigate={navigate} />
-        <div className="zs-anchor">
-          <button ref={userRef} type="button" className="zs-avatar" aria-label="Účet a nastavení" aria-haspopup="dialog"
-            aria-expanded={pop === "user"} onClick={() => setPop(pop === "user" ? null : "user")}>
-            {initials(me?.displayName || userEmail)}
+        <div className="zs-utility-pill">
+          <button type="button" className="zs-round" aria-label={dk ? "Přepnout na světlý režim" : "Přepnout na tmavý režim"}
+            title="Změnit motiv" onClick={() => setDk(!dk)}>
+            {dk ? <Sun size={17} /> : <Moon size={17} />}
           </button>
-          <UserMenu open={pop === "user"} close={close} trigger={userRef} navigate={navigate} />
+          <Bell navigate={navigate} />
+          <div className="zs-anchor">
+            <button ref={userRef} type="button" className="zs-avatar" aria-label="Účet a nastavení" aria-haspopup="dialog"
+              aria-expanded={pop === "user"} onClick={() => setPop(pop === "user" ? null : "user")}>
+              {initials(me?.displayName || userEmail)}
+            </button>
+            <UserMenu open={pop === "user"} close={close} trigger={userRef} navigate={navigate} />
+          </div>
         </div>
       </div>
     </header>

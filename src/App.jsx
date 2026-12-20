@@ -243,6 +243,11 @@ function AppShell() {
   });
 
   const [collapsed, setCollapsed] = useState(false);
+  const [workspaceScrolled, setWorkspaceScrolled] = useState(false);
+  const handleWorkspaceScroll = useCallback((e) => {
+    const scrolled = e.currentTarget.scrollTop > 8;
+    setWorkspaceScrolled((prev) => (prev === scrolled ? prev : scrolled));
+  }, []);
   const shellNavigate = useShellNavigate();
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [weeklyCleanupOpen, setWeeklyCleanupOpen] = useState(false);
@@ -333,13 +338,14 @@ function AppShell() {
     if (scrollEl) {
       scrollEl.scrollTop = 0;
     }
+    setWorkspaceScrolled(false);
   }, [page]);
 
   useEffect(() => {
-    // Barva systémové lišty podle motivu aplikace (brand kit: #101614 tmavý, #F4F7F5 světlý).
+    // Barva systémové lišty podle motivu aplikace (Connected App Shell: #060A09 tmavý, #EBF0ED světlý).
     // V index.html jsou dvě meta podle systému; motiv aplikace může být jiný, proto nastavíme obě.
     document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
-      meta.content = dk ? '#101614' : '#F4F7F5';
+      meta.content = dk ? '#060A09' : '#EBF0ED';
     });
   }, [dk]);
 
@@ -620,11 +626,13 @@ function AppShell() {
         </svg>
       </button>}
 
-      <div className={isMobile ? "mobile-app-container" : `app ${navPilot ? "zs-app " : ""}${collapsed ? "collapsed" : ""}`} style={isMobile ? { display: "flex", flexDirection: "column", width: "100%", height: "100%", overflow: "hidden", position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } : undefined}>
+      <div className={isMobile ? "mobile-app-container" : `app app-shell ${navPilot ? "zs-app " : ""}${collapsed ? "collapsed" : ""}`} style={isMobile ? { display: "flex", flexDirection: "column", width: "100%", height: "100%", overflow: "hidden", position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } : undefined}>
+        {!isMobile && <div className="shell-ambient" aria-hidden="true" />}
+        {!isMobile && <div className="shell-grain" aria-hidden="true" />}
         {!isMobile && (navPilot
           ? <ShellSidebar collapsed={collapsed} setCollapsed={setCollapsed} navigate={shellNavigate} />
           : <AtlasSidebar collapsed={collapsed} setCollapsed={setCollapsed} />)}
-        <div className={isMobile ? "mobile-main-container" : (!isMobile ? "main" : undefined)} style={isMobile ? { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", overflow: "hidden", height: "100%" } : undefined}>
+        <div className={isMobile ? "mobile-main-container" : "main-column"} style={isMobile ? { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", overflow: "hidden", height: "100%" } : undefined}>
           {!isMobile && (navPilot ? <ShellTopBar navigate={shellNavigate} /> : <AtlasTopBar />)}
           {isMobile && navPilot && <ShellMobileTop navigate={shellNavigate} />}
           {isMobile && !navPilot && (() => {
@@ -677,46 +685,90 @@ function AppShell() {
               </span>
             </div>
           )}
-          <main
-            {...edgeSwipeHandlers}
-            style={isMobile ? { flex: 1, minWidth: 0, width: "100%", overflowY: "auto", position: "relative", paddingBottom: "var(--mobile-main-bottom-padding)", overscrollBehaviorY: "auto", WebkitOverflowScrolling: "touch" } : undefined}
-          >
-            {!canEditContent && (
-              <div
-                role="status"
-                style={{
-                  display: "flex", alignItems: "center", gap: 8,
-                  margin: isMobile ? "8px 12px 0" : "12px 20px 0",
-                  padding: "8px 12px", borderRadius: 10,
-                  background: "var(--accent-soft, rgba(227,168,80,0.12))",
-                  border: "1px solid var(--border-h, rgba(227,168,80,0.3))",
-                  color: "var(--text-2, #94a3b8)", fontSize: 13, lineHeight: 1.35,
-                }}
-              >
-                <span aria-hidden="true">👁️</span>
-                <span>Máš roli <strong>viewer</strong> — obsah tohoto workspace je jen ke čtení.</span>
+          {isMobile ? (
+            <main
+              {...edgeSwipeHandlers}
+              style={{ flex: 1, minWidth: 0, width: "100%", overflowY: "auto", position: "relative", paddingBottom: "var(--mobile-main-bottom-padding)", overscrollBehaviorY: "auto", WebkitOverflowScrolling: "touch" }}
+            >
+              {!canEditContent && (
+                <div
+                  role="status"
+                  style={{
+                    display: "flex", alignItems: "center", gap: 8,
+                    margin: "8px 12px 0",
+                    padding: "8px 12px", borderRadius: 10,
+                    background: "var(--accent-soft, rgba(227,168,80,0.12))",
+                    border: "1px solid var(--border-h, rgba(227,168,80,0.3))",
+                    color: "var(--text-2, #94a3b8)", fontSize: 13, lineHeight: 1.35,
+                  }}
+                >
+                  <span aria-hidden="true">👁️</span>
+                  <span>Máš roli <strong>viewer</strong> — obsah tohoto workspace je jen ke čtení.</span>
+                </div>
+              )}
+              <PageTransition pageKey={page}>
+                <Suspense fallback={<PageLoader />}>
+                  {page === "dashboard" && <PageErrorBoundary label="Přehled"><DashboardPage /></PageErrorBoundary>}
+                  {page === "projects" && <PageErrorBoundary label="Projekty"><ProjectsPage /></PageErrorBoundary>}
+                  {page === "project-detail" && <PageErrorBoundary label="Detail projektu"><ProjectDetailPage /></PageErrorBoundary>}
+                  {page === "tasks" && <PageErrorBoundary label="Úkoly"><TasksPage /></PageErrorBoundary>}
+                  {page === "timeline" && <PageErrorBoundary label="Plán"><TimelinePage /></PageErrorBoundary>}
+                  {page === "tags" && <PageErrorBoundary label={tagsTitle}><TagsPage /></PageErrorBoundary>}
+                  {page === "notes" && <PageErrorBoundary label="Poznámky"><NotesPage /></PageErrorBoundary>}
+                  {page === "workspace-settings" && <PageErrorBoundary label="Nastavení"><WorkspaceSettingsPage initialTab="workspace" /></PageErrorBoundary>}
+                  {page === "notifications" && navPilot && <PageErrorBoundary label="Upozornění"><NotificationsPage /></PageErrorBoundary>}
+                  {page === "team" && <PageErrorBoundary label="Tým"><WorkspaceSettingsPage initialTab="members" /></PageErrorBoundary>}
+                  {page === "user-profile" && <PageErrorBoundary label="Nastavení"><WorkspaceSettingsPage initialTab="account" /></PageErrorBoundary>}
+                  {page === "quick-todos" && <PageErrorBoundary label="Rychlý seznam"><QuickTodosPage /></PageErrorBoundary>}
+                  {page === "admin" && isSystemAdmin && <PageErrorBoundary label="Administrace"><AdminPage /></PageErrorBoundary>}
+                  {page === "admin-users" && isSystemAdmin && <PageErrorBoundary label="Uživatelé"><AdminUsersPage /></PageErrorBoundary>}
+                  {(page === "admin" || page === "admin-users") && !systemAdminKnown && <div className="page-loading" role="status" style={{ padding: 40, color: "var(--text-3)" }}>Ověřuji oprávnění…</div>}
+                </Suspense>
+              </PageTransition>
+            </main>
+          ) : (
+            <div className={`workspace-frame${workspaceScrolled ? " is-scrolled" : ""}`}>
+              <div className="workspace-scroll main" onScroll={handleWorkspaceScroll}>
+                <main {...edgeSwipeHandlers}>
+                  {!canEditContent && (
+                    <div
+                      role="status"
+                      style={{
+                        display: "flex", alignItems: "center", gap: 8,
+                        margin: "12px 20px 0",
+                        padding: "8px 12px", borderRadius: 10,
+                        background: "var(--accent-soft, rgba(227,168,80,0.12))",
+                        border: "1px solid var(--border-h, rgba(227,168,80,0.3))",
+                        color: "var(--text-2, #94a3b8)", fontSize: 13, lineHeight: 1.35,
+                      }}
+                    >
+                      <span aria-hidden="true">👁️</span>
+                      <span>Máš roli <strong>viewer</strong> — obsah tohoto workspace je jen ke čtení.</span>
+                    </div>
+                  )}
+                  <PageTransition pageKey={page}>
+                    <Suspense fallback={<PageLoader />}>
+                      {page === "dashboard" && <PageErrorBoundary label="Přehled"><DashboardPage /></PageErrorBoundary>}
+                      {page === "projects" && <PageErrorBoundary label="Projekty"><ProjectsPage /></PageErrorBoundary>}
+                      {page === "project-detail" && <PageErrorBoundary label="Detail projektu"><ProjectDetailPage /></PageErrorBoundary>}
+                      {page === "tasks" && <PageErrorBoundary label="Úkoly"><TasksPage /></PageErrorBoundary>}
+                      {page === "timeline" && <PageErrorBoundary label="Plán"><TimelinePage /></PageErrorBoundary>}
+                      {page === "tags" && <PageErrorBoundary label={tagsTitle}><TagsPage /></PageErrorBoundary>}
+                      {page === "notes" && <PageErrorBoundary label="Poznámky"><NotesPage /></PageErrorBoundary>}
+                      {page === "workspace-settings" && <PageErrorBoundary label="Nastavení"><WorkspaceSettingsPage initialTab="workspace" /></PageErrorBoundary>}
+                      {page === "notifications" && navPilot && <PageErrorBoundary label="Upozornění"><NotificationsPage /></PageErrorBoundary>}
+                      {page === "team" && <PageErrorBoundary label="Tým"><WorkspaceSettingsPage initialTab="members" /></PageErrorBoundary>}
+                      {page === "user-profile" && <PageErrorBoundary label="Nastavení"><WorkspaceSettingsPage initialTab="account" /></PageErrorBoundary>}
+                      {page === "quick-todos" && <PageErrorBoundary label="Rychlý seznam"><QuickTodosPage /></PageErrorBoundary>}
+                      {page === "admin" && isSystemAdmin && <PageErrorBoundary label="Administrace"><AdminPage /></PageErrorBoundary>}
+                      {page === "admin-users" && isSystemAdmin && <PageErrorBoundary label="Uživatelé"><AdminUsersPage /></PageErrorBoundary>}
+                      {(page === "admin" || page === "admin-users") && !systemAdminKnown && <div className="page-loading" role="status" style={{ padding: 40, color: "var(--text-3)" }}>Ověřuji oprávnění…</div>}
+                    </Suspense>
+                  </PageTransition>
+                </main>
               </div>
-            )}
-            <PageTransition pageKey={page}>
-              <Suspense fallback={<PageLoader />}>
-                {page === "dashboard" && <PageErrorBoundary label="Přehled"><DashboardPage /></PageErrorBoundary>}
-                {page === "projects" && <PageErrorBoundary label="Projekty"><ProjectsPage /></PageErrorBoundary>}
-                {page === "project-detail" && <PageErrorBoundary label="Detail projektu"><ProjectDetailPage /></PageErrorBoundary>}
-                {page === "tasks" && <PageErrorBoundary label="Úkoly"><TasksPage /></PageErrorBoundary>}
-                {page === "timeline" && <PageErrorBoundary label="Plán"><TimelinePage /></PageErrorBoundary>}
-                {page === "tags" && <PageErrorBoundary label={tagsTitle}><TagsPage /></PageErrorBoundary>}
-                {page === "notes" && <PageErrorBoundary label="Poznámky"><NotesPage /></PageErrorBoundary>}
-                {page === "workspace-settings" && <PageErrorBoundary label="Nastavení"><WorkspaceSettingsPage initialTab="workspace" /></PageErrorBoundary>}
-                {page === "notifications" && navPilot && <PageErrorBoundary label="Upozornění"><NotificationsPage /></PageErrorBoundary>}
-                {page === "team" && <PageErrorBoundary label="Tým"><WorkspaceSettingsPage initialTab="members" /></PageErrorBoundary>}
-                {page === "user-profile" && <PageErrorBoundary label="Nastavení"><WorkspaceSettingsPage initialTab="account" /></PageErrorBoundary>}
-                {page === "quick-todos" && <PageErrorBoundary label="Rychlý seznam"><QuickTodosPage /></PageErrorBoundary>}
-                {page === "admin" && isSystemAdmin && <PageErrorBoundary label="Administrace"><AdminPage /></PageErrorBoundary>}
-                {page === "admin-users" && isSystemAdmin && <PageErrorBoundary label="Uživatelé"><AdminUsersPage /></PageErrorBoundary>}
-                {(page === "admin" || page === "admin-users") && !systemAdminKnown && <div className="page-loading" role="status" style={{ padding: 40, color: "var(--text-3)" }}>Ověřuji oprávnění…</div>}
-              </Suspense>
-            </PageTransition>
-          </main>
+            </div>
+          )}
 
           {taskDetail && (
             <ErrorBoundary inline label="Task drawer">

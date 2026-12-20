@@ -98,23 +98,60 @@
   --z-toast:    500;
 }
 
-/* ── Barvy — dark mód ─────────────────────────────────────────── */
-.dark {
+/* ── Barvy — dark mód (Deep Obsidian Forest) ─────────────────── */
+.dark,
+[data-theme="dark"] {
+  /* Connected App Shell tokens */
+  --shell-bg: #060A09;
+  --workspace-bg: #101715;
+  --card-bg: #17211E;
+  --card-hover: #1C2824;
+  --card-border: rgba(255, 255, 255, 0.085);
+  --card-shadow: 0 4px 14px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --workspace-border: rgba(73, 230, 138, 0.12);
+  --workspace-shadow: 0 16px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+
+  --ink: #EFF5F2;
+  --ink-secondary: #A7B8B0;
+  --ink-muted: #6F8279;
+  --hairline: rgba(255, 255, 255, 0.08);
+
+  /* Brand & Accents */
+  --emerald-deep: #10271E;
+  --emerald: #00783D;
+  --emerald-bright: #49E68A;
+  --ochre-top: #D2984A;
+  --ochre-bottom: #BA7F34;
+
+  /* Shell Atmosphere */
+  --ambient-opacity: 0.8;
+  --grain-opacity: 0.045;
+  --ambient-1: rgba(0, 145, 74, 0.34);
+  --ambient-2: rgba(73, 230, 138, 0.16);
+
+  /* Interactive Surfaces */
+  --nav-active-bg: rgba(255, 255, 255, 0.085);
+  --nav-active-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 2px 8px rgba(0, 0, 0, 0.28);
+  --nav-hover-bg: rgba(255, 255, 255, 0.045);
+  --pill-bg: rgba(255, 255, 255, 0.07);
+  --search-bg: rgba(255, 255, 255, 0.055);
+  --search-border: rgba(255, 255, 255, 0.1);
+
   /* Pozadí */
-  --bg:       #10121b;
-  --bg-2:     #151924;
-  --card:     #1a1e2a;
-  --card-h:   #252b39;
-  --input:    #252b39;
-  --kanban:   #131621;
+  --bg:       #101715;
+  --bg-2:     #101715;
+  --card:     #17211E;
+  --card-h:   #1C2824;
+  --input:    rgba(255, 255, 255, 0.055);
+  --kanban:   #0c1210;
 
   /* Text */
-  --text-1:   #f1f4f9;
-  --text-2:   #9ca7ba;
-  --text-3:   #6e7a90;
+  --text-1:   #EFF5F2;
+  --text-2:   #A7B8B0;
+  --text-3:   #6F8279;
 
   /* Hranice */
-  --border:   #303646;
+  --border:   rgba(255, 255, 255, 0.085);
   --border-h: color-mix(in srgb, var(--accent) 28%, transparent);
 
   /* Stíny — vícevrstvé pro hloubku */
@@ -123,7 +160,7 @@
   --shadow-lg: 0 12px 32px rgba(0,0,0,0.5), 0 4px 12px rgba(0,0,0,0.35);
 
   /* Toast */
-  --toast-bg: #1a1e2a;
+  --toast-bg: #17211E;
 
   /* Accent fallback (přepíše AppContext) */
   --accent:      #e3a850;
@@ -133,32 +170,68 @@
   --accent-glow: rgba(227, 168, 80, 0.25);
 }
 
-/* ── Barvy — light mód ────────────────────────────────────────── */
+/* ── Barvy — light mód (Alabaster & Sage) ────────────────────── */
 .light {
+  /* Connected App Shell tokens */
+  --shell-bg: #EBF0ED;
+  --workspace-bg: #F8FAF9;
+  --card-bg: #FFFFFF;
+  --card-hover: #FCFDFC;
+  --card-border: rgba(16, 39, 30, 0.075);
+  --card-shadow: 0 1px 2px rgba(16, 39, 30, 0.04), 0 4px 12px -2px rgba(16, 39, 30, 0.03);
+  --workspace-border: rgba(16, 39, 30, 0.08);
+  --workspace-shadow: 0 4px 20px -4px rgba(16, 39, 30, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+
+  --ink: #13221C;
+  --ink-secondary: #4E6058;
+  --ink-muted: #7C8D85;
+  --hairline: rgba(16, 39, 30, 0.075);
+
+  /* Brand & Accents */
+  --emerald-deep: #10271E;
+  --emerald: #00783D;
+  --emerald-bright: #49E68A;
+  --ochre-top: #D2984A;
+  --ochre-bottom: #BA7F34;
+
+  /* Shell Atmosphere */
+  --ambient-opacity: 0.8;
+  --grain-opacity: 0.035;
+  --ambient-1: rgba(0, 120, 61, 0.16);
+  --ambient-2: rgba(73, 230, 138, 0.12);
+
+  /* Interactive Surfaces */
+  --nav-active-bg: #FFFFFF;
+  --nav-active-shadow: 0 1px 3px rgba(16, 39, 30, 0.08), 0 0 0 1px rgba(16, 39, 30, 0.05);
+  --nav-hover-bg: rgba(16, 39, 30, 0.05);
+  --pill-bg: rgba(16, 39, 30, 0.06);
+  --search-bg: rgba(255, 255, 255, 0.72);
+  --search-border: rgba(16, 39, 30, 0.09);
+
   /* Pozadí */
-  --bg:       #f2f3f8;
-  --bg-2:     #ffffff;
-  --card:     #ffffff;
-  --card-h:   #f0f2f8;
-  --input:    #f0f2f7;
-  --kanban:   #eceef4;
+  --bg:       #F8FAF9;
+  --bg-2:     #FFFFFF;
+  --card:     #FFFFFF;
+  --card-h:   #FCFDFC;
+  --input:    rgba(16, 39, 30, 0.045);
+  --kanban:   #EBF0ED;
 
   /* Text */
-  --text-1:   #181c2e;
-  --text-2:   #6b7280;
-  --text-3:   #9ca3af;
+  --text-1:   #13221C;
+  --text-2:   #4E6058;
+  --text-3:   #7C8D85;
 
   /* Hranice */
-  --border:   #e4e6ed;
+  --border:   rgba(16, 39, 30, 0.09);
   --border-h: color-mix(in srgb, var(--accent) 35%, transparent);
 
   /* Stíny — jemné, fyzické */
-  --shadow-sm: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.05);
-  --shadow-md: 0 4px 12px rgba(0,0,0,0.10), 0 2px 4px rgba(0,0,0,0.06);
-  --shadow-lg: 0 12px 32px rgba(0,0,0,0.12), 0 4px 12px rgba(0,0,0,0.07);
+  --shadow-sm: 0 1px 3px rgba(16,39,30,0.06), 0 1px 2px rgba(16,39,30,0.04);
+  --shadow-md: 0 4px 12px rgba(16,39,30,0.08), 0 2px 4px rgba(16,39,30,0.05);
+  --shadow-lg: 0 12px 32px rgba(16,39,30,0.10), 0 4px 12px rgba(16,39,30,0.06);
 
   /* Toast */
-  --toast-bg: #1a1e2e;
+  --toast-bg: #13221C;
 
   /* Accent fallback */
   --accent:      #c58a36;
