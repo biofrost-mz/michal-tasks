@@ -498,7 +498,7 @@ function AppShell() {
           --nav-tabs-height: 52px; /* PWA: víc místa od horní hrany lišty */
           --nav-side-gap: 0px;
           --nav-bottom-gap: 0px;
-          --nav-inner-safe: max(12px, calc(var(--safe-area-inset-bottom) - 20px)); /* 2.2.3: popisky kousek nad čárou Home */
+          --nav-inner-safe: max(18px, calc(var(--safe-area-inset-bottom) - 14px)); /* 2.3.3: lišta o 6 px výš nad čárou Home */
           --nav-radius: 18px 18px 0 0;
           --nav-bg: var(--surface); /* NEPRŮHLEDNÉ → iOS netintuje chin zónu na šedo */
           --nav-border: none;
@@ -513,7 +513,7 @@ function AppShell() {
             --nav-tabs-height: 52px;
             --nav-side-gap: 0px;
             --nav-bottom-gap: 0px;
-            --nav-inner-safe: max(12px, calc(var(--safe-area-inset-bottom) - 20px));
+            --nav-inner-safe: max(18px, calc(var(--safe-area-inset-bottom) - 14px));
             --nav-radius: 18px 18px 0 0;
             --nav-bg: var(--surface);
             --nav-border: none;

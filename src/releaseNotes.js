@@ -3,6 +3,12 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "2.3.3",
+    date: "2026-12-20",
+    title: "Spodní lišta o kousek výš",
+    items: ["Spodní lišta i s tlačítky je v aplikaci na ploše o kousek výš nad čárou pro návrat na plochu."],
+  },
+  {
     version: "2.3.2",
     date: "2026-12-20",
     title: "Projekty a nastavení podle návrhu",

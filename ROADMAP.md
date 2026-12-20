@@ -237,7 +237,7 @@ Mazání projektů je sjednoceno s migrací 20261219150000: owner/admin, editor 
 
 [Brand kit Z1.1](docs/design-system/brand-kit-plan.md): nový znak a nápis `zentero` v levém panelu, na startovací obrazovce a na přihlášení (s claimem). Dále favicona, ikony plochy (iOS, PWA, Android maskable), bílý znak pro notifikace, barvy systémové lišty a sdílecí karta. Zbývá ověřit ikonu na iPhonu po novém přidání na plochu.
 
-### Verze 2.2.0–2.3.2 · 19.–20. 12. 2026
+### Verze 2.2.0–2.3.3 · 19.–20. 12. 2026
 
 Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co je nového“ (`src/releaseNotes.js`, `src/boot/WhatsNew.jsx`, Nastavení › Aplikace). Podrobnosti jsou v [přechodu na nový vzhled](docs/design-system/etapa-9-prechod.md), oddíly 3k–3o.
 
@@ -248,4 +248,5 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - **2.3.0:** na telefonu filtry v jednom řádku (segmentové pilulky) a menší hero v Úkolech i na Přehledu.
 - **2.3.1:** správné popisky termínů v rychlém zadání (PR #13).
 - **2.3.2:** Projekty a Nastavení na telefonu podle návrhu.
+- **2.3.3:** spodní lišta v PWA o 6 px výš.
 - Diagnostika rozměrů obrazovky v Nastavení › Aplikace pro ladění PWA.
