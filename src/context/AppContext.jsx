@@ -9,14 +9,11 @@ import React, {
 } from "react";
 
 import { supabase } from "../supabase.js";
-import { localOnboardedAt, onboardingKey } from "../onboarding/onboarding.js";
-import { markOnboardedDB } from "../services/onboardingService.js";
 import { useUiPreferences } from "./useUiPreferences.js";
 import { ACCENT_THEMES } from "./appearance.js";
 import theme from "../theme.js";
 import { setGlobalProjects } from "../utils.js";
 import {
-  applyRealtimeTaskUpdate,
   createTaskMutationTracker,
   resetTaskMutationTracker,
 } from "../utils/taskMutationTracker.js";
@@ -27,10 +24,8 @@ import { useProjectMutations } from "./mutations/useProjectMutations.js";
 import { useNoteMutations } from "./mutations/useNoteMutations.js";
 import { useTaskMutations } from "./mutations/useTaskMutations.js";
 import { useRealtimeSync } from "./mutations/useRealtimeSync.js";
-import * as taskService from "../services/taskService.js";
-import * as noteService from "../services/noteService.js";
+import { useWorkspaceBootstrap } from "./mutations/useWorkspaceBootstrap.js";
 import * as projectService from "../services/projectService.js";
-import * as tagService from "../services/tagService.js";
 import * as workspaceService from "../services/workspaceService.js";
 import * as attachmentService from "../services/attachmentService.js";
 import { getFriendlyErrorMessage } from "../services/errorMessageService.js";
@@ -42,10 +37,6 @@ import { useToast } from "../components/Toast.jsx";
 ───────────────────────────────────────────── */
 export const AppContext = createContext(null);
 export const useApp = () => useContext(AppContext);
-
-function hasOwn(object, key) {
-  return Object.prototype.hasOwnProperty.call(object ?? {}, key);
-}
 
 /* ─────────────────────────────────────────────
    Mobile detection hook
@@ -59,81 +50,6 @@ function useIsMobile() {
     return () => mq.removeEventListener("change", handler);
   }, []);
   return isMobile;
-}
-
-/* ─────────────────────────────────────────────
-   DB fetch all (uses service normalizers)
-───────────────────────────────────────────── */
-async function dbFetchAll(userId, workspaceId) {
-  const [
-    { data: projects, error: pErr },
-    rawTasks,
-    { data: tags, error: gErr },
-    { data: notes, error: nErr },
-    { data: atts, error: aErr },
-    { data: qts, error: qtErr },
-  ] = await Promise.all([
-    supabase.from("projects").select("*").eq("workspace_id", workspaceId).order("position", { ascending: true, nullsFirst: false }),
-    taskService.fetchTasks(workspaceId),
-    supabase.from("tags").select("*").eq("workspace_id", workspaceId).order("created_at", { ascending: true }),
-    supabase.from("notes").select("*").eq("workspace_id", workspaceId).order("updated_at", { ascending: false }),
-    supabase.from("attachments").select("*").eq("workspace_id", workspaceId).order("created_at", { ascending: false }),
-    supabase.from("quick_todos").select("*").eq("workspace_id", workspaceId).order("created_at", { ascending: false }),
-  ]);
-
-  if (pErr) throw pErr;
-  if (gErr) throw gErr;
-  if (nErr) console.warn("notes table:", nErr.message);
-  if (aErr) console.warn("attachments table:", aErr.message);
-  if (qtErr) console.warn("quick_todos table:", qtErr.message);
-
-  const taskIds = rawTasks.map((t) => t.id);
-  const rawTaskTags = await taskService.fetchTaskTags(taskIds);
-
-  const tagMap = new Map();
-  rawTaskTags.forEach((x) => {
-    if (!tagMap.has(x.task_id)) tagMap.set(x.task_id, []);
-    tagMap.get(x.task_id).push(x.tag_id);
-  });
-
-  return {
-    projects: (projects || []).map((p, i) => projectService.normalizeProject(p, i)),
-    tasks: rawTasks.map((t) => taskService.normalizeTask(t, tagMap.get(t.id) || [])),
-    tags: (tags || []).map(tagService.normalizeTag),
-    notes: (notes || []).map(noteService.normalizeNote),
-    notesError: nErr || null,
-    attachments: (atts || []).map((a) => ({
-      id: a.id,
-      taskId: a.task_id ?? null,
-      projectId: a.project_id ?? null,
-      noteId: a.note_id ?? null,
-      name: a.name,
-      size: a.size ?? null,
-      mimeType: a.mime_type ?? null,
-      storagePath: a.storage_path,
-      createdAt: a.created_at ? new Date(a.created_at).getTime() : Date.now(),
-    })),
-    quickTodos: (qts || []).map((q) => ({
-      id: q.id,
-      text: q.text || "",
-      done: !!q.done,
-      createdAt: q.created_at ? new Date(q.created_at).getTime() : Date.now(),
-      priority: q.priority ?? null,
-      dueDate: q.due_date ?? null,
-      tags: q.tags ?? null,
-      description: q.description ?? null,
-    })),
-  };
-}
-
-function isSystemAdminEmail(email) {
-  const raw = import.meta.env.VITE_SYSTEM_ADMIN_EMAILS || "";
-  if (!email || !raw.trim()) return false;
-  const allowed = raw
-    .split(",")
-    .map((value) => value.trim().toLowerCase())
-    .filter(Boolean);
-  return allowed.includes(email.toLowerCase());
 }
 
 function parseHash() {
@@ -162,14 +78,6 @@ function parseHash() {
 ───────────────────────────────────────────── */
 export function AppProvider({ children }) {
   const toast = useToast();
-  const [session, setSession] = useState(null);
-  const userId = session?.user?.id ?? null;
-  const userEmail = session?.user?.email ?? null;
-  const userDisplayName = session?.user?.user_metadata?.display_name ?? null;
-  const [isSystemAdmin, setIsSystemAdmin] = useState(false);
-  // Pro kterého uživatele už ověření správce doběhlo (přímé otevření #admin čeká na výsledek).
-  const [systemAdminCheckedFor, setSystemAdminCheckedFor] = useState(null);
-  const systemAdminKnown = Boolean(userId) && systemAdminCheckedFor === userId;
   const initialRoute = useRef(parseHash().page);
   const [page, setPageRaw] = useState(() => {
     const parsed = parseHash();
@@ -232,6 +140,44 @@ export function AppProvider({ children }) {
   }, []);
   const clearErrors = useCallback(() => setErrorQueue([]), []);
 
+  // Auth session, bootstrap dat prostoru, přepínání workspace, onboarding a odhlášení
+  const {
+    session,
+    userId,
+    userEmail,
+    isSystemAdmin,
+    systemAdminKnown,
+    loaded,
+    setLoaded,
+    loadError,
+    setLoadError,
+    dataLoadedAt,
+    onboarding,
+    notesLoadError,
+    refetchAll,
+    switchWorkspace,
+    completeOnboarding,
+    logout,
+  } = useWorkspaceBootstrap({
+    tasksRef,
+    taskMutationTrackerRef,
+    loadedContextRef,
+    invalidateTaskMutationContext,
+    setProjects,
+    setDeletedProjects,
+    setTasks,
+    setDeletedTasks,
+    setTags,
+    setNotes,
+    setDeletedNotes,
+    setAttachments,
+    setQuickTodos,
+    setWorkspaces,
+    setActiveWorkspaceIdRaw,
+    setWorkspaceMembers,
+    reportError,
+  });
+
   // Role `viewer` = obsah jen ke čtení. Po přihlášení povolujeme editaci až
   // ve chvíli, kdy známe membership; server RLS zůstává skutečná hranice.
   const myMembership = workspaceMembers.find((m) => m.userId === userId) || null;
@@ -254,62 +200,12 @@ export function AppProvider({ children }) {
     return false;
   }, [guardContentEdit, toast]);
 
-  // Monotónní token pro všechna workspace-load načítání (initial load i switch).
-  // Každé nové načtení token zvýší; starší (pomalejší) odpověď se zahodí a
-  // nepřepíše novější stav — jinak by rychlé A→B→A přepínání ukázalo cizí data.
-  const wsLoadTokenRef = useRef(0);
-
-  // Cíl právě rozběhnutého přepnutí prostoru (null = žádné neprobíhá).
-  const switchingToWsRef = useRef(null);
-
   const [openNoteId, setOpenNoteId] = useState(null);
   const [cmdOpen, setCmdOpen] = useState(false);
-
-  const [loaded, setLoaded] = useState(false);
-  const [loadError, setLoadError] = useState(null);
-  const [dataLoadedAt, setDataLoadedAt] = useState(null);
-  // První spuštění (etapa 7): known = profil načten, at = kdy uživatel dokončil/přeskočil průvodce.
-  const [onboarding, setOnboarding] = useState({ known: false, at: null }); // čas posledního úspěšného načtení (offline lišta)
-  const [notesLoadError, setNotesLoadError] = useState(null);
-  const [refreshCount, setRefreshCount] = useState(0);
-  const refetchAll = useCallback(() => setRefreshCount((c) => c + 1), []);
 
   const [taskDetail, setTaskDetail] = useState(null);
   const [search, setSearch] = useState("");
   const [dashFilter, setDashFilter] = useState(null);
-
-  // Auth session (Supabase)
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data, error }) => {
-      if (error) {
-        // Invalid/expired refresh token — clear storage and force re-login
-        supabase.auth.signOut();
-        return;
-      }
-      setSession(data.session ?? null);
-    });
-    const { data: sub } = supabase.auth.onAuthStateChange((event, newSession) => {
-      if (event === "TOKEN_REFRESHED" || event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") {
-        setSession(newSession ?? null);
-      }
-    });
-    return () => sub?.subscription?.unsubscribe?.();
-  }, []);
-
-  useEffect(() => {
-    if (!userId) {
-      setIsSystemAdmin(false);
-      return;
-    }
-    let cancelled = false;
-    (async () => {
-      const { data, error } = await supabase.rpc("current_user_is_system_admin");
-      if (cancelled) return;
-      setIsSystemAdmin(error ? isSystemAdminEmail(userEmail) : Boolean(data));
-      setSystemAdminCheckedFor(userId);
-    })();
-    return () => { cancelled = true; };
-  }, [userId, userEmail]);
 
   const onPreferencesLoad = useCallback((settings) => {
     if (settings.defaultPage !== "dashboard" && !initialRoute.current && pageRef.current === "dashboard") setPage(settings.defaultPage);
@@ -347,154 +243,6 @@ export function AppProvider({ children }) {
 
     window.location.hash = newHash;
   }, [page, selProject]);
-
-  // Load from Supabase after login
-  useEffect(() => {
-    if (!userId) {
-      setOnboarding({ known: false, at: null });
-      loadedContextRef.current = { userId: null, workspaceId: null };
-      invalidateTaskMutationContext();
-      setNotesLoadError(null);
-      setLoaded(true);
-      return;
-    }
-
-    if (loadedContextRef.current.userId && loadedContextRef.current.userId !== userId) {
-      invalidateTaskMutationContext();
-    }
-    let cancelled = false;
-    const loadToken = ++wsLoadTokenRef.current;
-    const isStale = () => cancelled || loadToken !== wsLoadTokenRef.current;
-    // Pomalý start řeší startovací obrazovka (src/boot); loadError je jen skutečná chyba.
-
-    (async () => {
-      try {
-        setLoaded(false);
-        setLoadError(null);
-        await supabase.from("user_profiles").upsert(
-          {
-            id: userId,
-            email: userEmail,
-            last_seen_at: new Date().toISOString(),
-          },
-          { onConflict: "id", ignoreDuplicates: false }
-        );
-        if (isStale()) return;
-        const { data: profileRow, error: profileError } = await supabase
-          .from("user_profiles")
-          .select("*")
-          .eq("id", userId)
-          .maybeSingle();
-        if (profileError) console.warn("profile onboarding state:", profileError.message);
-        // Registration metadata can be older than a name edited in Settings.
-        if (isStale()) return;
-        const initialName = typeof userDisplayName === "string" ? userDisplayName.trim() : "";
-        if (!profileError && profileRow?.display_name === null && initialName) {
-          const { error } = await supabase.from("user_profiles")
-            .update({ display_name: initialName })
-            .eq("id", userId).is("display_name", null);
-          if (error) console.warn("profile name initialization:", error.message);
-          if (isStale()) return;
-        }
-        const userOnboardedInDb = hasOwn(profileRow, "onboarded_at") && profileRow.onboarded_at;
-        const userOnboardedLocally = localStorage.getItem(onboardingKey(userId));
-        {
-          const localAt = localOnboardedAt(userOnboardedLocally);
-          // Bez načteného profilu průvodce raději neukážeme (mohl by se vrátit už nastavenému účtu).
-          setOnboarding({ known: !profileError || Boolean(localAt), at: userOnboardedInDb || localAt || null });
-        }
-        if (!isStale() && (userOnboardedInDb || userOnboardedLocally)) {
-          localStorage.setItem("mt3:onboarding_done", "1");
-          window.dispatchEvent(new Event("mt3:onboarding_done"));
-        }
-        if (isStale()) return;
-        const personalWsId = await workspaceService.ensurePersonalWorkspace(userId);
-        if (isStale()) return;
-        const wsList = await workspaceService.fetchWorkspaces(userId);
-        if (isStale()) return;
-        setWorkspaces(wsList);
-        const savedWsId = localStorage.getItem("lastWorkspaceId");
-        const wsId = savedWsId && wsList.find((w) => w.id === savedWsId) ? savedWsId : personalWsId;
-        const normalized = await workspaceService.fetchMembers(wsId);
-        if (isStale()) return;
-        // Ukázková data jsou jen pohodlí: jejich selhání nesmí zablokovat načtení prostoru.
-        try {
-          await workspaceService.seedIfEmpty(userId, wsId);
-        } catch (seedError) {
-          console.warn("seedIfEmpty:", seedError?.message || seedError);
-        }
-        if (isStale()) return;
-        const data = await dbFetchAll(userId, wsId);
-        if (isStale()) return;
-        // Prostor, členy i data potvrdíme najednou až po úspěšném načtení,
-        // aby nikdy nebyl aktivní prostor A se zobrazenými daty prostoru B.
-        const isSameContext =
-          loadedContextRef.current.userId === userId
-          && loadedContextRef.current.workspaceId === wsId;
-        if (!isSameContext) {
-          invalidateTaskMutationContext();
-          loadedContextRef.current = { userId, workspaceId: wsId };
-        }
-        switchingToWsRef.current = null;
-        setActiveWorkspaceIdRaw(wsId);
-        if (wsId !== personalWsId) localStorage.setItem("lastWorkspaceId", wsId);
-        setWorkspaceMembers(normalized);
-        setLoadError(null);
-        const loadedProjects = data.projects || [];
-        const loadedTasks = data.tasks || [];
-        const loadedNotes = data.notes || [];
-
-        setProjects(loadedProjects.filter((p) => p.status !== "deleted"));
-        setDeletedProjects(loadedProjects.filter((p) => p.status === "deleted"));
-
-        const activeLoadedTasks = loadedTasks.filter((t) => t.status !== "deleted");
-        if (isSameContext) {
-          const reconciledTasks = activeLoadedTasks.map((t) =>
-            applyRealtimeTaskUpdate(taskMutationTrackerRef.current, t)
-          );
-          tasksRef.current = reconciledTasks;
-          setTasks(reconciledTasks);
-        } else {
-          tasksRef.current = activeLoadedTasks;
-          setTasks(activeLoadedTasks);
-          resetTaskMutationTracker(taskMutationTrackerRef.current);
-        }
-        setDeletedTasks(loadedTasks.filter((t) => t.status === "deleted"));
-
-        setTags(data.tags || []);
-
-        if (data.notesError) {
-          const notesErrMsg = data.notesError?.message || "Poznámky se nepodařilo načíst z databáze";
-          setNotesLoadError(notesErrMsg);
-          if (!isSameContext) {
-            setNotes([]);
-            setDeletedNotes([]);
-          }
-          reportError("Poznámky se nepodařilo načíst z databáze", data.notesError);
-        } else {
-          setNotesLoadError(null);
-          setNotes(loadedNotes.filter((n) => n.status !== "deleted"));
-          setDeletedNotes(loadedNotes.filter((n) => n.status === "deleted"));
-        }
-
-        setAttachments(data.attachments ?? []);
-        setQuickTodos(data.quickTodos ?? []);
-        setDataLoadedAt(Date.now());
-      } catch (e) {
-        if (isStale()) return;
-        console.error("load error:", e);
-        setLoadError(e?.message || "Nepodařilo se načíst data");
-        // Už zobrazená data zůstávají; uživatel musí vědět, že se neobnovila.
-        if (loadedContextRef.current.workspaceId) reportError("Data se nepodařilo obnovit. Zobrazuji naposledy načtená.", e);
-      } finally {
-        if (!isStale()) setLoaded(true);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [userId, userEmail, userDisplayName, refreshCount, invalidateTaskMutationContext, reportError]);
 
   // Realtime tasks sync (vyštěpeno do useRealtimeSync)
   useRealtimeSync({
@@ -706,82 +454,6 @@ export function AppProvider({ children }) {
     guardContentEdit,
   });
 
-  // Přepnutí prostoru je transakční: nový prostor se stane aktivním až ve chvíli,
-  // kdy jsou načteni jeho členové i všechna data. Při selhání zůstává aktivní
-  // původní prostor i s jeho daty (dřív se změnilo activeWorkspaceId, ale
-  // zůstala zobrazená data předchozího prostoru). Zápisy během načítání míří
-  // do původního prostoru; jejich kontext se zneplatní až při potvrzení přepnutí.
-  const switchWorkspace = useCallback(async (wsId) => {
-    if (!wsId || !userId) return;
-    if (wsId === loadedContextRef.current.workspaceId) {
-      // Návrat do zobrazeného prostoru zruší případné rozběhnuté přepnutí jinam.
-      if (switchingToWsRef.current) {
-        wsLoadTokenRef.current += 1;
-        switchingToWsRef.current = null;
-        setLoaded(true);
-      }
-      return;
-    }
-    const loadToken = ++wsLoadTokenRef.current;
-    // Pomalejší přepnutí zahodíme — jinak by přepsalo novější workspace.
-    const isStale = () => loadToken !== wsLoadTokenRef.current;
-    switchingToWsRef.current = wsId;
-    setLoaded(false);
-    try {
-      const [members, data] = await Promise.all([
-        workspaceService.fetchMembers(wsId),
-        dbFetchAll(userId, wsId),
-      ]);
-      if (isStale()) return;
-
-      loadedContextRef.current = { userId, workspaceId: wsId };
-      invalidateTaskMutationContext();
-      localStorage.setItem("lastWorkspaceId", wsId);
-      setActiveWorkspaceIdRaw(wsId);
-      setWorkspaceMembers(members);
-
-      const loadedProjects = data.projects || [];
-      const loadedTasks = data.tasks || [];
-      const loadedNotes = data.notes || [];
-
-      setProjects(loadedProjects.filter((p) => p.status !== "deleted"));
-      setDeletedProjects(loadedProjects.filter((p) => p.status === "deleted"));
-
-      const activeLoadedTasks = loadedTasks.filter((t) => t.status !== "deleted");
-      tasksRef.current = activeLoadedTasks;
-      setTasks(activeLoadedTasks);
-      setDeletedTasks(loadedTasks.filter((t) => t.status === "deleted"));
-      resetTaskMutationTracker(taskMutationTrackerRef.current);
-
-      setTags(data.tags || []);
-
-      if (data.notesError) {
-        const notesErrMsg = data.notesError?.message || "Poznámky se nepodařilo načíst z databáze";
-        setNotesLoadError(notesErrMsg);
-        setNotes([]);
-        setDeletedNotes([]);
-        reportError("Poznámky se nepodařilo načíst z databáze", data.notesError);
-      } else {
-        setNotesLoadError(null);
-        setNotes(loadedNotes.filter((n) => n.status !== "deleted"));
-        setDeletedNotes(loadedNotes.filter((n) => n.status === "deleted"));
-      }
-
-      setAttachments(data.attachments ?? []);
-      setQuickTodos(data.quickTodos ?? []);
-      setDataLoadedAt(Date.now());
-    } catch (e) {
-      if (isStale()) return;
-      console.error("switchWorkspace error:", e);
-      reportError("Prostor se nepodařilo otevřít. Zůstáváš v původním prostoru.", e);
-    } finally {
-      if (!isStale()) {
-        switchingToWsRef.current = null;
-        setLoaded(true);
-      }
-    }
-  }, [userId, invalidateTaskMutationContext, reportError]);
-
   const renameWorkspace = useCallback(async (name) => {
     if (!activeWorkspaceId) return;
     const trimmed = await workspaceService.renameWorkspace(activeWorkspaceId, name, myMembership?.role);
@@ -893,19 +565,6 @@ export function AppProvider({ children }) {
     })();
   }, [userId, loaded, activeWorkspaceId, acceptInvite, switchWorkspace, reportError]);
 
-  // Dokončení nebo přeskočení průvodce: hned lokálně pro tento účet, pak do profilu.
-  const completeOnboarding = useCallback(async () => {
-    if (!userId) return;
-    const at = new Date().toISOString();
-    try { localStorage.setItem(onboardingKey(userId), at); } catch { /* omezený prohlížeč */ }
-    setOnboarding({ known: true, at });
-    try {
-      await markOnboardedDB(userId, at);
-    } catch (e) {
-      console.warn("onboarded_at:", e?.message || e);
-    }
-  }, [userId]);
-
   const openNote = useCallback((id) => {
     setPage("notes");
     setOpenNoteId(id);
@@ -931,18 +590,6 @@ export function AppProvider({ children }) {
     setSelProject(id);
     setPage("project-detail");
   }, [setPage]);
-
-  const logout = useCallback(async () => {
-    try {
-      await supabase.auth.signOut();
-    } catch (e) {
-      console.warn("signOut error", e);
-    }
-    Object.keys(localStorage).forEach(key => {
-      if (key.startsWith("sb-")) localStorage.removeItem(key);
-    });
-    window.location.reload();
-  }, []);
 
   const ctx = useMemo(() => ({
     t,
