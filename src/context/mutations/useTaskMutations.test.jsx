@@ -1,0 +1,552 @@
+// @vitest-environment jsdom
+import React, { act, useEffect, useRef, useState } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+const mocks = vi.hoisted(() => ({
+  insertTask: vi.fn(),
+  insertTaskTags: vi.fn(),
+  updateTaskDB: vi.fn(),
+  updateTaskPositions: vi.fn(),
+  deleteTaskDB: vi.fn(),
+  syncTaskTags: vi.fn(),
+}));
+
+vi.mock("../../services/taskService.js", async () => {
+  const actual = await vi.importActual("../../services/taskService.js");
+  return {
+    ...actual,
+    insertTask: mocks.insertTask,
+    insertTaskTags: mocks.insertTaskTags,
+    updateTaskDB: mocks.updateTaskDB,
+    updateTaskPositions: mocks.updateTaskPositions,
+    deleteTaskDB: mocks.deleteTaskDB,
+    syncTaskTags: mocks.syncTaskTags,
+  };
+});
+
+import { useTaskMutations } from "./useTaskMutations.js";
+import { createTaskMutationTracker } from "../../utils/taskMutationTracker.js";
+
+function makeTask(overrides = {}) {
+  return {
+    id: "task-1",
+    title: "Původní úkol",
+    description: "Popis",
+    status: "todo",
+    priority: "low",
+    dueDate: "2026-12-20",
+    projectId: "proj-1",
+    tagIds: [],
+    phases: [],
+    subtasks: [],
+    position: 1000,
+    createdAt: 1000,
+    updatedAt: 1000,
+    completedAt: null,
+    starred: false,
+    recurrence: null,
+    remindAt: null,
+    assigneeUserId: null,
+    waitingFor: null,
+    waitingContext: null,
+    estimateMinutes: null,
+    collaborators: [],
+    workspaceId: "ws-1",
+    ...overrides,
+  };
+}
+
+describe("useTaskMutations", () => {
+  let container;
+  let root;
+  let latest;
+  let reportErrorSpy;
+  let toastSpy;
+  let pushUndoSpy;
+  let guardSpy;
+  let epochRef;
+  let loadedContextRef;
+  let trackerRef;
+  let writeQueueRef;
+
+  function Harness({
+    initialTasks = [],
+    initialDeleted = [],
+    initialDetail = null,
+    userId = "user-1",
+    workspaceId = "ws-1",
+    projects = [{ id: "proj-1", name: "Web" }],
+    workspaceMembers = [{ userId: "user-2", displayName: "Eva", email: "eva@example.com" }],
+  }) {
+    const [tasks, setTasks] = useState(initialTasks);
+    const [deletedTasks, setDeletedTasks] = useState(initialDeleted);
+    const [taskDetail, setTaskDetail] = useState(initialDetail);
+    const tasksRef = useRef(tasks);
+
+    const api = useTaskMutations({
+      tasksRef,
+      deletedTasks,
+      setTasks,
+      setDeletedTasks,
+      taskDetail,
+      setTaskDetail,
+      projects,
+      workspaceMembers,
+      userId,
+      activeWorkspaceId: workspaceId,
+      taskMutationTrackerRef: trackerRef,
+      taskWriteQueueRef: writeQueueRef,
+      mutationContextEpochRef: epochRef,
+      loadedContextRef,
+      reportError: reportErrorSpy,
+      toast: toastSpy,
+      pushUndo: pushUndoSpy,
+      guardContentEdit: guardSpy,
+    });
+
+    useEffect(() => {
+      tasksRef.current = tasks;
+      latest = {
+        tasks,
+        deletedTasks,
+        taskDetail,
+        tasksRef,
+        ...api,
+      };
+    });
+
+    return null;
+  }
+
+  beforeEach(() => {
+    localStorage.clear();
+    Object.values(mocks).forEach((fn) => fn.mockReset());
+    mocks.insertTask.mockResolvedValue({ ok: true, projectLinked: true });
+    mocks.insertTaskTags.mockResolvedValue(true);
+    mocks.updateTaskDB.mockResolvedValue({ id: "task-1" });
+    mocks.updateTaskPositions.mockResolvedValue(undefined);
+    mocks.deleteTaskDB.mockResolvedValue(undefined);
+    mocks.syncTaskTags.mockResolvedValue(undefined);
+
+    reportErrorSpy = vi.fn();
+    toastSpy = vi.fn();
+    pushUndoSpy = vi.fn();
+    guardSpy = vi.fn(() => true);
+    epochRef = { current: 1 };
+    loadedContextRef = { current: { userId: "user-1", workspaceId: "ws-1" } };
+    trackerRef = { current: createTaskMutationTracker() };
+    writeQueueRef = { current: new Map() };
+
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+  });
+
+  afterEach(async () => {
+    await act(async () => {
+      root.unmount();
+    });
+    container.remove();
+  });
+
+  describe("addTask", () => {
+    it("optimisticky přidá úkol, uloží do DB vč. tagů, zobrazí toast a zaregistruje undo", async () => {
+      await act(async () => {
+        root.render(<Harness />);
+      });
+
+      let created;
+      let persistRes;
+      await act(async () => {
+        created = latest.addTask({
+          id: "t-new",
+          title: "  Nový úkol  ",
+          tagIds: ["tag-a"],
+        });
+        persistRes = await created.persistPromise;
+      });
+
+      expect(persistRes).toEqual({ ok: true, data: { id: "t-new", taskPersisted: true, tagsPersisted: true } });
+      expect(latest.tasks).toHaveLength(1);
+      expect(latest.tasks[0].title).toBe("Nový úkol");
+      expect(mocks.insertTask).toHaveBeenCalledWith(expect.objectContaining({ id: "t-new", title: "Nový úkol" }), "user-1", "ws-1");
+      expect(mocks.insertTaskTags).toHaveBeenCalledWith("t-new", ["tag-a"], "user-1");
+      expect(toastSpy).toHaveBeenCalledWith("Úkol vytvořen", "success");
+      expect(pushUndoSpy).toHaveBeenCalledTimes(1);
+
+      // Undo callback označí úkol jako deleted
+      const undoFn = pushUndoSpy.mock.calls[0][1];
+      await act(async () => {
+        await undoFn();
+      });
+      expect(latest.tasks).toHaveLength(0);
+      expect(mocks.updateTaskDB).toHaveBeenCalledWith(
+        "t-new",
+        expect.objectContaining({ status: "deleted" }),
+      );
+    });
+
+    it("provede rollback a zavolá reportError při selhání insertTask", async () => {
+      mocks.insertTask.mockRejectedValueOnce(new Error("DB insert error"));
+      await act(async () => {
+        root.render(<Harness />);
+      });
+
+      let res;
+      await act(async () => {
+        const created = latest.addTask({ id: "t-fail", title: "Selže" });
+        res = await created.persistPromise;
+      });
+
+      expect(res.ok).toBe(false);
+      expect(latest.tasks).toHaveLength(0);
+      expect(reportErrorSpy).toHaveBeenCalledWith(
+        expect.stringContaining("Úkol se nepodařilo uložit"),
+        expect.any(Error),
+      );
+    });
+
+    it("fail-closed při zamítnutí guardContentEdit a offline režim bez DB volání", async () => {
+      guardSpy.mockReturnValueOnce(false);
+      await act(async () => {
+        root.render(<Harness />);
+      });
+      expect(latest.addTask({ title: "Blokováno" })).toBeNull();
+      expect(mocks.insertTask).not.toHaveBeenCalled();
+
+      await act(async () => {
+        root.render(<Harness userId={null} workspaceId={null} />);
+      });
+      let offline;
+      await act(async () => {
+        offline = latest.addTask({ id: "t-off", title: "Offline úkol" });
+        await offline.persistPromise;
+      });
+      expect(latest.tasks).toHaveLength(1);
+      expect(mocks.insertTask).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("updateTask", () => {
+    it("optimisticky aktualizuje úkol a při chybě DB provede rollback i reportError", async () => {
+      mocks.updateTaskDB.mockRejectedValueOnce(new Error("RLS denied"));
+      await act(async () => {
+        root.render(<Harness initialTasks={[makeTask({ priority: "low" })]} />);
+      });
+
+      let res;
+      await act(async () => {
+        res = await latest.updateTask("task-1", { priority: "high" });
+      });
+
+      expect(res.ok).toBe(false);
+      expect(latest.tasks[0].priority).toBe("low");
+      expect(reportErrorSpy).toHaveBeenCalledWith(
+        expect.stringContaining("Úkol se nepodařilo aktualizovat"),
+        expect.any(Error),
+      );
+    });
+
+    it("serializuje souběžné mutace a při selhání první vrátí pouze neúspěšné pole", async () => {
+      let rejectFirst;
+      mocks.updateTaskDB
+        .mockImplementationOnce(() => new Promise((_res, rej) => { rejectFirst = rej; }))
+        .mockResolvedValueOnce({ id: "task-1" });
+
+      await act(async () => {
+        root.render(<Harness initialTasks={[makeTask({ priority: "low", starred: false })]} />);
+      });
+
+      let p1;
+      let p2;
+      await act(async () => {
+        p1 = latest.updateTask("task-1", { priority: "high" }, { silent: true });
+        p2 = latest.updateTask("task-1", { starred: true }, { silent: true });
+      });
+
+      expect(latest.tasks[0].priority).toBe("high");
+      expect(latest.tasks[0].starred).toBe(true);
+      expect(mocks.updateTaskDB).toHaveBeenCalledTimes(1);
+
+      let r1;
+      let r2;
+      await act(async () => {
+        rejectFirst(new Error("first failed"));
+        [r1, r2] = await Promise.all([p1, p2]);
+      });
+
+      expect(r1.ok).toBe(false);
+      expect(r2.ok).toBe(true);
+      expect(latest.tasks[0].priority).toBe("low");
+      expect(latest.tasks[0].starred).toBe(true);
+      expect(mocks.updateTaskDB).toHaveBeenCalledTimes(2);
+    });
+
+    it("funkční updater přepočítá změnu nad potvrzenou bází a změna epochy zruší čekající zápis", async () => {
+      let resolveFirst;
+      mocks.updateTaskDB
+        .mockImplementationOnce(() => new Promise((resolve) => { resolveFirst = resolve; }))
+        .mockResolvedValueOnce({ id: "task-1" });
+
+      await act(async () => {
+        root.render(<Harness initialTasks={[makeTask({ title: "A", priority: "low" })]} />);
+      });
+
+      let p1;
+      let p2;
+      await act(async () => {
+        p1 = latest.updateTask("task-1", { priority: "medium" }, { silent: true });
+        p2 = latest.updateTask("task-1", (base) => ({ title: `${base.title}-${base.priority}` }), { silent: true });
+      });
+
+      await act(async () => {
+        resolveFirst({ id: "task-1" });
+        await Promise.all([p1, p2]);
+      });
+
+      expect(mocks.updateTaskDB).toHaveBeenNthCalledWith(2, "task-1", { title: "A-medium" }, undefined, "ws-1");
+      expect(latest.tasks[0].title).toBe("A-medium");
+
+      // Změna epochy během čekání ve frontě zruší zápis s context_changed
+      let resolveBlock;
+      mocks.updateTaskDB.mockImplementationOnce(() => new Promise((resolve) => { resolveBlock = resolve; }));
+      let stale1;
+      let stale2;
+      await act(async () => {
+        stale1 = latest.updateTask("task-1", { starred: true }, { silent: true });
+        stale2 = latest.updateTask("task-1", { starred: false }, { silent: true });
+        await Promise.resolve();
+        epochRef.current += 1;
+        resolveBlock({ id: "task-1" });
+      });
+      const [sr1, sr2] = await Promise.all([stale1, stale2]);
+      expect(sr1).toEqual({ ok: false, reason: "context_changed" });
+      expect(sr2).toEqual({ ok: false, reason: "context_changed" });
+    });
+
+    it("vrací forbidden, not_found, noop a synchronizuje tagIds bez rollbacku při chybě tagů", async () => {
+      await act(async () => {
+        root.render(<Harness initialTasks={[makeTask({ tagIds: ["old"] })]} />);
+      });
+
+      guardSpy.mockReturnValueOnce(false);
+      await expect(latest.updateTask("task-1", { title: "X" })).resolves.toEqual({ ok: false, reason: "forbidden" });
+      await expect(latest.updateTask("missing", { title: "X" })).resolves.toEqual({ ok: false, reason: "not_found" });
+      await expect(latest.updateTask("task-1", { id: "evil", workspaceId: "ws-2" })).resolves.toEqual({ ok: false, reason: "noop" });
+
+      mocks.syncTaskTags.mockRejectedValueOnce(new Error("tag sync fail"));
+      let tagRes;
+      await act(async () => {
+        tagRes = await latest.updateTask("task-1", { tagIds: ["new"] }, { silent: true });
+      });
+
+      expect(tagRes).toEqual({ ok: true });
+      expect(mocks.syncTaskTags).toHaveBeenCalledWith("task-1", ["old"], ["new"], "user-1");
+      expect(latest.tasks[0].tagIds).toEqual(["new"]);
+      expect(reportErrorSpy).toHaveBeenCalledWith(
+        expect.stringContaining("Tagy se nepodařilo synchronizovat"),
+        expect.any(Error),
+      );
+    });
+  });
+
+  describe("recurrence", () => {
+    it("po dokončení opakujícího se úkolu založí další výskyt s resetovanými podúkoly a při chybě tiše vrátí zpět", async () => {
+      await act(async () => {
+        root.render(
+          <Harness
+            initialTasks={[
+              makeTask({
+                id: "rec-1",
+                title: "Denní standup",
+                status: "todo",
+                dueDate: "2026-12-20",
+                recurrence: "daily",
+                tagIds: ["tag-r"],
+                subtasks: [{ id: "s1", text: "Zkontrolovat poznámky", done: true }],
+              }),
+            ]}
+          />,
+        );
+      });
+
+      await act(async () => {
+        await latest.updateTask("rec-1", { status: "done" }, { silent: true });
+      });
+
+      expect(latest.tasks).toHaveLength(2);
+      const next = latest.tasks.find((t) => t.id !== "rec-1");
+      expect(next).toMatchObject({
+        title: "Denní standup",
+        status: "todo",
+        dueDate: "2026-12-21",
+        recurrence: "daily",
+        tagIds: ["tag-r"],
+        subtasks: [{ id: "s1", text: "Zkontrolovat poznámky", done: false }],
+      });
+      expect(mocks.insertTask).toHaveBeenCalledTimes(1);
+      expect(mocks.insertTaskTags).toHaveBeenCalledWith(next.id, ["tag-r"], "user-1");
+
+      // Selhání insertTask pro druhou opakující se kopii vrátí stav tiše bez reportError
+      mocks.insertTask.mockRejectedValueOnce(new Error("recurring insert failed"));
+      await act(async () => {
+        await latest.updateTask(next.id, { status: "done" }, { silent: true });
+      });
+
+      expect(latest.tasks).toHaveLength(2);
+      expect(reportErrorSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("deleteTask, restoreTask, hardDeleteTask", () => {
+    it("deleteTask přesune úkol do koše, zavře detail, nabídne undo a při chybě vrátí zpět", async () => {
+      await act(async () => {
+        root.render(<Harness initialTasks={[makeTask()]} initialDetail="task-1" />);
+      });
+
+      let delRes;
+      await act(async () => {
+        delRes = await latest.deleteTask("task-1");
+      });
+
+      expect(delRes.ok).toBe(true);
+      expect(latest.tasks).toHaveLength(0);
+      expect(latest.deletedTasks).toHaveLength(1);
+      expect(latest.taskDetail).toBeNull();
+      expect(pushUndoSpy).toHaveBeenCalledTimes(1);
+
+      // Undo obnoví úkol zpět z koše
+      const undoRestore = pushUndoSpy.mock.calls[0][1];
+      await act(async () => {
+        await undoRestore();
+      });
+      expect(latest.tasks).toHaveLength(1);
+      expect(latest.deletedTasks).toHaveLength(0);
+
+      // Rollback při chybě DB
+      mocks.updateTaskDB.mockRejectedValueOnce(new Error("delete denied"));
+      let failRes;
+      await act(async () => {
+        failRes = await latest.deleteTask("task-1");
+      });
+      expect(failRes.ok).toBe(false);
+      expect(latest.tasks).toHaveLength(1);
+      expect(latest.deletedTasks).toHaveLength(0);
+      expect(reportErrorSpy).toHaveBeenCalled();
+
+      // Fail-closed při zamítnutí oprávnění nebo jiném workspace
+      guardSpy.mockReturnValueOnce(false);
+      await expect(latest.deleteTask("task-1")).resolves.toEqual({ ok: false });
+      loadedContextRef.current = { userId: "user-1", workspaceId: "ws-other" };
+      await expect(latest.deleteTask("task-1")).resolves.toEqual({ ok: false });
+    });
+
+    it("restoreTask obnoví úkol s povoleným stavem (fallback todo) a vrátí zpět při chybě", async () => {
+      const deleted = makeTask({ id: "t-del", status: "deleted" });
+      await act(async () => {
+        root.render(<Harness initialDeleted={[deleted]} />);
+      });
+
+      await act(async () => {
+        await latest.restoreTask("t-del", { status: "waiting" });
+      });
+      expect(latest.tasks[0].status).toBe("waiting");
+      expect(latest.deletedTasks).toHaveLength(0);
+
+      // Fallback na todo při neplatném statusu + rollback při chybě
+      mocks.updateTaskDB.mockRejectedValueOnce(new Error("restore fail"));
+      await act(async () => {
+        root.render(<Harness key="restore-fail" initialDeleted={[makeTask({ id: "t-del-2", status: "deleted" })]} />);
+      });
+      let res;
+      await act(async () => {
+        res = await latest.restoreTask("t-del-2", { status: "invalid" });
+      });
+      expect(res.ok).toBe(false);
+      expect(latest.deletedTasks.some((x) => x.id === "t-del-2")).toBe(true);
+      expect(mocks.updateTaskDB).toHaveBeenLastCalledWith(
+        "t-del-2",
+        expect.objectContaining({ status: "todo" }),
+        null,
+        "ws-1",
+      );
+    });
+
+    it("hardDeleteTask smaže úkol přes deleteTaskDB a při chybě provede rollback", async () => {
+      const deleted = makeTask({ id: "t-hard", status: "deleted" });
+      await act(async () => {
+        root.render(<Harness initialDeleted={[deleted]} />);
+      });
+
+      await act(async () => {
+        latest.hardDeleteTask("t-hard");
+        await Promise.resolve();
+      });
+      expect(mocks.deleteTaskDB).toHaveBeenCalledWith("t-hard");
+      expect(latest.deletedTasks).toHaveLength(0);
+
+      mocks.deleteTaskDB.mockRejectedValueOnce(new Error("hard delete failed"));
+      await act(async () => {
+        root.render(<Harness key="hard-fail" initialDeleted={[makeTask({ id: "t-hard-2", status: "deleted" })]} />);
+      });
+      await act(async () => {
+        latest.hardDeleteTask("t-hard-2");
+        await new Promise((r) => setTimeout(r, 0));
+      });
+      expect(latest.deletedTasks.some((x) => x.id === "t-hard-2")).toBe(true);
+      expect(reportErrorSpy).toHaveBeenCalledWith(
+        expect.stringContaining("Úkol se nepodařilo permanentně smazat"),
+        expect.any(Error),
+      );
+    });
+  });
+
+  describe("reorderTasks", () => {
+    it("uloží pozice přes updateTaskPositions, odmítne neplatné vstupy a nahlásí chybu při selhání", async () => {
+      const t1 = makeTask({ id: "t1", position: 100 });
+      const t2 = makeTask({ id: "t2", position: 200 });
+      await act(async () => {
+        root.render(<Harness initialTasks={[t1, t2]} />);
+      });
+
+      // Neznámé ID
+      await expect(latest.reorderTasks([{ id: "unknown" }])).resolves.toEqual({ ok: false });
+      expect(mocks.updateTaskPositions).not.toHaveBeenCalled();
+
+      // Zamítnuté oprávnění
+      guardSpy.mockReturnValueOnce(false);
+      await expect(latest.reorderTasks([t2, t1])).resolves.toEqual({ ok: false });
+
+      // Workspace mismatch
+      loadedContextRef.current = { userId: "user-1", workspaceId: "ws-other" };
+      await expect(latest.reorderTasks([t2, t1])).resolves.toEqual({ ok: false });
+      loadedContextRef.current = { userId: "user-1", workspaceId: "ws-1" };
+
+      // Úspěšné přeuspořádání
+      let okRes;
+      await act(async () => {
+        okRes = await latest.reorderTasks([t2, t1]);
+      });
+      expect(okRes).toEqual({ ok: true });
+      expect(mocks.updateTaskPositions).toHaveBeenCalledWith([
+        { id: "t2", position: 1000 },
+        { id: "t1", position: 2000 },
+      ]);
+      expect(latest.tasks.find((t) => t.id === "t2").position).toBe(1000);
+      expect(latest.tasks.find((t) => t.id === "t1").position).toBe(2000);
+
+      // Selhání DB nahlásí chybu a nezmění pozice
+      mocks.updateTaskPositions.mockRejectedValueOnce(new Error("reorder failed"));
+      let failRes;
+      await act(async () => {
+        failRes = await latest.reorderTasks([t1, t2]);
+      });
+      expect(failRes).toEqual({ ok: false });
+      expect(latest.tasks.find((t) => t.id === "t2").position).toBe(1000);
+      expect(reportErrorSpy).toHaveBeenCalledWith("Pořadí úkolů se nepodařilo uložit");
+    });
+  });
+});
