@@ -467,12 +467,13 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
         .ws-settings-meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap;color:var(--text-3);font-size:13px;}
         .ws-meta-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;border:1px solid var(--border-soft);background:var(--surface);color:var(--text-2);font-size:12.5px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
         .ws-meta-pill.role{color:var(--accent);background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 28%,var(--border-soft));}
-        .ws-settings-layout{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;align-items:start;}
-        .ws-settings-tabs{position:sticky;top:16px;background:var(--surface);border:1px solid var(--border-soft);border-radius:14px;padding:6px;}
-        .ws-settings-tabs-inner{display:grid;gap:3px;}
-        .ws-tab{display:flex;align-items:center;gap:9px;width:100%;padding:9px 11px;border-radius:10px;border:1px solid transparent;background:transparent;color:var(--text-2);font-size:13px;font-weight:600;text-align:left;cursor:pointer;}
-        .ws-tab:hover{background:var(--bg-2);}
-        .ws-tab.active{background:var(--accent-soft);color:var(--accent);font-weight:800;border-color:color-mix(in srgb,var(--accent) 22%,transparent);}
+        .ws-settings-layout{display:flex;flex-direction:column;gap:20px;align-items:stretch;}
+        .ws-settings-tabs{position:static;background:transparent;border:0;border-bottom:1px solid var(--hairline,var(--border-soft));border-radius:0;padding:0;}
+        .ws-settings-tabs-inner{display:flex;flex-direction:row;align-items:center;gap:4px;overflow-x:auto;scrollbar-width:none;}
+        .ws-settings-tabs-inner::-webkit-scrollbar{display:none;}
+        .ws-tab{display:inline-flex;align-items:center;gap:8px;width:auto;flex:0 0 auto;padding:10px 14px 12px;border-radius:0;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--text-2);font-size:13.5px;font-weight:600;text-align:left;white-space:nowrap;cursor:pointer;transition:color .14s ease,border-color .14s ease;}
+        .ws-tab:hover{background:transparent;color:var(--text);}
+        .ws-tab.active{background:transparent;color:var(--emerald,var(--accent));font-weight:700;border-color:transparent;border-bottom-color:var(--emerald,var(--accent));}
         .ws-settings-panels{display:grid;gap:10px;min-width:0;}
         .ws-card{background:var(--surface);border:1px solid var(--border-soft);border-radius:14px;padding:16px;min-width:0;}
         .ws-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;}
