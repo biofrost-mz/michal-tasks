@@ -1,0 +1,135 @@
+/* Shared Štítky picker modal styles — identical across TaskDrawer, TaskCollection, QuickTodosPage. */
+.td-tags-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  min-height: 0;
+  max-height: min(62vh, 520px);
+}
+.td-tag-search {
+  width: 100%;
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--zt-line);
+  background: var(--zt-quiet);
+  color: var(--zt-text);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+  flex-shrink: 0;
+}
+.td-tag-search:focus {
+  border-color: color-mix(in srgb, var(--zt-action) 65%, var(--zt-line));
+}
+.td-seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--zt-quiet);
+  flex-shrink: 0;
+}
+.td-seg button {
+  min-height: 34px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--zt-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.td-seg button.active {
+  background: var(--zt-canvas);
+  color: var(--zt-text);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
+}
+.td-tag-list {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 120px;
+}
+.td-tag-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 46px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--zt-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 550;
+  text-align: left;
+  cursor: pointer;
+}
+.td-tag-item + .td-tag-item {
+  border-top: 1px solid color-mix(in srgb, var(--zt-line) 55%, transparent);
+}
+.td-tag-item:hover:not(:disabled) {
+  background: var(--zt-quiet);
+}
+.td-tag-item[data-selected="true"] {
+  background: color-mix(in srgb, var(--zt-action) 18%, transparent);
+  font-weight: 650;
+}
+.td-tag-create {
+  color: var(--zt-action);
+  font-weight: 650;
+}
+.td-tag-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.td-tag-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.td-tag-check {
+  color: var(--zt-action);
+  flex-shrink: 0;
+}
+.td-empty-note {
+  margin: 18px 0;
+  text-align: center;
+  font-size: 13.5px;
+  color: var(--zt-muted);
+}
+.td-sheet-inline-foot {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 10px;
+  border-top: 1px solid var(--zt-line);
+  flex-shrink: 0;
+}
+.td-tags-sheet .td-primary-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--zt-action);
+  color: var(--zt-on-action);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+[data-zt][data-mode="dark"] .td-tags-sheet .td-primary-pill {
+  background: #32ea75;
+  color: #10141b;
+}
