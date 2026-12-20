@@ -1,22 +1,29 @@
 import React, { useMemo, useState } from "react";
 import { Check, Plus } from "lucide-react";
+import "./tags-picker-sheet.css";
 
 /**
- * Štítky picker modal sheet matching zentero-ukoly preview (search/create,
- * Vše / Vybrané tabs, colored dot rows, Hotovo button).
+ * Shared Štítky picker modal body (search/create, Vše / Vybrané tabs,
+ * colored dot rows, checkmark, Hotovo button).
+ * Works with either `task` (uses task.tagIds) or explicit `selectedIds`.
  */
 export default function TagsPickerSheet({
   task,
+  selectedIds: selectedIdsProp,
   tags = [],
   canEditContent,
   onToggleTag,
   onCreateTag,
   onDone,
+  doneLabel = "Hotovo",
 }) {
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState("all");
 
-  const selectedIds = useMemo(() => task?.tagIds || [], [task?.tagIds]);
+  const selectedIds = useMemo(
+    () => selectedIdsProp ?? task?.tagIds ?? [],
+    [selectedIdsProp, task?.tagIds],
+  );
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
   const trimmed = query.trim();
   const normalized = trimmed.toLowerCase();
@@ -124,7 +131,7 @@ export default function TagsPickerSheet({
 
       <div className="td-sheet-inline-foot">
         <button type="button" className="td-primary-pill" onClick={onDone}>
-          Hotovo
+          {doneLabel}
         </button>
       </div>
     </div>

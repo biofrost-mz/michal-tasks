@@ -8,13 +8,11 @@ import {
   Plus,
   ChevronDown,
   CalendarDays,
-  Check,
   AlarmClock,
   ArrowUp,
   ArrowDown,
   Star,
   Copy,
-  Tag,
   Trash2,
   Sparkles,
   Search,
@@ -25,6 +23,7 @@ import { DesignRoot } from "../../design/DesignRoot.jsx";
 import { Dialog, Field, Select, IconButton } from "../../design/Controls.jsx";
 import { Button } from "../../components/ui/index.js";
 import QuickAdd from "../../components/QuickAdd.jsx";
+import TagsPickerSheet from "../../components/task-drawer/TagsPickerSheet.jsx";
 import { useTaskKeyboard } from "../../hooks/useTaskKeyboard.js";
 import { formatDateKey } from "../../locale.js";
 import { uuid4 } from "../../utils.js";
@@ -146,7 +145,6 @@ export default function TaskCollection() {
   const [name, setName] = useState("");
   const [date, setDate] = useState("");
   const [newStep, setNewStep] = useState("");
-  const [newTagQuery, setNewTagQuery] = useState("");
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 60000);
@@ -210,10 +208,9 @@ export default function TaskCollection() {
     setName(task?.title || "");
     setDate(task?.dueDate || "");
     setNewStep("");
-    setNewTagQuery("");
     show({ kind, id });
   };
-  const close = () => { setNewStep(""); setNewTagQuery(""); show(null); };
+  const close = () => { setNewStep(""); show(null); };
   const reset = () => {
     setFilter(defaults);
     choose("");
@@ -974,122 +971,46 @@ export default function TaskCollection() {
                   {o.label}
                 </button>
               ))}
-          {kind === "tags" && task && (() => {
-            const trimmedTag = newTagQuery.trim();
-            const normalizedTag = trimmedTag.toLowerCase();
-            const filteredTags = normalizedTag
-              ? tags.filter((tg) => tg.name.toLowerCase().includes(normalizedTag))
-              : tags;
-            const exactTag =
-              trimmedTag &&
-              tags.some((tg) => tg.name.trim().toLowerCase() === normalizedTag);
-            const createTagQuick = () => {
-              if (!trimmedTag || !canEditContent) return;
-              const match = tags.find((tg) => tg.name.trim().toLowerCase() === normalizedTag);
-              if (match) {
-                if (!task.tagIds.includes(match.id)) {
-                  edit(task.id, (current) => ({
-                    tagIds: [...(current.tagIds || []), match.id],
-                  }));
+          {kind === "tags" && task && (
+            <TagsPickerSheet
+              task={task}
+              tags={tags}
+              canEditContent={canEditContent}
+              onToggleTag={(tagId) =>
+                edit(task.id, (current) => ({
+                  tagIds: current.tagIds.includes(tagId)
+                    ? current.tagIds.filter((id) => id !== tagId)
+                    : [...current.tagIds, tagId],
+                }))
+              }
+              onCreateTag={(name) => {
+                if (!canEditContent) return;
+                const trimmed = name.trim();
+                if (!trimmed) return;
+                const match = tags.find((tg) => tg.name.trim().toLowerCase() === trimmed.toLowerCase());
+                if (match) {
+                  if (!task.tagIds.includes(match.id)) {
+                    edit(task.id, (current) => ({
+                      tagIds: [...(current.tagIds || []), match.id],
+                    }));
+                  }
+                  return;
                 }
-              } else {
                 const palette = [
                   "#e11d48", "#db2777", "#c084fc", "#6366f1", "#3b82f6",
                   "#06b6d4", "#14b8a6", "#10b981", "#f59e0b", "#f97316",
                 ];
                 const color = palette[Math.floor(Math.random() * palette.length)];
-                const created = app.addTag({ name: trimmedTag, color });
+                const created = app.addTag({ name: trimmed, color });
                 if (created?.id) {
                   edit(task.id, (current) => ({
                     tagIds: [...(current.tagIds || []), created.id],
                   }));
                 }
-              }
-              setNewTagQuery("");
-            };
-            return (
-              <div className="tc-tags-modal">
-                <input
-                  type="search"
-                  className="tc-tag-search"
-                  value={newTagQuery}
-                  onChange={(e) => setNewTagQuery(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && trimmedTag && !exactTag && canEditContent) {
-                      e.preventDefault();
-                      createTagQuick();
-                    }
-                  }}
-                  placeholder="Hledat nebo vytvořit štítek…"
-                  aria-label="Hledat nebo vytvořit štítek"
-                />
-                <div className="tc-tag-list" role="listbox" aria-multiselectable="true">
-                  {trimmedTag && !exactTag && canEditContent && (
-                    <button
-                      type="button"
-                      className="tc-tag-row is-create"
-                      onClick={createTagQuick}
-                    >
-                      <Plus size={16} aria-hidden="true" />
-                      <span>Vytvořit štítek „{trimmedTag}“</span>
-                    </button>
-                  )}
-                  {filteredTags.length > 0 ? (
-                    filteredTags.map((tag) => {
-                      const active = task.tagIds.includes(tag.id);
-                      return (
-                        <button
-                          key={tag.id}
-                          type="button"
-                          role="option"
-                          aria-selected={active}
-                          disabled={!canEditContent}
-                          className={`tc-tag-row ${active ? "is-selected" : ""}`}
-                          onClick={() =>
-                            edit(task.id, (current) => ({
-                              tagIds: current.tagIds.includes(tag.id)
-                                ? current.tagIds.filter((id) => id !== tag.id)
-                                : [...current.tagIds, tag.id],
-                            }))
-                          }
-                        >
-                          <Tag
-                            size={16}
-                            style={{ color: tag.color || "var(--zt-action)", flexShrink: 0 }}
-                            aria-hidden="true"
-                          />
-                          <span>{tag.name}</span>
-                          {active && <Check size={16} className="tc-tag-check" aria-hidden="true" />}
-                        </button>
-                      );
-                    })
-                  ) : (
-                    <p className="tc-tag-empty">
-                      {trimmedTag
-                        ? "Žádný odpovídající štítek."
-                        : "V prostoru zatím nejsou žádné štítky."}
-                    </p>
-                  )}
-                </div>
-                <div className="tc-tag-foot">
-                  {canEditContent && task.tagIds.length > 0 ? (
-                    <button
-                      type="button"
-                      className="tc-tag-clear"
-                      onClick={() => edit(task.id, { tagIds: [] })}
-                    >
-                      Zrušit výběr
-                    </button>
-                  ) : (
-                    <span />
-                  )}
-                  <button type="button" className="tc-primary-pill" onClick={close}>
-                    Hotovo
-                  </button>
-                </div>
-              </div>
-            );
-          })()}
+              }}
+              onDone={close}
+            />
+          )}
           {kind === "steps" && task && (
             <>
               {canEditContent && (
