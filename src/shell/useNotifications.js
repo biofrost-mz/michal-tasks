@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useApp } from "../context/AppContext.jsx";
 import {
-  applyNotificationState, deriveNotifications, readNotifState, writeNotifState,
+  applyNotificationState, deriveNotifications, nextMorning, readMuteUntil,
+  readNotifState, writeMuteUntil, writeNotifState,
 } from "../navigation/notifications.js";
 
 // Zvonek i stránka Upozornění sdílejí stav přes jednoduchý odběr (a přes `storage` mezi okny).
@@ -31,7 +32,10 @@ export function useNotifications() {
   );
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const state = useMemo(() => readNotifState(userId, activeWorkspaceId), [userId, activeWorkspaceId, v]);
-  const { visible, unread } = useMemo(() => applyNotificationState(derived, state, now), [derived, state, now]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const muteUntil = useMemo(() => readMuteUntil(userId, activeWorkspaceId), [userId, activeWorkspaceId, v]);
+  const muted = muteUntil > now;
+  const { visible, all, unread } = useMemo(() => applyNotificationState(derived, state, now), [derived, state, now]);
 
   const update = useCallback((ids, patch) => {
     if (!ids.length) return;
@@ -39,5 +43,10 @@ export function useNotifications() {
     bump();
   }, [userId, activeWorkspaceId]);
 
-  return { items: visible, unread, update };
+  const toggleMute = useCallback(() => {
+    writeMuteUntil(userId, activeWorkspaceId, muted ? 0 : nextMorning(Date.now()));
+    bump();
+  }, [userId, activeWorkspaceId, muted]);
+
+  return { items: visible, all, unread, muted, muteUntil, toggleMute, update, now };
 }
