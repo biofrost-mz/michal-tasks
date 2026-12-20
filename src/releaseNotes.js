@@ -3,6 +3,16 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "2.5.0",
+    date: "2026-12-20",
+    title: "Projekty podle schváleného návrhu",
+    items: [
+      "Přehled projektů má kompaktnější vyhledávání a řazení.",
+      "Detail, seznam úkolů a Kanban mají stejné rozložení na počítači i telefonu jako ve schváleném návrhu, včetně průběhu projektu a rychlého přechodu mezi sloupci.",
+      "Poznámku lze rychle pojmenovat přímo v projektu a přepínat mezi poznámkami projektu a prostoru.",
+    ],
+  },
+  {
     version: "2.4.0",
     date: "2026-12-20",
     title: "Přehled příjemnější na telefonu",

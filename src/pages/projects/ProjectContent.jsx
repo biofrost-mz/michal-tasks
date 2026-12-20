@@ -13,12 +13,16 @@ import {
   ArrowUp,
   Search,
   Undo2,
+  ChevronDown,
+  Check,
+  ArrowRight,
 } from "lucide-react";
 import QuickAdd from "../../components/QuickAdd.jsx";
 import ProjectAssistant from "./ProjectAssistant.jsx";
 import {
   getRelatedNotes,
   getNoteTaskIds,
+  getNoteProjectIds,
   stripNotePlainText,
 } from "../../services/noteRelationsService.js";
 import { Select, IconButton } from "../../design/Controls.jsx";
@@ -93,7 +97,11 @@ function Add({ app, p, status = "todo", close }) {
         <CalendarDays size={16} aria-hidden="true" />
         <span aria-hidden="true">
           {date
-            ? formatDate(date, { weekday: "short", day: "numeric", month: "numeric" })
+            ? formatDate(date, {
+                weekday: "short",
+                day: "numeric",
+                month: "numeric",
+              })
             : "Termín"}
         </span>
         <input
@@ -135,7 +143,7 @@ const choices = {
     ),
   })),
 };
-function Picker({ t, field, disabled, change }) {
+function Picker({ t, field, disabled, change, labeled = false }) {
   const status = field === "status";
   const label = status
     ? STATUSES[t.status]?.label
@@ -143,6 +151,7 @@ function Picker({ t, field, disabled, change }) {
   return (
     <span
       className="pj-pick"
+      data-labeled={labeled || undefined}
       title={label}
       aria-label={disabled ? label : undefined}
       role={disabled ? "img" : undefined}
@@ -151,6 +160,10 @@ function Picker({ t, field, disabled, change }) {
         <StatusGlyph status={t.status} />
       ) : (
         <PriorityGlyph priority={t.priority} size={15} />
+      )}
+      {labeled && <span className="pj-priority-label">{label}</span>}
+      {labeled && !disabled && (
+        <ChevronDown className="pj-priority-chevron" size={13} />
       )}
       {!disabled && (
         <Select
@@ -168,8 +181,8 @@ function Picker({ t, field, disabled, change }) {
 const columns = ["Úkol", "Priorita", "Termín", "Odhad", "Štítky"];
 const byPosition = (a, b) =>
   a.position - b.position || a.id.localeCompare(b.id);
-function Tasks({ p, app, today, board }) {
-  const [sort, setSort] = useState(-1),
+function Tasks({ p, app, today, board, boardRef }) {
+  const [sort, setSort] = useState(2),
     [desc, setDesc] = useState(false),
     [adding, setAdding] = useState(""),
     [busy, setBusy] = useState(false),
@@ -268,6 +281,9 @@ function Tasks({ p, app, today, board }) {
         key={t.id}
         data-id={t.id}
         data-status={t.status}
+        data-overdue={
+          (!!t.dueDate && t.dueDate < today && t.status !== "done") || undefined
+        }
         className={board ? "pj-tile" : "pj-row"}
         onPointerDown={(e) => {
           if (board && !disabled) {
@@ -285,7 +301,11 @@ function Tasks({ p, app, today, board }) {
               board ? move(t, status) : app.updateTask(t.id, { status })
             }
           />
-          <button className="pj-open" title={t.title} onClick={() => app.setTaskDetail(t.id)}>
+          <button
+            className="pj-open"
+            title={t.title}
+            onClick={() => app.setTaskDetail(t.id)}
+          >
             {t.title}
           </button>
           {board && app.canEditContent && (
@@ -303,11 +323,11 @@ function Tasks({ p, app, today, board }) {
         <div className="pj-priority">
           <Picker
             field="priority"
+            labeled={!board}
             disabled={disabled}
             t={t}
             change={(priority) => app.updateTask(t.id, { priority })}
           />
-          {!board && (PRIORITIES[t.priority]?.label || "—")}
         </div>
         <Due task={t} today={today} />
         <small className="pj-time">
@@ -343,25 +363,34 @@ function Tasks({ p, app, today, board }) {
         {app.canEditContent && <Add app={app} p={p} />}
         <div className="pj-summary">
           <span>Otevřené · {rows.length}</span>
-          {minutes > 0 && <small>Odhad · {formatEstimate(minutes)}</small>}
-        <div className="pj-phone-sort">
-          <Select
-            aria-label="Řadit úkoly"
-            options={[
-              { value: "-1", label: "Původní pořadí" },
-              ...columns.map((label, i) => ({ label, value: String(i) })),
-            ]}
-            value={String(sort)}
-            onChange={(v) => order(Number(v))}
-          />
-          {sort >= 0 && (
-            <IconButton
-              icon={desc ? ArrowDown : ArrowUp}
-              label="Obrátit pořadí"
-              onClick={() => setDesc(!desc)}
-            />
+          {minutes > 0 && (
+            <small>
+              <Clock size={14} /> Odhad {formatEstimate(minutes)}
+            </small>
           )}
-        </div>
+          {rows.some((t) => !t.estimateMinutes) && (
+            <small>
+              Bez odhadu · {rows.filter((t) => !t.estimateMinutes).length}
+            </small>
+          )}
+          <div className="pj-phone-sort">
+            <Select
+              aria-label="Řadit úkoly"
+              options={[
+                { value: "-1", label: "Původní pořadí" },
+                ...columns.map((label, i) => ({ label, value: String(i) })),
+              ]}
+              value={String(sort)}
+              onChange={(v) => order(Number(v))}
+            />
+            {sort >= 0 && (
+              <IconButton
+                icon={desc ? ArrowDown : ArrowUp}
+                label="Obrátit pořadí"
+                onClick={() => setDesc(!desc)}
+              />
+            )}
+          </div>
         </div>
         <div className="pj-row pj-head">
           {columns.map((c, i) => (
@@ -382,7 +411,10 @@ function Tasks({ p, app, today, board }) {
         )}
         {!!lanes.done.length && (
           <details>
-            <summary>Hotové · {lanes.done.length}</summary>
+            <summary>
+              <Check size={16} /> Hotovo · {lanes.done.length}
+              <ChevronDown size={16} />
+            </summary>
             {lanes.done.map(row)}
           </details>
         )}
@@ -391,26 +423,7 @@ function Tasks({ p, app, today, board }) {
   const previous = tasks.find((t) => t.id === undo?.id);
   return (
     <>
-      <div className="pj-jumps">
-        {STATUS_KEYS.map((k) => (
-          <button
-            key={k}
-            aria-label={STATUSES[k].label + " · " + lanes[k].length}
-            onClick={(e) =>
-              e.currentTarget.parentElement.nextElementSibling
-                .querySelector('[data-lane="' + k + '"]')
-                .scrollIntoView({ block: "nearest", inline: "start" })
-            }
-          >
-            <span>
-              <StatusGlyph status={k} size={15} />
-              {lanes[k].length}
-            </span>
-            {STATUSES[k].label}
-          </button>
-        ))}
-      </div>
-      <div className="pj-lanes" aria-busy={busy}>
+      <div className="pj-lanes" ref={boardRef} aria-busy={busy}>
         {STATUS_KEYS.map((k) => (
           <section className="pj-lane" key={k} data-lane={k} data-status={k}>
             <div className="pj-lane-head">
@@ -452,7 +465,8 @@ function Tasks({ p, app, today, board }) {
 }
 function Notes({ app, p, notes }) {
   const [q, setQ] = useState(""),
-    [all, setAll] = useState(false);
+    [all, setAll] = useState(false),
+    [newTitle, setNewTitle] = useState("");
   const visible = (
     all
       ? app.notes.filter(
@@ -474,7 +488,46 @@ function Notes({ app, p, notes }) {
     );
   return (
     <section className="pj-panel">
-      <div className="pj-tools">
+      {app.canEditContent && (
+        <form
+          className="pj-add pj-note-add"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!newTitle.trim()) return;
+            const note = app.addNote({
+              title: newTitle.trim(),
+              primaryProjectId: p.id,
+            });
+            if (note) {
+              setNewTitle("");
+              app.openNote(note.id);
+            }
+          }}
+        >
+          <input
+            aria-label="Nová poznámka"
+            placeholder={"Nová poznámka pro " + p.name}
+            value={newTitle}
+            onChange={(e) => setNewTitle(e.target.value)}
+          />
+          <Button
+            type="submit"
+            disabled={!newTitle.trim()}
+            aria-label="Přidat poznámku"
+          >
+            <Plus size={18} />
+          </Button>
+        </form>
+      )}
+      <div className="pj-tools pj-note-tools">
+        <div className="pj-tabs">
+          <button aria-pressed={!all} onClick={() => setAll(false)}>
+            Tento projekt
+          </button>
+          <button aria-pressed={all} onClick={() => setAll(true)}>
+            Všechny projekty
+          </button>
+        </div>
         <label className="pj-search">
           <Search size={16} />
           <input
@@ -485,37 +538,19 @@ function Notes({ app, p, notes }) {
             onChange={(e) => setQ(e.target.value)}
           />
         </label>
-        <Button
-          variant="secondary"
-          aria-pressed={all}
-          onClick={() => setAll(!all)}
-        >
-          {all ? "Jen projekt" : "Celý prostor"}
-        </Button>
-        {app.canEditContent && (
-          <Button
-            onClick={() => {
-              const note = app.addNote({
-                title: "Nová poznámka",
-                primaryProjectId: p.id,
-              });
-              if (note) app.openNote(note.id);
-            }}
-          >
-            <Plus size={15} />
-            Poznámka
-          </Button>
-        )}
       </div>
-      <div className="pj-grid">
+      <div className="pj-grid pj-note-grid">
         {visible.map((n) => {
           const linked = p.tasks.find((t) => getNoteTaskIds(n).includes(t.id));
+          const owner = app.projects.find((project) =>
+            getNoteProjectIds(n).includes(project.id),
+          );
           return (
             <article className="pj-note" key={n.id}>
               <div className="pj-info">
-                <button className="pj-open" onClick={() => app.openNote(n.id)}>
-                  {n.title || "Bez názvu"}
-                </button>
+                <span className="pj-note-icon">
+                  <StickyNote size={20} />
+                </span>
                 <IconButton
                   icon={Pin}
                   label="Připnout"
@@ -524,8 +559,14 @@ function Notes({ app, p, notes }) {
                   onClick={() => app.updateNote(n.id, { pinned: !n.pinned })}
                 />
               </div>
+              <button
+                className="pj-open pj-note-title"
+                onClick={() => app.openNote(n.id)}
+              >
+                {n.title || "Bez názvu"}
+              </button>
               <p>{stripNotePlainText(n.content).slice(0, 160)}</p>
-              {linked && (
+              {linked ? (
                 <button
                   className="pj-open"
                   onClick={() => app.setTaskDetail(linked.id)}
@@ -533,6 +574,16 @@ function Notes({ app, p, notes }) {
                   <StatusGlyph status={linked.status} />
                   {linked.title}
                 </button>
+              ) : (
+                owner && (
+                  <button
+                    className="pj-open pj-note-link"
+                    onClick={() => app.openNote(n.id)}
+                  >
+                    {owner.name}
+                    <ArrowRight size={14} />
+                  </button>
+                )
               )}
             </article>
           );
@@ -549,13 +600,38 @@ function Notes({ app, p, notes }) {
 export default function ProjectContent({ app, p, today }) {
   const [tab, setTab] = useState(0),
     [opened, setOpened] = useState(false);
+  const boardRef = useRef(null);
   const notes = getRelatedNotes(app.notes, {
     projectId: p.id,
     workspaceId: app.activeWorkspaceId,
   });
   return (
     <>
-      <div className="pj-top" data-section={["tasks", "board", "notes", "chat"][tab]}>
+      {tab === 1 && (
+        <div className="pj-jumps">
+          {STATUS_KEYS.map((k) => {
+            const count = p.tasks.filter((t) => t.status === k).length;
+            return (
+              <button
+                key={k}
+                aria-label={STATUSES[k].label + " · " + count}
+                onClick={() =>
+                  boardRef.current
+                    ?.querySelector('[data-lane="' + k + '"]')
+                    ?.scrollIntoView({ block: "nearest", inline: "start" })
+                }
+              >
+                <StatusGlyph status={k} size={16} />
+                {count}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      <div
+        className="pj-top"
+        data-section={["tasks", "board", "notes", "chat"][tab]}
+      >
         <div className="pj-tabs">
           {[List, Columns3, StickyNote, Sparkles].map((Icon, i) => (
             <button
@@ -571,6 +647,11 @@ export default function ProjectContent({ app, p, today }) {
             </button>
           ))}
         </div>
+        {tab === 1 && app.canEditContent && (
+          <span className="pj-board-hint">
+            <GripVertical size={16} /> Přetáhni úkol mezi sloupci
+          </span>
+        )}
       </div>
       {app.canEditContent && (
         <div hidden>
@@ -580,7 +661,13 @@ export default function ProjectContent({ app, p, today }) {
       {tab === 3 ? null : tab === 2 ? (
         <Notes app={app} p={p} notes={notes} />
       ) : (
-        <Tasks p={p} app={app} today={today} board={tab === 1} />
+        <Tasks
+          p={p}
+          app={app}
+          today={today}
+          board={tab === 1}
+          boardRef={boardRef}
+        />
       )}
       {opened && (
         <div hidden={tab !== 3}>

@@ -7,7 +7,7 @@ import { fixture } from "./task-fixture.mjs";
 const extra = `
 window.inserts=[]
 const original=supabase.from
-supabase.from=(table)=>new Proxy(original(table),{get(target,key){if(key==="insert")return row=>{window.inserts.push({table,row});return {error:null}};return target[key]}})
+supabase.from=(table)=>new Proxy(original(table),{get(target,key){if(key==="insert")return row=>{window.inserts.push({table,row});return {error:null,select:()=>Promise.resolve({data:[{id:row.id}],error:null})}};return target[key]}})
 data["ws-b"].projects=[{id:"b1",name:"Dům",status:"active",workspace_id:"ws-b",owner:user.id}]
 const space=data["ws-a"]
 space.projects[0].description="Nový web a vizuální identita studia [color:#00855d]"
@@ -139,6 +139,8 @@ try {
       );
     }
     await click("Kanban");
+    assert(await root.locator(".pj-hero .pj-progress").isVisible());
+    if (width <= 390) assert(await root.locator(".pj-jumps").isVisible());
     await snap("board");
     const first = root.locator('[data-id="ex01"]');
     const dest = root.locator('[data-lane="doing"]');
@@ -210,10 +212,25 @@ try {
     await click("Poznámky");
     await snap("notes");
     assert.equal(await root.locator(".pj-note").count(), 1);
-    await click("Celý prostor");
+    await click("Všechny projekty");
     assert.equal(await root.locator(".pj-note").count(), 2);
     if (width === 1440 && !legacy) {
-      await click("Projekty");
+      await root
+        .getByLabel("Nová poznámka", { exact: true })
+        .fill("Projektový zápis");
+      await click("Přidat poznámku");
+      await page.waitForFunction(() =>
+        window.inserts.some(
+          (w) =>
+            w.table === "notes" &&
+            w.row.title === "Projektový zápis" &&
+            w.row.primary_project_id === "p1" &&
+            w.row.workspace_id === "ws-a",
+        ),
+      );
+      await page.goto(origin + "/#projects");
+      await root.locator(".pj-card").first().waitFor();
+
       await root
         .locator(".pj-list .pj-star[aria-pressed=true]")
         .first()

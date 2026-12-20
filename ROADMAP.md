@@ -259,3 +259,10 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - Rychlé volby termínu v editoru Přehledu používají stejnou obsluhu připomínek jako kalendář.
 - Aktivní projekty v postranním panelu využívají stávající projektové motivy a piktogramy i při sbaleném panelu.
 - Kontroly: `test:dashboard`, `test:shell`, `dayCapacity.test.js`, lint, Vitest a build.
+
+### Verze 2.5.0 · Sjednocení Projektů s HTML náhledem
+
+- Rozložení přehledu, hlavičky detailu, tabulky úkolů, Kanbanu a poznámek podle návrhu `scratch/zentero-projekty/preview.html`.
+- Na telefonu průběh projektu zůstává viditelný i v Kanbanu; navigace sloupců je nad záložkami.
+- Projektový zápisník má rychlé zadání názvu, oddělený výběr rozsahu a karty s vazbou na úkol nebo projekt.
+- Ověření v prohlížeči přes `test:projects`, včetně režimu jen pro čtení, přesouvání, mobilu a původního obalu. Živý zápis a fyzický iPhone nebyly v rámci této úpravy testovány.

@@ -1,4 +1,4 @@
-import {theme} from "./projectTheme.js";
+import { theme } from "./projectTheme.js";
 import { useState } from "react";
 import {
   Star,
@@ -88,7 +88,9 @@ function Cover({ p, toggle, hero, edit }) {
       {hero && (
         <>
           <div className="pj-copy">
-            <small>{PROJ_STATUS[p.status]?.label}</small>
+            {p.status !== "active" && (
+              <small>{PROJ_STATUS[p.status]?.label}</small>
+            )}
             <h1>{p.name}</h1>
             {p.description && <p>{p.description}</p>}
           </div>
@@ -104,7 +106,11 @@ function Cover({ p, toggle, hero, edit }) {
         <Star size={17} fill={p.star ? "currentColor" : "none"} />
       </button>
       {edit && (
-        <button className="pj-star" aria-label="Upravit projekt" onClick={edit}>
+        <button
+          className="pj-star pj-edit"
+          aria-label="Upravit projekt"
+          onClick={edit}
+        >
           <Pencil size={17} />
         </button>
       )}
@@ -334,8 +340,19 @@ export default function ProjectStudio({ app, detail, renderGenerator }) {
           </>
         ) : (
           <>
-            <div className="pj-top">
+            <div className="pj-top pj-collection-title">
               <h1>Projekty</h1>
+              <label className="pj-search">
+                <Search size={17} />
+                <input
+                  type="search"
+                  aria-label="Hledat projekty"
+                  placeholder="Hledat projekty…"
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                />
+              </label>
+
               <div className="pj-tabs">
                 {[LayoutGrid, List].map((Icon, i) => (
                   <button
@@ -368,43 +385,37 @@ export default function ProjectStudio({ app, detail, renderGenerator }) {
                 </>
               )}
             </div>
-            <div className="pj-tools">
-              <label className="pj-search">
-                <Search size={17} />
-                <input
-                  type="search"
-                  aria-label="Hledat projekty"
-                  placeholder="Hledat projekty…"
-                  value={q}
-                  onChange={(e) => setQ(e.target.value)}
+            <div className="pj-collection-toolbar">
+              <div className="pj-filters">
+                {Object.entries(filters).map(([k, label]) => (
+                  <button
+                    key={k}
+                    aria-pressed={tab === k}
+                    onClick={() => setTab(k)}
+                  >
+                    {label}{" "}
+                    <small>
+                      {filtered.filter((p) => matches(p, k)).length}
+                    </small>
+                  </button>
+                ))}
+              </div>
+              <div className="pj-tools">
+                {(tab === "all" || tab === "star") && (
+                  <IconButton
+                    label="Seskupit podle stavu"
+                    aria-pressed={grouped}
+                    icon={Group}
+                    onClick={() => setGrouped(!grouped)}
+                  />
+                )}
+                <Select
+                  aria-label="Řazení projektů"
+                  options={order}
+                  value={sort}
+                  onChange={setSort}
                 />
-              </label>
-              {(tab === "all" || tab === "star") && (
-                <IconButton
-                  label="Seskupit podle stavu"
-                  aria-pressed={grouped}
-                  icon={Group}
-                  onClick={() => setGrouped(!grouped)}
-                />
-              )}
-              <Select
-                aria-label="Řazení projektů"
-                options={order}
-                value={sort}
-                onChange={setSort}
-              />
-            </div>
-            <div className="pj-filters">
-              {Object.entries(filters).map(([k, label]) => (
-                <button
-                  key={k}
-                  aria-pressed={tab === k}
-                  onClick={() => setTab(k)}
-                >
-                  {label}{" "}
-                  <small>{filtered.filter((p) => matches(p, k)).length}</small>
-                </button>
-              ))}
+              </div>
             </div>
             {sections.map(({ status, items }) => (
               <section key={status}>
