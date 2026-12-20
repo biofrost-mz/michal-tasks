@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   upload: vi.fn(),
   remove: vi.fn(),
+  insert: vi.fn(),
   dbDeleteEq: vi.fn(),
 }));
 
@@ -15,6 +16,7 @@ vi.mock("../supabase.js", () => ({
       }),
     },
     from: () => ({
+      insert: mocks.insert,
       delete: () => ({
         eq: mocks.dbDeleteEq,
       }),
@@ -23,8 +25,11 @@ vi.mock("../supabase.js", () => ({
 }));
 
 import {
+  BLOCKED_EXTENSIONS,
+  BLOCKED_MIME_TYPES,
   MAX_ATTACHMENT_BYTES,
   deleteAttachmentDB,
+  insertAttachmentDB,
   uploadFile,
   validateAttachmentFile,
 } from "./attachmentService.js";
@@ -94,5 +99,75 @@ describe("attachmentService", () => {
     mocks.remove.mockResolvedValueOnce({ error: null });
     await deleteAttachmentDB({ id: "att-1", storagePath: "user-1/test.pdf" });
     expect(mocks.remove).toHaveBeenCalledWith(["user-1/test.pdf"]);
+  });
+
+  it("validateAttachmentFile odmítne null, NaN, zápornou velikost a ošetří chybějící/dlouhou příponu", () => {
+    expect(() => validateAttachmentFile(null)).toThrow("Soubor je prázdný.");
+    expect(() => validateAttachmentFile({ name: "a.txt", size: NaN })).toThrow("Soubor je prázdný.");
+    expect(() => validateAttachmentFile({ name: "a.txt", size: -5 })).toThrow("Soubor je prázdný.");
+
+    expect(validateAttachmentFile({ name: "README", size: 12, type: "" })).toEqual({ ext: "bin" });
+    expect(validateAttachmentFile({ name: "file.!!!", size: 12 })).toEqual({ ext: "bin" });
+    expect(validateAttachmentFile({ name: "file.abcdefghijklmnop", size: 12 })).toEqual({ ext: "abcdefghijkl" });
+    expect(validateAttachmentFile({ name: 123, size: 12 })).toEqual({ ext: "bin" });
+  });
+
+  it("validateAttachmentFile blokuje všechny nebezpečné přípony a MIME typy", () => {
+    for (const ext of BLOCKED_EXTENSIONS) {
+      expect(() => validateAttachmentFile({ name: `evil.${ext}`, size: 10, type: "application/octet-stream" }))
+        .toThrow("Tento typ souboru není z bezpečnostních důvodů povolen.");
+    }
+    for (const mime of BLOCKED_MIME_TYPES) {
+      expect(() => validateAttachmentFile({ name: "safe.bin", size: 10, type: `${mime}; charset=utf-8` }))
+        .toThrow("Tento typ souboru není z bezpečnostních důvodů povolen.");
+    }
+  });
+
+  it("uploadFile použije fallback contentType a propaguje chybu ze Storage", async () => {
+    mocks.upload.mockResolvedValueOnce({ error: { message: "quota exceeded" } });
+    const file = { name: "data.dat", size: 100 };
+
+    await expect(uploadFile(file, "user-2")).rejects.toEqual({ message: "quota exceeded" });
+    expect(mocks.upload).toHaveBeenCalledWith(
+      expect.stringMatching(/^user-2\/\d+-[a-z0-9]+\.dat$/),
+      file,
+      { contentType: "application/octet-stream", upsert: false },
+    );
+  });
+
+  it("insertAttachmentDB vloží metadata a při chybě DB smaže nahraný soubor (rollback)", async () => {
+    const att = {
+      id: "att-10",
+      taskId: "task-1",
+      projectId: "proj-1",
+      noteId: null,
+      name: "report.pdf",
+      size: 2048,
+      mimeType: "application/pdf",
+      storagePath: "user-1/report.pdf",
+    };
+
+    mocks.insert.mockResolvedValueOnce({ error: null });
+    await insertAttachmentDB(att, "user-1", "ws-1");
+    expect(mocks.insert).toHaveBeenCalledWith({
+      id: "att-10",
+      owner: "user-1",
+      workspace_id: "ws-1",
+      task_id: "task-1",
+      project_id: "proj-1",
+      note_id: null,
+      name: "report.pdf",
+      size: 2048,
+      mime_type: "application/pdf",
+      storage_path: "user-1/report.pdf",
+    });
+    expect(mocks.remove).not.toHaveBeenCalled();
+
+    const dbErr = { code: "42501", message: "RLS insert denied" };
+    mocks.insert.mockResolvedValueOnce({ error: dbErr });
+    mocks.remove.mockResolvedValueOnce({ error: null });
+
+    await expect(insertAttachmentDB(att, "user-1", "ws-1")).rejects.toEqual(dbErr);
+    expect(mocks.remove).toHaveBeenCalledWith(["user-1/report.pdf"]);
   });
 });

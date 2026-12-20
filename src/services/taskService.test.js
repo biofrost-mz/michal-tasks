@@ -1,8 +1,13 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import {
   normalizeTask,
+  fetchTasks,
   fetchTaskById,
+  fetchTaskTags,
   insertTask,
+  insertTaskTags,
+  syncTaskTags,
+  deleteTaskDB,
   updateTaskDB,
   updateTaskPositions,
   sanitizeTaskPatch,
@@ -12,20 +17,26 @@ import {
 // Mockujeme Supabase — testy ověřují logiku, ne síťová volání.
 const mockInsert = vi.fn();
 const mockUpdate = vi.fn();
+const mockDelete = vi.fn();
 const mockEq = vi.fn();
+const mockNeq = vi.fn();
 const mockIn = vi.fn();
+const mockOrder = vi.fn();
 const mockSelect = vi.fn();
 const mockMaybeSingle = vi.fn();
+const mockRpc = vi.fn();
+const mockFrom = vi.fn((_table) => ({
+  insert: mockInsert,
+  update: mockUpdate,
+  delete: mockDelete,
+  select: mockSelect,
+  eq: mockEq,
+}));
 
 vi.mock("../supabase.js", () => ({
   supabase: {
-    from: vi.fn(() => ({
-      insert: mockInsert,
-      update: mockUpdate,
-      delete: vi.fn(() => ({ eq: mockEq })),
-      select: vi.fn((cols) => (cols === "task_id, tag_id" ? { in: mockIn } : { eq: mockEq })),
-      eq: mockEq,
-    })),
+    from: (...args) => mockFrom(...args),
+    rpc: (...args) => mockRpc(...args),
   },
 }));
 
@@ -338,9 +349,35 @@ describe("updateTaskPositions", () => {
   beforeEach(() => {
     mockUpdate.mockReset();
     mockEq.mockReset();
+    mockRpc.mockReset();
   });
 
-  it("uloží pozice úkolů přes DB position payload", async () => {
+  it("nic neudělá pro prázdné nebo ne-pole", async () => {
+    await updateTaskPositions([]);
+    await updateTaskPositions(null);
+    expect(mockRpc).not.toHaveBeenCalled();
+    expect(mockUpdate).not.toHaveBeenCalled();
+  });
+
+  it("použije atomické RPC reorder_tasks pokud je dostupné", async () => {
+    mockRpc.mockResolvedValueOnce({ error: null });
+
+    await updateTaskPositions([
+      { id: "task-1", position: 1000, title: "UI pole" },
+      { id: "task-2", position: 2000, dueDate: "2026-07-10" },
+    ]);
+
+    expect(mockRpc).toHaveBeenCalledWith("reorder_tasks", {
+      items: [
+        { id: "task-1", position: 1000 },
+        { id: "task-2", position: 2000 },
+      ],
+    });
+    expect(mockUpdate).not.toHaveBeenCalled();
+  });
+
+  it("uloží pozice úkolů fallbackem pokud RPC chybí (PGRST202 / 42883)", async () => {
+    mockRpc.mockResolvedValueOnce({ error: { code: "PGRST202", message: "missing" } });
     mockUpdate
       .mockReturnValueOnce({ eq: mockEq })
       .mockReturnValueOnce({ eq: mockEq });
@@ -358,15 +395,58 @@ describe("updateTaskPositions", () => {
     expect(mockEq).toHaveBeenNthCalledWith(1, "id", "task-1");
     expect(mockEq).toHaveBeenNthCalledWith(2, "id", "task-2");
   });
+
+  it("propaguje chybu z RPC pokud nejde o chybějící funkci", async () => {
+    const rpcErr = { code: "42501", message: "permission denied" };
+    mockRpc.mockResolvedValueOnce({ error: rpcErr });
+
+    await expect(updateTaskPositions([{ id: "t1", position: 1 }])).rejects.toEqual(rpcErr);
+    expect(mockUpdate).not.toHaveBeenCalled();
+  });
+
+  it("propaguje první chybu z fallback update", async () => {
+    const err = { code: "500", message: "write failed" };
+    mockRpc.mockResolvedValueOnce({ error: { code: "42883" } });
+    mockUpdate.mockReturnValueOnce({ eq: mockEq }).mockReturnValueOnce({ eq: mockEq });
+    mockEq.mockResolvedValueOnce({ error: null }).mockResolvedValueOnce({ error: err });
+
+    await expect(updateTaskPositions([
+      { id: "t1", position: 1 },
+      { id: "t2", position: 2 },
+    ])).rejects.toEqual(err);
+  });
 });
 
-describe("fetchTaskById", () => {
+describe("fetchTasks, fetchTaskById & fetchTaskTags", () => {
   beforeEach(() => {
+    mockSelect.mockReset();
     mockEq.mockReset();
+    mockIn.mockReset();
+    mockOrder.mockReset();
     mockMaybeSingle.mockReset();
   });
 
+  it("fetchTasks vrátí řádky seřazené podle position nebo [] a propaguje error", async () => {
+    mockSelect.mockReturnValueOnce({ eq: mockEq });
+    mockEq.mockReturnValueOnce({ order: mockOrder });
+    mockOrder.mockResolvedValueOnce({ data: [{ id: "t1" }], error: null });
+
+    await expect(fetchTasks("ws-1")).resolves.toEqual([{ id: "t1" }]);
+    expect(mockOrder).toHaveBeenCalledWith("position", { ascending: true });
+
+    mockSelect.mockReturnValueOnce({ eq: mockEq });
+    mockEq.mockReturnValueOnce({ order: mockOrder });
+    mockOrder.mockResolvedValueOnce({ data: null, error: null });
+    await expect(fetchTasks("ws-1")).resolves.toEqual([]);
+
+    mockSelect.mockReturnValueOnce({ eq: mockEq });
+    mockEq.mockReturnValueOnce({ order: mockOrder });
+    mockOrder.mockResolvedValueOnce({ data: null, error: { message: "boom" } });
+    await expect(fetchTasks("ws-1")).rejects.toEqual({ message: "boom" });
+  });
+
   it("ověří existenci úkolu podle ID a workspace bez vyhazování při nenalezení", async () => {
+    mockSelect.mockReturnValueOnce({ eq: mockEq });
     mockEq
       .mockReturnValueOnce({ eq: mockEq })
       .mockReturnValueOnce({ maybeSingle: mockMaybeSingle });
@@ -379,5 +459,226 @@ describe("fetchTaskById", () => {
     expect(found).toEqual({ id: "t-det", workspace_id: "ws-1", status: "todo" });
     expect(mockEq).toHaveBeenNthCalledWith(1, "id", "t-det");
     expect(mockEq).toHaveBeenNthCalledWith(2, "workspace_id", "ws-1");
+  });
+
+  it("fetchTaskById vrátí null pro prázdné id a propaguje DB error", async () => {
+    await expect(fetchTaskById("")).resolves.toBeNull();
+    await expect(fetchTaskById(null)).resolves.toBeNull();
+    expect(mockSelect).not.toHaveBeenCalled();
+
+    mockSelect.mockReturnValueOnce({ eq: mockEq });
+    mockEq.mockReturnValueOnce({ maybeSingle: mockMaybeSingle });
+    mockMaybeSingle.mockResolvedValueOnce({ data: null, error: null });
+    await expect(fetchTaskById("t-missing")).resolves.toBeNull();
+
+    mockSelect.mockReturnValueOnce({ eq: mockEq });
+    mockEq.mockReturnValueOnce({ maybeSingle: mockMaybeSingle });
+    mockMaybeSingle.mockResolvedValueOnce({ data: null, error: { code: "500" } });
+    await expect(fetchTaskById("t-err")).rejects.toEqual({ code: "500" });
+  });
+
+  it("fetchTaskTags přeskočí dotaz pro prázdné pole a ošetří error", async () => {
+    await expect(fetchTaskTags([])).resolves.toEqual([]);
+    expect(mockSelect).not.toHaveBeenCalled();
+
+    mockSelect.mockReturnValueOnce({ in: mockIn });
+    mockIn.mockResolvedValueOnce({ data: [{ task_id: "t1", tag_id: "g1" }], error: null });
+    await expect(fetchTaskTags(["t1"])).resolves.toEqual([{ task_id: "t1", tag_id: "g1" }]);
+
+    mockSelect.mockReturnValueOnce({ in: mockIn });
+    mockIn.mockResolvedValueOnce({ data: null, error: { message: "tag fail" } });
+    await expect(fetchTaskTags(["t1"])).rejects.toEqual({ message: "tag fail" });
+  });
+});
+
+describe("updateTaskDB — handoff", () => {
+  beforeEach(() => {
+    mockUpdate.mockReset();
+    mockEq.mockReset();
+    mockNeq.mockReset();
+    mockSelect.mockReset();
+  });
+
+  it("aplikuje handoff filtry (workspace, assignee, neuzavřené stavy)", async () => {
+    mockUpdate.mockReturnValueOnce({ eq: mockEq });
+    mockEq
+      .mockReturnValueOnce({ eq: mockEq })
+      .mockReturnValueOnce({ eq: mockEq })
+      .mockReturnValueOnce({ neq: mockNeq });
+    mockNeq
+      .mockReturnValueOnce({ neq: mockNeq })
+      .mockReturnValueOnce({ select: mockSelect });
+    mockSelect.mockResolvedValueOnce({ data: [{ id: "t-ho" }], error: null });
+
+    await updateTaskDB(
+      "t-ho",
+      { assigneeUserId: "user-2" },
+      { workspaceId: "ws-1", from: "user-1" },
+    );
+
+    expect(mockEq).toHaveBeenNthCalledWith(1, "id", "t-ho");
+    expect(mockEq).toHaveBeenNthCalledWith(2, "workspace_id", "ws-1");
+    expect(mockEq).toHaveBeenNthCalledWith(3, "assignee_user_id", "user-1");
+    expect(mockNeq).toHaveBeenNthCalledWith(1, "status", "done");
+    expect(mockNeq).toHaveBeenNthCalledWith(2, "status", "deleted");
+  });
+});
+
+describe("insertTask — FK race recovery (23503)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    mockInsert.mockReset();
+    mockUpdate.mockReset();
+    mockEq.mockReset();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it("při FK race (23503) uloží úkol do Inboxu a pak znovu naváže projekt", async () => {
+    mockInsert
+      .mockResolvedValue({ error: { code: "23503", message: "project FK missing" } });
+    // After 7 failed primary attempts, fallback insert succeeds
+    for (let i = 0; i < 7; i += 1) {
+      mockInsert.mockResolvedValueOnce({ error: { code: "23503", message: "project FK missing" } });
+    }
+    mockInsert.mockResolvedValueOnce({ error: null });
+    mockUpdate.mockReturnValueOnce({ eq: mockEq });
+    mockEq.mockResolvedValueOnce({ error: null });
+
+    const promise = insertTask(
+      {
+        id: "t-fk",
+        title: "AI úkol",
+        status: "todo",
+        projectId: "proj-new",
+        phases: [],
+        subtasks: [],
+        collaborators: ["Eva"],
+        estimateMinutes: 30,
+        waitingFor: "Klient",
+        waitingContext: { summary: "Klient" },
+        remindAt: "2026-07-01T08:00:00Z",
+        assigneeUserId: "u2",
+        recurrence: "daily",
+      },
+      "u1",
+      "ws1",
+    );
+
+    await vi.runAllTimersAsync();
+    const res = await promise;
+
+    expect(res).toEqual({ ok: true, projectLinked: true, recovered: true });
+    expect(mockInsert).toHaveBeenCalledTimes(8);
+    expect(mockInsert.mock.calls[7][0].project_id).toBeNull();
+    expect(mockUpdate).toHaveBeenCalledWith({ project_id: "proj-new" });
+    expect(mockEq).toHaveBeenCalledWith("id", "t-fk");
+  });
+
+  it("při neúspěšném relinku po fallbacku vrátí projectLinked: false s varováním", async () => {
+    for (let i = 0; i < 7; i += 1) {
+      mockInsert.mockResolvedValueOnce({ error: { code: "23503", message: "project FK missing" } });
+    }
+    mockInsert.mockResolvedValueOnce({ error: null });
+    mockUpdate.mockReturnValue({ eq: mockEq });
+    mockEq.mockResolvedValue({ error: { code: "23503", message: "still missing" } });
+
+    const promise = insertTask(
+      { id: "t-fk2", title: "AI úkol 2", status: "todo", projectId: "proj-new", phases: [], subtasks: [] },
+      "u1",
+      "ws1",
+    );
+
+    await vi.runAllTimersAsync();
+    const res = await promise;
+
+    expect(res).toMatchObject({
+      ok: true,
+      projectLinked: false,
+      warning: { code: "23503", message: "still missing" },
+    });
+  });
+
+  it("vyhodí chybu pokud selže i fallback insert do Inboxu", async () => {
+    for (let i = 0; i < 7; i += 1) {
+      mockInsert.mockResolvedValueOnce({ error: { code: "23503", message: "project FK missing" } });
+    }
+    mockInsert.mockResolvedValueOnce({ error: { code: "42501", message: "denied" } });
+
+    const promise = insertTask(
+      { id: "t-fk3", title: "Fail", status: "todo", projectId: "proj-new", phases: [], subtasks: [] },
+      "u1",
+      "ws1",
+    );
+    const assertion = expect(promise).rejects.toEqual({ code: "42501", message: "denied" });
+
+    await vi.runAllTimersAsync();
+    await assertion;
+  });
+});
+
+describe("deleteTaskDB, insertTaskTags & syncTaskTags", () => {
+  beforeEach(() => {
+    mockFrom.mockClear();
+    mockInsert.mockReset();
+    mockDelete.mockReset();
+    mockEq.mockReset();
+    mockIn.mockReset();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("deleteTaskDB smaže vazby tagů a pak úkol; propaguje error z tasks delete", async () => {
+    mockDelete.mockReturnValueOnce({ eq: mockEq }).mockReturnValueOnce({ eq: mockEq });
+    mockEq.mockResolvedValueOnce({ error: null }).mockResolvedValueOnce({ error: null });
+
+    await expect(deleteTaskDB("t1")).resolves.toBeUndefined();
+    expect(mockFrom).toHaveBeenNthCalledWith(1, "task_tags");
+    expect(mockFrom).toHaveBeenNthCalledWith(2, "tasks");
+
+    mockDelete.mockReturnValueOnce({ eq: mockEq }).mockReturnValueOnce({ eq: mockEq });
+    mockEq.mockResolvedValueOnce({ error: null }).mockResolvedValueOnce({ error: { code: "42501" } });
+    await expect(deleteTaskDB("t2")).rejects.toEqual({ code: "42501" });
+  });
+
+  it("insertTaskTags přeskočí prázdné pole, deduplikuje tagIds a vrací false při chybě", async () => {
+    await expect(insertTaskTags("t1", [], "u1")).resolves.toBe(true);
+    expect(mockInsert).not.toHaveBeenCalled();
+
+    mockInsert.mockResolvedValueOnce({ error: null });
+    await expect(insertTaskTags("t1", ["a", "a", "b"], "u1")).resolves.toBe(true);
+    expect(mockInsert).toHaveBeenCalledWith([
+      { owner: "u1", task_id: "t1", tag_id: "a" },
+      { owner: "u1", task_id: "t1", tag_id: "b" },
+    ]);
+
+    mockInsert.mockResolvedValueOnce({ error: { code: "42501", message: "denied" } });
+    await expect(insertTaskTags("t1", ["c"], "u1")).resolves.toBe(false);
+  });
+
+  it("syncTaskTags přidá nové tagy, odebere staré a propaguje chyby", async () => {
+    mockInsert.mockResolvedValueOnce({ error: null });
+    mockDelete.mockReturnValueOnce({ eq: mockEq });
+    mockEq.mockReturnValueOnce({ in: mockIn });
+    mockIn.mockResolvedValueOnce({ error: null });
+
+    await syncTaskTags("t1", ["keep", "old"], ["keep", "new"], "u1");
+    expect(mockInsert).toHaveBeenCalledWith([{ owner: "u1", task_id: "t1", tag_id: "new" }]);
+    expect(mockIn).toHaveBeenCalledWith("tag_id", ["old"]);
+
+    mockInsert.mockResolvedValueOnce({ error: { message: "insert err" } });
+    await expect(syncTaskTags("t1", [], ["x"], "u1")).rejects.toEqual({ message: "insert err" });
+
+    mockDelete.mockReturnValueOnce({ eq: mockEq });
+    mockEq.mockReturnValueOnce({ in: mockIn });
+    mockIn.mockResolvedValueOnce({ error: { message: "delete err" } });
+    await expect(syncTaskTags("t1", ["x"], [], "u1")).rejects.toEqual({ message: "delete err" });
   });
 });

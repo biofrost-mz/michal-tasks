@@ -34,4 +34,5 @@ supabase/supabase/.temp/
 
 # Lokální pracovní soubory a balíčky
 scratch/
+coverage/
 *.zip
