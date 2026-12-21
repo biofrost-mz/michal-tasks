@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useApp } from "../context/AppContext.jsx";
 import { useToast } from "../components/Toast.jsx";
+import { useConfirm } from "../components/Confirm.jsx";
 import Icon from "../components/Icon.jsx";
 import AiTestConsolePanel from "../components/admin/AiTestConsolePanel.jsx";
 import RemoteErrorLogsPanel from "../components/admin/RemoteErrorLogsPanel.jsx";
@@ -530,9 +531,13 @@ function UserRow({ member }) {
 }
 
 function TrashSection({ title, items, onRestore, onDelete }) {
-  const handleDelete = (item) => {
+  const confirm = useConfirm();
+  const handleDelete = async (item) => {
     const itemLabel = item.title || item.name || "Bez názvu";
-    const confirmed = window.confirm(`Trvale smazat položku „${itemLabel}“? Tuto akci nepůjde vrátit.`);
+    const confirmed = await confirm(`Trvale smazat položku „${itemLabel}“? Tuto akci nepůjde vrátit.`, {
+      title: "Trvale smazat?",
+      confirmLabel: "Smazat",
+    });
     if (!confirmed) return;
     onDelete(item.id);
   };

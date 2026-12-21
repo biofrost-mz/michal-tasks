@@ -6,6 +6,7 @@ import {
   fetchRemoteErrorLogs,
 } from "../../services/errorLogsService.js";
 import { useToast } from "../Toast.jsx";
+import { useConfirm } from "../Confirm.jsx";
 
 const SEVERITY_COLORS = {
   debug: "var(--text-3)",
@@ -42,6 +43,7 @@ function downloadJson(filename, payload) {
 
 export default function RemoteErrorLogsPanel({ embedded = false }) {
   const toast = useToast();
+  const confirm = useConfirm();
   const [open, setOpen] = useState(embedded);
   const [loading, setLoading] = useState(false);
   const [logs, setLogs] = useState([]);
@@ -84,7 +86,10 @@ export default function RemoteErrorLogsPanel({ embedded = false }) {
 
   const handleClear = async () => {
     if (!logs.length) return;
-    const confirmed = window.confirm("Opravdu vymazat zobrazené vzdálené produkční logy? Lokální logy v prohlížeči tím zůstanou nedotčené.");
+    const confirmed = await confirm(
+      "Opravdu vymazat zobrazené vzdálené produkční logy? Lokální logy v prohlížeči tím zůstanou nedotčené.",
+      { title: "Vymazat vzdálené logy?", confirmLabel: "Vymazat" }
+    );
     if (!confirmed) return;
 
     try {
@@ -100,7 +105,10 @@ export default function RemoteErrorLogsPanel({ embedded = false }) {
   };
 
   const handleClearOld = async () => {
-    const confirmed = window.confirm("Vymazat produkční logy starší než 30 dní? Aktuální chyby zůstanou zachované.");
+    const confirmed = await confirm(
+      "Vymazat produkční logy starší než 30 dní? Aktuální chyby zůstanou zachované.",
+      { title: "Vymazat staré logy?", confirmLabel: "Vymazat" }
+    );
     if (!confirmed) return;
 
     try {

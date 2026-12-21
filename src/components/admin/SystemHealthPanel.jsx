@@ -5,6 +5,7 @@ import { invokeAiFunction } from "../../services/aiService.js";
 import { getFriendlyErrorMessage } from "../../services/errorMessageService.js";
 import { getErrorLogs } from "../../utils/errorLogger.js";
 import { useToast } from "../Toast.jsx";
+import { useConfirm } from "../Confirm.jsx";
 
 const STATUS_META = {
   ok: { label: "OK", color: "var(--green)", soft: "var(--green-soft)" },
@@ -98,6 +99,7 @@ function HealthRow({ title, value, status = "idle", detail }) {
 
 export default function SystemHealthPanel({ embedded = false }) {
   const toast = useToast();
+  const confirm = useConfirm();
   const [open, setOpen] = useState(embedded);
   const [loading, setLoading] = useState(false);
   const [testingAi, setTestingAi] = useState(false);
@@ -266,10 +268,11 @@ export default function SystemHealthPanel({ embedded = false }) {
 
   const resetCacheAndReload = async ({ safeMode = false } = {}) => {
     const label = safeMode ? "Nouzový reload" : "Vyčištění cache";
-    const confirmed = window.confirm(
+    const confirmed = await confirm(
       safeMode
         ? "Spustit nouzový reload? Odregistruje Service Worker, vymaže Cache Storage a načte aktuální verzi. Úkolů ani dat v Supabase se to nedotkne."
-        : "Vyčistit PWA cache a načíst aktuální verzi aplikace? Úkolů ani dat v Supabase se to nedotkne."
+        : "Vyčistit PWA cache a načíst aktuální verzi aplikace? Úkolů ani dat v Supabase se to nedotkne.",
+      { title: safeMode ? "Nouzový reload" : "Vyčistit cache", confirmLabel: safeMode ? "Spustit reload" : "Vyčistit", confirmColor: "var(--accent)" }
     );
     if (!confirmed) return;
 
