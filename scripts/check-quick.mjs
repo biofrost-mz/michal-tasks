@@ -12,6 +12,7 @@ const member = {workspaces:ws,workspace_id:ws.id,user_id:user.id,role:innerWidth
 const members=[member,{user_id:"eva",role:"member",workspace_id:"demo",joined_at:"2026-03-01"},{user_id:"adam",role:"admin",workspace_id:"demo"},{user_id:"dan",role:"viewer",workspace_id:"demo"}];
 const profiles=[profile,{id:"eva",email:"eva@example.invalid",display_name:"Eva Malá"},{id:"adam",display_name:"Adam Starý"},{id:"dan",display_name:"Daniel Černý"}]
 const tasks=[{id:"task1",title:"Předat návrh",status:"todo",workspace_id:"demo",assignee_user_id:"eva"},{id:"task2",title:"Doladit výběr",status:"doing",workspace_id:"demo",assignee_user_id:"eva"}];
+const projects=[{id:"p1",name:"Studio Forma",status:"active",workspace_id:"demo"}];
 const tags=[{id:"blue",name:"Návrhy",color:"#2563eb",workspace_id:ws.id},{id:"red",name:"Revize",color:"#f00a45",workspace_id:ws.id}];
 const quick=[{id:"q1",text:"Zkontrolovat fakturu",done:false,workspace_id:"demo",priority:"high",due_date:"2026-01-01",tags:["Finance"]},{id:"q2",text:"Zavolat Evě",done:false,workspace_id:"demo"},{id:"q3",text:"Objednat kávu",done:true,workspace_id:"demo"}];
 const links=[{task_id:"task1",tag_id:"blue",owner:user.id}];
@@ -31,12 +32,12 @@ export const supabase = {
    tags.splice(tags.indexOf(source),1);return {data};
  },
  from(table) {
-   const rows = ({workspace_members:members,user_profiles:profiles,tasks,tags,task_tags:links,quick_todos:quick})[table]||[];
+   const rows = ({workspace_members:members,user_profiles:profiles,tasks,projects,tags,task_tags:links,quick_todos:quick})[table]||[];
    const filters={}
    let patch,remove,create
    function result(){
      const selected=rows.filter(row=>Object.entries(filters).every(([key,v])=>row[key]===v))
-     if ((patch||remove||create)&&["tags","task_tags","quick_todos"].includes(table)){
+     if ((patch||remove||create)&&["tasks","tags","task_tags","quick_todos"].includes(table)){
        window.writes.push({table,filters,patch,remove,create})
        if(window.reject||["tags","quick_todos"].includes(table)&&!create&&filters.workspace_id!==ws.id)return {data:[],error:{code:"denied"}}
        if(create){const items=[].concat(create);rows.push(...items);return {data:items}}
@@ -75,8 +76,41 @@ try {
   await input.fill("Vyřídit reklamaci zítra #Práce !!!\nObjednat čaj");await root.getByRole("button",{name:"Přidat položky",exact:true}).click();await root.getByText("Vyřídit reklamaci",{exact:true}).waitFor();await root.getByText("Objednat čaj",{exact:true}).waitFor();await page.waitForFunction(()=>window.writes.filter(w=>w.table==="quick_todos"&&w.create).length===2);
   const writes=await page.evaluate(()=>window.writes.filter(w=>w.table==="quick_todos"&&w.create));assert(writes.every(w=>w.create.workspace_id==="demo"));assert.equal(writes[0].create.priority,"high");
   await root.getByRole("button",{name:"Rychlé přidání",exact:true}).click();const dialog=page.getByRole("dialog");await dialog.waitFor();await dialog.getByText("Historie",{exact:true}).click();await dialog.getByText("Objednat kávu",{exact:true}).waitFor();await dialog.getByRole("button",{name:"Přidat do oblíbených"}).click();await dialog.getByText("Oblíbené",{exact:true}).click();await dialog.getByText("Objednat kávu",{exact:true}).waitFor();await page.screenshot({path:`${dir}/panel-${width}.png`});
-  if(width===390){await dialog.getByRole("combobox",{name:"Tah prstem doprava"}).click();await page.getByRole("option",{name:"Zobrazit nabídku"}).click();}
-  await dialog.getByText("Sady",{exact:true}).click();await dialog.getByRole("button",{name:"Nová sada"}).click();await dialog.getByLabel("Název sady").fill("Nákup");await dialog.getByLabel("Položky sady").fill("Mléko\nObjednat čaj");await dialog.getByRole("button",{name:"Uložit sadu"}).click();await dialog.getByRole("button",{name:"Použít sadu"}).click();await dialog.getByRole("button",{name:"Přidat vybrané · 1"}).click();await root.getByText("Mléko",{exact:true}).waitFor();await dialog.waitFor({state:"detached"});
+  if(width===390){await dialog.getByRole("tab",{name:"Historie"}).click();await dialog.getByRole("combobox",{name:"Tah prstem doprava"}).click();await page.getByRole("option",{name:"Zobrazit nabídku"}).click();}
+  await dialog.getByText("Sady",{exact:true}).click();await dialog.getByRole("button",{name:"Nová sada"}).click();await dialog.getByLabel("Název sady").fill("Nákup");await dialog.getByLabel("Položky sady").fill("Mléko\nObjednat čaj");await dialog.getByRole("button",{name:"Uložit sadu"}).click();await dialog.getByRole("button",{name:/Nákup/}).click();await dialog.getByRole("button",{name:"Přidat vybrané · 1"}).click();await root.getByText("Mléko",{exact:true}).waitFor();await dialog.waitFor({state:"detached"});
+  await root.getByRole("button",{name:"Rychlé přidání",exact:true}).click();
+  const capture=page.getByRole("dialog",{name:"Rychlé přidání",exact:true});
+  await capture.getByRole("textbox",{name:"Co potřebuješ udělat?"}).fill("Rozšířený zápis");
+  await capture.getByRole("button",{name:"Podrobnosti"}).click();
+  await capture.getByLabel("Vlastní termín").fill("2026-12-29");
+  await capture.getByLabel("Popis",{exact:true}).fill("Podrobnosti z modálu");
+  await capture.getByRole("combobox",{name:"Priorita"}).click();
+  await page.getByRole("option",{name:"Vysoká"}).click();
+  await page.locator(".toast-item").first().waitFor({state:"detached"});
+  await page.screenshot({path:`${dir}/capture-${width}.png`});
+  await capture.getByRole("button",{name:"Přidat",exact:true}).click();
+  await capture.waitFor({state:"detached"});
+  await root.getByText("Rozšířený zápis",{exact:true}).waitFor();
+  const created=await page.evaluate(()=>window.writes.find(w=>w.create?.text==="Rozšířený zápis")?.create);
+  assert.equal(created.priority,"high");assert.equal(created.due_date,"2026-12-29");assert.equal(created.description,"Podrobnosti z modálu");
+  await root.getByRole("button",{name:"Možnosti · Rozšířený zápis"}).click();
+  await page.getByRole("dialog",{name:"Možnosti položky"}).getByRole("button",{name:"Převést na úkol"}).click();
+  const promote=page.getByRole("dialog",{name:"Převést na úkol"});
+  await promote.getByLabel("Název úkolu").waitFor();
+  await promote.getByLabel("Odhad (min)").fill("45");
+  await promote.getByRole("combobox",{name:"Projekt"}).click();
+  await page.getByRole("option",{name:"Studio Forma"}).click();
+  await promote.getByRole("combobox",{name:"Stav"}).click();
+  await page.getByRole("option",{name:"Rozpracováno"}).click();
+  await promote.getByRole("combobox",{name:"Řešitel"}).click();
+  await page.getByRole("option",{name:"Eva Malá"}).click();
+  await page.locator(".toast-item").first().waitFor({state:"detached"});
+  await page.screenshot({path:`${dir}/promote-${width}.png`});
+  await promote.getByRole("button",{name:"Vytvořit úkol"}).click();
+  await promote.waitFor({state:"detached"});
+  await root.getByText("Rozšířený zápis",{exact:true}).waitFor({state:"detached"});
+  const task=await page.evaluate(()=>window.writes.find(w=>w.table==="tasks"&&w.create?.title==="Rozšířený zápis")?.create);
+  assert.equal(task.project_id,"p1");assert.equal(task.estimate_minutes,45);assert.equal(task.assignee_user_id,"eva");assert.equal(task.status,"doing");
   const target=root.locator(".quick-todo-swipe-card").filter({hasText:"Zavolat Evě"});
   await target.evaluate(el=>el.scrollIntoView({block:"center",inline:"nearest"}));
   await page.locator(".toast-item").first().waitFor({state:"detached",timeout:15000}).catch(()=>{});

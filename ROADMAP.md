@@ -292,3 +292,8 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 
 - Rychlé zadávání používá jediný stav zaostření. Modály Nový/Upravit úkol, Rozdělit zadání a Plán dne mají samostatně posuvný obsah a kompaktní záhlaví a patičku.
 - Kruh kapacity, stavové indikátory a štítky priorit jsou čitelné i v tmavém režimu. Vnořené nabídky termínu, projektu a štítků se otevírají mimo posuvný obsah editoru.
+
+### Verze 2.9.0 · Rychlý seznam
+
+- Vizuální sjednocení seznamu a modálů s původním náhledem. Rychlé přidání zpřístupňuje všechny podporované vlastnosti položky a náhled chytrého zápisu.
+- Dvoufázový převod na úkol má nově výběr projektu, řešitele, stavu a odhadu. Opakování po částečném selhání nadále dokončí archivaci bez duplicitního úkolu.

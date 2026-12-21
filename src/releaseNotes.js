@@ -3,6 +3,16 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "2.9.0",
+    date: "2026-12-21",
+    title: "Rychlý seznam s více možnostmi",
+    items: [
+      "Rychlé přidání nabízí termín, prioritu, štítky a popis i přímo v modálu, spolu s náhledem chytrého zápisu.",
+      "Při převodu položky na úkol lze určit projekt, řešitele, stav a odhad práce.",
+      "Seznam má přehlednější metadata, barevné štítky a sjednocená modální okna.",
+    ],
+  },
+  {
     version: "2.8.1",
     date: "2026-12-21",
     title: "Čistší ovládání Přehledu",

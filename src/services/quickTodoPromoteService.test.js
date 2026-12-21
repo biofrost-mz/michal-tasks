@@ -81,6 +81,24 @@ describe("quickTodoPromoteService (Sprint 02B.2 / Z05)", () => {
     expect(loadPromotedQuickTodoRecord("user-1", "ws-1", "qt-1")).toBeNull();
   });
 
+  it("při převodu zachová vybraný projekt, řešitele, odhad a stav", async () => {
+    const addTask = vi.fn(() => ({ id: "task-created", persistPromise: Promise.resolve({ ok: true }) }));
+    const archiveQuickTodo = vi.fn(async () => ({ ok: true }));
+    const result = await promoteQuickTodoToTask({
+      todo: sampleTodo,
+      taskOptions: { projectId: "project-1", assigneeUserId: "member-1", estimateMinutes: 45, status: "doing" },
+      tags,
+      userId: "user-1",
+      activeWorkspaceId: "ws-1",
+      canEditContent: true,
+      addTask,
+      archiveQuickTodo,
+    });
+    expect(result.ok).toBe(true);
+    expect(addTask).toHaveBeenCalledWith(expect.objectContaining({ projectId: "project-1", assigneeUserId: "member-1", estimateMinutes: 45, status: "doing", tagIds: ["tag-it", "tag-nakup"] }), { silent: true, skipUndo: true });
+    expect(archiveQuickTodo).toHaveBeenCalledTimes(1);
+  });
+
   it("selhání vytvoření úkolu nearchivuje původní QuickTodo a zachová ho", async () => {
     const addTask = vi.fn(() => ({
       id: "task-failed",

@@ -6,6 +6,7 @@ import TagsPickerSheet from '../components/task-drawer/TagsPickerSheet.jsx'
 import { Button } from '../components/ui/index.js'
 import { Silk } from './TeamArt.jsx'
 import QuickPanel from './quick/QuickPanel.jsx'
+import QuickPromoteDialog from './quick/QuickPromoteDialog.jsx'
 import { quickPilot, fold, localDay, labelDate, parseCapture, uniqueTags, shortcut, preferenceKey, readPreferences } from './quick/model.js'
 import './quick/quick.css'
 import { SkeletonLine } from '../components/Skeleton.jsx'
@@ -248,6 +249,7 @@ function QuickTodoCard({ todo, onArchive, onDelete, onPromote, isPromoting = fal
         <Dialog
           open
           title="Upravit položku"
+          className="qq-edit-dialog"
           onClose={cancelEdit}
           footer={(
             <div className="qq-dialog-split-foot">
@@ -557,8 +559,8 @@ function QuickTodoCard({ todo, onArchive, onDelete, onPromote, isPromoting = fal
           {(todo.priority || todo.dueDate || todo.tags?.length || todo.description) && (
             <div className="tcard-meta">
               {!quickPilot && <PrioChip priority={todo.priority} />}
-              {todo.dueDate && <span className={`due ${quickPilot && todo.dueDate < localDay() ? "qq-late" : ""}`}>{quickPilot && <CalendarDays size={13}/>} {quickPilot ? labelDate(todo.dueDate) : todo.dueDate}</span>}
-              {(hasMore && !expandedRow ? todo.tags?.slice(0,2) : todo.tags)?.map((tag, i) => quickPilot ? <span className="qq-tag" key={i}>{tag}</span> : <TagPill key={i} name={tag} />)}
+              {todo.dueDate && <span className={`due ${quickPilot && todo.dueDate < localDay() ? "qq-late" : quickPilot && todo.dueDate === localDay() ? "qq-today" : ""}`}>{quickPilot && <CalendarDays size={13}/>} {quickPilot ? labelDate(todo.dueDate) : todo.dueDate}</span>}
+              {(hasMore && !expandedRow ? todo.tags?.slice(0,2) : todo.tags)?.map((tag, i) => quickPilot ? <span className="qq-tag" key={i} style={{"--qq-tag-color":tagOptions.find(option=>fold(option.name)===fold(tag))?.color || "var(--zt-action)"}}>{tag}</span> : <TagPill key={i} name={tag} />)}
               {todo.description && (
                 <span className="qq-description" style={{ color: "var(--text-3)", fontSize: 13 }}>{quickPilot ? <><AlignLeft size={13}/><span>{todo.description}</span></> : todo.description}</span>
               )}
@@ -605,7 +607,7 @@ function QuickTodoCard({ todo, onArchive, onDelete, onPromote, isPromoting = fal
           )}
         </div>
       </div>
-      {quickPilot && menu && canEdit && <Dialog open title="Možnosti položky" onClose={()=>setMenu(false)}><div className="qq-panel"><strong>{todo.text}</strong><button className="qq-menu-row" onClick={()=>{setMenu(false);setIsEditing(true);}}><Pencil size={17}/> Upravit položku</button><button className="qq-menu-row" onClick={()=>{onFavorite?.(todo);setMenu(false);}}><Star size={17}/>{favorite ? "Odebrat z oblíbených" : "Přidat do oblíbených"}</button><button className="qq-menu-row" disabled={isPromoting} onClick={()=>{setMenu(false);onPromote?.(todo);}}><ArrowUpRight size={17}/>{isPartialPromote ? "Dokončit archivaci" : "Převést na úkol"}</button><button className="qq-menu-row" onClick={()=>{setMenu(false);triggerArchive();}}><Check size={17}/> Dokončit</button><button className="qq-menu-row qq-danger" onClick={async()=>{setMenu(false);if(await confirm(`Smazat položku „${todo.text}“?`))onDelete(todo.id);}}><Trash2 size={17}/> Smazat</button></div></Dialog>}
+      {quickPilot && menu && canEdit && <Dialog open title="Možnosti položky" className="qq-item-menu" onClose={()=>setMenu(false)}><div className="qq-panel"><div className="qq-menu-context"><span className="qq-state-preview"/><div><strong>{todo.text}</strong>{todo.dueDate && <small>{labelDate(todo.dueDate)}</small>}</div></div><button className="qq-menu-row" onClick={()=>{setMenu(false);setIsEditing(true);}}><Pencil size={17}/> Upravit položku</button><button className="qq-menu-row" onClick={()=>{onFavorite?.(todo);setMenu(false);}}><Star size={17}/>{favorite ? "Odebrat z oblíbených" : "Přidat do oblíbených"}</button><button className="qq-menu-row" disabled={isPromoting} onClick={()=>{setMenu(false);onPromote?.(todo);}}><ArrowUpRight size={17}/>{isPartialPromote ? "Dokončit archivaci" : "Převést na úkol"}</button><button className="qq-menu-row" onClick={()=>{setMenu(false);triggerArchive();}}><Check size={17}/> Dokončit</button><button className="qq-menu-row qq-danger" onClick={async()=>{setMenu(false);if(await confirm(`Smazat položku „${todo.text}“?`))onDelete(todo.id);}}><Trash2 size={17}/> Smazat</button></div></Dialog>}
     </div>
   );
 }
@@ -615,6 +617,16 @@ function QuickTodoCard({ todo, onArchive, onDelete, onPromote, isPromoting = fal
 ───────────────────────────────────────────── */
 function ArchivedRow({ todo, onRestore, onDelete, canEdit }) {
   const [hovered, setHovered] = useState(false);
+  if (quickPilot) return (
+    <div className="qq-archived-row">
+      <span className="qq-archive-state" aria-label="Hotovo"><Check size={14}/></span>
+      <div className="tcard-body"><div className="tcard-title">{todo.text}</div></div>
+      {canEdit && <div className="qq-archive-actions">
+        <button type="button" className="qq-ghost-btn" onClick={() => onRestore(todo.id)}>Obnovit</button>
+        <button type="button" className="icon-btn" aria-label={`Smazat · ${todo.text}`} onClick={() => onDelete(todo.id)}><Trash2 size={16}/></button>
+      </div>}
+    </div>
+  );
   return (
     <div
       className="tcard done"
@@ -665,11 +677,12 @@ export default function QuickTodosPage() {
 }
 
 function QuickTodosWorkspace() {
-  const { isMobile, quickTodos, addQuickTodo, archiveQuickTodo, restoreQuickTodo, deleteQuickTodo, clearArchivedQuickTodos, addTask, tags, addTag, setTaskDetail, canEditContent, loaded, userId, activeWorkspaceId } = useApp();
+  const { isMobile, quickTodos, projects = [], workspaceMembers = [], addQuickTodo, archiveQuickTodo, restoreQuickTodo, deleteQuickTodo, clearArchivedQuickTodos, addTask, tags, addTag, setTaskDetail, canEditContent, loaded, userId, activeWorkspaceId } = useApp();
   const confirm = useConfirm();
   const toast = useToast();
   const [input, setInput] = useState("");
   const [panel, setPanel] = useState("");
+  const [promoteDraft, setPromoteDraft] = useState(null);
   const [tab, setTab] = useState("active");
   const [smart, setSmart] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -844,7 +857,7 @@ function QuickTodosWorkspace() {
   };
   const handleAdd = () => submitItems(quickPilot ? parsed : [{...extras,text:input.trim()}].filter(i=>i.text),true);
 
-  const handlePromoteToTask = useCallback(async (todo) => {
+  const handlePromoteToTask = useCallback(async (todo, taskOptions = null) => {
     if (!canEditContent || !todo?.id) return;
     if (promoteInFlightRef.current.has(todo.id)) return;
 
@@ -853,6 +866,7 @@ function QuickTodosWorkspace() {
     try {
       const res = await promoteQuickTodoToTask({
         todo,
+        taskOptions,
         tags,
         userId,
         activeWorkspaceId,
@@ -903,7 +917,11 @@ function QuickTodosWorkspace() {
           "Úkol byl vytvořen, ale položku se nepodařilo archivovat. Klikni na „Dokončit archivaci“ bez vzniku duplicity.",
           "error",
         );
+      } else {
+        toast("Úkol se nepodařilo vytvořit. Zkus to znovu.", "error");
       }
+      if (res.ok || res.partial) setPromoteDraft(null);
+      return res;
     } finally {
       setPromotingIds((prev) => {
         if (!prev.has(todo.id)) return prev;
@@ -1302,7 +1320,7 @@ function QuickTodosWorkspace() {
                 todo={todo}
                 onArchive={archiveQuickTodo}
                 onDelete={deleteQuickTodo}
-                onPromote={canEditContent ? handlePromoteToTask : null}
+                onPromote={canEditContent ? item => quickPilot && !partialIds.has(item.id) ? setPromoteDraft(item) : handlePromoteToTask(item) : null}
                 isPromoting={promotingIds.has(todo.id)}
                 isPartialPromote={partialIds.has(todo.id)}
                 isMobile={isMobile}
@@ -1362,6 +1380,7 @@ function QuickTodosWorkspace() {
       )}
       {quickPilot && tab === "archive" && !archived.length && <EmptyState type="todos" title="Archiv je prázdný" description="Dokončené položky najdeš tady."/>}
       {quickPilot && canEditContent && <button className="qq-shortcuts-btn" onClick={()=>setPanel("favorites")}><History size={16}/> Zkratky, historie a vlastní sady</button>}
+      {quickPilot && promoteDraft && canEditContent && <QuickPromoteDialog key={promoteDraft.id} todo={promoteDraft} projects={projects.filter(p=>!p.archived && (!p.status || p.status==="active"))} members={workspaceMembers} busy={promotingIds.has(promoteDraft.id)} onClose={()=>setPromoteDraft(null)} onPromote={handlePromoteToTask}/>}
       {quickPilot && panel && canEditContent && (
         <QuickPanel
           value={panel}
@@ -1380,6 +1399,13 @@ function QuickTodosWorkspace() {
           tags={allQuickTags}
           dueDate={dueDate}
           setDueDate={setDueDate}
+          priority={priority}
+          setPriority={setPriority}
+          description={description}
+          setDescription={setDescription}
+          parsed={parsed}
+          smart={smart}
+          setSmart={setSmart}
           tagsRaw={tagsRaw}
           setTagsRaw={setTagsRaw}
           onCreateTag={createWorkspaceTagIfMissing}

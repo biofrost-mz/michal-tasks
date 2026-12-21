@@ -116,6 +116,7 @@ function normalizeTagName(s) {
 
 export async function promoteQuickTodoToTask({
   todo,
+  taskOptions = null,
   tags = [],
   userId = null,
   activeWorkspaceId = null,
@@ -206,6 +207,12 @@ export async function promoteQuickTodoToTask({
           dueDate: todo.dueDate || null,
           tagIds: matchedTagIds,
           status: "todo",
+          ...(taskOptions ? {
+            projectId: taskOptions.projectId || null,
+            estimateMinutes: taskOptions.estimateMinutes || null,
+            assigneeUserId: taskOptions.assigneeUserId || null,
+            status: taskOptions.status === "doing" ? "doing" : "todo",
+          } : {}),
         },
         { silent: true, skipUndo: true },
       );
