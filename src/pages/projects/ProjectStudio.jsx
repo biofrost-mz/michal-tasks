@@ -142,6 +142,7 @@ function ProjectForm({ app, p, close }) {
       description: description.trim(),
       color,
       status,
+      icon: iconKey || null,
     };
     const result = p
       ? await app.updateProject(p.id, patch)

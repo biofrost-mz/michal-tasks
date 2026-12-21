@@ -52,12 +52,13 @@ export function normalizeProject(p, i = 0) {
     createdAt: p.created_at ? new Date(p.created_at).getTime() : Date.now(),
     updatedAt: p.updated_at ? new Date(p.updated_at).getTime() : Date.now(),
     color: color,
+    icon: p.icon || null,
   };
 }
 
 export function toProjectUpdatePayload(payload = {}) {
   const next = {};
-  const directFields = ["name", "description", "status", "position"];
+  const directFields = ["name", "description", "status", "position", "icon"];
 
   directFields.forEach((field) => {
     if (hasOwn(payload, field) && payload[field] !== undefined) next[field] = payload[field];
@@ -79,6 +80,7 @@ export async function insertProject(proj, userId, workspaceId) {
     description: proj.description,
     status: proj.status,
     position: proj.position,
+    icon: proj.icon || null,
   };
 
   const result = await runWithRetry(

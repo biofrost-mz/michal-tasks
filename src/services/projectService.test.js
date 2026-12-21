@@ -185,6 +185,7 @@ describe("insertProject & updateProjectPositions errors", () => {
       description: "",
       status: "active",
       position: 1000,
+      icon: null,
     });
   });
 
