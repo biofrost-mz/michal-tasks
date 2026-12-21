@@ -336,7 +336,7 @@ export default function AdminPage() {
     <div className="admin-page">
       <style>{`
         @keyframes adminPulse{0%{transform:scale(.65);opacity:.45}70%{transform:scale(1.9);opacity:0}100%{transform:scale(1.9);opacity:0}}
-        .admin-page{padding:var(--page-pad-top, 24px) var(--page-pad-x, 32px) 48px;width:100%;max-width:none;margin:0;}
+        .admin-page{padding:var(--page-pad-top, 24px) var(--page-pad-x, 32px) 48px;width:100%;max-width:var(--page-max-balanced, 1440px);margin:0;}
         .admin-header{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;margin-bottom:22px;}
         .admin-header-actions{display:flex;gap:8px;align-items:center;}
         .admin-tabs{display:flex;gap:4px;border-bottom:1px solid var(--hairline,var(--border-soft));overflow-x:auto;scrollbar-width:none;}

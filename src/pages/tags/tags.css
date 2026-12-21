@@ -92,7 +92,7 @@
   }
   & .tg-body {
     width: 100%;
-    max-width: none;
+    max-width: var(--page-max-reading, 1200px);
     margin: 0;
     container: tags / inline-size;
   }

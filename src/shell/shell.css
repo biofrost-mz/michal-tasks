@@ -489,7 +489,7 @@ body:has(.zs-palette-backdrop) .zs-dock { display: none; }
 .zs-notif-actions { display: flex; flex: none; }
 .zs-notif-actions .zs-icon-btn { width: 36px; height: 36px; }
 .zs-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.zs-notif-page { width: 100%; max-width: none; margin: 0; padding: var(--page-pad-top, 24px) var(--page-pad-x, 32px) 48px; color: var(--zt-text, var(--text)); font-family: var(--zt-font, inherit); }
+.zs-notif-page { width: 100%; max-width: var(--page-max-reading, 1200px); margin: 0; padding: var(--page-pad-top, 24px) var(--page-pad-x, 32px) 48px; color: var(--zt-text, var(--text)); font-family: var(--zt-font, inherit); }
 .zs-notif-page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
 .zs-notif-page-head h1 { margin: 0 0 4px; font-size: var(--page-title-size, clamp(26px, 3vw, 34px)); letter-spacing: var(--page-title-tracking, -0.035em); font-weight: 650; }
 .zs-notif-page-head p { margin: 0; color: var(--zt-muted, var(--text-3)); }

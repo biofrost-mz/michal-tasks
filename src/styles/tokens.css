@@ -50,6 +50,9 @@
   --space-20: 80px;
   --page-pad-x: 32px;
   --page-pad-top: 24px;
+  --page-max-wide: none;
+  --page-max-balanced: 1440px;
+  --page-max-reading: 1200px;
   --page-title-size: clamp(26px, 3vw, 34px);
   --page-title-tracking: -0.035em;
 }

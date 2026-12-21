@@ -1,5 +1,5 @@
 .tr-root[data-zt] {
-  max-width: none;
+  max-width: var(--page-max-reading, 1200px);
   margin: 0;
   width: 100%;
   min-width: 0;
