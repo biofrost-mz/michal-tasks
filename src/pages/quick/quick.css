@@ -81,7 +81,7 @@
 /* The page adopts the approved compact heading and single-line action column,
    including the mobile grid overrides in the existing Atlas shell. */
 .qq-design .qq-root .ph {flex-direction:row!important;align-items:center!important;}
-.qq-design .qq-root .ph-title {font-size:clamp(26px,3vw,34px)!important;font-weight:650;letter-spacing:-.04em;}
+.qq-design .qq-root .ph-title {font-size:var(--page-title-size,clamp(26px,3vw,34px))!important;font-weight:650;letter-spacing:var(--page-title-tracking,-.035em);}
 .qq-design .qq-capture .btn.zt-icon {background:#c5f9dc;color:#064834;border-radius:50%;width:44px;height:44px;}
 .qq-design .qq-capture .btn.zt-icon:last-child {background:#143f36d9;border:1px solid #c9f4dc80;color:#fff;}
 .qq-design .qq-capture textarea {resize:none;padding-inline:4px;}

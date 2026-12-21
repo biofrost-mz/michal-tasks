@@ -463,7 +463,7 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
         .ws-settings-hero{margin-bottom:20px;}
         .ws-back{display:inline-flex;align-items:center;gap:4px;min-height:32px;margin-left:-6px;padding:0 8px;border:0;border-radius:10px;background:none;cursor:pointer;color:var(--text-2);font-size:13px;font-weight:650;}
         .ws-back:hover{background:var(--bg-2);color:var(--text);}
-        .ws-settings-title{margin:10px 0 9px;font-family:var(--font-ui);font-size:30px;line-height:1.05;color:var(--text);letter-spacing:-.03em;font-weight:720;}
+        .ws-settings-title{margin:10px 0 9px;font-family:var(--font-ui);font-size:var(--page-title-size,clamp(26px,3vw,34px));line-height:1.05;color:var(--text);letter-spacing:var(--page-title-tracking,-.035em);font-weight:650;}
         .ws-settings-meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap;color:var(--text-3);font-size:13px;}
         .ws-meta-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;border:1px solid var(--border-soft);background:var(--surface);color:var(--text-2);font-size:12.5px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
         .ws-meta-pill.role{color:var(--accent);background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 28%,var(--border-soft));}

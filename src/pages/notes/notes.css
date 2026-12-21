@@ -2,7 +2,7 @@
 .nl-library {width:100%;max-width:none;margin:0;padding:var(--page-pad-top, 24px) var(--page-pad-x, 32px) 92px;display:grid;gap:17px;align-content:start;height:100%;overflow:auto;}
 .nl-heading,.nl-heading>div,.nl-toolbar,.nl-section-title,.nl-card-title,.nl-card-meta,.nl-card-meta>span {display:flex;align-items:center;gap:9px;min-width:0;}
 .nl-heading,.nl-section-title {justify-content:space-between;}
-.nl-heading h1 {font-size:clamp(25px,3vw,34px);letter-spacing:-.04em;margin:0;font-weight:650;white-space:nowrap;}
+.nl-heading h1 {font-size:var(--page-title-size,clamp(26px,3vw,34px));letter-spacing:var(--page-title-tracking,-.035em);margin:0;font-weight:650;white-space:nowrap;}
 .nl-heading h1 small {font-size:14px;color:var(--zt-muted);background:var(--zt-quiet);padding:4px 8px;border-radius:8px;vertical-align:middle;}
 .nl-heading>div {flex-wrap:wrap;justify-content:flex-end;}
 .nl-toolbar {gap:8px;}
