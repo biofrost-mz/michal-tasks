@@ -318,13 +318,19 @@ export default function NoteDialogs({
                 </button>
               </Field>
               {tagsOpen && (
-                <Dialog open title="Štítky" onClose={() => setTagsOpen(false)}>
+                <Dialog
+                  open
+                  title="Štítky"
+                  subtitle={note?.title || undefined}
+                  className="zt-tags-dialog"
+                  onClose={() => setTagsOpen(false)}
+                >
                   <TagsPickerSheet
                     tags={availableTags}
                     selectedIds={availableTags.filter((t) => noteTags.some((nt) => foldNote(nt) === foldNote(t.name))).map((t) => t.id)}
                     canEditContent={canEdit}
                     doneLabel="Hotovo"
-                    onCreateTag={onCreateTag ? async name => {await onCreateTag(name); if (!noteTags.some(t => foldNote(t) === foldNote(name))) onUpdateNote?.({tags:[...noteTags,name]});} : undefined}
+                    onCreateTag={onCreateTag ? async (name, color) => {await onCreateTag(name, color); if (!noteTags.some(t => foldNote(t) === foldNote(name))) onUpdateNote?.({tags:[...noteTags,name]});} : undefined}
                     onToggleTag={(id) => {
                       const tagName = availableTags.find(t => t.id === id)?.name;
                       if (!tagName || !canEdit) return;

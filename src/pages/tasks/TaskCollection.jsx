@@ -588,6 +588,8 @@ export default function TaskCollection() {
       </div>
       <Dialog
         open={!!dialog}
+        className={kind === "tags" ? "zt-tags-dialog" : ""}
+        subtitle={kind === "tags" ? task?.title : undefined}
         title={
           kind === "column"
             ? columns[column] || "Název"
@@ -822,7 +824,7 @@ export default function TaskCollection() {
               ))}
             </>
           )}
-          {task && kind !== "more" && <strong>{task.title}</strong>}
+          {task && kind !== "more" && kind !== "tags" && <strong>{task.title}</strong>}
           {kind === "focus" && task && (
             <>
               <FocusTimer storageKey={scope + ":" + task.id} />
@@ -985,7 +987,7 @@ export default function TaskCollection() {
                     : [...current.tagIds, tagId],
                 }))
               }
-              onCreateTag={(name) => {
+              onCreateTag={(name, chosenColor) => {
                 if (!canEditContent) return;
                 const trimmed = name.trim();
                 if (!trimmed) return;
@@ -1002,7 +1004,7 @@ export default function TaskCollection() {
                   "#e11d48", "#db2777", "#c084fc", "#6366f1", "#3b82f6",
                   "#06b6d4", "#14b8a6", "#10b981", "#f59e0b", "#f97316",
                 ];
-                const color = palette[Math.floor(Math.random() * palette.length)];
+                const color = chosenColor || palette[Math.floor(Math.random() * palette.length)];
                 const created = app.addTag({ name: trimmed, color });
                 if (created?.id) {
                   edit(task.id, (current) => ({

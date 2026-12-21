@@ -329,7 +329,13 @@ function QuickTodoCard({ todo, onArchive, onDelete, onPromote, isPromoting = fal
             </div>
           </div>
           {editTagsOpen && (
-            <Dialog open title="Štítky" onClose={() => setEditTagsOpen(false)}>
+            <Dialog
+              open
+              title="Štítky"
+              subtitle={editText?.trim() || todo?.text}
+              className="zt-tags-dialog"
+              onClose={() => setEditTagsOpen(false)}
+            >
               <TagsPickerSheet
                 tags={tagOptions}
                 selectedIds={tagOptions
@@ -337,10 +343,10 @@ function QuickTodoCard({ todo, onArchive, onDelete, onPromote, isPromoting = fal
                   .map((tg) => tg.id)}
                 canEditContent={canEdit}
                 onToggleTag={(tagName) => toggleEditTag(tagName)}
-                onCreateTag={(name) => {
+                onCreateTag={(name, color) => {
                   const trimmed = name.trim();
                   if (!trimmed || !canEdit) return;
-                  onCreateTag?.(trimmed);
+                  onCreateTag?.(trimmed, color);
                   if (!currentTags.some((n) => fold(n) === fold(trimmed))) {
                     setEditTags([...currentTags, trimmed].join(", "));
                   }
@@ -730,13 +736,13 @@ function QuickTodosWorkspace() {
   const rawActive = quickTodos.filter((q) => !q.done);
   const archived = quickTodos.filter((q) => q.done);
 
-  const createWorkspaceTagIfMissing = (name) => {
+  const createWorkspaceTagIfMissing = (name, chosenColor) => {
     const trimmed = name.trim();
     if (!trimmed || !canEditContent) return;
     const exists = tags.some((tg) => fold(tg.name) === fold(trimmed));
     if (!exists && addTag) {
       const palette = ["#e11d48", "#db2777", "#c084fc", "#6366f1", "#3b82f6", "#06b6d4", "#14b8a6", "#10b981", "#f59e0b", "#f97316"];
-      addTag({ name: trimmed, color: palette[Math.floor(Math.random() * palette.length)] });
+      addTag({ name: trimmed, color: chosenColor || palette[Math.floor(Math.random() * palette.length)] });
     }
   };
   const allQuickTags = React.useMemo(() => {
@@ -1013,6 +1019,8 @@ function QuickTodosWorkspace() {
         <Dialog
           open
           title={detailField}
+          className={detailField === "Štítky" ? "zt-tags-dialog" : ""}
+          subtitle={detailField === "Štítky" ? (input?.trim() || undefined) : undefined}
           onClose={() => setDetailField("")}
           footer={detailField === "Štítky" ? undefined : (
             <div className="qq-dialog-split-foot">
@@ -1074,13 +1082,13 @@ function QuickTodosWorkspace() {
                   const exists = current.some((n) => fold(n) === fold(tagName));
                   setTagsRaw((exists ? current.filter((n) => fold(n) !== fold(tagName)) : [...current, tagName]).join(", "));
                 }}
-                onCreateTag={(name) => {
+                onCreateTag={(name, chosenColor) => {
                   const trimmed = name.trim();
                   if (!trimmed || !canEditContent) return;
                   const exists = tags.some((tg) => fold(tg.name) === fold(trimmed));
                   if (!exists && addTag) {
                     const palette = ["#e11d48", "#db2777", "#c084fc", "#6366f1", "#3b82f6", "#06b6d4", "#14b8a6", "#10b981", "#f59e0b", "#f97316"];
-                    addTag({ name: trimmed, color: palette[Math.floor(Math.random() * palette.length)] });
+                    addTag({ name: trimmed, color: chosenColor || palette[Math.floor(Math.random() * palette.length)] });
                   }
                   const current = uniqueTags(tagsRaw.split(","));
                   if (!current.some((n) => fold(n) === fold(trimmed))) {
@@ -1173,7 +1181,7 @@ function QuickTodosWorkspace() {
             </div>
           </div>
           {filterTagsOpen && (
-            <Dialog open title="Štítky" onClose={() => setFilterTagsOpen(false)}>
+            <Dialog open title="Štítky" className="zt-tags-dialog" onClose={() => setFilterTagsOpen(false)}>
               <TagsPickerSheet
                 tags={allQuickTags}
                 selectedIds={filterTag === "all" ? [] : [filterTag]}

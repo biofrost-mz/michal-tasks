@@ -2182,7 +2182,7 @@ function NotesWorkspace() {
       notes={notes}
       projects={projects}
       tasks={tasks}
-      onCreateTag={canEditContent ? name => createGlobalTag({name,color:getRandomTagColor()}) : undefined}
+      onCreateTag={canEditContent ? (name, color) => createGlobalTag({name, color: color || getRandomTagColor()}) : undefined}
       onAction={action => {setNoteDialog("");noteAction(action,selNote)}}
       tags={globalTags}
       prefs={prefs}

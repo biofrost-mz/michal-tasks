@@ -525,7 +525,7 @@ function TaskDrawerContent() {
     });
     if (!result?.ok) toast("Změnu štítku se nepodařilo potvrdit.", "error");
   };
-  const createTagInSheet = (name) => {
+  const createTagInSheet = (name, chosenColor) => {
     const trimmed = name.trim();
     if (!trimmed || !canEditContent) return;
     const match = tags.find((tg) => tg.name.trim().toLowerCase() === trimmed.toLowerCase());
@@ -537,8 +537,8 @@ function TaskDrawerContent() {
       "#e11d48", "#db2777", "#c084fc", "#6366f1", "#3b82f6",
       "#06b6d4", "#14b8a6", "#10b981", "#f59e0b", "#f97316",
     ];
-    const randomColor = BRAND_COLORS[Math.floor(Math.random() * BRAND_COLORS.length)];
-    const newTg = addTag({ name: trimmed, color: randomColor });
+    const color = chosenColor || BRAND_COLORS[Math.floor(Math.random() * BRAND_COLORS.length)];
+    const newTg = addTag({ name: trimmed, color });
     if (newTg) {
       s({ tagIds: [...(task.tagIds || []), newTg.id] });
       toast("Tag vytvořen a přiřazen", "success");
@@ -1487,7 +1487,13 @@ function TaskDrawerContent() {
               )}
             </DetailSheet>
 
-            <DetailSheet open={detailModal === "tags"} title="Štítky" className="td-sheet-scroll" onClose={() => setDetailModal("")}>
+            <DetailSheet
+              open={detailModal === "tags"}
+              title="Štítky"
+              subtitle={task?.title}
+              className="td-sheet-scroll td-tags-sheet-modal"
+              onClose={() => setDetailModal("")}
+            >
               <TagsPickerSheet
                 task={task}
                 tags={tags}

@@ -109,7 +109,7 @@ export default function FiltersDialog({
       </div>
 
       {tagsOpen && (
-        <Dialog open title="Štítky" onClose={() => setTagsOpen(false)}>
+        <Dialog open title="Štítky" className="zt-tags-dialog" onClose={() => setTagsOpen(false)}>
           <TagsPickerSheet
             tags={tagOptions}
             selectedIds={draft.tag === "all" ? [] : tagOptions.filter((t) => foldNote(t.name) === foldNote(draft.tag)).map((t) => t.id)}

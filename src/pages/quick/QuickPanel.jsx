@@ -436,7 +436,7 @@ export default function QuickPanel({
       </div>
 
       {tagsOpen && (
-        <Dialog open title="Štítky" onClose={() => setTagsOpen(false)}>
+        <Dialog open title="Štítky" subtitle={input?.trim() || undefined} className="zt-tags-dialog" onClose={() => setTagsOpen(false)}>
           <TagsPickerSheet
             tags={tags}
             selectedIds={tags
@@ -447,10 +447,10 @@ export default function QuickPanel({
               const exists = currentTags.some((n) => fold(n) === fold(tagName));
               setTagsRaw?.((exists ? currentTags.filter((n) => fold(n) !== fold(tagName)) : [...currentTags, tagName]).join(", "));
             }}
-            onCreateTag={(name) => {
+            onCreateTag={(name, color) => {
               const trimmed = name.trim();
               if (!trimmed || !canEdit) return;
-              onCreateTag?.(trimmed);
+              onCreateTag?.(trimmed, color);
               if (!currentTags.some((n) => fold(n) === fold(trimmed))) {
                 setTagsRaw?.([...currentTags, trimmed].join(", "));
               }

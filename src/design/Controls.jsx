@@ -151,7 +151,9 @@ export function Dialog({
   open,
   onClose,
   title,
+  subtitle,
   description,
+  className = "",
   children,
   footer,
   initialFocus,
@@ -170,7 +172,7 @@ export function Dialog({
         <Modal.Portal container={host}>
           <Modal.Overlay className="zt-overlay" />
           <Modal.Content
-            className="zt-dialog"
+            className={className ? `zt-dialog ${className}` : "zt-dialog"}
             {...(!description ? { "aria-describedby": undefined } : {})}
             onOpenAutoFocus={(e) => {
               previous.current = document.activeElement;
@@ -186,7 +188,15 @@ export function Dialog({
             }}
           >
             <div className="zt-heading">
-              <Modal.Title>{title}</Modal.Title>
+              {subtitle ? (
+                <div className="zt-title-inline">
+                  <Modal.Title>{title}</Modal.Title>
+                  <span className="zt-title-slash" aria-hidden="true">/</span>
+                  <span className="zt-title-context" title={subtitle}>{subtitle}</span>
+                </div>
+              ) : (
+                <Modal.Title>{title}</Modal.Title>
+              )}
               <Modal.Close asChild>
                 <IconButton label="Zavřít" icon={X} />
               </Modal.Close>

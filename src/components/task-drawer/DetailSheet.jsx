@@ -8,6 +8,7 @@ import { X } from "lucide-react";
 export default function DetailSheet({
   open,
   title,
+  subtitle,
   onClose,
   footer,
   className = "",
@@ -78,7 +79,15 @@ export default function DetailSheet({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="td-sheet-head">
-          <h3>{title}</h3>
+          {subtitle ? (
+            <div className="td-sheet-title-inline">
+              <h3>{title}</h3>
+              <span className="td-sheet-slash" aria-hidden="true">/</span>
+              <span className="td-sheet-context" title={subtitle}>{subtitle}</span>
+            </div>
+          ) : (
+            <h3>{title}</h3>
+          )}
           <button
             type="button"
             className="td-sheet-close"
