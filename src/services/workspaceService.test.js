@@ -16,6 +16,7 @@ import {
   seedIfEmpty,
   sid,
   updateMemberRole,
+  updateWorkspaceIdentity,
 } from "./workspaceService.js";
 
 const mocks = vi.hoisted(() => {
@@ -421,5 +422,31 @@ describe("workspaceService queries, members, validation & lifecycle", () => {
     // Error on count query -> throws
     mocks.query.eq.mockResolvedValueOnce({ count: null, error: { message: "count fail" } });
     await expect(seedIfEmpty("user-1", wsId)).rejects.toEqual({ message: "count fail" });
+  });
+
+  it("updateWorkspaceIdentity kontroluje roli owner, sanitizuje hodnoty a přežije chybějící sloupec", async () => {
+    await expect(
+      updateWorkspaceIdentity("ws-1", { theme: 1, mark: 7, pattern: 0, hex: "#00783d", description: "A" }, "member"),
+    ).rejects.toThrow(/owner/i);
+
+    mocks.query.eq.mockResolvedValueOnce({ error: null });
+    await expect(
+      updateWorkspaceIdentity(
+        "ws-1",
+        { theme: 99, mark: 12, pattern: 1, hex: "invalid", description: "x".repeat(200) },
+        "owner",
+      ),
+    ).resolves.toEqual({
+      synced: true,
+      identity: { theme: 0, mark: 12, pattern: 1, hex: "", description: "x".repeat(120) },
+    });
+
+    mocks.query.eq.mockResolvedValueOnce({ error: { code: "42703", message: 'column "identity" does not exist' } });
+    await expect(
+      updateWorkspaceIdentity("ws-1", { theme: 2, mark: 3, pattern: 0, hex: "#49e68a", description: "Ok" }, "owner"),
+    ).resolves.toEqual({
+      synced: false,
+      identity: { theme: 2, mark: 3, pattern: 0, hex: "#49e68a", description: "Ok" },
+    });
   });
 });

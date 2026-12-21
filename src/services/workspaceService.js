@@ -88,6 +88,29 @@ export async function renameWorkspace(workspaceId, name, currentUserRole = "view
   return trimmed;
 }
 
+function isMissingColumnError(error) {
+  return error?.code === "42703" || error?.code === "PGRST204" ||
+    /column .*identity/i.test(error?.message || "");
+}
+
+export async function updateWorkspaceIdentity(workspaceId, identity, currentUserRole = "viewer") {
+  if (!canEditWorkspace(currentUserRole)) throw new Error("Identitu workspace může měnit jen owner.");
+  if (!identity || typeof identity !== "object") throw new Error("Neplatná identita workspace.");
+  const payload = {
+    theme: Number.isInteger(identity.theme) && identity.theme >= 0 && identity.theme < 6 ? identity.theme : 0,
+    mark: Number.isInteger(identity.mark) && identity.mark >= 0 && identity.mark < 18 ? identity.mark : 0,
+    pattern: [0, 1, 2].includes(identity.pattern) ? identity.pattern : 0,
+    hex: typeof identity.hex === "string" && /^#[a-f0-9]{6}$/i.test(identity.hex) ? identity.hex : "",
+    description: typeof identity.description === "string" ? identity.description.slice(0, 120) : "",
+  };
+  const { error } = await supabase.from("workspaces").update({ identity: payload }).eq("id", workspaceId);
+  if (error) {
+    if (isMissingColumnError(error)) return { synced: false, identity: payload };
+    throw error;
+  }
+  return { synced: true, identity: payload };
+}
+
 export async function updateMemberRole(workspaceId, memberUserId, role, currentUserRole = "viewer", currentTargetRole = "viewer") {
   const nextRole = assertMemberWriteRole(role);
   if (!canChangeMemberRole(currentUserRole, currentTargetRole) || !canChangeMemberRole(currentUserRole, nextRole)) {
