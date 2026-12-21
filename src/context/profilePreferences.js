@@ -141,7 +141,11 @@ export async function saveLocal(key, base, next) {
     if (!current) return "error";
     if (equal(current, value)) return "ok";
     if (!equal(current, base)) return "conflict";
-    return (await writeSettings(key, value)).ok ? "ok" : "error";
+    const saved = (await writeSettings(key, value)).ok;
+    if (saved && typeof window !== "undefined") {
+      window.dispatchEvent(new Event("zentero:profile-updated"));
+    }
+    return saved ? "ok" : "error";
   };
   try {
     return await (globalThis.navigator?.locks?.request

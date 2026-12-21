@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ChevronDown, LogOut, Moon, Search, Settings, Shield, Sun, User } from "lucide-react";
 import { useApp } from "../context/AppContext.jsx";
 import Bell from "./Bell.jsx";
@@ -7,6 +7,8 @@ import { returnPointFor } from "../navigation/model.js";
 import { clearReturn, useReturnPoint } from "../navigation/returnStore.js";
 import SpaceMenu from "./SpaceMenu.jsx";
 import { SpaceTile, initials, useDismiss } from "./parts.jsx";
+import { keyFor, readLocal } from "../context/profilePreferences.js";
+import { Face } from "../pages/ProfileArt.jsx";
 
 /** Tlačítko „← Zpět na …“ po skoku z hledání nebo upozornění (jen stejný účet a prostor). */
 export function ReturnChip({ navigate, compact = false }) {
@@ -56,11 +58,31 @@ function UserMenu({ open, close, trigger, navigate }) {
 export default function TopBar({ navigate }) {
   const { workspaces, activeWorkspaceId, loaded, setCmdOpen, dk, setDk, workspaceMembers, userId, userEmail } = useApp();
   const [pop, setPop] = useState(null);
+  const [profileArt, setProfileArt] = useState(7);
   const spaceRef = useRef(null);
   const userRef = useRef(null);
   const space = workspaces.find((w) => w.id === activeWorkspaceId);
   const me = workspaceMembers?.find((m) => m.userId === userId);
   const close = () => setPop(null);
+
+  useEffect(() => {
+    if (!userId || !activeWorkspaceId) return undefined;
+    let active = true;
+    const load = () => {
+      readLocal(keyFor(userId, activeWorkspaceId)).then((prefs) => {
+        if (active && prefs && Number.isInteger(prefs.art)) setProfileArt(prefs.art);
+      });
+    };
+    load();
+    window.addEventListener("zentero:profile-updated", load);
+    window.addEventListener("storage", load);
+    return () => {
+      active = false;
+      window.removeEventListener("zentero:profile-updated", load);
+      window.removeEventListener("storage", load);
+    };
+  }, [userId, activeWorkspaceId]);
+  const effectiveArt = userId && activeWorkspaceId ? profileArt : 7;
 
   return (
     <header className="zs-top">
@@ -87,9 +109,11 @@ export default function TopBar({ navigate }) {
           </button>
           <Bell navigate={navigate} />
           <div className="zs-anchor">
-            <button ref={userRef} type="button" className="zs-avatar" aria-label="Účet a nastavení" aria-haspopup="dialog"
+            <button ref={userRef} type="button" className={`zs-avatar${effectiveArt < 7 ? " has-face" : ""}`} aria-label="Účet a nastavení" aria-haspopup="dialog"
               aria-expanded={pop === "user"} onClick={() => setPop(pop === "user" ? null : "user")}>
-              {initials(me?.displayName || userEmail)}
+              {effectiveArt >= 0 && effectiveArt < 7
+                ? <Face p={{ art: effectiveArt }} size={34} />
+                : initials(me?.displayName || userEmail)}
             </button>
             <UserMenu open={pop === "user"} close={close} trigger={userRef} navigate={navigate} />
           </div>

@@ -248,9 +248,14 @@
   font-size: 13px;
 }
 .zs-avatar {
-  display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: none; cursor: pointer;
+  display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: none; cursor: pointer; overflow: hidden; padding: 0;
   background: color-mix(in srgb, var(--zt-action, var(--accent)) 22%, var(--zt-panel, var(--surface)));
   color: var(--zt-action, var(--accent)); font: 800 14px var(--zt-font, inherit);
+}
+.zs-avatar.has-face svg {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 .zs-return {
   display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 999px; flex: none;
