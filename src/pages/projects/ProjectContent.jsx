@@ -19,6 +19,7 @@ import {
   Tags,
 } from "lucide-react";
 import QuickAdd from "../../components/QuickAdd.jsx";
+import DueDatePicker from "./DueDatePicker.jsx";
 import ProjectAssistant from "./ProjectAssistant.jsx";
 import {
   getRelatedNotes,
@@ -98,26 +99,7 @@ function Add({ app, p, status = "todo", close }) {
         disabled={busy}
         onChange={(e) => setTitle(e.target.value)}
       />
-      <label className="pj-date" data-empty={!date || undefined}>
-        <CalendarDays size={16} aria-hidden="true" />
-        <span aria-hidden="true">
-          {date
-            ? formatDate(date, {
-                weekday: "short",
-                day: "numeric",
-                month: "numeric",
-              })
-            : "Termín"}
-        </span>
-        <input
-          aria-label="Termín"
-          type="date"
-          onClick={openNativeDatePicker}
-          disabled={busy}
-          value={date}
-          onChange={(e) => setDate(e.target.value)}
-        />
-      </label>
+      <DueDatePicker value={date} onChange={setDate} disabled={busy} />
       <Button
         type="submit"
         aria-label="Přidat úkol"
