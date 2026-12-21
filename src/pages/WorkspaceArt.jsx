@@ -1,6 +1,18 @@
 import { useId } from "react";
-import { Aperture, Orbit, Layers, Mountain, Sparkles } from "lucide-react";
-export const marks = ["Forma", "Clona", "Oběžnice", "Vrstvy", "Hory", "Jiskra"];
+import {
+  Aperture, BookOpen, Briefcase, Code2, Compass, Flame, Globe, Heart, Home,
+  Layers, Mountain, Orbit, Palette, Rocket, Shield, Sparkles, Zap,
+} from "lucide-react";
+export const marks = [
+  "Forma", "Clona", "Oběžnice", "Vrstvy", "Hory", "Jiskra",
+  "Práce", "Start", "Kód", "Kompas", "Domov", "Energie",
+  "Osobní", "Design", "Poznámky", "Web", "Rychlost", "Štít",
+];
+const MARK_ICONS = [
+  null, Aperture, Orbit, Layers, Mountain, Sparkles,
+  Briefcase, Rocket, Code2, Compass, Home, Flame,
+  Heart, Palette, BookOpen, Globe, Zap, Shield,
+];
 export const variants = [
   ["Smaragd", "#042d28", "#086048", "#0bb981", "#8bffc6", "#e3ff76"],
   ["Safír", "#0c214e", "#124297", "#3784fd", "#68eefb", "#d8ffc5"],
@@ -9,14 +21,15 @@ export const variants = [
   ["Med", "#3e260e", "#8b4b10", "#f0941a", "#ffda55", "#fff6ad"],
   ["Grafit", "#141b29", "#343e51", "#62768a", "#bcc7d6", "#fcfdfc"],
 ];
-export function Mark({ id }) {
-  const Icon = [null, Aperture, Orbit, Layers, Mountain, Sparkles][id];
-  if (Icon) return <Icon size={34} strokeWidth={2.2} />;
+export function Mark({ id, size = 34 }) {
+  const Icon = MARK_ICONS[id];
+  if (Icon) return <Icon size={size} strokeWidth={size <= 18 ? 2.1 : 2.2} aria-hidden="true" />;
+  const svgSize = size === 34 ? 48 : size;
   return (
     <svg
       viewBox="0 0 64 64"
-      width="48"
-      height="48"
+      width={svgSize}
+      height={svgSize}
       fill="currentColor"
       aria-hidden="true"
     >

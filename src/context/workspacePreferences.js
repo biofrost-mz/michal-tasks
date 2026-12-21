@@ -90,7 +90,8 @@ export function validSettings(s) {
     Object.keys(defaults.features).every(
       (k) => typeof s.features[k] === "boolean",
     ) &&
-    [i.theme, i.mark].every((v) => Number.isInteger(v) && v >= 0 && v < 6) &&
+    Number.isInteger(i.theme) && i.theme >= 0 && i.theme < 6 &&
+    Number.isInteger(i.mark) && i.mark >= 0 && i.mark < 18 &&
     [0, 1, 2].includes(i.pattern) &&
     text(i.description, 120) &&
     text(i.hex, 7) &&

@@ -4,6 +4,10 @@ import {
   Shield, Tags, User, Users, Zap,
 } from "lucide-react";
 
+import { useApp } from "../context/AppContext.jsx";
+import { useSpaceSettings } from "../context/workspacePreferences.js";
+import { Mark, variants } from "../pages/WorkspaceArt.jsx";
+
 export const NAV_ICONS = {
   "layout-grid": LayoutGrid,
   zap: Zap,
@@ -38,10 +42,27 @@ export function initials(name) {
 }
 
 export function SpaceTile({ space, size = 24 }) {
+  const { userId } = useApp();
+  const { value } = useSpaceSettings(userId, space?.id, Boolean(userId && space?.id));
+  const identity = value?.identity;
+  const customColor = identity?.hex && /^#[0-9a-f]{6}$/i.test(identity.hex)
+    ? identity.hex
+    : identity && identity.theme > 0
+      ? variants[identity.theme]?.[3]
+      : identity?.theme === 0 && (identity.mark > 0 || identity.description || identity.pattern > 0)
+        ? variants[0][3]
+        : null;
+  const hasCustomMark = identity && Number.isInteger(identity.mark) && identity.mark >= 0 &&
+    (identity.mark > 0 || Boolean(customColor));
+
+  const bg = customColor || spaceColor(space?.id);
+  const fg = customColor ? "#ffffff" : "#10121b";
   return (
     <span className="zs-tile" aria-hidden="true"
-      style={{ width: size, height: size, background: spaceColor(space?.id), fontSize: Math.round(size * 0.42) }}>
-      {initials(space?.name)}
+      style={{ width: size, height: size, background: bg, color: fg, fontSize: Math.round(size * 0.42) }}>
+      {hasCustomMark
+        ? <Mark id={identity.mark} size={Math.max(12, Math.round(size * 0.62))} />
+        : initials(space?.name)}
     </span>
   );
 }
