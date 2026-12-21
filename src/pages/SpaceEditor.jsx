@@ -19,6 +19,7 @@ import {
 import { Notice } from "../design/Feedback.jsx";
 import { Button, Input } from "../components/ui/index.js";
 import { Art, Mark, marks, variants } from "./WorkspaceArt.jsx";
+import { updateWorkspaceIdentity } from "../services/workspaceService.js";
 import {
   capacityLimit,
   week,
@@ -469,8 +470,9 @@ function Identity({ name, setName, p, patch, owner }) {
         />
       </div>
       <small>
-        {owner ? "Název se změní všem členům. " : ""}Symbol, barva a popis platí
-        jen tady v prohlížeči.
+        {owner
+          ? "Název, symbol, barva a popis se ukládají do prostoru pro všechna zařízení."
+          : "Symbol, barva a popis platí jen tady v prohlížeči."}
       </small>
     </>
   );
@@ -562,6 +564,9 @@ export default function SpaceEditor({
         ) {
           await app.renameWorkspace(name.trim());
           renamed = true;
+        }
+        if (kind === "identity" && app.workspaceRole === "owner") {
+          await updateWorkspaceIdentity(space.id, p, app.workspaceRole);
         }
         const result = await save(base, next);
         if (result !== "ok") {

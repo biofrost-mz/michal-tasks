@@ -36,6 +36,7 @@ export function normalizeWorkspace(m) {
     id: m.workspaces.id,
     name: m.workspaces.name,
     role: m.role,
+    identity: m.workspaces.identity ?? null,
     createdAt: m.workspaces.created_at ? new Date(m.workspaces.created_at).getTime() : Date.now(),
   };
 }
@@ -43,13 +44,14 @@ export function normalizeWorkspace(m) {
 export async function fetchWorkspaces(userId) {
   const { data, error } = await supabase
     .from("workspace_members")
-    .select("role, joined_at, workspaces(id, name, created_at, created_by)")
+    .select("role, joined_at, workspaces(id, name, created_at, created_by, identity)")
     .eq("user_id", userId);
   if (error) throw error;
   return (data || []).map((m) => ({
     id: m.workspaces.id,
     name: m.workspaces.name,
     role: m.role,
+    identity: m.workspaces.identity ?? null,
     createdAt: m.workspaces.created_at ? new Date(m.workspaces.created_at).getTime() : Date.now(),
   }));
 }

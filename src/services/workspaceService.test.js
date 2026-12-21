@@ -252,6 +252,7 @@ describe("workspaceService queries, members, validation & lifecycle", () => {
       id: "ws-1",
       name: "Osobní",
       role: "owner",
+      identity: null,
       createdAt: new Date("2026-06-01T10:00:00Z").getTime(),
     });
 

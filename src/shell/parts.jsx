@@ -44,7 +44,9 @@ export function initials(name) {
 export function SpaceTile({ space, size = 24 }) {
   const { userId } = useApp();
   const { value } = useSpaceSettings(userId, space?.id, Boolean(userId && space?.id));
-  const identity = value?.identity;
+  const identity = value?.identity && (value.identity.mark > 0 || value.identity.theme > 0 || value.identity.hex || value.identity.description || value.identity.pattern > 0)
+    ? value.identity
+    : space?.identity || value?.identity;
   const customColor = identity?.hex && /^#[0-9a-f]{6}$/i.test(identity.hex)
     ? identity.hex
     : identity && identity.theme > 0
