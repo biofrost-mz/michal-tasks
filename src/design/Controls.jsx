@@ -133,7 +133,30 @@ export function Select({
                   value={o.value}
                   disabled={o.disabled}
                 >
-                  <Menu.ItemText>{o.label}</Menu.ItemText>
+                  <Menu.ItemText>
+                    {o.icon || o.dot ? (
+                      <span className="zt-option-content">
+                        {o.icon ? (
+                          <span
+                            className="zt-option-icon"
+                            style={o.color ? { color: o.color } : undefined}
+                            aria-hidden="true"
+                          >
+                            {o.icon}
+                          </span>
+                        ) : (
+                          <span
+                            className="zt-option-dot"
+                            style={{ background: o.dot }}
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span className="zt-option-label">{o.label}</span>
+                      </span>
+                    ) : (
+                      o.label
+                    )}
+                  </Menu.ItemText>
                   <Menu.ItemIndicator>
                     <Check />
                   </Menu.ItemIndicator>

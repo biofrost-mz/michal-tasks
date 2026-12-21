@@ -1,5 +1,5 @@
 import { openNativeDatePicker } from "../../utils/openNativeDatePicker.js";
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useMemo } from "react";
 import {
   List,
   LayoutGrid,
@@ -9,14 +9,28 @@ import {
   Plus,
   ChevronDown,
   CalendarDays,
+  CalendarOff,
   AlarmClock,
+  AlertCircle,
   ArrowUp,
+  ArrowUpDown,
   ArrowDown,
+  CheckCircle2,
+  Clock,
+  Flag,
+  Folder,
+  Inbox,
+  Layers,
   Star,
+  Sun,
+  Tag,
+  Timer,
   Copy,
   Trash2,
   Sparkles,
   Search,
+  User,
+  Users,
   X,
 } from "lucide-react";
 import { useApp } from "../../context/AppContext.jsx";
@@ -42,6 +56,7 @@ import {
 } from "./collection.js";
 import { Planner, FocusTimer } from "./Planner.jsx";
 import TaskEntry from "./TaskEntry.jsx";
+import { ProjectIcon } from "../projects/ProjectArt.jsx";
 import "./collection.css";
 import PageLoading from "../../components/states/PageLoading.jsx";
 
@@ -55,6 +70,12 @@ const tabs = {
   today: "Dnes",
   waiting: "Čekám",
   done: "Hotovo",
+};
+const tabIcons = {
+  active: Layers,
+  today: Sun,
+  waiting: Clock,
+  done: CheckCircle2,
 };
 const labels = (objects) =>
   Object.fromEntries(
@@ -135,6 +156,9 @@ export default function TaskCollection() {
     status: normalizeStatus(tasksPageFilter || "active"),
   });
   const [dialog, show] = useState(null);
+  const [filterTab, setFilterTab] = useState("filters");
+  const tabsRef = useRef(null);
+  const sliderRef = useRef(null);
   const [column, setColumn] = useState("title");
   const [day, choose] = useState("");
   const [collapsed, collapse] = useState([]);
@@ -209,6 +233,7 @@ export default function TaskCollection() {
     setName(task?.title || "");
     setDate(task?.dueDate || "");
     setNewStep("");
+    if (kind === "filters") setFilterTab("filters");
     show({ kind, id });
   };
   const close = () => { setNewStep(""); show(null); };
@@ -253,6 +278,86 @@ export default function TaskCollection() {
     (t) =>
       (!day || t.dueDate === day) && matches(t, filter, today, search, lookup),
   );
+  const richOptions = (key, dict) => {
+    const projectMap = Object.fromEntries(projects.map((p) => [p.id, p]));
+    const tagMap = Object.fromEntries(tags.map((t) => [t.id, t]));
+    return Object.entries(dict).map(([value, label]) => {
+      if (key === "status") {
+        if (value === "active") return { value, label, icon: <Layers size={14} />, color: "#00783D" };
+        if (value === "today") return { value, label, icon: <Sun size={14} />, color: "#0EA5E9" };
+        if (value === "waiting") return { value, label, icon: <Clock size={14} />, color: "#F59E0B" };
+        if (value === "done") return { value, label, icon: <CheckCircle2 size={14} />, color: "#10B981" };
+        if (value === "all") return { value, label, icon: <Layers size={14} /> };
+        const st = STATUSES[value];
+        return st ? { value, label, dot: st.color } : { value, label };
+      }
+      if (key === "priority") {
+        if (value === "all") return { value, label, icon: <Flag size={14} /> };
+        if (value === "none") return { value, label, icon: <Flag size={14} />, color: "var(--zt-muted)" };
+        const pr = PRIORITIES[value];
+        return { value, label, icon: <Flag size={14} />, color: pr?.color };
+      }
+      if (key === "project") {
+        if (value === "all") return { value, label, icon: <Folder size={14} /> };
+        if (value === "inbox") return { value, label, icon: <Inbox size={14} />, color: "var(--zt-muted)" };
+        const p = projectMap[value];
+        return {
+          value,
+          label,
+          icon: p?.icon ? <ProjectIcon icon={p.icon} size={13} /> : undefined,
+          dot: !p?.icon ? (p?.color || "var(--zt-action)") : undefined,
+          color: p?.color || undefined,
+        };
+      }
+      if (key === "person") {
+        if (value === "all") return { value, label, icon: <Users size={14} /> };
+        if (value === "none") return { value, label, icon: <User size={14} />, color: "var(--zt-muted)" };
+        return { value, label, icon: <User size={14} /> };
+      }
+      if (key === "tag") {
+        if (value === "all") return { value, label, icon: <Tag size={14} /> };
+        const tg = tagMap[value];
+        return { value, label, dot: tg?.color || "var(--zt-action)" };
+      }
+      if (key === "date") {
+        if (value === "all") return { value, label, icon: <CalendarDays size={14} /> };
+        if (value === "today") return { value, label, icon: <Sun size={14} />, color: "#0EA5E9" };
+        if (value === "soon") return { value, label, icon: <Clock size={14} />, color: "#F59E0B" };
+        if (value === "week") return { value, label, icon: <CalendarDays size={14} />, color: "#00783D" };
+        if (value === "overdue") return { value, label, icon: <AlertCircle size={14} />, color: "#EF4444" };
+        if (value === "no-date") return { value, label, icon: <CalendarOff size={14} />, color: "var(--zt-muted)" };
+      }
+      if (key === "minutes") {
+        return { value, label, icon: <Timer size={14} /> };
+      }
+      if (key === "group") {
+        return { value, label, icon: value === "project" ? <Folder size={14} /> : value === "date" ? <CalendarDays size={14} /> : <Layers size={14} /> };
+      }
+      if (key === "sort") {
+        return { value, label, icon: <ArrowUpDown size={14} /> };
+      }
+      return { value, label };
+    });
+  };
+  useLayoutEffect(() => {
+    const syncSlider = () => {
+      const container = tabsRef.current;
+      const slider = sliderRef.current;
+      if (!container || !slider) return;
+      const activeBtn = container.querySelector('button[aria-pressed="true"]');
+      if (!activeBtn) {
+        slider.style.opacity = "0";
+        return;
+      }
+      slider.style.opacity = "1";
+      slider.style.width = `${activeBtn.offsetWidth}px`;
+      slider.style.transform = `translateX(${activeBtn.offsetLeft - 4}px)`;
+    };
+    syncSlider();
+    window.addEventListener("resize", syncSlider);
+    return () => window.removeEventListener("resize", syncSlider);
+  }, [filter.status, base.length, view]);
+  const filterPrimaryKeys = ["status", "priority", "project", "person", "tag", "date"];
   const visible = base.filter((t) => fitsStatus(t, filter.status, today));
   const group =
     filter.group === "auto"
@@ -402,19 +507,25 @@ export default function TaskCollection() {
           <Planner {...{ app, lookup, open, today, day, choose }} task={main} />
         )}
         <div className="tc-tools">
-          <div className="tc-tabs">
-            {Object.entries(tabs).map(([key, label]) => (
-              <button
-                key={key}
-                aria-pressed={key === filter.status}
-                onClick={() => setTab(key)}
-              >
-                {label}
-                <small>
-                  {base.filter((t) => fitsStatus(t, key, today)).length}
-                </small>
-              </button>
-            ))}
+          <div className="tc-tabs" ref={tabsRef} role="tablist" aria-label="Stav úkolů">
+            <span className="tc-tabs-slider" ref={sliderRef} aria-hidden="true" />
+            {Object.entries(tabs).map(([key, label]) => {
+              const TabIcon = tabIcons[key];
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={key === filter.status}
+                  onClick={() => setTab(key)}
+                >
+                  {TabIcon && <TabIcon size={14} strokeWidth={2} aria-hidden="true" />}
+                  <span>{label}</span>
+                  <small>
+                    {base.filter((t) => fitsStatus(t, key, today)).length}
+                  </small>
+                </button>
+              );
+            })}
           </div>
           <div className="tc-buttons">
             {canEditContent && (
@@ -588,7 +699,13 @@ export default function TaskCollection() {
       </div>
       <Dialog
         open={!!dialog}
-        className={kind === "tags" ? "zt-tags-dialog" : ""}
+        className={
+          kind === "tags"
+            ? "zt-tags-dialog"
+            : kind === "filters"
+              ? "zt-filters-dialog"
+              : ""
+        }
         subtitle={kind === "tags" ? task?.title : undefined}
         title={
           kind === "column"
@@ -651,154 +768,258 @@ export default function TaskCollection() {
             </>
           )}
           {kind === "filters" && (
-            <>
-              <Field label="Hledat v úkolech">
-                <input
-                  type="search"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
-              </Field>
-              <div className="tc-fields">
-                {Object.entries(choices).map(([key, dict]) => (
-                  <Field
+            <div className="tc-fm">
+              <div className="tc-fm-tabs" role="tablist" aria-label="Sekce filtrů">
+                {[
+                  ["filters", "Filtry"],
+                  ["view", "Zobrazení"],
+                  ["saved", "Pohledy"],
+                ].map(([key, label]) => (
+                  <button
                     key={key}
-                    label={key === "tag" ? "Štítek" : fields[key]}
+                    type="button"
+                    role="tab"
+                    aria-selected={filterTab === key}
+                    className={filterTab === key ? "is-active" : ""}
+                    onClick={() => setFilterTab(key)}
                   >
-                    <Select
-                      value={filter[key].replace(/^-/, "")}
-                      onChange={(v) => {
-                        setFilter({ ...filter, [key]: v });
-                        collapse([]);
-                      }}
-                      options={options(dict)}
-                    />
-                  </Field>
+                    {label}
+                  </button>
                 ))}
               </div>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={filter.stale}
-                  onChange={(e) =>
-                    setFilter({ ...filter, stale: e.target.checked })
-                  }
-                />{" "}
-                Čekám alespoň tři dny od poslední změny
-              </label>
-              <details>
-                <summary>Sloupce a mobilní seznam</summary>
-                <Field label="Vedle názvu na telefonu">
-                  <Select
-                    options={[{ value: "auto", label: "Automaticky · priorita, termín pod názvem" }, ...options(columns)]}
-                    value={prefs.mobile || "auto"}
-                    onChange={(mobile) => save({ mobile })}
-                  />
-                </Field>
-                {order.map((key, i) => (
-                  <div className="tc-summary" key={key}>
-                    {columns[key]}
-                    <IconButton
-                      icon={ArrowUp}
-                      label={"Posunout výš · " + columns[key]}
-                      disabled={!i}
-                      onClick={() => {
-                        const next = [...order];
-                        next.splice(i, 1);
-                        next.splice(i - 1, 0, key);
-                        save({ order: next });
-                      }}
-                    />
-                  </div>
-                ))}
-              </details>
-              <details>
-                <summary>Uložené pohledy</summary>
-                {compatible.length > 0 && !prefs.imported && (
-                  <Button
-                    variant="secondary"
-                    onClick={() => {
-                      const imported = compatible.map((v) => ({
-                        title: v.label,
-                        view: "list",
-                        filter: {
-                          ...defaults,
-                          status: normalizeStatus(v.statusFilter || "active"),
-                          priority: v.priorityFilter || "all",
-                          project: v.projectFilter || "all",
-                          tag: v.tagFilter || "all",
-                          date: v.dateFilter || "all",
-                          sort: v.sortBy || "default",
-                        },
-                      }));
-                      save({
-                        imported: true,
-                        saved: [
-                          ...(prefs.saved || []),
-                          ...imported.filter(
-                            (v) =>
-                              !prefs.saved?.some(
-                                (item) => item.title === v.title,
-                              ),
-                          ),
-                        ],
-                      });
-                    }}
-                  >
-                    Převzít původní pohledy · {compatible.length}
-                  </Button>
-                )}
-                {prefs.saved?.map((v) => (
-                  <div key={v.title} className="tc-summary">
+
+              <div className="tc-fm-body">
+                {filterTab === "filters" && (
+                  <>
+                    <div className="tc-fm-search-wrap">
+                      <Search size={14} className="tc-fm-search-ico" aria-hidden="true" />
+                      <input
+                        type="search"
+                        className="tc-fm-search"
+                        placeholder="Hledat v úkolech…"
+                        aria-label="Hledat v úkolech"
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                      />
+                    </div>
+
+                    <div className="tc-fields">
+                      {filterPrimaryKeys.map((key) => (
+                        <Field
+                          key={key}
+                          label={key === "tag" ? "Štítek" : fields[key]}
+                        >
+                          <Select
+                            value={filter[key].replace(/^-/, "")}
+                            onChange={(v) => {
+                              setFilter({ ...filter, [key]: v });
+                              collapse([]);
+                            }}
+                            options={richOptions(key, choices[key])}
+                          />
+                        </Field>
+                      ))}
+                    </div>
+
+                    <Field label={fields.minutes}>
+                      <Select
+                        value={filter.minutes}
+                        onChange={(v) => {
+                          setFilter({ ...filter, minutes: v });
+                          collapse([]);
+                        }}
+                        options={richOptions("minutes", choices.minutes)}
+                      />
+                    </Field>
+
                     <button
-                      onClick={() => {
-                        setFilter({ ...defaults, ...v.filter });
-                        save({ view: v.view });
-                        choose("");
-                        collapse([]);
-                        close();
-                      }}
-                    >
-                      {v.title}
-                    </button>
-                    <IconButton
-                      icon={X}
-                      label="Odstranit pohled"
+                      type="button"
+                      className={`tc-fm-toggle ${filter.stale ? "is-on" : ""}`}
+                      role="switch"
+                      aria-checked={!!filter.stale}
                       onClick={() =>
-                        save({ saved: prefs.saved.filter((x) => x !== v) })
+                        setFilter({ ...filter, stale: !filter.stale })
                       }
-                    />
-                  </div>
-                ))}
-                <Field label="Název pohledu">
-                  <input
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                  />
-                </Field>
-                <Button disabled={!name.trim()} onClick={saveView}>
-                  Uložit pohled
-                </Button>
-              </details>
-              {canEditContent && (
-                <Button
-                  variant="secondary"
-                  onClick={() => {
-                    close();
-                    window.dispatchEvent(new CustomEvent("openAiTriage"));
-                  }}
-                >
-                  <Sparkles size={16} />
-                  Roztřídit s AI
-                </Button>
-              )}
-              <div className="tc-summary tc-filter-actions">
-                <Button variant="ghost" onClick={reset}>
-                  Vymazat filtry
-                </Button>
-                <Button onClick={close}>Zobrazit · {visible.length}</Button>
+                    >
+                      <span>Čekám alespoň tři dny od poslední změny</span>
+                      <span className="tc-fm-switch" aria-hidden="true" />
+                    </button>
+
+                    {canEditContent && (
+                      <button
+                        type="button"
+                        className="tc-fm-ai"
+                        onClick={() => {
+                          close();
+                          window.dispatchEvent(new CustomEvent("openAiTriage"));
+                        }}
+                      >
+                        <Sparkles size={14} aria-hidden="true" />
+                        <span>Roztřídit s AI</span>
+                      </button>
+                    )}
+                  </>
+                )}
+
+                {filterTab === "view" && (
+                  <>
+                    <div className="tc-fields">
+                      <Field label={fields.group}>
+                        <Select
+                          value={filter.group}
+                          onChange={(v) => {
+                            setFilter({ ...filter, group: v });
+                            collapse([]);
+                          }}
+                          options={richOptions("group", choices.group)}
+                        />
+                      </Field>
+                      <Field label={fields.sort}>
+                        <Select
+                          value={filter.sort.replace(/^-/, "")}
+                          onChange={(v) => {
+                            setFilter({ ...filter, sort: v });
+                            collapse([]);
+                          }}
+                          options={richOptions("sort", choices.sort)}
+                        />
+                      </Field>
+                    </div>
+
+                    <Field label="Vedle názvu na telefonu">
+                      <Select
+                        options={[
+                          { value: "auto", label: "Automaticky · priorita, termín" },
+                          ...options(columns),
+                        ]}
+                        value={prefs.mobile || "auto"}
+                        onChange={(mobile) => save({ mobile })}
+                      />
+                    </Field>
+
+                    <div className="tc-fm-group-label">Pořadí sloupců</div>
+                    <div className="tc-fm-list">
+                      {order.map((key, i) => (
+                        <div className="tc-fm-list-row" key={key}>
+                          <span>{columns[key]}</span>
+                          <IconButton
+                            icon={ArrowUp}
+                            label={"Posunout výš · " + columns[key]}
+                            disabled={!i}
+                            onClick={() => {
+                              const next = [...order];
+                              next.splice(i, 1);
+                              next.splice(i - 1, 0, key);
+                              save({ order: next });
+                            }}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                )}
+
+                {filterTab === "saved" && (
+                  <>
+                    <div className="tc-fm-group-label">Uložit aktuální pohled</div>
+                    <div className="tc-fm-save-row">
+                      <input
+                        className="tc-fm-input"
+                        placeholder="Název pohledu…"
+                        aria-label="Název pohledu"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                      />
+                      <button
+                        type="button"
+                        className="tc-fm-save-btn"
+                        disabled={!name.trim()}
+                        onClick={saveView}
+                      >
+                        Uložit
+                      </button>
+                    </div>
+
+                    {compatible.length > 0 && !prefs.imported && (
+                      <button
+                        type="button"
+                        className="tc-fm-ai"
+                        onClick={() => {
+                          const imported = compatible.map((v) => ({
+                            title: v.label,
+                            view: "list",
+                            filter: {
+                              ...defaults,
+                              status: normalizeStatus(v.statusFilter || "active"),
+                              priority: v.priorityFilter || "all",
+                              project: v.projectFilter || "all",
+                              tag: v.tagFilter || "all",
+                              date: v.dateFilter || "all",
+                              sort: v.sortBy || "default",
+                            },
+                          }));
+                          save({
+                            imported: true,
+                            saved: [
+                              ...(prefs.saved || []),
+                              ...imported.filter(
+                                (v) =>
+                                  !prefs.saved?.some(
+                                    (item) => item.title === v.title,
+                                  ),
+                              ),
+                            ],
+                          });
+                        }}
+                      >
+                        Převzít původní pohledy · {compatible.length}
+                      </button>
+                    )}
+
+                    <div className="tc-fm-group-label">Vaše pohledy</div>
+                    {prefs.saved?.length ? (
+                      <div className="tc-fm-list">
+                        {prefs.saved.map((v) => (
+                          <div key={v.title} className="tc-fm-list-row">
+                            <button
+                              type="button"
+                              className="tc-fm-saved-open"
+                              onClick={() => {
+                                setFilter({ ...defaults, ...v.filter });
+                                save({ view: v.view });
+                                choose("");
+                                collapse([]);
+                                close();
+                              }}
+                            >
+                              {v.title}
+                            </button>
+                            <IconButton
+                              icon={X}
+                              label="Odstranit pohled"
+                              onClick={() =>
+                                save({ saved: prefs.saved.filter((x) => x !== v) })
+                              }
+                            />
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="tc-fm-empty">Zatím nemáš uložené žádné pohledy.</p>
+                    )}
+                  </>
+                )}
               </div>
-            </>
+
+              <div className="tc-fm-foot">
+                <button type="button" className="tc-fm-reset" onClick={reset}>
+                  Vymazat filtry
+                </button>
+                <button type="button" className="tc-fm-apply" onClick={close}>
+                  Zobrazit · {visible.length}
+                </button>
+              </div>
+            </div>
           )}
           {kind === "pick" && (
             <>

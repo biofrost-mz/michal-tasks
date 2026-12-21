@@ -237,11 +237,13 @@
     min-width: min(var(--radix-select-trigger-width), calc(100vw - 24px));
     max-width: min(420px, calc(100vw - 24px));
     max-height: min(340px, var(--radix-select-content-available-height));
-    background: var(--zt-panel);
+    background: color-mix(in srgb, var(--zt-panel) 92%, transparent);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
     border: 1px solid var(--zt-line);
     border-radius: 14px;
     padding: 5px;
-    box-shadow: 0 10px 38px rgba(8, 10, 18, 0.22);
+    box-shadow: 0 12px 38px rgba(8, 10, 18, 0.22);
     overflow: hidden;
   }
   & .zt-option {
@@ -249,14 +251,57 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    min-height: var(--zt-control);
+    min-height: 36px;
     padding: 7px 10px;
     cursor: pointer;
     border-radius: 9px;
-    outline: 0;
+    outline: none !important;
+    font-size: 13.5px;
+    transition: background 0.12s ease;
+  }
+  & .zt-option-content {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  & .zt-option-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+  }
+  & .zt-option-icon svg {
+    width: 14px;
+    height: 14px;
+  }
+  & .zt-option-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    flex-shrink: 0;
+  }
+  & .zt-option-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   & .zt-option[data-highlighted] {
-    background: var(--zt-quiet);
+    background: color-mix(in srgb, var(--zt-action) 10%, var(--zt-quiet));
+    outline: none !important;
+  }
+  & .zt-option[data-state="checked"] {
+    font-weight: 600;
+  }
+  & .zt-option[data-state="checked"] > span:last-child {
+    color: var(--zt-action);
+  }
+  & .zt-trigger:focus-visible {
+    outline: none !important;
+    border-color: var(--zt-action);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--zt-action) 16%, transparent);
   }
   & .zt-option[data-state="checked"] {
     color: var(--zt-action);
