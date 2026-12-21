@@ -3,6 +3,16 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "2.8.0",
+    date: "2026-12-21",
+    title: "Propojený rám a ikony prostorů",
+    items: [
+      "Aplikace má nové rozvržení Propojeného rámu s plnou šířkou stránek, jednotným okrajem a horizontálními záložkami v Nastavení i Administraci.",
+      "Pracovní prostor nově nabízí 18 piktogramů, které se zobrazují i v horní liště a přepínači prostorů a synchronizují se přes Supabase napříč zařízeními.",
+      "Okno „Co je nového“ má přepracovanou hlavičku, karty novinek a přehlednou časovou osu starších verzí. Tmavý režim i tlačítka v modálech jsou barevně sjednocené.",
+    ],
+  },
+  {
     version: "2.7.0",
     date: "2026-12-21",
     title: "Nový vzhled poznámek",
