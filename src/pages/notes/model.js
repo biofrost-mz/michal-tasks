@@ -5,12 +5,12 @@ export function plainNote(html) {
   return String(html || "").replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;/g," ").replace(/\s+/g," ").trim();
 }
 export const notesKey=(user,space)=>`zentero.notes.v1:${encodeURIComponent(user||"local")}:${encodeURIComponent(space||"local")}`;
-export const noteDefaults={layout:"grid",recent:[],review:{},links:{},covers:{},templates:[],versions:{}};
+export const noteDefaults={layout:"grid",titlePosition:"inline",recent:[],review:{},links:{},covers:{},priorities:{},templates:[],versions:{}};
 export function readNotePrefs(key) {
   try {
     const value=JSON.parse(localStorage.getItem(key));
     const record = key => value?.[key] && typeof value[key] === "object" && !Array.isArray(value[key]) ? value[key] : {};
-    return {layout:value?.layout==="list"?"list":"grid",recent:Array.isArray(value?.recent)?value.recent.filter(x=>typeof x==="string"):[],review:record("review"),links:record("links"),covers:record("covers"),versions:record("versions"),templates:Array.isArray(value?.templates)?value.templates.filter(t=>typeof t?.id==="string"&&typeof t.label==="string"):[]};
+    return {layout:value?.layout==="list"?"list":"grid",titlePosition:value?.titlePosition==="below"?"below":"inline",recent:Array.isArray(value?.recent)?value.recent.filter(x=>typeof x==="string"):[],review:record("review"),links:record("links"),covers:record("covers"),priorities:record("priorities"),versions:record("versions"),templates:Array.isArray(value?.templates)?value.templates.filter(t=>typeof t?.id==="string"&&typeof t.label==="string"):[]};
   } catch {return noteDefaults;}
 }
 export function relatedNotes(note, notes, manual=[]) {
@@ -44,4 +44,59 @@ export function toggleChecklistItem(html,index,checked) {
   if(!item)return null;
   item.checked=checked;item.toggleAttribute("checked",checked);item.closest('[data-type="todo"]').classList.toggle("done",checked);
   return doc.body.innerHTML;
+}
+
+export function noteToMarkdown(note) {
+  const heading = `# ${(note?.title || "Bez názvu").trim()}\n\n`;
+  if (!note?.content) return heading;
+  const doc = new DOMParser().parseFromString(note.content, "text/html");
+  const lines = [];
+  const walk = (node) => {
+    if (node.nodeType === 3) return node.textContent;
+    if (node.nodeType !== 1) return "";
+    const tag = node.tagName.toLowerCase();
+    const inner = [...node.childNodes].map(walk).join("");
+    if (tag === "h1") return `# ${inner.trim()}\n\n`;
+    if (tag === "h2") return `## ${inner.trim()}\n\n`;
+    if (tag === "h3") return `### ${inner.trim()}\n\n`;
+    if (tag === "h4") return `#### ${inner.trim()}\n\n`;
+    if (tag === "blockquote") return `${inner.trim().split("\n").map((l) => `> ${l}`).join("\n")}\n\n`;
+    if (tag === "strong" || tag === "b") return `**${inner}**`;
+    if (tag === "em" || tag === "i") return `*${inner}*`;
+    if (tag === "code") return `\`${inner}\``;
+    if (tag === "br") return "\n";
+    if (tag === "li") return `- ${inner.trim()}\n`;
+    if (tag === "ul" || tag === "ol") return `${inner}\n`;
+    if (node.dataset?.type === "todo") {
+      const checked = node.querySelector('input[type="checkbox"]')?.checked;
+      return `- [${checked ? "x" : " "}] ${node.textContent.trim()}\n`;
+    }
+    if (tag === "p" || tag === "div") return inner.trim() ? `${inner.trim()}\n\n` : "";
+    return inner;
+  };
+  for (const child of doc.body.childNodes) lines.push(walk(child));
+  return `${heading}${lines.join("").replace(/\n{3,}/g, "\n\n").trim()}\n`;
+}
+
+export function exportNoteMarkdown(note) {
+  if (!note || typeof document === "undefined") return false;
+  const md = noteToMarkdown(note);
+  const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  const safeName = (note.title || "poznamka")
+    .replace(/[^\p{L}\p{N} _-]/gu, "")
+    .trim()
+    .slice(0, 80) || "poznamka";
+  a.download = `${safeName}.md`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  return true;
+}
+
+export function noteWordCount(html) {
+  const txt = plainNote(html);
+  if (!txt) return 0;
+  return txt.split(/\s+/).filter(Boolean).length;
 }

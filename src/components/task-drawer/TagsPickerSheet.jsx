@@ -55,7 +55,7 @@ export default function TagsPickerSheet({
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === "Enter" && trimmed && !exactMatch && canEditContent) {
+          if (e.key === "Enter" && trimmed && !exactMatch && canEditContent && onCreateTag) {
             e.preventDefault();
             handleCreate();
           }
@@ -87,7 +87,7 @@ export default function TagsPickerSheet({
       </div>
 
       <div className="td-tag-list" role="listbox" aria-multiselectable="true">
-        {trimmed && !exactMatch && canEditContent && (
+        {trimmed && !exactMatch && canEditContent && onCreateTag && (
           <button
             type="button"
             className="td-tag-item td-tag-create"

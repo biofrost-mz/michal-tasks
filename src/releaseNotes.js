@@ -3,6 +3,16 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "2.7.0",
+    date: "2026-12-21",
+    title: "Nový vzhled poznámek",
+    items: [
+      "Galerie má sjednocené karty, barevné obálky připnutých poznámek a náhledy kontrolních seznamů.",
+      "Editor nabízí soustředění, kompaktní vlastnosti, souvislosti a samostatný přístup k historii a AI asistentovi.",
+      "Filtry, přehled poznámek a výběr štítků mají upravené modály pro telefon i desktop.",
+    ],
+  },
+  {
     version: "2.6.0",
     date: "2026-12-20",
     title: "Přehlednější Moje úkoly",

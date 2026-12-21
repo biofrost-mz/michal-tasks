@@ -280,3 +280,10 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - Fluidní panel podle `zentero-fluid-044.html`: animovaná aktivní záložka, adaptivní počítadla, společný obrys s řazením a filtry na široké ploše, ikonové akce v záhlaví na úzké ploše.
 - Opravená dědičnost pevné šířky ikonových tlačítek na interaktivních metadatech karet úkolů. Dlouhé názvy projektů zůstávají na jednom řádku, ostatní metadata se přirozeně zalamují.
 - Prohlížečový regresní test ověřuje rozměry karet s dlouhými názvy a polohu akcí a posuvného indikátoru v různých šířkách.
+
+### Verze 2.7.0 · Poznámky podle schváleného náhledu (příprava)
+
+- Třísloupcová galerie s původními motivy obálek, kontrolními seznamy a mobilní policí připnutých poznámek.
+- Soustředěný detail s vlastnostmi, historií, asistentem a přehledem navázaných položek. Zachován blokový editor a jeho ukládání.
+- Nové modály pro filtry, přehled, vlastnosti, revize, souvislosti a vzhled. Osobní obálky, revize, priorita a historie mají původní lokální rozsah uživatele a prostoru.
+- Ověření v izolovaném prohlížeči pomocí `test:notes` bez produkčních zápisů.
