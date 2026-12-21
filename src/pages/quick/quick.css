@@ -145,7 +145,7 @@
 [data-zt][data-mode="dark"].qq-design [role="dialog"].zt-dialog input[type="date"] {
   color-scheme: dark;
 }
-[data-zt][data-mode="dark"].qq-design [role="dialog"].zt-dialog input[type="date"]::-webkit-calendar-picker-indicator {
+.qq-design[data-zt] [role="dialog"].zt-dialog input[type="date"]::-webkit-calendar-picker-indicator {
   filter: none;
   opacity: 0.92;
   cursor: pointer;
