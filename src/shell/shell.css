@@ -393,7 +393,8 @@
   font-family: var(--zt-font, inherit);
 }
 .zs-palette.mobile { max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px)); }
-.zs-palette-input { display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 18px; border-bottom: 1px solid var(--zt-line, var(--border)); }
+.zs-palette-input { display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 18px; border-bottom: 1px solid var(--zt-line, var(--border)); transition: border-color var(--zt-fast, 140ms); }
+.zs-palette-input:focus-within { border-bottom-color: var(--zt-action, var(--accent)); }
 .zs-palette-input > svg { color: var(--zt-action, var(--accent)); flex: none; }
 .zs-palette-input input {
   flex: 1; min-width: 0; min-height: 44px; border: none; outline: none; background: none; color: inherit; font: inherit; font-size: 17px;

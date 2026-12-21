@@ -339,9 +339,12 @@ export default function AdminPage() {
         .admin-page{padding:var(--page-pad-top, 24px) var(--page-pad-x, 32px) 48px;width:100%;max-width:none;margin:0;}
         .admin-header{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;margin-bottom:22px;}
         .admin-header-actions{display:flex;gap:8px;align-items:center;}
-        .admin-tabs{display:flex;gap:8px;border-bottom:1px solid var(--border-soft);overflow-x:auto;}
-        .admin-tab{display:flex;align-items:center;gap:8px;padding:12px 14px;border:0;background:transparent;color:var(--text-3);border-bottom:2px solid transparent;font-size:14px;font-weight:600;white-space:nowrap;}
-        .admin-tab.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:800;}
+        .admin-tabs{display:flex;gap:4px;border-bottom:1px solid var(--hairline,var(--border-soft));overflow-x:auto;scrollbar-width:none;}
+        .admin-tabs::-webkit-scrollbar{display:none;}
+        .admin-tab{display:inline-flex;align-items:center;gap:8px;padding:10px 14px 12px;border:0;background:transparent;color:var(--text-2);border-bottom:2px solid transparent;font-size:13.5px;font-weight:600;white-space:nowrap;transition:color .14s ease,border-color .14s ease;}
+        .admin-tab:hover{color:var(--text);}
+        .admin-tab:focus-visible{outline:2px solid var(--emerald,var(--accent));outline-offset:-2px;border-radius:8px 8px 0 0;}
+        .admin-tab.active{color:var(--emerald,var(--accent));border-bottom-color:var(--emerald,var(--accent));font-weight:700;}
         .admin-card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;}
         .admin-diagnostics-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;}
         .admin-two-col{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(320px,.9fr);gap:18px;}
