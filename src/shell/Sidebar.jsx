@@ -4,7 +4,7 @@ import { useApp } from "../context/AppContext.jsx";
 import { navCounts, visibleTargets } from "../navigation/model.js";
 import { NavIcon } from "./parts.jsx";
 import { ZenteroMark, ZenteroWordmark } from "../brand/ZenteroLogo.jsx";
-import { icons, colors } from "../pages/projects/ProjectArt.jsx";
+import { colors, ProjectIcon } from "../pages/projects/ProjectArt.jsx";
 import { theme } from "../pages/projects/projectTheme.js";
 
 export function openNewTask(setPage, page) {
@@ -59,13 +59,12 @@ export default function Sidebar({ collapsed, setCollapsed, navigate }) {
           <small>Aktivní projekty</small>
           {active.map((p) => {
             const index = theme(p);
-            const Icon = icons[index];
             return (
               <button key={p.id} type="button" title={p.name} aria-label={p.name}
                 aria-current={page === "project-detail" && selProject === p.id ? "page" : undefined}
                 onClick={() => navigate("project-detail", { id: p.id })}>
                 <span className="zs-project-icon" style={{ "--project-tone": colors[index] }} aria-hidden="true">
-                  <Icon size={16} strokeWidth={1.85} />
+                  <ProjectIcon project={p} fallbackIndex={index} size={16} strokeWidth={1.85} />
                 </span>
                 <span>{p.name}</span>
               </button>

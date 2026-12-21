@@ -21,7 +21,15 @@ import { PROJ_STATUS } from "../../constants.js";
 import { formatDateKey } from "../../locale.js";
 import { fold } from "../tasks/collection.js";
 import { StatusGlyph } from "../../components/tasks/TaskDetailControls.jsx";
-import { Art, colors, icons } from "./ProjectArt.jsx";
+import {
+  Art,
+  colors,
+  icons,
+  PROJECT_ICON_OPTIONS,
+  ProjectIcon,
+  readLocalProjectIcon,
+  saveLocalProjectIcon,
+} from "./ProjectArt.jsx";
 import ProjectContent, { Due } from "./ProjectContent.jsx";
 import "./projects.css";
 import PageLoading from "../../components/states/PageLoading.jsx";
@@ -77,13 +85,12 @@ function Progress({ p }) {
   );
 }
 function Cover({ p, toggle, hero, edit }) {
-  const i = theme(p),
-    Icon = icons[i];
+  const i = theme(p);
   return (
     <div className={hero ? "pj-hero" : "pj-cover"}>
       <Art i={i} />
       <span className="pj-emblem">
-        <Icon size={24} />
+        <ProjectIcon project={p} fallbackIndex={i} size={24} />
       </span>
       {hero && (
         <>
@@ -123,6 +130,7 @@ function ProjectForm({ app, p, close }) {
     [description, setDescription] = useState(p?.description || ""),
     [status, setStatus] = useState(p?.status || "active"),
     [color, setColor] = useState(p ? p.color : colors[0]),
+    [iconKey, setIconKey] = useState(() => p?.icon || readLocalProjectIcon(p?.id) || ""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   async function submit(e) {
@@ -141,7 +149,12 @@ function ProjectForm({ app, p, close }) {
     setBusy(false);
     if (result?.ok === false || (app.userId && !result))
       setError("Změny se nepodařilo uložit. Zkus to znovu.");
-    else close(status);
+    else {
+      const targetId = p?.id || result?.id || result?.project?.id;
+      if (targetId && iconKey) saveLocalProjectIcon(targetId, iconKey);
+      else if (targetId && p) saveLocalProjectIcon(targetId, "");
+      close(status);
+    }
   }
   return (
     <Dialog
@@ -203,6 +216,21 @@ function ProjectForm({ app, p, close }) {
               onClick={() => setColor(colors[i])}
             >
               <Icon size={19} />
+            </button>
+          ))}
+        </div>
+        Piktogram projektu
+        <div className="pj-icon-grid">
+          {PROJECT_ICON_OPTIONS.map(({ key, label, Icon: Glyph }) => (
+            <button
+              type="button"
+              key={key}
+              title={label}
+              aria-label={label}
+              aria-pressed={iconKey === key}
+              onClick={() => setIconKey(iconKey === key ? "" : key)}
+            >
+              <Glyph size={18} strokeWidth={1.85} />
             </button>
           ))}
         </div>

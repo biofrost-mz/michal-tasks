@@ -1,5 +1,9 @@
-import { useId } from "react";
-import { Layers, BookOpen, Coffee, CodeXml, Camera, House } from "lucide-react";
+import { createElement, useId, useSyncExternalStore } from "react";
+import {
+  Layers, BookOpen, Coffee, CodeXml, Camera, House,
+  Briefcase, Rocket, Compass, Flame, Heart, Palette,
+  Globe, Zap, Shield, Star, Target, Folder,
+} from "lucide-react";
 export const colors = [
   "#00855d",
   "#7552cf",
@@ -9,6 +13,95 @@ export const colors = [
   "#588026",
 ];
 export const icons = [Layers, BookOpen, Coffee, CodeXml, Camera, House];
+
+export const PROJECT_ICON_OPTIONS = [
+  { key: "layers", label: "Vrstvy", Icon: Layers },
+  { key: "book-open", label: "Kniha", Icon: BookOpen },
+  { key: "coffee", label: "Káva", Icon: Coffee },
+  { key: "code-xml", label: "Kód", Icon: CodeXml },
+  { key: "camera", label: "Fotoaparát", Icon: Camera },
+  { key: "house", label: "Dům", Icon: House },
+  { key: "briefcase", label: "Práce", Icon: Briefcase },
+  { key: "rocket", label: "Start", Icon: Rocket },
+  { key: "compass", label: "Kompas", Icon: Compass },
+  { key: "flame", label: "Energie", Icon: Flame },
+  { key: "heart", label: "Osobní", Icon: Heart },
+  { key: "palette", label: "Design", Icon: Palette },
+  { key: "globe", label: "Web", Icon: Globe },
+  { key: "zap", label: "Rychlost", Icon: Zap },
+  { key: "shield", label: "Štít", Icon: Shield },
+  { key: "star", label: "Priorita", Icon: Star },
+  { key: "target", label: "Cíl", Icon: Target },
+  { key: "folder", label: "Složka", Icon: Folder },
+];
+
+const PROJECT_ICON_MAP = Object.fromEntries(
+  PROJECT_ICON_OPTIONS.map((o) => [o.key, o.Icon]),
+);
+
+const ICON_STORAGE_PREFIX = "zentero.project-icon:";
+const ICON_EVENT = "zentero:project-icon";
+
+export function readLocalProjectIcon(projectId) {
+  if (!projectId) return null;
+  try {
+    const val = localStorage.getItem(ICON_STORAGE_PREFIX + projectId);
+    return val && PROJECT_ICON_MAP[val] ? val : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveLocalProjectIcon(projectId, iconKey) {
+  if (!projectId) return;
+  try {
+    if (iconKey && PROJECT_ICON_MAP[iconKey]) {
+      localStorage.setItem(ICON_STORAGE_PREFIX + projectId, iconKey);
+    } else {
+      localStorage.removeItem(ICON_STORAGE_PREFIX + projectId);
+    }
+    window.dispatchEvent(new Event(ICON_EVENT));
+  } catch {
+    /* soukromý režim */
+  }
+}
+
+let iconVersion = 0;
+function subscribeProjectIcons(cb) {
+  const onChange = () => {
+    iconVersion += 1;
+    cb();
+  };
+  window.addEventListener(ICON_EVENT, onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener(ICON_EVENT, onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+
+export function useProjectIconVersion() {
+  return useSyncExternalStore(
+    subscribeProjectIcons,
+    () => iconVersion,
+    () => 0,
+  );
+}
+
+export function resolveProjectIcon(project, fallbackIndex = 0) {
+  const key = project?.icon || readLocalProjectIcon(project?.id);
+  return (key && PROJECT_ICON_MAP[key]) || icons[fallbackIndex] || Layers;
+}
+
+export function ProjectIcon({ project, fallbackIndex = 0, size = 20, strokeWidth }) {
+  useProjectIconVersion();
+  const IconComp = resolveProjectIcon(project, fallbackIndex);
+  return createElement(IconComp, {
+    size,
+    ...(strokeWidth ? { strokeWidth } : {}),
+    "aria-hidden": true,
+  });
+}
 export function Art({ i }) {
   const c = colors[i],
     id = useId();

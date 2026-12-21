@@ -362,6 +362,32 @@
   outline: 2px solid var(--zt-text);
   outline-offset: 2px;
 }
+.pj-icon-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+.pj-icon-grid button {
+  height: 40px;
+  border-radius: 11px;
+  border: 1px solid var(--zt-line);
+  background: var(--zt-quiet);
+  color: var(--zt-muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background var(--zt-fast, 140ms), color var(--zt-fast, 140ms), border-color var(--zt-fast, 140ms);
+}
+.pj-icon-grid button:hover {
+  color: var(--zt-text);
+  border-color: color-mix(in srgb, var(--zt-action) 40%, var(--zt-line));
+}
+.pj-icon-grid button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--zt-action) 14%, var(--zt-panel));
+  color: var(--zt-action);
+  border-color: var(--zt-action);
+  box-shadow: 0 0 0 1px var(--zt-action);
+}
 .pj-back {
   min-height: 40px;
   margin-bottom: 10px;
