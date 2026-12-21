@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from "react";
-import { Check, Plus, Search } from "lucide-react";
+import { Check, Pipette, Plus, Search } from "lucide-react";
 import "./tags-picker-sheet.css";
 
 const TAG_SWATCHES = [
@@ -120,10 +120,11 @@ export default function TagsPickerSheet({
               type="button"
               className={`td-tag-new-btn ${createOpen ? "is-active" : ""}`}
               aria-expanded={createOpen}
+              aria-label={createOpen ? "Zavřít tvorbu štítku" : "Nový štítek"}
+              title={createOpen ? "Zavřít tvorbu štítku" : "Nový štítek"}
               onClick={handleToggleCreate}
             >
-              <Plus size={14} aria-hidden="true" />
-              <span>Nový</span>
+              <Plus size={16} strokeWidth={2.2} aria-hidden="true" />
             </button>
           )}
         </div>
@@ -206,14 +207,26 @@ export default function TagsPickerSheet({
                   />
                 );
               })}
-              <label className="td-tag-swatch-custom" title="Vlastní barva">
-                <input
-                  type="color"
-                  value={newColor}
-                  aria-label="Vlastní barva štítku"
-                  onChange={(e) => setNewColor(e.target.value)}
-                />
-              </label>
+              {(() => {
+                const isCustomColor = !TAG_SWATCHES.some(
+                  (hex) => hex.toLowerCase() === newColor.toLowerCase(),
+                );
+                return (
+                  <label
+                    className={`td-tag-swatch-custom ${isCustomColor ? "is-active" : ""}`}
+                    style={isCustomColor ? { "--custom-color": newColor } : undefined}
+                    title="Vlastní barva"
+                  >
+                    <Pipette size={12} strokeWidth={2.1} aria-hidden="true" />
+                    <input
+                      type="color"
+                      value={newColor}
+                      aria-label="Vlastní barva štítku"
+                      onChange={(e) => setNewColor(e.target.value)}
+                    />
+                  </label>
+                );
+              })()}
             </div>
 
             <div className="td-tag-create-actions">
