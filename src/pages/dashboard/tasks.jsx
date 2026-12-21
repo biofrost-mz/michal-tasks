@@ -7,7 +7,8 @@ import { ProjectSelect, ProjectGlyph } from "./library";
 import { Dropdown } from "./dropdown";
 import { ArrowUpRight, AlarmClock } from "lucide-react";
 import { scheduled, schedule } from "./today";
-import { useState, useRef } from "react";
+import { useState, useRef, useContext } from "react";
+import { PortalHost } from "../../design/DesignRoot.jsx";
 import { Tag as TagIcon, ChevronLeft, ChevronRight } from "lucide-react";
 import TagsPickerSheet from "../../components/task-drawer/TagsPickerSheet.jsx";
 import {
@@ -226,6 +227,7 @@ export function Quick({ ctx, quick }) {
   );
 }
 export function Editor({ data, save, t, back, update }) {
+  const portalHost = useContext(PortalHost);
   const [creating, show] = useState(false);
   const [calOpen, setCalOpen] = useState(false);
   const [tagsOpen, setTagsOpen] = useState(false);
@@ -275,7 +277,7 @@ export function Editor({ data, save, t, back, update }) {
   return (
     <>
       <D.Root open={creating} onOpenChange={show}>
-        <>
+        <D.Portal container={portalHost}>
           <D.Overlay className="zd-overlay subOverlay" />
           <D.Content className="nestedProject" aria-describedby={undefined}>
             <div className="bar head">
@@ -294,12 +296,12 @@ export function Editor({ data, save, t, back, update }) {
               onCreate={(p) => patch({ p })}
             />
           </D.Content>
-        </>
+        </D.Portal>
       </D.Root>
 
       {/* Glass Calendar Modal inside Nový úkol */}
       <D.Root open={calOpen} onOpenChange={setCalOpen}>
-        <>
+        <D.Portal container={portalHost}>
           <D.Overlay className="zd-overlay subOverlay" />
           <D.Content className="edInnerGlass" aria-describedby={undefined}>
             <div className="edInnerHead">
@@ -380,12 +382,12 @@ export function Editor({ data, save, t, back, update }) {
               </div>
             </div>
           </D.Content>
-        </>
+        </D.Portal>
       </D.Root>
 
       {/* Glass Štítky Modal inside Nový úkol */}
       <D.Root open={tagsOpen} onOpenChange={setTagsOpen}>
-        <>
+        <D.Portal container={portalHost}>
           <D.Overlay className="zd-overlay subOverlay" />
           <D.Content className="edInnerGlass edInnerTags" aria-describedby={undefined}>
             <div className="edInnerHead">
@@ -430,7 +432,7 @@ export function Editor({ data, save, t, back, update }) {
               />
             </div>
           </D.Content>
-        </>
+        </D.Portal>
       </D.Root>
 
       <form

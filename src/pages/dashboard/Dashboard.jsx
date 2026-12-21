@@ -558,7 +558,11 @@ export default function Dashboard({ app }) {
                         setWeather={setWeather}
                       />
                     )}
-                    {name === "Plán dne" && <Recommendations plan ctx={ctx} />}
+                    {name === "Plán dne" && (
+                      <div className="zd-dialog-body zd-plan-body">
+                        <Recommendations plan ctx={ctx} />
+                      </div>
+                    )}
                     {name === "Projekty" && <ProjectList all {...ctx} />}
                     {name === "Poznámky" && <Notes all {...ctx} />}
                     {name === "Aktivita" && <Activity large {...ctx} />}
@@ -759,25 +763,29 @@ export default function Dashboard({ app }) {
                       </>
                     )}
                     {(name === "Upravit úkol" || name === "Nový úkol") && (
-                      <Editor
-                        update={patch}
-                        back={back}
-                        data={data}
-                        save={save}
-                        t={current || arg}
-                      />
+                      <div className="zd-dialog-body">
+                        <Editor
+                          update={patch}
+                          back={back}
+                          data={data}
+                          save={save}
+                          t={current || arg}
+                        />
+                      </div>
                     )}
                     {name === "Rozdělit zadání" && (
-                      <Batch
-                        {...ctx}
-                        text={arg}
-                        commit={async (items) => {
-                          if (await batch(items)) {
-                            type("");
-                            choose("Aktivní");
-                          }
-                        }}
-                      />
+                      <div className="zd-dialog-body zd-batch-body">
+                        <Batch
+                          {...ctx}
+                          text={arg}
+                          commit={async (items) => {
+                            if (await batch(items)) {
+                              type("");
+                              choose("Aktivní");
+                            }
+                          }}
+                        />
+                      </div>
                     )}
                     {name === "Řazení a skupiny" && (
                       <Sorting {...{ data, patch, back }} />

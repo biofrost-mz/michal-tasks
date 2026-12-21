@@ -287,3 +287,8 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - Soustředěný detail s vlastnostmi, historií, asistentem a přehledem navázaných položek. Zachován blokový editor a jeho ukládání.
 - Nové modály pro filtry, přehled, vlastnosti, revize, souvislosti a vzhled. Osobní obálky, revize, priorita a historie mají původní lokální rozsah uživatele a prostoru.
 - Ověření v izolovaném prohlížeči pomocí `test:notes` bez produkčních zápisů.
+
+### Verze 2.8.1 · Vizuální doladění ovládání Přehledu
+
+- Rychlé zadávání používá jediný stav zaostření. Modály Nový/Upravit úkol, Rozdělit zadání a Plán dne mají samostatně posuvný obsah a kompaktní záhlaví a patičku.
+- Kruh kapacity, stavové indikátory a štítky priorit jsou čitelné i v tmavém režimu. Vnořené nabídky termínu, projektu a štítků se otevírají mimo posuvný obsah editoru.

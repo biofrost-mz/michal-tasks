@@ -117,6 +117,36 @@ try {
     const modal = page.locator(".zd [role=dialog]").last();
     const close = () => page.keyboard.press("Escape");
     await snap("today");
+    if (width !== 375) {
+      const quickField = root.getByRole("textbox",{name:"Rychlé přidání"});
+      await quickField.focus();
+      assert.equal(await root.locator(".quick").evaluate(el=>getComputedStyle(el).outlineStyle),"none");
+      await snap("quick-focus");
+      const checkFrame = async (label) => {
+        const frame = page.getByRole("dialog",{name:label,exact:true});
+        await frame.waitFor();
+        const dimensions = await frame.evaluate(dialog=>({width:dialog.clientWidth,scrollWidth:dialog.scrollWidth,overflow:getComputedStyle(dialog).overflowX,head:dialog.querySelector(".head").getBoundingClientRect().toJSON(),frame:dialog.getBoundingClientRect().toJSON(),bodyWidth:dialog.querySelector(".zd-dialog-body").clientWidth,bodyScrollWidth:dialog.querySelector(".zd-dialog-body").scrollWidth}));
+        assert(dimensions.scrollWidth<=dimensions.width+1,`${label} horizontal frame overflow`);
+        assert(dimensions.bodyScrollWidth<=dimensions.bodyWidth+1,`${label} horizontal body overflow`);
+        assert(dimensions.head.left>=dimensions.frame.left-1 && dimensions.head.right<=dimensions.frame.right+1,`${label} header inside frame`);
+        return frame;
+      };
+      await click("Nový úkol");
+      await checkFrame("Nový úkol");
+      await snap("polish-new-task");
+      await close();
+      await click("Přidat více úkolů");
+      await checkFrame("Rozdělit zadání");
+      await snap("polish-batch");
+      await close();
+      await click("Naplánovat den");
+      const planDialog=await checkFrame("Plán dne");
+      const ring=await planDialog.locator(".dp-ring-wrap > svg").boundingBox();
+      assert(ring.width>=55 && ring.height>=55,"Capacity ring must fill its container");
+      await snap("polish-plan");
+      await close();
+    }
+
     const toolbar = root.locator(".taskToolbar");
     const heading = toolbar.getByRole("heading", { name: "Moje úkoly" });
     const sortButton = toolbar.getByRole("button", { name: "Řazení a skupiny" });
@@ -132,8 +162,12 @@ try {
     const sortBox = await sortButton.boundingBox();
     const filterBox = await filterButton.boundingBox();
     assert(Math.abs(sortBox.y - filterBox.y) < 3, "Sort and filter controls align");
-    if (width <= 390) assert(Math.abs(headingBox.y - sortBox.y) < 16, "Mobile actions align with heading");
-    if (width === 1440) assert(sortBox.y > headingBox.y + headingBox.height, "Desktop actions share the filter toolbar");
+    const toolbarWidth = await toolbar.evaluate(element => element.clientWidth);
+    if (toolbarWidth <= 650) {
+      assert(Math.abs(headingBox.y - sortBox.y) < 16, "Compact actions align with heading");
+    } else {
+      assert(sortBox.y > headingBox.y + headingBox.height, "Wide actions share the filter toolbar");
+    }
     await toolbar.getByRole("button", { name: /^Dnes/ }).click();
     await page.waitForFunction(() => {
       const active = document.querySelector('.taskToolbarTrack button[aria-pressed="true"]');
@@ -185,16 +219,10 @@ try {
     if (width !== 375) {
       await click("Nový úkol");
       await modal.getByLabel("Název úkolu").fill("Nový první krok");
+      await modal.getByRole("button", { name: "Vybrat termín" }).click();
+      await page.getByRole("dialog", { name: "Vybrat termín", exact: true }).getByRole("button", { name: "Zítra", exact: true }).click();
       await modal.getByRole("button", { name: "Zítra", exact: true }).click();
-      assert.equal(
-        await modal
-          .getByRole("button", { name: "Zítra", exact: true })
-          .getAttribute("aria-pressed"),
-        "true",
-      );
-      await modal
-        .getByRole("button", { name: "Bez termínu", exact: true })
-        .click();
+      await page.getByRole("dialog", { name: "Vybrat termín", exact: true }).getByRole("button", { name: "Bez termínu", exact: true }).click();
       await snap("edit");
       await modal.getByRole("button", { name: "Přidat úkol" }).click();
       await modal.waitFor({ state: "detached" });
@@ -285,18 +313,16 @@ try {
         0,
       );
       await modal.locator(".proposalMain").first().click();
-      await modal.getByText(/Přidat do mého dne/).waitFor();
+      await modal.getByRole("button", { name: /Přidat na dnešek/ }).waitFor();
       await close();
       await click("Nový úkol");
       await modal.getByRole("combobox").first().click();
       await modal.getByRole("option", { name: /Studio Forma/ }).click();
-      await modal.locator(".tagPicker summary").click();
-      await modal
-        .locator(".tagPicker")
-        .getByText("Web", { exact: true })
-        .first()
-        .click();
+      await modal.getByRole("button", { name: /Vybrat štítky/ }).click();
+      const tagPicker = page.getByRole("dialog", { name: "Štítky", exact: true });
+      await tagPicker.getByRole("option", { name: "Web", exact: true }).click();
       await snap("tags");
+      await close();
       await close();
       await click("Přidat více úkolů");
       await modal

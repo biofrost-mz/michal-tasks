@@ -6262,3 +6262,209 @@
   background: transparent;
   box-shadow: none;
 }
+
+/* Dashboard capture and dialog surfaces share one restrained, theme-aware material. */
+.zd .quick {
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  box-shadow: none;
+}
+.zd .quick .bar {
+  min-height: 48px;
+  gap: 6px;
+  padding: 5px 6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  box-shadow: 0 3px 12px color-mix(in srgb, var(--fg) 5%, transparent);
+}
+.zd .quick:focus-within {outline: none;box-shadow: none}
+.zd .quick .bar:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 15%, transparent);
+}
+.zd .quick .bar > button {width: 36px;min-height: 36px;flex-shrink: 0;padding: 0;border-radius: 10px}
+.zd .quick .bar > button:first-child {color: var(--muted)}
+.zd .quick .bar .primary:disabled {background: var(--soft);color:var(--muted);opacity: 1;box-shadow:none}
+.zd .quick .bar input {min-height:36px;color:var(--fg)}
+.zd .quick .tokens {padding-block:6px}
+
+/* The frame clips the rounded corners, and only its interior can scroll. */
+.zd [role="dialog"]:is([data-panel="Nový úkol"], [data-panel="Upravit úkol"], [data-panel="Rozdělit zadání"], [data-panel="Plán dne"]) {
+  --dialog-space: 22px;
+  --dialog-field: color-mix(in srgb, var(--soft) 86%, var(--surface));
+  --dialog-face: color-mix(in srgb, var(--surface) 96%, var(--bg));
+  --dialog-glass: color-mix(in srgb, var(--surface) 94%, transparent);
+  --tc-em: var(--accent);
+  --tc-em-soft: color-mix(in srgb, var(--accent) 11%, transparent);
+  --tc-ai: var(--purple);
+  --tc-ai-soft: color-mix(in srgb, var(--purple) 10%, transparent);
+  --tc-surf: var(--dialog-field);
+  --tc-surf-h: var(--surface);
+  --tc-hair: var(--line);
+  --tc-cta: var(--accent);
+  --tc-cta-ink: var(--zt-on-action);
+  --tc-seg-bg: var(--soft);
+  --tc-seg-act-bg: var(--surface);
+  --tc-seg-act-ink: var(--accent);
+  --dp-emerald: var(--accent);
+  --dp-em-soft: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  --dp-card: var(--surface);
+  --dp-card-hover: var(--dialog-field);
+  --dp-hair: var(--line);
+  --dp-cta: var(--accent);
+  --dp-cta-ink: var(--zt-on-action);
+  display:flex;
+  flex-direction:column;
+  gap:0;
+  padding:0;
+  width:min(528px,calc(100vw - 24px));
+  max-height: min(86dvh, 760px);
+  overflow:hidden;
+  border-radius:24px;
+  background:var(--dialog-face);
+  color:var(--fg);
+  border:1px solid var(--line);
+  box-shadow:0 24px 64px #0003;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+}
+.zd [role="dialog"][data-panel="Plán dne"] {width:min(510px,calc(100vw - 24px))}
+.zd[data-mode="dark"] [role="dialog"]:is([data-panel="Nový úkol"], [data-panel="Upravit úkol"], [data-panel="Rozdělit zadání"], [data-panel="Plán dne"]) {
+  --dialog-face:#1d2123;
+  --dialog-field:#292e30;
+  --dialog-glass:rgba(29,33,35,.95);
+  --surface:#23282a;
+  --soft:#2c3234;
+  --line:rgba(255,255,255,.11);
+  --fg:#eff2f1;
+  --muted:#a9b5b2;
+  box-shadow:0 24px 64px #0007;
+}
+.zd [role="dialog"]:has(> .zd-dialog-body) > .head {
+  position:relative;
+  flex:none;
+  inset:auto;
+  margin:0;
+  gap:11px;
+  padding:14px var(--dialog-space);
+  background:var(--dialog-glass);
+  border-bottom:1px solid var(--line);
+  box-shadow:none;
+  backdrop-filter:none;
+}
+.zd [role="dialog"]:has(> .zd-dialog-body) > .head .modalicon {background:var(--pale);color:var(--theme);width:36px;height:36px;border-radius:11px}
+.zd [role="dialog"]:has(> .zd-dialog-body) > .head button[aria-label="Zavřít"] {
+  color:var(--muted);background:var(--soft);border:1px solid transparent;width:34px;height:34px;min-height:34px;min-width:34px;flex:none;outline-offset:2px;
+}
+.zd .zd-dialog-body {
+  flex:1 1 auto;
+  min-height:0;
+  min-width:0;
+  width:100%;
+  overflow-y:auto;
+  overflow-x:hidden;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  scrollbar-color:color-mix(in srgb,var(--muted) 32%,transparent) transparent;
+  scroll-padding-block:12px 68px;
+}
+.zd .zd-dialog-body > .edModernForm,
+.zd .zd-dialog-body > .aiModalBody {padding:17px var(--dialog-space) 0;gap:14px;min-width:0}
+.zd .zd-dialog-body .edComposer,
+.zd .zd-dialog-body .aiComposer {background:var(--surface);border:1px solid var(--line);border-radius:15px;box-shadow:none;padding:12px 13px}
+.zd .zd-dialog-body :is(.edComposer,.aiComposer):focus-within {border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 13%,transparent)}
+.zd .zd-dialog-body .edTitleLine {gap:9px}
+.zd .zd-dialog-body .edComposer input {padding:7px 0;min-height:36px}
+.zd .zd-dialog-body .edComposer textarea {padding:8px 0 4px 27px;min-height:60px;resize:vertical}
+.zd .zd-dialog-body .edFieldLabel {font-size:13px;font-weight:600;opacity:1;color:var(--muted);padding:0}
+.zd .zd-dialog-body .edGrid {gap:13px 10px}
+.zd .zd-dialog-body :is(.edDateTrigger,.edTagsTrigger,.edGrid input,.dropdown .dropdown-anchor button.dropdown-trigger) {
+  min-height:44px;background:var(--dialog-field);border:1px solid var(--line);border-radius:11px;color:var(--fg);padding-inline:12px;
+}
+.zd .zd-dialog-body .edDateTrigger {justify-content:flex-start}
+.zd .zd-dialog-body .edDateTrigger svg:last-child {margin-left:auto;color:var(--muted)}
+.zd .zd-dialog-body .edTagsTrigger {min-height:44px;justify-content:space-between;text-align:left}
+.zd .zd-dialog-body .edTagsAction {color:var(--accent)!important}
+.zd .zd-dialog-body .extraFields {padding:2px 0}
+.zd .zd-dialog-body .extraFields summary {min-height:43px}
+.zd .zd-dialog-body .formEnd {
+  margin:0 calc(-1 * var(--dialog-space));padding:12px var(--dialog-space);box-shadow:none;
+  background:var(--dialog-glass);border-top:1px solid var(--line);bottom:0;gap:10px;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+}
+.zd .zd-dialog-body .formEnd button {min-height:40px;border-radius:11px}
+.zd .zd-dialog-body .formEnd button:first-child {background:var(--soft);color:var(--fg)}
+.zd .zd-dialog-body .aiComposer textarea {min-height:90px;padding:4px 0}
+.zd .zd-dialog-body .aiComposerBar {gap:8px;padding-top:10px}
+.zd .zd-dialog-body .aiMiniChip {border-radius:9px;min-height:33px;padding:0 10px}
+.zd .zd-dialog-body .aiMiniChip.is-accent {background:var(--tc-ai-soft);color:var(--purple)}
+.zd .zd-dialog-body .aiSeg {border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+.zd .zd-dialog-body .aiSeg button {min-width:0;min-height:40px;height:auto;padding:7px 9px;line-height:1.25;color:var(--muted);opacity:1}
+.zd .zd-dialog-body .aiSeg button[aria-pressed="true"] {color:var(--accent)!important;background:var(--surface);box-shadow:0 1px 5px #0001,inset 0 0 0 1px color-mix(in srgb,var(--accent) 22%,transparent)}
+.zd .zd-dialog-body .aiQuietNote {color:var(--muted);opacity:1;align-items:flex-start}
+.zd .zd-dialog-body .assistGo {margin-bottom:18px;min-height:42px;box-shadow:none}
+.zd .zd-dialog-body .assistGo:disabled,.zd .zd-dialog-body .formEnd .primary:disabled {background:var(--soft)!important;color:var(--muted)!important;opacity:1;box-shadow:none}
+.zd .zd-batch-body > :not(.aiModalBody) {margin-inline:var(--dialog-space)}
+.zd .zd-batch-body > .formEnd {margin-inline:0}
+
+/* Plan capacity and choices: fixed size ring, legible badges, full-width footer. */
+.zd [role="dialog"][data-panel="Plán dne"] .dp-cap-card {margin:16px var(--dialog-space) 3px;gap:13px;padding:13px;border-radius:15px;background:var(--dp-em-soft);border-color:var(--line)}
+.zd [role="dialog"][data-panel="Plán dne"] .dp-ring-wrap > svg:not(.art) {width:60px;height:60px;stroke-width:inherit;flex:none}
+.zd [role="dialog"][data-panel="Plán dne"] .dp-stat {background:var(--surface);border-radius:9px;padding:8px;min-width:0}
+.zd [role="dialog"][data-panel="Plán dne"] .dp-stat small {opacity:1;color:var(--muted);font-size:10px}
+.zd [role="dialog"][data-panel="Plán dne"] .dp-stat b {font-size:14px;font-variant-numeric:tabular-nums;white-space:normal}
+.zd [role="dialog"][data-panel="Plán dne"] .dp-cap-note {color:var(--muted);opacity:1;line-height:1.35}
+.zd [role="dialog"][data-panel="Plán dne"] .proposals {padding:14px var(--dialog-space) 16px}
+.zd [role="dialog"][data-panel="Plán dne"] .proposal {box-shadow:inset 3px 0 0 var(--dp-edge);border-radius:12px}
+.zd [role="dialog"][data-panel="Plán dne"] .proposal:hover {transform:none;background:var(--dp-card-hover)}
+.zd [role="dialog"][data-panel="Plán dne"] .proposalMain {padding:11px 6px 11px 13px;gap:9px}
+.zd [role="dialog"][data-panel="Plán dne"] .proposalMain b {font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.zd [role="dialog"][data-panel="Plán dne"] .proposalMain > i {background:var(--surface);border-color:var(--muted)}
+.zd [role="dialog"][data-panel="Plán dne"] .proposalMain[aria-pressed="true"] > i {background:var(--accent);border-color:var(--accent);color:var(--zt-on-action)}
+.zd [role="dialog"][data-panel="Plán dne"] .dp-pill {white-space:normal;line-height:1.3}
+.zd [role="dialog"][data-panel="Plán dne"] .proposalEdit {color:var(--muted);min-height:36px}
+.zd [role="dialog"][data-panel="Plán dne"] .planBottom.dp-foot {
+  background:var(--dialog-glass);padding:12px var(--dialog-space);box-shadow:none;border-top:1px solid var(--line);bottom:0;backdrop-filter:blur(12px);
+}
+.zd [role="dialog"][data-panel="Plán dne"] .planBottom.dp-foot .primary.dp-primary {min-height:40px;box-shadow:none;white-space:normal}
+@media (max-width:620px) {
+  .zd [role="dialog"]:has(> .zd-dialog-body) {--dialog-space:14px;max-height:calc(90dvh - env(safe-area-inset-bottom,0px));width:min(528px,calc(100vw - 16px))}
+  .zd .zd-dialog-body .aiMetaRow {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .zd .zd-dialog-body .edGrid {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 8px}
+  .zd .zd-dialog-body .edGrid > :nth-child(n) {grid-column:auto}
+  .zd .zd-dialog-body .edGrid > :first-child {grid-column:1/-1}
+  .zd [role="dialog"][data-panel="Plán dne"] .dp-cap-card {gap:9px;padding:10px}
+  .zd [role="dialog"][data-panel="Plán dne"] .dp-stat {padding:6px 5px}
+  .zd [role="dialog"][data-panel="Plán dne"] .dp-stat b {font-size:12px}
+  .zd [role="dialog"][data-panel="Plán dne"] .dp-cap-stats {gap:4px}
+  .zd [role="dialog"][data-panel="Plán dne"] .proposalMain {grid-template-columns:auto minmax(0,1fr);column-gap:8px}
+  .zd [role="dialog"][data-panel="Plán dne"] .proposalMain > small {grid-column:2;justify-self:start}
+  .zd [role="dialog"][data-panel="Plán dne"] .planBottom.dp-foot .primary.dp-primary {padding:0 11px;font-size:12px}
+}
+@media (max-width:365px) {
+  .zd .zd-dialog-body .aiSeg button {font-size:12px;gap:5px;padding-inline:5px}
+  .zd .zd-dialog-body .aiSeg button svg {width:14px;height:14px}
+  .zd .zd-dialog-body .aiMetaRow {grid-template-columns:1fr}
+}
+@media (prefers-reduced-transparency:reduce) {
+  .zd [role="dialog"]:has(> .zd-dialog-body) {--dialog-glass:var(--dialog-face)}
+  .zd .zd-dialog-body :is(.formEnd,.planBottom.dp-foot) {backdrop-filter:none;-webkit-backdrop-filter:none}
+}
+.zd .zd-dialog-body .aiComposer textarea {background:transparent!important;color:var(--fg)}
+.zd .zd-dialog-body :is(.aiComposer,.edComposer) textarea::placeholder {color:var(--muted);opacity:1}
+.zd .zd-dialog-body .edDateTrigger {gap:5px;padding-inline:9px}
+.zd .zd-dialog-body .edDateTrigger > span {min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.zd .zd-dialog-body .edDateTrigger > svg {width:15px;height:15px}
+.zd[data-mode="dark"] [role="dialog"][data-panel="Plán dne"] .dp-pill-red {color:#ffabb2;background:#a6324236}
+.zd[data-mode="dark"] [role="dialog"][data-panel="Plán dne"] .dp-pill-amber {color:#ffd18a;background:#b0782c33}
+.zd[data-mode="dark"] [role="dialog"][data-panel="Plán dne"] .dp-pill-blue {color:#a7d2ff;background:#3269a633}
+.zd [role="dialog"].edInnerGlass {z-index:2103;padding:0;gap:0;overflow:hidden;width:min(340px,calc(100vw - 24px));background:var(--surface);border:1px solid var(--line);color:var(--fg);box-shadow:0 20px 55px #0004}
+.zd [role="dialog"].edInnerTags {width:min(430px,calc(100vw - 24px));max-height:76dvh}
+.zd [role="dialog"].edInnerGlass .edInnerHead {flex-shrink:0;background:var(--surface)}
+@media (max-width:620px) {.zd [role="dialog"].edInnerGlass {top:auto;bottom:8px;transform:translateX(-50%)}}
+@media (max-width:365px) {
+  .zd .zd-dialog-body .edGrid {grid-template-columns:1fr}
+}

@@ -3,6 +3,16 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "2.8.1",
+    date: "2026-12-21",
+    title: "Čistší ovládání Přehledu",
+    items: [
+      "Rychlé přidání úkolu má jeden obrys a přehlednější tlačítka.",
+      "Modály Nový úkol, Rozdělit zadání a Plán dne mají jednotné plochy, čitelnější pole a zaoblené okraje bez přetékání.",
+      "Kruh kapacity zobrazuje správnou velikost a výběr termínu a štítků zůstává dostupný i na úzkém telefonu.",
+    ],
+  },
+  {
     version: "2.8.0",
     date: "2026-12-21",
     title: "Propojený rám a vlastní piktogramy",
