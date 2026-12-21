@@ -92,6 +92,46 @@
   background: var(--zt-panel);
   box-shadow: 0 2px 6px #0001;
 }
+/* Fluidní záložky v detailu projektu (stejný styl jako Přehled › Moje úkoly) */
+.pj-fluid-tabs {
+  position: relative;
+  isolation: isolate;
+  background: var(--zt-panel);
+  border: 1px solid var(--zt-line);
+  border-radius: 15px;
+  padding: 4px;
+  gap: 2px;
+  box-shadow: 0 2px 6px rgba(21, 43, 34, 0.04);
+}
+.pj-tab-indicator {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  border-radius: 10px;
+  pointer-events: none;
+  background: light-dark(#354a40, #274036);
+  box-shadow: 0 2px 6px rgba(20, 40, 28, 0.2);
+  z-index: 0;
+  transition: transform 320ms cubic-bezier(.22, 1, .36, 1), width 320ms cubic-bezier(.22, 1, .36, 1);
+}
+.pj-fluid-tabs button {
+  position: relative;
+  z-index: 1;
+  min-height: 38px;
+  padding: 0 13px;
+  color: var(--zt-muted);
+  transition: color 180ms ease;
+}
+.pj-fluid-tabs button:hover {
+  color: var(--zt-text);
+}
+.pj-fluid-tabs button[aria-pressed="true"],
+.pj-fluid-tabs button[aria-pressed="true"]:hover {
+  color: #ffffff;
+  background: transparent;
+  box-shadow: none;
+}
 .pj-ai {
   margin-left: auto;
   color: var(--zt-action);
@@ -445,17 +485,54 @@
 .pj-panel {
   padding: clamp(12px, 2cqw, 22px);
 }
-.pj-add input {
-  background: var(--zt-quiet);
-  color: var(--zt-text);
+/* Sjednocený Command-style Quick Add bar */
+.pj-add {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 5px 5px 5px 14px;
+  border-radius: 14px;
+  background: var(--zt-canvas);
+  border: 1px solid var(--zt-line);
+  transition: border-color var(--zt-fast, 140ms), box-shadow var(--zt-fast, 140ms), background var(--zt-fast, 140ms);
 }
-.pj-add input:first-child {
+.pj-add:focus-within {
+  background: var(--zt-panel);
+  border-color: var(--zt-action);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--zt-action) 14%, transparent);
+}
+.pj-add-lead {
+  color: var(--zt-muted);
+  flex-shrink: 0;
+}
+.pj-add input {
+  background: transparent;
+  border: 0;
+  color: var(--zt-text);
+  min-height: 36px;
+  padding: 0 4px;
+  box-shadow: none;
+}
+.pj-add input:focus-visible {
+  outline: none;
+}
+.pj-add input:first-of-type {
   flex: 1;
 }
+.pj-add .pj-date {
+  min-height: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--zt-panel);
+  border: 1px solid var(--zt-line);
+}
 .pj-add .btn {
-  width: 44px;
-  height: 44px;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
   padding: 0;
+  border-radius: 10px;
 }
 .pj-summary {
   justify-content: space-between;
@@ -1033,9 +1110,23 @@
 .pj-row {
   grid-template-columns: minmax(0, 1fr) 15% 15% 12% 14%;
 }
+/* Lehká hlavička tabulky jen se spodní linkou */
 .pj-head {
-  background: var(--zt-quiet);
+  background: transparent;
   border: 0;
+  border-bottom: 1px solid var(--zt-line);
+  border-radius: 0;
+  min-height: 38px;
+}
+.pj-head button {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--zt-muted);
+}
+.pj-row:not(.pj-head):hover {
+  background: color-mix(in srgb, var(--zt-quiet) 60%, transparent);
   border-radius: 10px;
 }
 .pj-head button:first-child {

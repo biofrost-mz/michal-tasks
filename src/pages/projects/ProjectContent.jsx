@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import {
   CalendarDays,
   List,
@@ -90,9 +90,10 @@ function Add({ app, p, status = "todo", close }) {
         if (e.key === "Escape") close?.();
       }}
     >
+      <Plus size={17} className="pj-add-lead" aria-hidden="true" />
       <input
         aria-label="Nový úkol"
-        placeholder="Nový úkol"
+        placeholder="Přidat úkol do projektu…"
         value={title}
         disabled={busy}
         onChange={(e) => setTitle(e.target.value)}
@@ -611,6 +612,47 @@ function Notes({ app, p, notes }) {
     </section>
   );
 }
+function FluidProjectTabs({ tab, selectTab }) {
+  const trackRef = useRef(null);
+  const btnRefs = useRef([]);
+  const [indicator, setIndicator] = useState({ left: 0, width: 0, ready: false });
+
+  useLayoutEffect(() => {
+    const update = () => {
+      const btn = btnRefs.current[tab];
+      if (!btn || !trackRef.current) return;
+      setIndicator({ left: btn.offsetLeft, width: btn.offsetWidth, ready: true });
+    };
+    update();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(update) : null;
+    if (ro && trackRef.current) ro.observe(trackRef.current);
+    return () => ro?.disconnect();
+  }, [tab]);
+
+  return (
+    <div className="pj-tabs pj-fluid-tabs" ref={trackRef}>
+      {indicator.ready && (
+        <span
+          className="pj-tab-indicator"
+          aria-hidden="true"
+          style={{ transform: `translateX(${indicator.left}px)`, width: `${indicator.width}px` }}
+        />
+      )}
+      {[List, Columns3, StickyNote, Sparkles].map((Icon, i) => (
+        <button
+          key={i}
+          ref={(el) => { btnRefs.current[i] = el; }}
+          aria-pressed={tab === i}
+          onClick={() => selectTab(i)}
+        >
+          <Icon size={16} />
+          {["Úkoly", "Kanban", "Poznámky", "AI chat"][i]}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export default function ProjectContent({ app, p, today }) {
   const tabKey = "zt:project-tab:" + JSON.stringify([app.userId, app.activeWorkspaceId, p.id]);
   const [tab, setTab] = useState(() => {
@@ -663,18 +705,7 @@ export default function ProjectContent({ app, p, today }) {
         className="pj-top"
         data-section={["tasks", "board", "notes", "chat"][tab]}
       >
-        <div className="pj-tabs">
-          {[List, Columns3, StickyNote, Sparkles].map((Icon, i) => (
-            <button
-              key={i}
-              aria-pressed={tab === i}
-              onClick={() => selectTab(i)}
-            >
-              <Icon size={16} />
-              {["Úkoly", "Kanban", "Poznámky", "AI chat"][i]}
-            </button>
-          ))}
-        </div>
+        <FluidProjectTabs tab={tab} selectTab={selectTab} />
         {tab === 1 && app.canEditContent && (
           <span className="pj-board-hint">
             <GripVertical size={16} /> Přetáhni úkol mezi sloupci
