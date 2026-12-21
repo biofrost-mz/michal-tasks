@@ -20,6 +20,7 @@ import { parse, duration, when, priorities } from "./model.js";
 import { fold } from "./catalog.mjs";
 import { Chip, allTags } from "./tags";
 import { ProjectSelect, ProjectGlyph } from "./library";
+import { Dropdown } from "./dropdown";
 
 const samples = [
   [
@@ -91,7 +92,8 @@ export function Batch({ data, text, commit, active, doneToday }) {
     [empty, warn] = useState(false),
     [parent, title] = useState(""),
     [mode, select] = useState(0),
-    [p, project] = useState(0);
+    [p, project] = useState(0),
+    [defaultPriority, setDefaultPriority] = useState("none");
   const chosen = items.filter((t) => t.selected),
     total = chosen.filter((t) => !t.merge).reduce((a, t) => a + t.min, 0);
   const update = (item, part) =>
@@ -146,98 +148,98 @@ export function Batch({ data, text, commit, active, doneToday }) {
   }
   if (!items.length)
     return (
-      <>
-        <div className="aiBrief">
-          <span>
-            <Sparkles />
-            Rozpoznání v zařízení
-          </span>
-          <h3>Co potřebuješ zařídit?</h3>
+      <div className="aiModalBody">
+        <div className="aiComposer">
           <textarea
             rows="4"
             aria-label="Zadání"
-            placeholder="Vlož poznámky z porady, odrážky nebo několik vět…"
+            placeholder="Vlož poznámky z porady, odrážky nebo jen napiš, co je potřeba zařídit…"
             value={input}
             onChange={(e) => {
               warn(false);
               type(e.target.value);
             }}
           />
-          {data.notes.length > 0 && (
-            <details
-              className="loadNotes"
-              open={noteList}
-              onToggle={(e) => showNotes(e.currentTarget.open)}
+          <div className="aiComposerBar">
+            {data.notes.length > 0 ? (
+              <button
+                type="button"
+                className="aiMiniChip is-accent"
+                aria-expanded={noteList}
+                onClick={() => showNotes((v) => !v)}
+              >
+                <NotebookPen size={13} />
+                <span>Vložit z poznámky</span>
+                <ChevronDown size={13} />
+              </button>
+            ) : <span />}
+            <div className="aiSamplesInline">
+              {samples.map(([label, value]) => (
+                <button
+                  type="button"
+                  key={label}
+                  className="aiMiniChip"
+                  onClick={() =>
+                    type([input.trim(), value].filter(Boolean).join("\n"))
+                  }
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {noteList && data.notes.length > 0 && (
+          <div className="aiNotesDrop">
+            {data.notes.map((n) => (
+              <button
+                type="button"
+                key={n.id}
+                onClick={() => {
+                  type(
+                    [input.trim(), n.body.trim() || n.title]
+                      .filter(Boolean)
+                      .join("\n"),
+                  );
+                  if (
+                    !p &&
+                    !input.trim() &&
+                    data.projects.some(
+                      (a) => a.id === n.p && a.status === "active",
+                    )
+                  )
+                    project(n.p);
+                  if (!parent) title(n.title);
+                  showNotes(false);
+                }}
+              >
+                <NotebookPen size={13} />
+                <span>{n.title}</span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="aiSeg" role="group" aria-label="Výsledek">
+          {[
+            [ListChecks, "Samostatné úkoly"],
+            [ListTree, "Jeden úkol s podúkoly"],
+          ].map(([_Icon, label], i) => (
+            <button
+              type="button"
+              key={i}
+              aria-pressed={i === mode}
+              onClick={() => select(i)}
             >
-              <summary>
-                <NotebookPen />
-                Vložit z poznámky
-                <ChevronDown />
-              </summary>
-              <div>
-                {data.notes.map((n) => (
-                  <button
-                    key={n.id}
-                    onClick={() => {
-                      type(
-                        [input.trim(), n.body.trim() || n.title]
-                          .filter(Boolean)
-                          .join("\n"),
-                      );
-                      if (
-                        !p &&
-                        !input.trim() &&
-                        data.projects.some(
-                          (a) => a.id === n.p && a.status === "active",
-                        )
-                      )
-                        project(n.p);
-                      if (!parent) title(n.title);
-                      showNotes(false);
-                    }}
-                  >
-                    <NotebookPen />
-                    {n.title}
-                  </button>
-                ))}
-              </div>
-            </details>
-          )}
-          <div className="samples">
-            Vyzkoušet{" "}
-            {samples.map(([label, value]) => (
-              <button
-                key={label}
-                onClick={() =>
-                  type([input.trim(), value].filter(Boolean).join("\n"))
-                }
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+              <_Icon size={14} />
+              <span>{label}</span>
+            </button>
+          ))}
         </div>
-        <div className="outputMode">
-          <h3>Výsledek</h3>
-          <div>
-            {[
-              [ListChecks, "Samostatné úkoly", "Každý s vlastním termínem"],
-              [ListTree, "Jeden úkol", "S vlastními podúkoly"],
-            ].map(([_Icon, label, desc], i) => (
-              <button
-                key={i}
-                aria-pressed={i === mode}
-                onClick={() => select(i)}
-              >
-                <_Icon />
-                <b>{label}</b>
-                <small>{desc}</small>
-              </button>
-            ))}
-          </div>
-        </div>
+
         {mode === 1 && (
-          <label>
+          <label className="aiParentField">
             Název hlavního úkolu
             <input
               value={parent}
@@ -246,14 +248,29 @@ export function Batch({ data, text, commit, active, doneToday }) {
             />
           </label>
         )}
-        <ProjectSelect
-          projects={data.projects.filter((v) => v.status === "active")}
-          value={p}
-          change={project}
-        />
-        <small className="assistNote">
-          Návrh vznikne v prohlížeči. Před uložením můžeš upravit názvy, čas a
-          výběr.
+
+        <div className="aiMetaRow">
+          <ProjectSelect
+            projects={data.projects.filter((v) => v.status === "active")}
+            value={p}
+            change={project}
+          />
+          <Dropdown
+            label="Výchozí priorita"
+            value={defaultPriority}
+            change={setDefaultPriority}
+            items={[
+              ["none", "Bez priority"],
+              ["low", "Nízká"],
+              ["medium", "Střední"],
+              ["high", "Vysoká"],
+            ]}
+          />
+        </div>
+
+        <small className="aiQuietNote">
+          <Sparkles size={13} />
+          <span>Návrh vznikne v prohlížeči — před uložením vše upravíš.</span>
         </small>
         {empty && (
           <small role="alert" className="red">
@@ -264,7 +281,10 @@ export function Batch({ data, text, commit, active, doneToday }) {
           className="primary assistGo"
           disabled={!input.trim() || (!!mode && !parent.trim())}
           onClick={() => {
-            const result = divide(input, data);
+            const raw = divide(input, data);
+            const result = defaultPriority === "none"
+              ? raw
+              : raw.map((t) => (t.priority === "none" ? { ...t, priority: defaultPriority } : t));
             warn(!result.length);
             set(result);
           }}
@@ -272,7 +292,7 @@ export function Batch({ data, text, commit, active, doneToday }) {
           <WandSparkles />
           Navrhnout úkoly
         </button>
-      </>
+      </div>
     );
   return (
     <>
