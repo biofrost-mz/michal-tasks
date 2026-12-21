@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { ChevronRight, Plus, Folder, Check, FolderOpen } from "lucide-react";
-import { Art, icons, colors } from "../projects/ProjectArt";
+import { Art, icons, colors, ProjectIcon } from "../projects/ProjectArt";
 import { NoteMark, Cover } from "../notes/Cover";
 import { Dropdown } from "./dropdown";
 import { when } from "./model.js";
 
 const artIndex = (p) => p.art ?? 0;
 export function ProjectGlyph({ project: p }) {
-  const Icon = !p ? Folder : icons[artIndex(p)];
-  return <Icon style={{ color: p?.color || "var(--muted)" }} />;
+  if (!p) return <Folder style={{ color: "var(--muted)" }} />;
+  return <ProjectIcon project={p} fallbackIndex={artIndex(p)} size={16} style={{ color: p?.color || "var(--muted)" }} />;
 }
 export function ProjectSelect({ projects, value, change, create }) {
   const items = [null, ...projects];
@@ -27,13 +27,12 @@ export function ProjectSelect({ projects, value, change, create }) {
   );
 }
 function Picture({ p, wide = false }) {
-  const idx = artIndex(p),
-    Icon = icons[idx];
+  const idx = artIndex(p);
   return (
     <span className={"projectArt" + (wide ? " wide" : "")}>
       <Art i={idx} />
       <span>
-        <Icon />
+        <ProjectIcon project={p} fallbackIndex={idx} size={22} />
       </span>
       {wide && <b>{p.name || "Název projektu"}</b>}
     </span>

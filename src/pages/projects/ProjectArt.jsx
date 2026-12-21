@@ -93,12 +93,13 @@ export function resolveProjectIcon(project, fallbackIndex = 0) {
   return (key && PROJECT_ICON_MAP[key]) || icons[fallbackIndex] || Layers;
 }
 
-export function ProjectIcon({ project, fallbackIndex = 0, size = 20, strokeWidth }) {
+export function ProjectIcon({ project, fallbackIndex = 0, size = 20, strokeWidth, style }) {
   useProjectIconVersion();
   const IconComp = resolveProjectIcon(project, fallbackIndex);
   return createElement(IconComp, {
     size,
     ...(strokeWidth ? { strokeWidth } : {}),
+    ...(style ? { style } : {}),
     "aria-hidden": true,
   });
 }

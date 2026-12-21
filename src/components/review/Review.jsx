@@ -26,7 +26,7 @@ import {
   CircleCheck,
   Play,
 } from "lucide-react";
-import { Art, icons } from "../../pages/projects/ProjectArt.jsx";
+import { Art, ProjectIcon } from "../../pages/projects/ProjectArt.jsx";
 import { theme } from "../../pages/projects/projectTheme.js";
 import { DesignRoot } from "../../design/DesignRoot.jsx";
 import { useReview } from "./useReview.js";
@@ -133,13 +133,12 @@ function Decision({
     }
   };
   const index = t.projectData ? theme(t.projectData) : 0;
-  const Icon = icons[index];
   return (
     <article className="decision">
       <div className="projectLine">
         <span className="symbolTile">
           <Art i={index} />
-          <Icon />
+          <ProjectIcon project={t.projectData} fallbackIndex={index} size={18} />
         </span>
         {t.project}
       </div>

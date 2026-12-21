@@ -40,7 +40,7 @@ import {
   WaitingBox,
   EstimateDialog,
 } from './tasks/TaskDetailControls.jsx'
-import { icons as projectIcons, colors as projectColors } from '../pages/projects/ProjectArt.jsx'
+import { ProjectIcon, colors as projectColors } from '../pages/projects/ProjectArt.jsx'
 import { theme as projectTheme } from '../pages/projects/projectTheme.js'
 import { STATUSES, PRIORITIES } from '../constants.js'
 import { readWaitingContext, formatEstimate, dueUrgency } from '../utils/taskDetailFields.js'
@@ -479,8 +479,7 @@ function TaskDrawerContent() {
   const renderProjectIcon = (proj, size = 18) => {
     if (!proj) return <Folder size={size} aria-hidden="true" />;
     const idx = projectTheme(proj);
-    const ProjIcon = projectIcons[idx] || Folder;
-    return <ProjIcon size={size} strokeWidth={1.85} style={{ color: projectColors[idx] || "var(--zt-action)", flexShrink: 0 }} aria-hidden="true" />;
+    return <ProjectIcon project={proj} fallbackIndex={idx} size={size} strokeWidth={1.85} style={{ color: projectColors[idx] || "var(--zt-action)", flexShrink: 0 }} />;
   };
   const tomorrow = startOfToday();
   tomorrow.setDate(tomorrow.getDate() + 1);

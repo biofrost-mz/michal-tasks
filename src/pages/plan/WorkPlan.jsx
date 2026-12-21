@@ -28,7 +28,7 @@ import { STATUS_KEYS, STATUSES, PRIORITIES } from "../../constants.js";
 import { formatDateKey } from "../../locale.js";
 import { StatusGlyph } from "../../components/tasks/TaskDetailControls.jsx";
 import { theme } from "../projects/projectTheme.js";
-import { icons, colors } from "../projects/ProjectArt.jsx";
+import { ProjectIcon, colors } from "../projects/ProjectArt.jsx";
 import {
   seq,
   shift,
@@ -118,10 +118,10 @@ function Calendar({ app }) {
   const pid = indexes.get(filterId) ?? -1;
   const options = catalog.map((p) => ({ value: p.id, label: p.name }));
   function icon(p) {
-    const Icon = catalog[p].id === "inbox" ? Folder : icons[theme(catalog[p])];
+    const entry = catalog[p];
     return (
       <span className="badge" style={{ "--h": hues[p] }}>
-        <Icon />
+        {entry.id === "inbox" ? <Folder /> : <ProjectIcon project={entry} fallbackIndex={theme(entry)} size={16} />}
       </span>
     );
   }
