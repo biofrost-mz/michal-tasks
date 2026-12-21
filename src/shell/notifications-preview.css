@@ -1,8 +1,8 @@
 /* Upozornění + Zvoneček popover + Detail panel (1:1 port z zentero-navigace/preview.html) */
 
 .zn-vars {
-  --zn-surface: var(--zt-panel, light-dark(#ffffff, #1a1e2a));
-  --zn-quiet: var(--zt-quiet, light-dark(#eff3f0, #252b39));
+  --zn-surface: var(--zt-panel, light-dark(#ffffff, #17211E));
+  --zn-quiet: var(--zt-quiet, light-dark(#ebf0ed, #1C2824));
   --zn-line: var(--zt-line, light-dark(rgba(16, 24, 20, 0.1), #303646));
   --zn-line-strong: var(--zt-line-strong, light-dark(rgba(16, 24, 20, 0.18), rgba(255, 255, 255, 0.18)));
   --zn-text: var(--zt-text, light-dark(#14241f, #f1f4f9));
@@ -689,7 +689,7 @@
   border-radius: 13px;
   border: 1.5px solid var(--zn-line-strong);
   background: var(--zn-surface);
-  color: light-dark(#ffffff, #10121b);
+  color: light-dark(#ffffff, #101715);
   cursor: pointer;
 }
 .zn-check-box.is-checked {
@@ -1006,7 +1006,7 @@
   border: 0;
   border-radius: 13px;
   background: var(--zt-action, light-dark(#0b6e42, #49e68a));
-  color: var(--zt-on-action, light-dark(#ffffff, #10121b));
+  color: var(--zt-on-action, light-dark(#ffffff, #101715));
   font: inherit;
   font-size: 14px;
   font-weight: 700;

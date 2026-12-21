@@ -41,8 +41,8 @@ function injectNoteCSS(dk) {
   const text2 = dk ? "#9ca7ba" : "#6b7280";
   const text3 = dk ? "#6e7a90" : "#9ca3af";
   const bdr   = dk ? "#303646" : "#e5e7ec";
-  const codeBg= dk ? "#252b39" : "#f1f5f9";
-  const bqBg  = dk ? "#1a1e2a" : "#f8fafc";
+  const codeBg= dk ? "#1C2824" : "#f1f5f9";
+  const bqBg  = dk ? "#17211E" : "#f8fafc";
   const accent= "var(--zt-action, " + (dk ? "#49e68a" : "#00783d") + ")";
   el.textContent = `
 .note-ce { color: ${text}; font-size: 16px; line-height: 1.75; outline: none; min-height: 460px; }

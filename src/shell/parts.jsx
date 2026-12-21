@@ -56,7 +56,7 @@ export function SpaceTile({ space, size = 24 }) {
     (identity.mark > 0 || Boolean(customColor));
 
   const bg = customColor || spaceColor(space?.id);
-  const fg = customColor ? "#ffffff" : "#10121b";
+  const fg = customColor ? "#ffffff" : "#101715";
   return (
     <span className="zs-tile" aria-hidden="true"
       style={{ width: size, height: size, background: bg, color: fg, fontSize: Math.round(size * 0.42) }}>
