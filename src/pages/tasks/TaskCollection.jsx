@@ -254,6 +254,7 @@ export default function TaskCollection() {
       status: normalizeStatus(f.status || tasksPageFilter || "active"),
       tag: f.tagId || "all",
       project: f.projectId || "all",
+      person: f.personId || "all",
       date: f.date || "all",
       priority: f.priority || "all",
       sort: f.sortBy || "default",

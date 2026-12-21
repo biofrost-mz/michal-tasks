@@ -1,19 +1,61 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Bookmark, BookmarkCheck, CornerDownLeft, FileText, Globe2, Hash, History, Layers, ListChecks,
-  Search, Sparkles, Tag, Terminal, User, X, Zap,
+  Bookmark,
+  BookmarkCheck,
+  CheckCircle2,
+  Compass,
+  CornerDownLeft,
+  FilePlus2,
+  FileText,
+  Globe2,
+  Hash,
+  History,
+  Layers,
+  LayoutGrid,
+  ListChecks,
+  Moon,
+  Plus,
+  Search,
+  Sparkles,
+  Sun,
+  Tag,
+  Terminal,
+  Users,
+  X,
+  Zap,
 } from "lucide-react";
 import { useApp } from "../context/AppContext.jsx";
 import { useToast } from "../components/Toast.jsx";
 import { NAV_SECONDARY, NAV_SECTIONS, PAGE_LABELS } from "../navigation/model.js";
 import { rememberReturn } from "../navigation/returnStore.js";
-import { KINDS, collectItems, matchRange, parseQuery, searchItems } from "../navigation/search.js";
+import { KINDS, collectItems, countByKind, matchRange, parseQuery, searchItems } from "../navigation/search.js";
 import { clearRecent, liveRecent, pushRecent, readMemory, toggleSaved } from "../navigation/searchMemory.js";
 import { searchAllSpaces } from "../services/searchService.js";
+import { formatDateKey } from "../locale.js";
+import { ProjectIcon } from "../pages/projects/ProjectArt.jsx";
 import { useShellNavigate } from "./useShellNavigate.js";
 import { openNewTask } from "./Sidebar.jsx";
 
-const KIND_ICON = { task: ListChecks, project: Layers, note: FileText, person: User, tag: Tag, quick: Zap, command: Terminal };
+const SCOPE_ICON = {
+  all: LayoutGrid,
+  task: ListChecks,
+  project: Layers,
+  note: FileText,
+  person: Users,
+  tag: Tag,
+  quick: Zap,
+  command: Terminal,
+};
+
+const KIND_ICON = {
+  task: CheckCircle2,
+  project: Layers,
+  note: FileText,
+  person: Users,
+  tag: Tag,
+  quick: Zap,
+  command: Compass,
+};
 
 function Highlight({ text, q }) {
   const m = matchRange(text, q);
@@ -21,9 +63,101 @@ function Highlight({ text, q }) {
   return <>{m[0]}<mark>{m[1]}</mark>{m[2]}</>;
 }
 
+function initialsOf(name) {
+  const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
+function formatDuePill(dueDate, done) {
+  if (!dueDate || done) return null;
+  const now = new Date();
+  const todayKey = formatDateKey(now);
+  const y = new Date(now);
+  y.setDate(y.getDate() - 1);
+  const yesterdayKey = formatDateKey(y);
+  const t = new Date(now);
+  t.setDate(t.getDate() + 1);
+  const tomorrowKey = formatDateKey(t);
+
+  if (dueDate === todayKey) return { label: "Dnes", cls: "zs-due-today" };
+  if (dueDate === yesterdayKey) return { label: "Včera", cls: "zs-due-overdue" };
+  if (dueDate === tomorrowKey) return { label: "Zítra", cls: "zs-due-normal" };
+  const isOverdue = dueDate < todayKey;
+  const parts = String(dueDate).split("-");
+  const label = parts.length === 3 ? `${Number(parts[2])}. ${Number(parts[1])}.` : dueDate;
+  return { label, cls: isOverdue ? "zs-due-overdue" : "zs-due-normal" };
+}
+
+function renderItemLeading(item) {
+  if (item.kind === "saved") {
+    return (
+      <span className="zs-row-ico zs-kind-saved">
+        <Bookmark size={15} aria-hidden="true" />
+      </span>
+    );
+  }
+  if (item.kind === "tag") {
+    return (
+      <span className="zs-row-ico zs-kind-tag">
+        <span
+          className="zs-tag-swatch-dot"
+          style={{
+            background: item.color || "var(--zt-action, #00783D)",
+            boxShadow: item.color ? `0 0 8px ${item.color}66` : undefined,
+          }}
+          aria-hidden="true"
+        />
+      </span>
+    );
+  }
+  if (item.kind === "project") {
+    return (
+      <span className="zs-row-ico zs-kind-project" style={item.color ? { color: item.color } : undefined}>
+        <ProjectIcon
+          project={{ id: item.id, icon: item.icon }}
+          size={15}
+          style={item.color ? { color: item.color } : undefined}
+        />
+      </span>
+    );
+  }
+  if (item.kind === "person") {
+    return (
+      <span className="zs-row-ico zs-kind-person">
+        <span className="zs-person-badge" aria-hidden="true">{initialsOf(item.title)}</span>
+      </span>
+    );
+  }
+  if (item.kind === "command") {
+    const CmdIcon = item.icon || Compass;
+    return (
+      <span className="zs-row-ico zs-kind-command" style={item.accent ? { color: item.accent } : undefined}>
+        <CmdIcon size={15} aria-hidden="true" />
+      </span>
+    );
+  }
+  const Icon = KIND_ICON[item.kind] || Hash;
+  const toneColor =
+    item.kind === "task" && item.done
+      ? undefined
+      : item.kind === "note"
+        ? "#8B5CF6"
+        : item.kind === "quick"
+          ? "#C98A10"
+          : undefined;
+  return (
+    <span className={`zs-row-ico zs-kind-${item.kind}`} style={toneColor ? { color: toneColor } : undefined}>
+      <Icon size={15} aria-hidden="true" />
+    </span>
+  );
+}
+
 /**
- * Hledání a příkazy (⌘K). Lokálně hledá v aktivním prostoru; přepínač „Všechny prostory“
- * se ptá serveru (RLS + filtr na členské prostory). Výsledky jiného účtu/prostoru zahazuje.
+ * Hledání a příkazy (⌘K). Deep Frosted Glass paleta bez spodní lišty.
+ * Lokálně hledá v aktivním prostoru; piktogram Všechny prostory se ptá serveru
+ * (RLS + filtr na členské prostory). Výsledky jiného účtu/prostoru zahazuje.
  */
 export default function SearchPalette({ onClose }) {
   const app = useApp();
@@ -56,21 +190,66 @@ export default function SearchPalette({ onClose }) {
   }, [contextKey, userId, activeWorkspaceId]);
 
   const items = useMemo(() => collectItems({
-    tasks, projects, notes, tags, quickTodos, members: (workspaceMembers || []).filter((m) => m.userId !== userId),
+    tasks,
+    projects,
+    notes,
+    tags,
+    quickTodos,
+    members: (workspaceMembers || []).map((m) => ({ ...m, isSelf: m.userId === userId })),
   }, activeWorkspaceId), [tasks, projects, notes, tags, quickTodos, workspaceMembers, userId, activeWorkspaceId]);
 
   const close = useCallback(() => onClose(), [onClose]);
 
   const commands = useMemo(() => {
     const go = [...NAV_SECTIONS, ...NAV_SECONDARY].filter((t) => !t.admin || isSystemAdmin).map((t) => ({
-      kind: "command", id: `go-${t.id}`, title: `Přejít na ${t.label}`, run: () => navigate(t.id),
+      kind: "command",
+      id: `go-${t.id}`,
+      title: `Přejít na ${t.label}`,
+      icon: Compass,
+      accent: "#52665D",
+      run: () => navigate(t.id),
     }));
     const actions = [
-      canEditContent && { id: "new-task", title: "Nový úkol", run: () => openNewTask(setPage, page) },
-      canEditContent && { id: "new-note", title: "Nová poznámka", run: () => { const n = addNote({}); if (n?.id) openNote(n.id); } },
-      canEditContent && { id: "ai-triage", title: "Roztřídit úkoly pomocí AI", run: () => window.dispatchEvent(new CustomEvent("openAiTriage")) },
-      canEditContent && { id: "weekly-cleanup", title: "Týdenní úklid", run: () => window.dispatchEvent(new CustomEvent("openWeeklyCleanup")) },
-      { id: "theme", title: dk ? "Přepnout na světlý režim" : "Přepnout na tmavý režim", run: () => setDk(!dk) },
+      canEditContent && {
+        id: "new-task",
+        title: "Nový úkol",
+        meta: "Rychle přidat do aktivního prostoru",
+        icon: Plus,
+        accent: "#00783D",
+        run: () => openNewTask(setPage, page),
+      },
+      canEditContent && {
+        id: "new-note",
+        title: "Nová poznámka",
+        meta: "Otevřít čistý editor",
+        icon: FilePlus2,
+        accent: "#0EA5E9",
+        run: () => { const n = addNote({}); if (n?.id) openNote(n.id); },
+      },
+      canEditContent && {
+        id: "ai-triage",
+        title: "Roztřídit úkoly pomocí AI",
+        meta: "Automatické návrhy priorit a termínů",
+        icon: Sparkles,
+        accent: "#8B5CF6",
+        run: () => window.dispatchEvent(new CustomEvent("openAiTriage")),
+      },
+      canEditContent && {
+        id: "weekly-cleanup",
+        title: "Týdenní úklid",
+        meta: "Projít čekající a po termínu",
+        icon: CheckCircle2,
+        accent: "#F59E0B",
+        run: () => window.dispatchEvent(new CustomEvent("openWeeklyCleanup")),
+      },
+      {
+        id: "theme",
+        title: dk ? "Přepnout na světlý režim" : "Přepnout na tmavý režim",
+        meta: dk ? "Alabaster & Sage" : "Obsidian Forest",
+        icon: dk ? Sun : Moon,
+        accent: "#64748B",
+        run: () => setDk(!dk),
+      },
     ].filter(Boolean).map((c) => ({ kind: "command", ...c }));
     return [...actions, ...go];
   }, [isSystemAdmin, canEditContent, dk, setDk, navigate, setPage, page, addNote, openNote]);
@@ -78,6 +257,7 @@ export default function SearchPalette({ onClose }) {
   const parsed = parseQuery(query, scope);
   const serverScope = allSpaces && workspaces.length > 1 && ["all", "task", "project", "note"].includes(parsed.kind);
   const local = useMemo(() => searchItems(query, scope, items, { commands }), [query, scope, items, commands]);
+  const counts = useMemo(() => countByKind(query, items, { commands }), [query, items, commands]);
 
   // Serverové hledání s tokenem: pozdní odpověď staršího dotazu nebo jiného prostoru se zahodí.
   const remoteKey = serverScope && parsed.q.length >= 2 ? `${contextKey}|${parsed.kind}|${parsed.q}` : null;
@@ -143,7 +323,6 @@ export default function SearchPalette({ onClose }) {
     remember(item);
     close();
     if (item.remote) {
-      // Výsledek z jiného prostoru: nejdřív přepnout (transakčně), pak otevřít.
       await switchWorkspace(item.workspaceId);
       if (item.kind === "task") setTaskDetail(item.id);
       else if (item.kind === "project") openProject(item.id);
@@ -151,7 +330,6 @@ export default function SearchPalette({ onClose }) {
       toast(`Otevřeno v prostoru ${spaceName(item.workspaceId)}.`, "success");
       return;
     }
-    // Návrat na místo, odkud uživatel hledal (stejný účet a prostor).
     rememberReturn({ userId, workspaceId: activeWorkspaceId, page, id: page === "project-detail" ? selProject : null, label: PAGE_LABELS[page] });
     const keep = { keepReturn: true };
     switch (item.kind) {
@@ -160,7 +338,7 @@ export default function SearchPalette({ onClose }) {
       case "note": navigate("notes", { id: item.id, ...keep }); break;
       case "quick": navigate("quick-todos", keep); break;
       case "tag": setDashFilter({ tagId: item.id }); setSearch(""); navigate("tasks", keep); break;
-      case "person": setDashFilter(null); setSearch(item.title); navigate("tasks", keep); break;
+      case "person": setDashFilter({ personId: item.id }); setSearch(""); navigate("tasks", keep); break;
       default: break;
     }
   };
@@ -180,7 +358,7 @@ export default function SearchPalette({ onClose }) {
     <div className="zs-palette-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
       <div ref={dialogRef} className={"zs-palette" + (isMobile ? " mobile" : "")} role="dialog" aria-modal="true" aria-label="Hledat a příkazy">
         <div className="zs-palette-input">
-          <Search size={18} aria-hidden="true" />
+          <Search size={18} aria-hidden="true" className="zs-search-lead" />
           <input
             ref={inputRef}
             value={query}
@@ -196,31 +374,71 @@ export default function SearchPalette({ onClose }) {
             spellCheck={false}
             enterKeyHint="search"
           />
-          {query.trim() && (
-            <button type="button" className="zs-icon-btn" aria-label={saved ? "Odebrat z uložených" : "Uložit hledání"} aria-pressed={saved}
-              title={saved ? "Odebrat z uložených" : "Uložit hledání"}
-              onClick={() => setMemory(toggleSaved(userId, activeWorkspaceId, query))}>
-              {saved ? <BookmarkCheck size={18} /> : <Bookmark size={18} />}
+          {query && (
+            <button
+              type="button"
+              className="zs-palette-clear"
+              aria-label="Vymazat dotaz"
+              title="Vymazat dotaz"
+              onClick={() => { setQuery(""); setCursor(0); inputRef.current?.focus(); }}
+            >
+              <X size={13} strokeWidth={2.4} />
             </button>
           )}
-          <button type="button" className="zs-icon-btn" aria-label="Zavřít hledání" onClick={close}><X size={18} /></button>
+          <div className="zs-palette-head-actions">
+            {workspaces.length > 1 && (
+              <button
+                type="button"
+                className={"zs-icon-btn zs-spaces-toggle" + (allSpaces ? " is-active" : "")}
+                aria-pressed={allSpaces}
+                aria-label={allSpaces ? "Hledám ve všech prostorech" : "Hledat ve všech prostorech"}
+                title={allSpaces ? "Hledám ve všech prostorech (kliknutím vypneš)" : "Hledat ve všech prostorech"}
+                onClick={() => { setAllSpaces((v) => !v); inputRef.current?.focus(); }}
+              >
+                <Globe2 size={16} aria-hidden="true" />
+                <span className="zs-spaces-dot" aria-hidden="true" />
+              </button>
+            )}
+            {query.trim() && (
+              <button
+                type="button"
+                className={"zs-icon-btn" + (saved ? " is-saved" : "")}
+                aria-label={saved ? "Odebrat z uložených" : "Uložit hledání"}
+                aria-pressed={saved}
+                title={saved ? "Odebrat z uložených" : "Uložit hledání"}
+                onClick={() => setMemory(toggleSaved(userId, activeWorkspaceId, query))}
+              >
+                {saved ? <BookmarkCheck size={16} /> : <Bookmark size={16} />}
+              </button>
+            )}
+            <button type="button" className="zs-icon-btn" aria-label="Zavřít hledání" title="Zavřít" onClick={close}>
+              <X size={16} />
+            </button>
+          </div>
         </div>
 
         <div className="zs-palette-scopes">
           <div className="zs-chips" role="group" aria-label="Rozsah hledání">
-            {KINDS.map((k) => (
-              <button key={k.id} type="button" aria-pressed={parsed.kind === k.id}
-                onClick={() => { setScope(k.id); setQuery((q) => q.replace(/^[>@#]\s*/, "")); setCursor(0); inputRef.current?.focus(); }}>
-                {k.label}
-              </button>
-            ))}
+            {KINDS.map((k) => {
+              const ScopeIcon = SCOPE_ICON[k.id] || Hash;
+              const isActive = parsed.kind === k.id;
+              const cnt = counts ? (counts[k.id] ?? 0) : null;
+              const isEmpty = cnt !== null && cnt === 0 && !isActive;
+              return (
+                <button
+                  key={k.id}
+                  type="button"
+                  aria-pressed={isActive}
+                  className={isEmpty ? "is-empty" : undefined}
+                  onClick={() => { setScope(k.id); setQuery((q) => q.replace(/^[>@#]\s*/, "")); setCursor(0); inputRef.current?.focus(); }}
+                >
+                  <ScopeIcon size={13} aria-hidden="true" />
+                  <span>{k.label}</span>
+                  {cnt !== null && <span className="zs-chip-cnt">{cnt}</span>}
+                </button>
+              );
+            })}
           </div>
-          {workspaces.length > 1 && (
-            <label className="zs-switch">
-              <input type="checkbox" checked={allSpaces} onChange={(e) => { setAllSpaces(e.target.checked); inputRef.current?.focus(); }} />
-              <Globe2 size={15} aria-hidden="true" /> Všechny prostory
-            </label>
-          )}
         </div>
 
         <div ref={listRef} id="zs-palette-list" className="zs-palette-list" role="listbox" aria-label="Výsledky">
@@ -229,21 +447,44 @@ export default function SearchPalette({ onClose }) {
               <div className="zs-palette-group-head">
                 {s.id === "recent" ? <History size={13} aria-hidden="true" /> : null}
                 <span>{s.label}</span>
-                {s.total > s.items.length ? <small>{s.items.length} z {s.total}</small> : null}
+                {s.total > s.items.length ? (
+                  <button
+                    type="button"
+                    className="zs-group-more"
+                    onClick={() => { setScope(s.id); setCursor(0); inputRef.current?.focus(); }}
+                  >
+                    Zobrazit vše ({s.total}) →
+                  </button>
+                ) : null}
                 {s.action ? <button type="button" onClick={s.action.run}>{s.action.label}</button> : null}
               </div>
               {s.items.map((item) => {
                 index += 1;
                 const i = index;
-                const Icon = item.kind === "saved" ? Bookmark : KIND_ICON[item.kind] || Hash;
+                const due = item.kind === "task" ? formatDuePill(item.dueDate, item.done) : null;
+                const metaText = item.kind === "task"
+                  ? item.meta
+                  : [item.remote ? null : item.meta].filter(Boolean).join(" · ");
                 return (
-                  <div key={`${s.id}:${item.kind}:${item.id}`} id={`zs-opt-${i}`} data-index={i} role="option" aria-selected={i === safeCursor}
-                    className="zs-palette-row" onMouseMove={() => setCursor(i)} onClick={() => open(item)}>
-                    <Icon size={17} aria-hidden="true" className={"zs-kind " + item.kind} />
+                  <div
+                    key={`${s.id}:${item.kind}:${item.id}`}
+                    id={`zs-opt-${i}`}
+                    data-index={i}
+                    role="option"
+                    aria-selected={i === safeCursor}
+                    className={"zs-palette-row" + (item.kind === "task" && item.done ? " is-done" : "")}
+                    onMouseMove={() => setCursor(i)}
+                    onClick={() => open(item)}
+                  >
+                    {renderItemLeading(item)}
                     <span className="zs-row-text">
                       <b><Highlight text={item.title} q={parsed.q} /></b>
-                      {(item.meta || item.remote) ? (
-                        <small>{[item.remote ? spaceName(item.workspaceId) : null, item.meta].filter(Boolean).join(" · ")}</small>
+                      {(metaText || item.remote || due) ? (
+                        <small className="zs-row-meta">
+                          {item.remote ? <span className="zs-space-pill">{spaceName(item.workspaceId)}</span> : null}
+                          {metaText ? <span>{metaText}</span> : null}
+                          {due ? <span className={"zs-due-pill " + due.cls}>{due.label}</span> : null}
+                        </small>
                       ) : null}
                     </span>
                     {i === safeCursor ? <CornerDownLeft size={15} aria-hidden="true" className="zs-enter" /> : null}
@@ -258,16 +499,44 @@ export default function SearchPalette({ onClose }) {
               <b>Nic nenalezeno</b>
               <span>
                 {parsed.kind !== "all" ? `V rozsahu ${KINDS.find((k) => k.id === parsed.kind)?.label} nic. ` : ""}
-                {workspaces.length > 1 && !allSpaces ? "Zkus zapnout Všechny prostory." : "Zkus kratší nebo jiné slovo."}
+                {workspaces.length > 1 && !allSpaces ? "Zkus hledat ve všech prostorech." : "Zkus kratší nebo jiné slovo."}
               </span>
-              {canEditContent && parsed.q.length >= 3 && (
-                <button type="button" className="zs-btn" onClick={() => {
-                  const text = query.replace(/^[>@#]\s*/, "").trim();
-                  close();
-                  setPage("tasks");
-                  setTimeout(() => window.dispatchEvent(new CustomEvent("openQuickAddAI", { detail: { text } })), 80);
-                }}><Sparkles size={16} /> Vytvořit úkol „{query.replace(/^[>@#]\s*/, "").trim().slice(0, 40)}“</button>
-              )}
+              <div className="zs-palette-empty-actions">
+                {parsed.kind !== "all" && (
+                  <button
+                    type="button"
+                    className="zs-empty-btn"
+                    onClick={() => { setScope("all"); setCursor(0); inputRef.current?.focus(); }}
+                  >
+                    Hledat ve Všem
+                  </button>
+                )}
+                {workspaces.length > 1 && !allSpaces && (
+                  <button
+                    type="button"
+                    className="zs-empty-btn"
+                    onClick={() => { setAllSpaces(true); setCursor(0); inputRef.current?.focus(); }}
+                  >
+                    <Globe2 size={14} aria-hidden="true" />
+                    Zapnout Všechny prostory
+                  </button>
+                )}
+                {canEditContent && parsed.q.length >= 3 && (
+                  <button
+                    type="button"
+                    className="zs-empty-btn is-primary"
+                    onClick={() => {
+                      const text = query.replace(/^[>@#]\s*/, "").trim();
+                      close();
+                      setPage("tasks");
+                      setTimeout(() => window.dispatchEvent(new CustomEvent("openQuickAddAI", { detail: { text } })), 80);
+                    }}
+                  >
+                    <Sparkles size={14} aria-hidden="true" />
+                    + Vytvořit úkol „{query.replace(/^[>@#]\s*/, "").trim().slice(0, 40)}“
+                  </button>
+                )}
+              </div>
             </div>
           )}
           {serverScope && remote.key === remoteKey && remote.status === "loading" && (
@@ -277,7 +546,6 @@ export default function SearchPalette({ onClose }) {
             <div className="zs-palette-note error" role="alert">Ostatní prostory se teď nepodařilo prohledat. Výsledky z aktuálního prostoru platí.</div>
           )}
         </div>
-
       </div>
     </div>
   );

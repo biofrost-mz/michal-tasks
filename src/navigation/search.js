@@ -67,22 +67,44 @@ export function collectItems({ tasks = [], projects = [], notes = [], tags = [],
   const out = [];
   for (const t of tasks) {
     if (!live(t.status)) continue;
+    const taskTagIds = [...(t.tagIds || []), ...(t.tags || [])];
     out.push({
-      kind: "task", id: t.id, workspaceId, title: t.title || "Úkol bez názvu",
+      kind: "task",
+      id: t.id,
+      workspaceId,
+      title: t.title || "Úkol bez názvu",
       meta: [projectName.get(t.projectId), t.status === "done" ? "hotovo" : null].filter(Boolean).join(" · "),
-      extra: [t.waitingFor, ...(t.collaborators || []), ...(t.tags || []).map((id) => tagName.get(id))].filter(Boolean).join(" "),
+      extra: [
+        t.waitingFor,
+        ...(t.collaborators || []),
+        ...taskTagIds.map((id) => tagName.get(id)),
+        stripHtml(t.description || "").slice(0, 400),
+      ].filter(Boolean).join(" "),
       done: t.status === "done",
+      dueDate: t.dueDate || null,
+      priority: t.priority || null,
+      status: t.status,
     });
   }
   for (const p of projects) {
     if (!live(p.status)) continue;
-    out.push({ kind: "project", id: p.id, workspaceId, title: p.name || "Projekt bez názvu", meta: p.status === "archived" ? "archiv" : "", extra: "" , done: p.status === "archived" });
+    out.push({
+      kind: "project",
+      id: p.id,
+      workspaceId,
+      title: p.name || "Projekt bez názvu",
+      meta: p.status === "archived" ? "archiv" : "",
+      extra: "",
+      done: p.status === "archived",
+      color: p.color || null,
+      icon: p.icon || null,
+    });
   }
   for (const n of notes) {
     if (!live(n.status)) continue;
     out.push({ kind: "note", id: n.id, workspaceId, title: n.title || "Poznámka bez názvu", meta: projectName.get(n.primaryProjectId) || "", extra: stripHtml(n.content).slice(0, 400), done: !!n.archived });
   }
-  for (const t of tags) out.push({ kind: "tag", id: t.id, workspaceId, title: t.name, meta: "", extra: "" });
+  for (const t of tags) out.push({ kind: "tag", id: t.id, workspaceId, title: t.name, meta: "", extra: "", color: t.color || null });
   for (const q of quickTodos) {
     if (q.done) continue;
     out.push({ kind: "quick", id: q.id, workspaceId, title: q.text || "Položka", meta: "", extra: q.description || "" });
@@ -90,7 +112,16 @@ export function collectItems({ tasks = [], projects = [], notes = [], tags = [],
   for (const m of members) {
     const name = m.displayName || m.email;
     if (!name) continue;
-    out.push({ kind: "person", id: m.userId, workspaceId, title: name, meta: m.displayName && m.email ? m.email : "", extra: "" });
+    const isSelf = Boolean(m.isSelf);
+    out.push({
+      kind: "person",
+      id: m.userId,
+      workspaceId,
+      title: name,
+      meta: [isSelf ? "Ty" : null, m.displayName && m.email ? m.email : null].filter(Boolean).join(" · "),
+      extra: "",
+      isSelf,
+    });
   }
   return out;
 }
@@ -121,6 +152,22 @@ export function searchItems(raw, scope, items, { commands = [], limit = 6 } = {}
   });
   groups.sort((a, b) => b.items[0].score - a.items[0].score);
   return { kind, q, groups };
+}
+
+/** Spočítá počty shod pro jednotlivé rozsahy při neprázdném dotazu. */
+export function countByKind(raw, items, { commands = [] } = {}) {
+  const { q } = parseQuery(raw, "all");
+  if (!q) return null;
+  const counts = { all: 0, task: 0, project: 0, note: 0, person: 0, tag: 0, quick: 0, command: 0 };
+  const pool = [...items, ...commands];
+  for (const x of pool) {
+    const s = score(x.title, q, `${x.meta || ""} ${x.extra || ""}`) - (x.done ? 15 : 0);
+    if (s > 0) {
+      counts.all += 1;
+      if (Object.hasOwn(counts, x.kind)) counts[x.kind] += 1;
+    }
+  }
+  return counts;
 }
 
 /** Rozdělí text na [před, shoda, po] pro zvýraznění; bez shody vrací null. */

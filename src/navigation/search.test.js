@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { collectItems, fold, ilikePattern, matchRange, parseQuery, searchItems } from "./search.js";
+import { collectItems, countByKind, fold, ilikePattern, matchRange, parseQuery, searchItems } from "./search.js";
 import { clearRecent, liveRecent, memoryKey, pushRecent, readMemory, toggleSaved } from "./searchMemory.js";
 
 vi.mock("../supabase.js", () => ({ supabase: {} }));
@@ -48,9 +48,26 @@ describe("search", () => {
     expect(z.score).toBeLessThan(100);
   });
 
-  it("hledá i ve štítcích a spolupracovnících úkolu", () => {
+  it("hledá i ve štítcích (tagIds i tags), popisu a spolupracovnících úkolu", () => {
     expect(searchItems("klient", "task", items).groups[0].items.map((x) => x.id)).toContain("t1");
     expect(searchItems("petra", "task", items).groups[0].items.map((x) => x.id)).toEqual(["t2"]);
+    const extraData = collectItems({
+      tasks: [{ id: "tx", title: "Obecné zadání", description: "<p>Důležitý <b>banner</b> pro web</p>", status: "todo", tagIds: ["g2"] }],
+      tags: [{ id: "g2", name: "Elischka", color: "#F97316" }],
+      projects: [{ id: "p2", name: "Cestovka", status: "active", color: "#00783D", icon: "compass" }],
+      members: [{ userId: "u1", displayName: "Michal Zich", email: "michal@example.invalid", isSelf: true }],
+    }, "ws-z");
+    expect(searchItems("elischka", "task", extraData).groups[0].items.map((x) => x.id)).toEqual(["tx"]);
+    expect(searchItems("banner", "task", extraData).groups[0].items.map((x) => x.id)).toEqual(["tx"]);
+    expect(extraData.find((x) => x.kind === "tag")?.color).toBe("#F97316");
+    expect(extraData.find((x) => x.kind === "project")).toMatchObject({ color: "#00783D", icon: "compass" });
+    expect(extraData.find((x) => x.kind === "person")).toMatchObject({ isSelf: true, meta: "Ty · michal@example.invalid" });
+  });
+
+  it("countByKind vrací počty shod podle typu nebo null pro prázdný dotaz", () => {
+    expect(countByKind("", items)).toBeNull();
+    const counts = countByKind("nabid", items, { commands: [{ kind: "command", id: "c1", title: "Nová nabídka" }] });
+    expect(counts).toMatchObject({ all: 3, task: 1, note: 1, command: 1, project: 0 });
   });
 
   it("prázdný dotaz v rozsahu Vše nic nevrací, v rozsahu vrátí vše", () => {
