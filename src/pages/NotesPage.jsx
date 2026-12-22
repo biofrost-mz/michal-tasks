@@ -1,3 +1,5 @@
+import NoteAssistant from "./notes/NoteAssistant.jsx";
+import { useSpaceSettings } from "../context/workspacePreferences.js";
 import { tasksCount } from "./plan/model.js";
 import React, { lazy, Suspense, useState, useEffect, useRef, useCallback, useMemo, useImperativeHandle } from 'react'
 import { SkeletonLine } from '../components/Skeleton.jsx'
@@ -386,16 +388,6 @@ function TemplatePickerModal({ onSelect, onClose }) {
   );
 }
 
-/* ─── AI Panel actions ──────────────────────── */
-const NOTE_AI_ACTIONS = [
-  { id:"note_summary",        icon:"align-left",   label:"Shrnutí" },
-  { id:"note_summary_bullet", icon:"list",         label:"Do odrážek" },
-  { id:"note_fix_tone",       icon:"check",        label:"Gramatika a tón" },
-  { id:"note_continue",       icon:"edit-2",       label:"Pokračovat" },
-  { id:"note_extract_tasks",  icon:"check-square", label:"Úkoly" },
-];
-
-
 const NOTE_PRIORITIES = {
   low: "Nízká",
   medium: "Normální",
@@ -456,6 +448,7 @@ function linkedItemsForNote(note, projects, tasks) {
 /* ─── NoteEditor ────────────────────────────── */
 function NoteEditor({ ref, note, onSave, dk, isMobile, showProps, onToggleProps, onDelete, onTogglePin, projects, tasks, addTask, onBack, cover, titlePosition, noteTools, noteSide, relatedPanel, onLook, onHistory, onMenu }) {
   const { tags: globalTags, userId, activeWorkspaceId, canEditContent, setTaskDetail, openProject, resolveNoteConflict } = useApp();
+  const toast = useToast();
   const [focusMode, setFocusMode] = useState(false);
   const blockEditorRef = useRef(null);
   useImperativeHandle(ref, () => ({ openSource: () => blockEditorRef.current?.openSource() }), []);
@@ -516,9 +509,7 @@ function NoteEditor({ ref, note, onSave, dk, isMobile, showProps, onToggleProps,
   const [saveErrorMsg, setSaveErrorMsg] = useState(() => note.saveError || null);
 
   const [aiOpen, setAiOpen] = useState(false);
-  const [aiAction, setAiAction] = useState(null);
-  const [aiLoading, setAiLoading] = useState(null);
-  const [aiResult, setAiResult] = useState(null);
+  const { value: space } = useSpaceSettings(userId, activeWorkspaceId);
   const [statusMenu, setStatusMenu] = useState(false);
 
   const flushSave = useCallback(async (force = false) => {
@@ -719,8 +710,8 @@ function NoteEditor({ ref, note, onSave, dk, isMobile, showProps, onToggleProps,
     return text || stripHtmlText(latestContentRef.current || note.content || "");
   }, [note.content]);
 
-  const appendParagraphs = useCallback((text) => {
-    blockEditorRef.current?.appendParagraphs(text);
+  const appendHtml = useCallback((text) => {
+    blockEditorRef.current?.appendHtml(text);
     const content = blockEditorRef.current?.getContent?.();
     if (content) {
       latestContentRef.current = content;
@@ -728,77 +719,22 @@ function NoteEditor({ ref, note, onSave, dk, isMobile, showProps, onToggleProps,
     }
   }, [triggerSave]);
 
-  const runAI = async (action) => {
-    setAiLoading(action);
-    setAiResult(null);
-    setAiAction(action);
-    window.setTimeout(() => {
-      const text = getEditorText();
-      if (action === "note_extract_tasks") {
-        const lines = text.split("\n").map(line => line.replace(/^[-\d. [\]x]+/i, "").trim()).filter(Boolean);
-        setAiResult((lines.length ? lines : ["Doplnit hlavní myšlenku", "Připravit finální verzi"]).slice(0, 5));
-      } else if (action === "note_fix_tone") {
-        setAiResult("Mock návrh: tón působí věcně. Zkrať první odstavec, přidej konkrétní příklad a závěrečné CTA.");
-      } else if (action === "note_continue") {
-        setAiResult("Mock pokračování: doplň krátký příklad z praxe, vysvětli proč na tom záleží a zakonči jednou jasnou otázkou.");
-      } else {
-        setAiResult(`Mock AI výstup pro akci „${NOTE_AI_ACTIONS.find(a => a.id === action)?.label || action}“. Reálný backend je záměrně vypnutý, UI je připravené pro pozdější napojení.`);
-      }
-      setAiLoading(null);
-    }, 550);
-  };
-
-  const applyAI = () => {
-    if (typeof aiResult === "string" && aiResult.trim()) {
-      appendParagraphs(aiResult);
-    } else if (aiAction === "note_extract_tasks" && Array.isArray(aiResult)) {
-      aiResult.forEach(text => { if (typeof text === "string" && text.trim()) addTask({ title: text.trim() }); });
-    }
-    setAiResult(null);
-    setAiAction(null);
-  };
-
   const statusInfo = NOTE_STATUSES[note.status] ?? NOTE_STATUSES.draft;
   const linkedProject = note.primaryProjectId ? projects.find(p => p.id === note.primaryProjectId) : null;
   const linkedTask = note.primaryTaskId ? tasks.find(tk => tk.id === note.primaryTaskId) : null;
   const linkedItems = linkedItemsForNote(note, projects, tasks);
   const assistantPanel = (
-        <div className={notesPilot ? "nl-assistant-panel" : undefined} style={{ borderBottom:"1px solid var(--border)", background:"rgba(var(--accent-rgb),0.051)", padding:"8px 20px 10px", flexShrink:0 }}>
-          <div style={{ display:"flex", alignItems:"center", gap:8, flexWrap:"wrap" }}>
-            <span style={{ fontSize:12, fontWeight:700, color:"var(--accent)" }}>{notesPilot ? <Sparkles size={14}/> : "✨"} AI asistent</span>
-            <div style={{ display:"flex", gap:4, flexWrap:"wrap" }}>
-              {NOTE_AI_ACTIONS.map(a => (
-                <button key={a.id} onClick={()=>runAI(a.id)} disabled={!!aiLoading} style={{
-                  display:"flex", alignItems:"center", gap:5, padding:"4px 10px", borderRadius:6, fontSize:12, fontWeight:600,
-                  border:`1px solid ${aiAction===a.id ? "rgba(var(--accent-rgb),0.38)" : "var(--border)"}`,
-                  background:aiAction===a.id ? "var(--accent-soft)" : "var(--input)",
-                  color:aiAction===a.id ? "var(--accent)" : "var(--text-2)", cursor:aiLoading?"wait":"pointer",
-                }}>
-                  {aiLoading===a.id ? <span style={{animation:"spin .7s linear infinite"}}>◌</span> : <Icon name={a.icon} size={11} color="currentColor" strokeWidth={2} />}
-                  {a.label}
-                </button>
-              ))}
-            </div>
-          </div>
-          {notesPilot && <p className="nl-hint" style={{margin:"10px 0 0"}}>Ukázkové návrhy v prohlížeči. Obsah poznámky se neposílá službě AI.</p>}
-          {aiResult !== null && (
-            <div style={{ background:"var(--bg)", border:"1px solid var(--border)", borderRadius:8, padding:"10px 12px", marginTop:8 }}>
-              {typeof aiResult === "string" ? (
-                <div style={{ fontSize:13, color:"var(--text)", lineHeight:1.6, whiteSpace:"pre-wrap", maxHeight:140, overflow:"auto" }}>{aiResult}</div>
-              ) : (
-                <div>
-                  {aiResult.map((item,i) => <div key={i} style={{ fontSize:13, color:"var(--text)", padding:"2px 0", display:"flex", gap:7, alignItems:"center" }}><div style={{ width:5,height:5,borderRadius:"50%",background:"var(--accent)",flexShrink:0 }}/>{String(item)}</div>)}
-                </div>
-              )}
-              <div style={{ display:"flex", gap:6, marginTop:8 }}>
-                <button onClick={applyAI} style={{ padding:"5px 14px", borderRadius:6, border:"none", background:"var(--accent)", color:"var(--on-accent)", fontSize:12, fontWeight:600, cursor:"pointer" }}>
-                  {aiAction==="note_extract_tasks" ? "Přidat jako úkoly" : "Přidat do poznámky"}
-                </button>
-                <button onClick={()=>{setAiResult(null);setAiAction(null);}} style={{ padding:"5px 12px", borderRadius:6, border:"1px solid var(--border)", background:"transparent", color:"var(--text-2)", fontSize:12, cursor:"pointer" }}>Zahodit</button>
-              </div>
-            </div>
-          )}
-        </div>
+    <NoteAssistant
+      key={note.id}
+      enabled={space.features.ai && ![note.primaryProjectId, ...(note.extraProjectIds || [])].some((id) => space.ai.excluded.includes(id))}
+      getNote={() => ({ title: titleRef.current?.value || titleValueRef.current || "", content: getEditorText() })}
+      onAppend={(html) => { appendHtml(html); setAiOpen(false); }}
+      onTasks={(titles) => {
+        titles.forEach((title) => addTask({ title, projectId: note.primaryProjectId || null }, { recover: true, silent: true }));
+        toast(`Z poznámky: ${tasksCount(titles.length)}`, "success");
+        setAiOpen(false);
+      }}
+    />
   );
   return (
     <div className={notesPilot ? `nl-note-workspace${focusMode ? " nl-focus" : ""}` : undefined} style={{ display:"flex", flexDirection:"column", height:"100%", overflow:"hidden", position:"relative" }}>

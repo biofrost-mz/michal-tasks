@@ -1,5 +1,6 @@
 // Force cache update v3.2.5 - 2026-06-21
 import { displayPush } from './services/pushPrivacy.js'
+import { openFromNotification } from './services/notificationLink.js'
 import { precacheAndRoute, cleanupOutdatedCaches, createHandlerBoundToURL } from 'workbox-precaching'
 import { registerRoute, NavigationRoute } from 'workbox-routing'
 import { NetworkOnly, StaleWhileRevalidate, CacheFirst } from 'workbox-strategies'
@@ -85,15 +86,5 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
-  event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
-      for (const client of list) {
-        if ('focus' in client) {
-          client.focus()
-          return
-        }
-      }
-      return self.clients.openWindow(event.notification.data?.url ?? '/')
-    }),
-  )
+  event.waitUntil(openFromNotification(self.clients, event.notification.data?.url, self.location.origin))
 })

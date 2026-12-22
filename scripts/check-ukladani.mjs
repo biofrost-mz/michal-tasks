@@ -99,7 +99,7 @@ const scenarios = {
     await page.getByText("2 úkoly čekají na odeslání").waitFor();
     await page.screenshot({ path: `${dir}/ukol-1440-dark.png` });
     await page.getByRole("button", { name: "Zobrazit", exact: true }).click();
-    const dialog = page.getByRole("dialog", { name: "Neodeslané úkoly" });
+    const dialog = page.getByRole("dialog", { name: "Čeká na odeslání" });
     await dialog.getByRole("listitem").filter({ hasText: "První nápad" }).getByRole("button", { name: "Zahodit" }).click();
     await offline(page, false);
     await dialog.getByRole("button", { name: "Odeslat vše" }).click();
@@ -107,14 +107,54 @@ const scenarios = {
     assert.equal(await page.evaluate(() => window.__db.tasks.some((t) => t.title === "První nápad")), false);
   },
 
-  async "nevytvořené opakování se ohlásí a doplní"() {
+  async "úpravy, hotovo, smazání i Rychlý seznam bez signálu přežijí zavření a odešlou se"() {
+    const page = await open("#tasks");
+    await page.getByText("Odeslat nabídku").first().waitFor();
+    const complete = (p, title) => p.locator(`button[aria-label^="Stav"][aria-label$="· ${title}"]:visible`).last().click()
+      .then(() => p.locator('[role^=menuitem]:visible,[role=option]:visible,[role=radio]:visible').filter({ hasText: "Hotovo" }).first().click());
+    await offline(page, true);
+    await complete(page, "Zkontrolovat faktury");
+    await page.getByText("1 změna čeká na odeslání").waitFor();
+    await page.evaluate(() => { location.hash = "#quick-todos"; });
+    const input = page.getByRole("textbox").first();
+    await input.fill("Koupit pásku");
+    await input.press("Enter");
+    await page.getByText("2 změny čekají na odeslání").waitFor();
+    assert.doesNotMatch(await toasts(page), /nepodařilo|nejde|chyba|spojení/i, "výpadek signálu není chyba");
+    await page.getByText("Koupit pásku").first().waitFor();
+    await noOverflow(page);
+    await page.screenshot({ path: `${dir}/zmeny-390-light.png` });
+    await page.getByRole("button", { name: "Zobrazit", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Čeká na odeslání" });
+    assert.deepEqual(await dialog.getByRole("listitem").allInnerTexts().then((t) => t.map((x) => x.replace(/\s+/g, " "))), ["Zkontrolovat faktury Hotovo", "Koupit pásku Nové"]);
+    await page.screenshot({ path: `${dir}/zmeny-okno-390-light.png` });
+    assert.equal(await page.evaluate(() => window.__db.quick_todos.some((q) => q.text === "Koupit pásku")), false);
+    await page.reload();
+    await until(page, () => window.__db?.quick_todos.some((q) => q.text === "Koupit pásku") && window.__db.tasks.find((t) => t.title === "Zkontrolovat faktury").status === "done");
+    await page.locator(".uns-bar").waitFor({ state: "detached" });
+    assert.equal(await page.evaluate(() => window.__db.quick_todos.filter((q) => q.text === "Koupit pásku").length), 1);
+  },
+
+  async "obnova dat čekající změnu nepřepíše"() {
+    const page = await open("#quick-todos", { width: 1440 });
+    await page.getByText("Koupit žárovky").first().waitFor();
+    await page.evaluate(() => { window.__net.fail = (op) => op !== "select"; });
+    const input = page.getByRole("textbox").first();
+    await input.fill("Nabít kolo");
+    await input.press("Enter");
+    await page.getByText("1 změna čeká na odeslání").waitFor();
+    await comeBack(page);
+    await page.waitForTimeout(800);
+    assert.equal(await page.getByText("Nabít kolo").count() > 0, true);
+  },
+
+  async "nevytvořené opakování zůstane v zařízení a doplní se"() {
     const page = await open("#tasks", { width: 1440 });
     await page.evaluate(() => { window.__net.fail = (op, table) => op === "insert" && table === "tasks"; });
     await page.locator('button[aria-label^="Stav"][aria-label$="· Odeslat nabídku"]:visible').last().click();
     await page.locator('[role^=menuitem]:visible,[role=option]:visible,[role=radio]:visible').filter({ hasText: "Hotovo" }).first().click();
     await page.getByText("1 úkol čeká na odeslání").waitFor();
-    assert.match(await toasts(page), /Další opakování úkolu se nepodařilo vytvořit.*Server teď není dostupný/s);
-    assert.doesNotMatch(await toasts(page), /Failed to fetch/);
+    assert.doesNotMatch(await toasts(page), /Failed to fetch|nepodařilo/);
     await offline(page, false);
     await page.getByRole("button", { name: "Odeslat", exact: true }).click();
     await until(page, () => window.__db.tasks.filter((t) => t.title === "Odeslat nabídku").length === 2);

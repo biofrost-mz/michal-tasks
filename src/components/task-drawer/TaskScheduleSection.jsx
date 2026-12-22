@@ -3,7 +3,7 @@ import { CalendarClock } from "lucide-react";
 import Icon from "../Icon.jsx";
 import { taskDetailPilot } from "../tasks/taskPilot.js";
 import { formatDate } from "../../locale.js";
-import { getNextRecurrenceDueDate, RECURRENCE_LABELS } from "../../services/recurrenceService.js";
+import { getNextRecurrenceDueDate, localToday, RECURRENCE_LABELS } from "../../services/recurrenceService.js";
 
 const RECURRENCE_OPTIONS = [
   { value: null, label: "Žádné" },
@@ -103,7 +103,7 @@ export function TaskRecurrenceSection({ task, canEditContent, updateTask }) {
                 title="Přeskočí toto opakování a posune termín na příští"
                 onClick={() => {
                   if (!task.dueDate) return;
-                  const nextDue = getNextRecurrenceDueDate(task.recurrence, task.dueDate);
+                  const nextDue = getNextRecurrenceDueDate(task.recurrence, task.dueDate, undefined, localToday());
                   if (nextDue) updateTask(task.id, { dueDate: nextDue });
                 }}
               >

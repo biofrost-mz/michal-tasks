@@ -13,6 +13,7 @@ import UnsavedTasksBar from "./components/UnsavedTasksBar.jsx";
 import AppUpdatePrompt from "./boot/AppUpdatePrompt.jsx";
 import { shouldShowWizard } from "./onboarding/onboarding.js";
 import { WifiOff } from "lucide-react";
+import { useTaskLink } from "./services/useTaskLink.js";
 import { useOnline } from "./boot/useOnline.js";
 import { applyDocumentMetadata } from "./appMeta.js";
 import { useEdgeSwipe } from "./hooks/useEdgeSwipe.js";
@@ -56,7 +57,7 @@ const AtlasSidebar = lazy(() => import("./layout/atlas/AtlasSidebar.jsx"));
 const AtlasTopBar = lazy(() => import("./layout/atlas/AtlasTopBar.jsx"));
 const NotificationsPage = lazy(() => import("./shell/NotificationsPage.jsx"));
 
-// Offline lišta (etapa 7): říká, z kdy jsou zobrazená data, a neslibuje uložení.
+// Offline lišta (etapa 7): říká, z kdy jsou zobrazená data. Úkoly a Rychlý seznam jdou měnit dál (src/offline).
 // Bez načtených dat ji nahrazuje startovací obrazovka (stav „Jsi offline“).
 function OfflineBanner({ visible }) {
   const online = useOnline();
@@ -68,7 +69,7 @@ function OfflineBanner({ visible }) {
   return (
     <div role="status" className="offline-banner">
       <WifiOff size={16} strokeWidth={1.75} aria-hidden="true" />
-      <span><b>Bez připojení</b>{time ? ` · data z ${time}` : ""} · změny teď nejde uložit</span>
+      <span><b>Bez připojení</b>{time ? ` · data z ${time}` : ""}</span>
     </div>
   );
 }
@@ -341,6 +342,7 @@ function AppShell() {
     if (scrollEl) {
       scrollEl.scrollTop = 0;
     }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- nová stránka začíná nahoře, posun nastavuje DOM
     setWorkspaceScrolled(false);
   }, [page]);
 
@@ -352,17 +354,9 @@ function AppShell() {
     });
   }, [dk]);
 
-  useEffect(() => {
-    if (!loaded) return;
-    const params = new URLSearchParams(window.location.search);
-    const taskId = params.get("task");
-    if (!taskId) return;
-    if (tasks.some((t) => t.id === taskId)) setTaskDetail(taskId);
-    params.delete("task");
-    const q = params.toString();
-    window.history.replaceState({}, "", window.location.pathname + (q ? `?${q}` : ""));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded]);
+  const toast = useToast();
+  const onMissingTask = useCallback(() => toast("Úkol už v tomto prostoru není", "error"), [toast]);
+  useTaskLink({ loaded, tasks, refreshSilently, setTaskDetail, onMissing: onMissingTask });
 
   useEffect(() => {
     // Přesměrovat až po doběhnutí ověření, jinak by správce při přímém otevření skončil na přehledu.

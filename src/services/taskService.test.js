@@ -429,19 +429,19 @@ describe("fetchTasks, fetchTaskById & fetchTaskTags", () => {
   it("fetchTasks vrátí řádky seřazené podle position nebo [] a propaguje error", async () => {
     mockSelect.mockReturnValueOnce({ eq: mockEq });
     mockEq.mockReturnValueOnce({ order: mockOrder });
-    mockOrder.mockResolvedValueOnce({ data: [{ id: "t1" }], error: null });
+    mockOrder.mockReturnValueOnce({ order: mockOrder }).mockReturnValueOnce({ range: async () => ({ data: [{ id: "t1" }], error: null }) });
 
     await expect(fetchTasks("ws-1")).resolves.toEqual([{ id: "t1" }]);
     expect(mockOrder).toHaveBeenCalledWith("position", { ascending: true });
 
     mockSelect.mockReturnValueOnce({ eq: mockEq });
     mockEq.mockReturnValueOnce({ order: mockOrder });
-    mockOrder.mockResolvedValueOnce({ data: null, error: null });
+    mockOrder.mockReturnValueOnce({ order: mockOrder }).mockReturnValueOnce({ range: async () => ({ data: null, error: null }) });
     await expect(fetchTasks("ws-1")).resolves.toEqual([]);
 
     mockSelect.mockReturnValueOnce({ eq: mockEq });
     mockEq.mockReturnValueOnce({ order: mockOrder });
-    mockOrder.mockResolvedValueOnce({ data: null, error: { message: "boom" } });
+    mockOrder.mockReturnValueOnce({ order: mockOrder }).mockReturnValueOnce({ range: async () => ({ data: null, error: { message: "boom" } }) });
     await expect(fetchTasks("ws-1")).rejects.toEqual({ message: "boom" });
   });
 
@@ -482,11 +482,11 @@ describe("fetchTasks, fetchTaskById & fetchTaskTags", () => {
     expect(mockSelect).not.toHaveBeenCalled();
 
     mockSelect.mockReturnValueOnce({ in: mockIn });
-    mockIn.mockResolvedValueOnce({ data: [{ task_id: "t1", tag_id: "g1" }], error: null });
+    mockIn.mockReturnValueOnce({ order() { return this; }, range: async () => ({ data: [{ task_id: "t1", tag_id: "g1" }], error: null }) });
     await expect(fetchTaskTags(["t1"])).resolves.toEqual([{ task_id: "t1", tag_id: "g1" }]);
 
     mockSelect.mockReturnValueOnce({ in: mockIn });
-    mockIn.mockResolvedValueOnce({ data: null, error: { message: "tag fail" } });
+    mockIn.mockReturnValueOnce({ order() { return this; }, range: async () => ({ data: null, error: { message: "tag fail" } }) });
     await expect(fetchTaskTags(["t1"])).rejects.toEqual({ message: "tag fail" });
   });
 });

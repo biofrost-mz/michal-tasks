@@ -51,7 +51,7 @@ export async function runOptimisticMutation({
     // Případnou výjimku z rollbacku spolkneme, aby nepřebila původní chybu
     // a aby onError vždy proběhl a mutace vrátila čistý výsledek.
     try {
-      rollback?.();
+      rollback?.(error);
     } catch {
       /* rollback selhal — původní chyba je důležitější, pokračujeme */
     }

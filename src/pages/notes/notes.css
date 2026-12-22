@@ -93,18 +93,12 @@
 /* Bottom footer bar (word count left · Historie + Vlastnosti/AI right) */
 
 /* Approved Notes gallery and editor: the surrounding shell supplies the canvas. */
-.nl-assistant-panel {max-height:40%;overflow:auto}
 .nl-action-menu {display:grid;gap:2px}
 .nl-action-menu button {font:inherit;text-align:left;display:flex;align-items:center;gap:10px;background:transparent;color:var(--zt-text);border:0;border-bottom:1px solid var(--zt-line);padding:12px 4px;cursor:pointer}
 .nl-action-menu button:last-child {border-bottom:0}
 .nl-action-menu button.nl-danger {color:var(--zt-danger)}
 @media(max-width:767px){.nl-root .zt-dialog-body {min-height:0;overscroll-behavior:contain}
 }
-.nl-root .zt-dialog .nl-assistant-panel {max-height:none;padding:0!important;border:0!important;background:transparent!important;overflow:visible}
-.nl-root .zt-dialog .nl-assistant-panel>div:first-child {display:grid!important;gap:12px!important}
-.nl-root .zt-dialog .nl-assistant-panel>div:first-child>span {display:none!important}
-.nl-root .zt-dialog .nl-assistant-panel>div:first-child>div {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important}
-.nl-root .zt-dialog .nl-assistant-panel button {min-height:40px;white-space:normal;text-align:left;border-radius:var(--zr-2)!important}
 /* Keep the editor footer inside the app frame, including the viewer notice. */
 .nl-linked-button {text-align:left;cursor:pointer;font:inherit}
 .nl-root .zt-actions:has(>button:only-child) {justify-content:flex-end}
@@ -323,3 +317,9 @@ main:has(> .page-enter .nl-note-workspace)>[role=status] {flex-shrink:0}
   .nl-editor-top .nl-breadcrumb,.nl-editor-top>div:last-child>span {display:none!important}
 }
 @media (prefers-reduced-motion:reduce) {.nl-card {transition:none}}
+
+.nl-ai-text {font-size:var(--zf-3);line-height:1.6;max-height:45vh;overflow:auto;overflow-wrap:anywhere}
+.nl-ai-text > :first-child {margin-top:0}
+.nl-ai-text > :last-child {margin-bottom:0}
+.nl-ai-tasks label {display:flex;align-items:center;gap:12px;min-height:44px;font-size:var(--zf-3)}
+.nl-ai-tasks span {min-width:0;overflow-wrap:anywhere}

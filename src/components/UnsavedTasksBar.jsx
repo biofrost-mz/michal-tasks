@@ -1,33 +1,27 @@
-// Úkoly, které zůstaly jen v tomto zařízení (bez signálu). Po každém úspěšném načtení
-// dat se zkusí odeslat samy; lišta dává jistotu, že se neztratily, a ruční ovládání.
-import React, { useEffect, useRef, useState } from "react";
+// Změny, které zůstaly jen v tomto zařízení (bez signálu). Odesílají se samy (src/offline/useOutbox.js);
+// lišta dává jistotu, že se neztratily, a ruční ovládání.
+import React, { useState } from "react";
 import { CloudOff, X } from "lucide-react";
 import { DesignRoot } from "../design/DesignRoot.jsx";
 import { Dialog } from "../design/Controls.jsx";
 import Button from "./ui/Button.jsx";
 import { useApp } from "../context/AppContext.jsx";
+import { waitingLabel, waitingRows } from "../offline/waitingRows.js";
 import "../boot/update.css";
 
-const countLabel = (n) => (n === 1 ? "1 úkol čeká" : n < 5 ? `${n} úkoly čekají` : `${n} úkolů čeká`);
-
 export default function UnsavedTasksBar() {
-  const { uiSettings, unsavedTasks, retryUnsavedTasks, discardUnsavedTask, dataLoadedAt, canEditContent } = useApp();
+  const { uiSettings, unsavedTasks, waitingChanges, flushChanges, discardUnsavedTask, tasks, deletedTasks, quickTodos } = useApp();
   const [hiddenFor, setHiddenFor] = useState(0);
   const [open, setOpen] = useState(false);
   const [sending, setSending] = useState(false);
-  const retryRef = useRef(retryUnsavedTasks);
-  retryRef.current = retryUnsavedTasks;
-  const count = unsavedTasks.length;
-
-  useEffect(() => {
-    if (dataLoadedAt && canEditContent) retryRef.current({ silent: true });
-  }, [dataLoadedAt, canEditContent]);
+  const rows = waitingRows({ unsavedTasks, waitingChanges, tasks: [...tasks, ...deletedTasks], quickTodos });
+  const count = rows.length;
 
   if (!count) return null;
 
   const send = async () => {
     setSending(true);
-    try { await retryUnsavedTasks(); } finally { setSending(false); }
+    try { await flushChanges({ silent: false }); } finally { setSending(false); }
   };
 
   return (
@@ -36,7 +30,7 @@ export default function UnsavedTasksBar() {
         <div className="upd-bar uns-bar" role="status">
           <span className="upd-mark" aria-hidden="true"><CloudOff size={18} strokeWidth={1.75} /></span>
           <span className="upd-text">
-            <strong>{countLabel(count)} na odeslání</strong>
+            <strong>{waitingLabel(rows)} na odeslání</strong>
             <span>Uložené v tomto zařízení. Odešlou se, až bude spojení.</span>
           </span>
           <span className="upd-actions">
@@ -46,12 +40,14 @@ export default function UnsavedTasksBar() {
           </span>
         </div>
       )}
-      <Dialog open={open} title="Neodeslané úkoly" onClose={() => setOpen(false)}>
+      <Dialog open={open} title="Čeká na odeslání" onClose={() => setOpen(false)}>
         <ul className="uns-list">
-          {unsavedTasks.map((task) => (
-            <li key={task.id}>
-              <span>{task.title || "Bez názvu"}</span>
-              <Button variant="ghost" size="sm" onClick={() => discardUnsavedTask(task.id)}>Zahodit</Button>
+          {rows.map((row) => (
+            <li key={row.id}>
+              <span>{row.title}</span>
+              {row.isNewTask
+                ? <Button variant="ghost" size="sm" onClick={() => discardUnsavedTask(row.id)}>Zahodit</Button>
+                : <small>{row.what}</small>}
             </li>
           ))}
         </ul>

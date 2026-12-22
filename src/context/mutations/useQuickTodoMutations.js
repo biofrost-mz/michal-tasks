@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useRef } from "react";
 import { uuid4 } from "../../utils.js";
 import { runOptimisticMutation } from "../../utils/optimistic.js";
+import { saveOrQueue } from "../../offline/outbox.js";
 import * as quickTodoService from "../../services/quickTodoService.js";
 
 // Mutace rychlých úkolů (Quick Todos), vyštěpené z AppContextu.
@@ -26,6 +27,8 @@ export function useQuickTodoMutations({
   const scope = useRef({ userId, activeWorkspaceId });
   useLayoutEffect(() => { scope.current = { userId, activeWorkspaceId }; }, [userId, activeWorkspaceId]);
   const inScope = useCallback(() => (!userId || !!activeWorkspaceId) && scope.current.userId === userId && scope.current.activeWorkspaceId === activeWorkspaceId, [userId, activeWorkspaceId]);
+  const save = useCallback((type, id, payload, view, run) =>
+    saveOrQueue({ userId, workspaceId: activeWorkspaceId }, { table: "quick_todos", type, id, payload, view }, run), [userId, activeWorkspaceId]);
   const addQuickTodo = useCallback((text, extras = {}) => {
     if (!inScope() || !guardContentEdit()) return null;
     const requestScope = scope.current;
@@ -46,14 +49,14 @@ export function useQuickTodoMutations({
     }
     const committed = runOptimisticMutation({
       apply: () => setQuickTodos((prev) => [qt, ...prev]),
-      persist: () => quickTodoService.insertQuickTodo(qt, userId, activeWorkspaceId),
+      persist: () => save("insert", qt.id, qt, qt, () => quickTodoService.insertQuickTodo(qt, userId, activeWorkspaceId)),
       rollback: () => { if (scope.current === requestScope) setQuickTodos((prev) => prev.filter((q) => q.id !== qt.id)); },
       onError: (message, error) => { if (scope.current === requestScope) reportError(message, error); },
       errorMessage: "Položku se nepodařilo uložit",
     });
     committed.then(result => { if (result.ok && scope.current === requestScope) toast("Přidáno", "success"); });
     return { ...qt, committed };
-  }, [userId, activeWorkspaceId, setQuickTodos, reportError, toast, guardContentEdit, inScope]);
+  }, [userId, activeWorkspaceId, setQuickTodos, reportError, toast, guardContentEdit, inScope, save]);
 
   const archiveQuickTodo = useCallback((id, options = {}) => {
     if (!inScope() || !guardContentEdit()) return Promise.resolve({ ok: false, reason: "forbidden" });
@@ -67,7 +70,7 @@ export function useQuickTodoMutations({
     }
     return runOptimisticMutation({
       apply: () => setQuickTodos((prev) => prev.map((q) => q.id === id ? { ...q, done: true } : q)),
-      persist: () => quickTodoService.updateQuickTodoDB(id, { done: true }, activeWorkspaceId),
+      persist: () => save("update", id, { done: true }, { done: true }, () => quickTodoService.updateQuickTodoDB(id, { done: true }, activeWorkspaceId)),
       rollback: () => { if (scope.current === requestScope) setQuickTodos(prev => prev.map(q => q.id === id && q.done ? {...q, done: prevTodo.done} : q)); },
       onError: (message, error) => { if (scope.current === requestScope) reportError(message, error); },
       errorMessage: "Položku se nepodařilo dokončit",
@@ -76,21 +79,21 @@ export function useQuickTodoMutations({
       if (result.ok && !options.silent) toast("Dokončeno", "success");
       return result;
     });
-  }, [userId, activeWorkspaceId, setQuickTodos, reportError, toast, guardContentEdit, inScope]);
+  }, [userId, activeWorkspaceId, setQuickTodos, reportError, toast, guardContentEdit, inScope, save]);
 
-  const restoreQuickTodo = useCallback((id) => {
+  const restoreQuickTodo = useCallback((id, { silent = false } = {}) => {
     if (!inScope() || !guardContentEdit()) return;
     const requestScope = scope.current;
     const prevTodo = quickTodosRef.current.find(q => q.id === id);
     if (!prevTodo) return;
     return runOptimisticMutation({
       apply: () => setQuickTodos((prev) => prev.map((q) => q.id === id ? { ...q, done: false } : q)),
-      persist: () => userId ? quickTodoService.updateQuickTodoDB(id, { done: false }, activeWorkspaceId) : Promise.resolve(),
+      persist: () => userId ? save("update", id, { done: false }, { done: false }, () => quickTodoService.updateQuickTodoDB(id, { done: false }, activeWorkspaceId)) : Promise.resolve(),
       rollback: () => { if (scope.current === requestScope) setQuickTodos(prev => prev.map(q => q.id === id && !q.done ? {...q, done: prevTodo.done} : q)); },
       onError: (message, error) => { if (scope.current === requestScope) reportError(message, error); },
       errorMessage: "Položku se nepodařilo obnovit",
-    }).then(result => { if (result.ok && scope.current === requestScope) toast("Obnoveno", "success"); return result; });
-  }, [userId, activeWorkspaceId, setQuickTodos, reportError, toast, guardContentEdit, inScope]);
+    }).then(result => { if (result.ok && !silent && scope.current === requestScope) toast("Obnoveno", "success"); return result; });
+  }, [userId, activeWorkspaceId, setQuickTodos, reportError, toast, guardContentEdit, inScope, save]);
 
   const deleteQuickTodo = useCallback((id) => {
     if (!inScope() || !guardContentEdit()) return;
@@ -99,12 +102,12 @@ export function useQuickTodoMutations({
     if (!prevTodo) return;
     runOptimisticMutation({
       apply: () => setQuickTodos((prev) => prev.filter((q) => q.id !== id)),
-      persist: () => userId ? quickTodoService.deleteQuickTodoDB(id, activeWorkspaceId) : Promise.resolve(),
+      persist: () => userId ? save("delete", id, {}, {}, () => quickTodoService.deleteQuickTodoDB(id, activeWorkspaceId)) : Promise.resolve(),
       rollback: () => { if (scope.current === requestScope) setQuickTodos(prev => prev.some(q => q.id === id) ? prev : [...prev, prevTodo]); },
       onError: (message, error) => { if (scope.current === requestScope) reportError(message, error); },
       errorMessage: "Položku se nepodařilo smazat",
     }).then(result => { if (result.ok && scope.current === requestScope) toast("Smazáno", "success"); return result; });
-  }, [userId, activeWorkspaceId, setQuickTodos, reportError, toast, guardContentEdit, inScope]);
+  }, [userId, activeWorkspaceId, setQuickTodos, reportError, toast, guardContentEdit, inScope, save]);
 
   const updateQuickTodo = useCallback((id, payload) => {
     if (!inScope() || !guardContentEdit()) return;
@@ -113,14 +116,14 @@ export function useQuickTodoMutations({
     if (!prevTodo) return;
     const committed = runOptimisticMutation({
       apply: () => setQuickTodos((prev) => prev.map((q) => q.id === id ? { ...q, ...payload } : q)),
-      persist: () => userId ? quickTodoService.updateQuickTodoDB(id, payload, activeWorkspaceId) : Promise.resolve(),
+      persist: () => userId ? save("update", id, payload, payload, () => quickTodoService.updateQuickTodoDB(id, payload, activeWorkspaceId)) : Promise.resolve(),
       rollback: () => { if (scope.current === requestScope) setQuickTodos(prev => prev.map(q => q.id !== id ? q : {...q, ...Object.fromEntries(Object.keys(payload).filter(k => q[k] === payload[k]).map(k => [k, prevTodo[k]]))})); },
       onError: (message, error) => { if (scope.current === requestScope) reportError(message, error); },
       errorMessage: "Položku se nepodařilo upravit",
     });
     committed.then(result => { if (result.ok && scope.current === requestScope) toast("Uloženo", "success"); });
     return committed;
-  }, [userId, activeWorkspaceId, setQuickTodos, reportError, toast, guardContentEdit, inScope]);
+  }, [userId, activeWorkspaceId, setQuickTodos, reportError, toast, guardContentEdit, inScope, save]);
 
   const clearArchivedQuickTodos = useCallback(() => {
     if (!inScope() || !guardContentEdit()) return;

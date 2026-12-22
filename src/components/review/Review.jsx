@@ -475,7 +475,7 @@ function Weekly({ app }) {
           <h1>Týdenní revize</h1>
           <p>
             {queue.length
-              ? "Úkoly bez aktivity déle než 14 dní."
+              ? "Po termínu, bez termínu, čekající a dlouho beze změny."
               : "Máš hotovo. Všechny úkoly prošly revizí."}
           </p>
         </div>
@@ -579,11 +579,10 @@ function Weekly({ app }) {
               </span>
               {!history && (
                 <span
-                  title={"Bez aktivity " + x.age + " dní"}
-                  className={"age " + (x.age >= 28 ? "old" : "")}
+                  className={"age " + (x.due < 0 || x.age >= 28 ? "old" : "")}
                 >
                   <Clock3 />
-                  {x.age} dní
+                  {x.reason}
                 </span>
               )}
               <ChevronRight />

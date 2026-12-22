@@ -44,10 +44,11 @@ vi.mock("../services/workspaceService.js", () => ({
 vi.mock("../supabase.js", () => {
   const createSelectChain = (rowsProvider) => ({
     eq: (_col, val) => ({
-      order: async () => ({ data: rowsProvider(val), error: null }),
+      order() { return this; },
+      range: async (from, to) => ({ data: rowsProvider(val).slice(from, to + 1), error: null }),
       maybeSingle: async () => ({ data: { id: "user-1", onboarded_at: "2026-01-01T00:00:00Z" }, error: null }),
     }),
-    in: async () => ({ data: [], error: null }),
+    in: () => ({ order() { return this; }, range: async () => ({ data: [], error: null }) }),
   });
 
   return {
@@ -224,6 +225,7 @@ describe("AppContext.updateTask (Z19, R03 & Sprint 02A.2 hardening)", () => {
   });
 
   afterEach(async () => {
+    vi.useRealTimers();
     await act(async () => {
       root.unmount();
     });
@@ -684,6 +686,7 @@ describe("AppContext.updateTask (Z19, R03 & Sprint 02A.2 hardening)", () => {
   });
 
   it("R03b: vedlejší operace (rekurence a syncTaskTags) po úspěšné mutaci A nepoužijí nepotvrzená pole selhané mutace B", async () => {
+    vi.setSystemTime(new Date(2026, 11, 20, 12));
     // Připravíme úkol s týdenním opakováním, termínem a původním tagem
     await act(async () => {
       realtimeCallbackRef.current({
