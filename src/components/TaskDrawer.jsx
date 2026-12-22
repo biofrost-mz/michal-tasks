@@ -269,6 +269,8 @@ function TaskDrawerContent() {
     }, 30);
     const onKey = (e) => {
       if (taskDetailPilot && (detailModalRef.current || e.target.closest?.(".zt-dialog,.zt-options,.td-sheet"))) return;
+      // Hledání se otevírá nad detailem: klávesy patří jemu a Esc zavře nejdřív je.
+      if (document.querySelector(".zs-palette")) return;
       if (e.key === "Escape") { e.stopPropagation(); closeRef.current?.(); return; }
       if (e.key === "Tab" && dialog) {
         const els = visible();
