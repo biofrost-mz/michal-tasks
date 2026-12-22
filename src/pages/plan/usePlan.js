@@ -118,5 +118,35 @@ export function usePlan(app) {
       if (live.current) setBusy(false);
     }
   }
-  return { ready: !!record, plan, busy, error, apply, reload, undo };
+  async function estimate(tasks, minutes, after) {
+    if (!record || !canEditContent || lock.current || !live.current) return;
+    lock.current = true;
+    setBusy(true);
+    fail("");
+    let saved = 0;
+    try {
+      for (const task of tasks) {
+        if (!live.current) return;
+        if ((task.previous.estimateMinutes ?? null) !== (minutes || null)) {
+          const result = await app.updateTask(
+            task.id,
+            { estimateMinutes: minutes || null },
+            { silent: true },
+          );
+          if (!result?.ok) throw new Error("estimate");
+        }
+        saved++;
+      }
+      if (live.current) after();
+    } catch {
+      if (live.current)
+        fail(
+          `Uloženo ${saved} z ${tasks.length} odhadů. U zbývajících úkolů zkus uložení znovu.`,
+        );
+    } finally {
+      lock.current = false;
+      if (live.current) setBusy(false);
+    }
+  }
+  return { ready: !!record, plan, busy, error, apply, reload, undo, estimate };
 }

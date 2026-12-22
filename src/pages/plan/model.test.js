@@ -64,3 +64,27 @@ it("ignores malformed dates and preserves the previous schedule on unplanning", 
   expect(plan.dates).toEqual({ a: { date: mon, locked: true } });
   expect(plan.capacity).toBe(360);
 });
+
+it("uses configured working days while preserving old plans and daily exceptions", () => {
+  const saturday = "2026-04-04";
+  const old = normalizePlan({ capacity: 360 });
+  expect(old.weekdays).toEqual([1, 2, 3, 4, 5]);
+  const plan = normalizePlan({ weekdays: [6, 6, 2, 8, "1"] });
+  expect(plan.weekdays).toEqual([6, 2]);
+  expect(available(mon, 360, {}, plan.weekdays)).toBe(0);
+  expect(available(saturday, 360, {}, plan.weekdays)).toBe(360);
+  expect(
+    available(saturday, 360, { [saturday]: { minutes: 0 } }, plan.weekdays),
+  ).toBe(0);
+  expect(
+    suggest([task], [mon, saturday], 360, {}, mon, plan.weekdays)[0].date,
+  ).toBe(saturday);
+});
+
+it("prioritizes higher priority tasks sharing a deadline without exceeding daily capacity", () => {
+  const low = { ...task, id: "a", due: tue, priority: "low" };
+  const high = { ...task, id: "z", due: tue, priority: "high" };
+  expect(suggest([low, high], [mon], 60, {}, mon)).toEqual([
+    { ...high, date: mon },
+  ]);
+});

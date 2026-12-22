@@ -16,20 +16,43 @@ export const time = (m) =>
 export const seq = (d, n) => Array.from({ length: n }, (_, j) => shift(d, j));
 export const load = (tasks, d) =>
   tasks.reduce((a, t) => a + (t.date === d ? t.min : 0), 0);
-export function available(d, capacity, exceptions = {}) {
+export const defaultWeekdays = [1, 2, 3, 4, 5];
+export function available(
+  d,
+  capacity,
+  exceptions = {},
+  weekdays = defaultWeekdays,
+) {
   const { minutes, block = 0 } = exceptions[d] || {};
-  return Math.max(0, (minutes ?? (weekend(d) ? 0 : capacity)) - block);
+  return Math.max(
+    0,
+    (minutes ?? (weekdays.includes(dt(d).getUTCDay()) ? capacity : 0)) - block,
+  );
 }
-export function suggest(tasks, days, capacity, exceptions, today) {
+export const priorityRank = (t) =>
+  ({ high: 0, medium: 1, low: 2 })[t.priority] ?? 3;
+export function suggest(
+  tasks,
+  days,
+  capacity,
+  exceptions,
+  today,
+  weekdays = defaultWeekdays,
+) {
   const result = [],
     remaining = new Map(
-      days.map((d) => [d, available(d, capacity, exceptions) - load(tasks, d)]),
+      days.map((d) => [
+        d,
+        available(d, capacity, exceptions, weekdays) - load(tasks, d),
+      ]),
     );
   for (const t of tasks
     .filter((t) => !t.date && t.s === 0 && t.min > 0 && !t.locked)
     .sort(
       (a, b) =>
-        (a.due || "z").localeCompare(b.due || "z") || a.id.localeCompare(b.id),
+        (a.due || "z").localeCompare(b.due || "z") ||
+        priorityRank(a) - priorityRank(b) ||
+        a.id.localeCompare(b.id),
     )) {
     const date = days.find(
       (d) => d >= today && (!t.due || d <= t.due) && t.min <= remaining.get(d),
@@ -42,9 +65,20 @@ export function suggest(tasks, days, capacity, exceptions, today) {
   return result;
 }
 
-export function balance(tasks, days, capacity, exceptions, pid, today) {
+export function balance(
+  tasks,
+  days,
+  capacity,
+  exceptions,
+  pid,
+  today,
+  weekdays = defaultWeekdays,
+) {
   const free = new Map(
-    days.map((d) => [d, available(d, capacity, exceptions) - load(tasks, d)]),
+    days.map((d) => [
+      d,
+      available(d, capacity, exceptions, weekdays) - load(tasks, d),
+    ]),
   );
   const result = [];
   for (const d of days) {
@@ -144,5 +178,12 @@ export function normalizePlan(value) {
     value.capacity <= 600
       ? value.capacity
       : 360;
-  return { capacity, exceptions, dates };
+  const weekdays = Array.isArray(value?.weekdays)
+    ? [
+        ...new Set(
+          value.weekdays.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6),
+        ),
+      ]
+    : defaultWeekdays;
+  return { capacity, exceptions, dates, weekdays };
 }

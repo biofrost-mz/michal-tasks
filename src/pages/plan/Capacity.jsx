@@ -7,14 +7,23 @@ import {
   Scale,
   Clock3,
 } from "lucide-react";
-import { fmt, time, weekend, available, load } from "./model.js";
-export function Day({ date, exceptions, capacity, tasks, save, add }) {
-  const standard = weekend(date) ? 0 : capacity;
+import { fmt, time, dt, available, load, defaultWeekdays } from "./model.js";
+export function Day({
+  date,
+  exceptions,
+  capacity,
+  tasks,
+  save,
+  add,
+  fill,
+  weekdays = defaultWeekdays,
+}) {
+  const standard = weekdays.includes(dt(date).getUTCDay()) ? capacity : 0;
   const [day, set] = useState(exceptions[date] || {});
   const minutes = day.minutes ?? standard,
     block = day.block || 0,
     used = load(tasks, date),
-    left = available(date, capacity, { [date]: day }) - used;
+    left = available(date, capacity, { [date]: day }, weekdays) - used;
   return (
     <form
       onSubmit={(e) => {
@@ -107,6 +116,11 @@ export function Day({ date, exceptions, capacity, tasks, save, add }) {
         <CalendarPlus />
         Uložit a přidat úkol
       </button>
+      {fill && (
+        <button type="button" onClick={() => save(day, () => fill(date))}>
+          <CalendarPlus /> Uložit a doplnit den ze zásobníku
+        </button>
+      )}
     </form>
   );
 }
