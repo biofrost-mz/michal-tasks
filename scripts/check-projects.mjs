@@ -7,7 +7,7 @@ import { fixture } from "./task-fixture.mjs";
 const extra = `
 window.inserts=[]
 const original=supabase.from
-supabase.from=(table)=>new Proxy(original(table),{get(target,key){if(table==="task_tags"&&key==="select")return ()=>({in:(_,ids)=>Promise.resolve({data:ids.filter(id=>id==="ex01").flatMap(task_id=>["tag1","tag2","tag3"].map(tag_id=>({task_id,tag_id}))),error:null})});if(key==="insert")return row=>{window.inserts.push({table,row});return {error:null,select:()=>Promise.resolve({data:[{id:row.id}],error:null})}};return target[key]}})
+supabase.from=(table)=>new Proxy(original(table),{get(target,key){if(table==="task_tags"&&key==="select")return ()=>({in:(_,ids)=>({order(){return this},range:()=>Promise.resolve({data:ids.filter(id=>id==="ex01").flatMap(task_id=>["tag1","tag2","tag3"].map(tag_id=>({task_id,tag_id}))),error:null})})});if(key==="insert")return row=>{window.inserts.push({table,row});return {error:null,select:()=>Promise.resolve({data:[{id:row.id}],error:null})}};return target[key]}})
 data["ws-b"].projects=[{id:"b1",name:"Dům",status:"active",workspace_id:"ws-b",owner:user.id}]
 const space=data["ws-a"]
 space.tags=[

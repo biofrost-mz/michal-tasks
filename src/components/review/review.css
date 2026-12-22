@@ -16,7 +16,7 @@
   --muted: var(--zw-muted);
   --soft: var(--zt-quiet);
   --red: var(--zt-danger);
-  --gold: light-dark(#a36502, #ffcb4f);
+  --gold: light-dark(#925309, #ffcb4f);
   --purple: light-dark(#6437b6, #c3a6ff);
   --blue: var(--zt-info);
   --pop-shadow: 0 16px 70px #0003;
