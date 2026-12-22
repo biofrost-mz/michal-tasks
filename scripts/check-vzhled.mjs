@@ -63,7 +63,7 @@ async function zkontroluj(nazev, fn) {
   try { await fn(); console.log(`OK  ${nazev}`); }
   catch (e) { chyby.push(nazev); console.error(`CHYBA  ${nazev}\n  ${e.message}`); }
 }
-async function soubezne(prace, najednou = 6) {
+async function soubezne(prace, najednou = Number(process.env.ZT_NAJEDNOU) || 6) {
   await Promise.all(Array.from({ length: najednou }, async () => { for (let p; (p = prace.shift());) await p(); }));
 }
 

@@ -278,7 +278,7 @@ zkontroluj("chování rozepsaný úkol se tažením neztratí", async () => {
 });
 
 const zacatek = Date.now();
-await Promise.all(Array.from({ length: 5 }, async () => {
+await Promise.all(Array.from({ length: Number(process.env.ZT_NAJEDNOU) || 5 }, async () => {
   for (let prvni; (prvni = prace.shift());) {
     const [nazev, fn] = prvni;
     try { await fn(); console.log(`OK  ${nazev}`); }
