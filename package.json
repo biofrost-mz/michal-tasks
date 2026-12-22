@@ -1,7 +1,7 @@
 {
   "name": "michal-tasks",
   "private": true,
-  "version": "2.20.0",
+  "version": "3.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -33,6 +33,7 @@
     "test:admin": "node scripts/check-admin-stats.mjs",
     "test:admin-users": "node scripts/check-admin-users.mjs",
     "test:offline": "node scripts/check-offline.mjs",
+    "test:sync": "node scripts/check-sync.mjs",
     "test:boot": "node scripts/check-boot.mjs",
     "test:auth": "node scripts/check-auth.mjs",
     "test:onboarding": "node scripts/check-onboarding.mjs",

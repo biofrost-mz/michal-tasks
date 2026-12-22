@@ -1,3 +1,4 @@
+import { usePrefsReload } from "../sync/usePreferenceSync.js";
 import React, { useState, useRef, useCallback, useEffect, useLayoutEffect } from 'react'
 import { AlarmClock, CalendarRange, Inbox, Menu, Sun, Plus, CalendarDays, Clock, Flag, Tag, AlignLeft, Search, Settings2, MoreHorizontal, Star, Pencil, ArrowUpRight, Trash2, Check, History } from 'lucide-react'
 import { DesignRoot } from '../design/DesignRoot.jsx'
@@ -448,6 +449,7 @@ function QuickTodosWorkspace() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [prefs, setPrefs] = useState(()=>readPreferences(preferenceKey(userId,activeWorkspaceId)));
+  usePrefsReload(preferenceKey(userId,activeWorkspaceId),()=>setPrefs(readPreferences(preferenceKey(userId,activeWorkspaceId))));
   const [searchOpen, setSearchOpen] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   const [filterTagsOpen, setFilterTagsOpen] = useState(false);

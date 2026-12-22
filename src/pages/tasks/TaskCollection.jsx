@@ -1,3 +1,5 @@
+import { tasksKey } from "../../sync/keys.js";
+import { usePrefsReload } from "../../sync/usePreferenceSync.js";
 import { openNativeDatePicker } from "../../utils/openNativeDatePicker.js";
 import { useEffect, useLayoutEffect, useRef, useState, useMemo } from "react";
 import {
@@ -127,8 +129,9 @@ export default function TaskCollection() {
     tasksPageFilter,
     setTasksPageFilter,
   } = app;
-  const scope = "zentero:tasks:" + JSON.stringify([userId, activeWorkspaceId]);
+  const scope = tasksKey(userId, activeWorkspaceId);
   const [prefs, setPrefs] = useState(() => read(scope, {}));
+  usePrefsReload(scope, () => setPrefs(read(scope, {})));
   const previous = read("zentero:saved-views:v1", []);
   const compatible = Array.isArray(previous)
     ? previous.filter(

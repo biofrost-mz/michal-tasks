@@ -1,3 +1,5 @@
+import { projectsKey } from "../../sync/keys.js";
+import { usePrefsReload } from "../../sync/usePreferenceSync.js";
 import { theme } from "./projectTheme.js";
 import { useState } from "react";
 import {
@@ -272,8 +274,7 @@ function read(key) {
   return [];
 }
 export default function ProjectStudio({ app, detail, renderGenerator }) {
-  const key =
-    "zt:projects:" + JSON.stringify([app.userId, app.activeWorkspaceId]);
+  const key = projectsKey(app.userId, app.activeWorkspaceId);
   const [favorites, setFavorites] = useState(() => read(key)),
     [list, setList] = useState(() => read(key + ":view")[0] === "list"),
     [tab, setTab] = useState("active"),
@@ -282,6 +283,7 @@ export default function ProjectStudio({ app, detail, renderGenerator }) {
     [sort, setSort] = useState("star"),
     [edit, setEdit] = useState(null),
     [ai, setAi] = useState(false);
+  usePrefsReload(key, () => setFavorites(read(key)));
   const today = formatDateKey(new Date());
   const groups = new Map();
   for (const task of app.tasks) {

@@ -1,3 +1,4 @@
+import { usePrefsReload } from "../../sync/usePreferenceSync.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Archive,
@@ -366,6 +367,7 @@ function Modal({ modal, row }) {
 function Content({ app }) {
   const key = keyForTags(app.userId, app.activeWorkspaceId);
   const [prefs, setPrefs] = useState(() => readTags(key, app.tagDefaults));
+  usePrefsReload(key, () => setPrefs(readTags(key, app.tagDefaults)));
   const [query, search] = useState("");
   const [filter, filterBy] = useState("all");
   const [picked, pick] = useState(null);

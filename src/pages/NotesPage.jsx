@@ -1,3 +1,4 @@
+import { usePrefsReload } from "../sync/usePreferenceSync.js";
 import NoteAssistant from "./notes/NoteAssistant.jsx";
 import { useSpaceSettings } from "../context/workspacePreferences.js";
 import { tasksCount } from "./plan/model.js";
@@ -1795,6 +1796,7 @@ function NotesWorkspace() {
   const [prefs,setPrefs] = useState(()=>readNotePrefs(notesKey(userId,activeWorkspaceId)));
   const prefsRef=useRef(prefs);
   const prefsKey=notesKey(userId,activeWorkspaceId);
+  usePrefsReload(prefsKey,()=>{const next=readNotePrefs(prefsKey);prefsRef.current=next;setPrefs(next);});
   const [sourceTemplate,setSourceTemplate]=useState(null);
   const [noteDialog,setNoteDialog]=useState("");
   const noteEditorRef=useRef(null);

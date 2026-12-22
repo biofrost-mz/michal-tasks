@@ -3,6 +3,17 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "3.0.0",
+    date: "2026-12-23",
+    title: "Stejné nastavení všude",
+    items: [
+      "Vzhled, uložené pohledy, šablony, zkratky a oblíbené projekty jsou na telefonu i počítači stejné.",
+      "Nový telefon nebo počítač převezme nastavení hned po přihlášení.",
+      "V Upozornění si vybereš, v kolik hodin má přijít denní souhrn.",
+      "Připomínka, která kvůli výpadku nepřišla včas, dorazí dodatečně.",
+    ],
+  },
+  {
     version: "2.20.0",
     date: "2026-12-23",
     title: "Úklid uvnitř aplikace",

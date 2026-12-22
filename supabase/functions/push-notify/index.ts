@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { isValidCronRequest } from "../_shared/ai.ts";
+import { digestDue, reminderSince } from "../_shared/schedule.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -155,8 +156,9 @@ Deno.serve(async (req) => {
     });
   }
 
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Prague" }).format(new Date());
-  const windowStart = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+  const now = new Date();
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Prague" }).format(now);
+  const windowStart = reminderSince(now); // dohání výpadek plánovače, podruhé brání remind_push_sent_at
   const windowEnd = new Date(Date.now() + 5 * 60 * 1000).toISOString();
 
   const { data: remindTasks } = await supabase
@@ -169,7 +171,8 @@ Deno.serve(async (req) => {
     .neq("status", "deleted");
 
   const url = new URL(req.url);
-  const isDailyRun = url.searchParams.get("daily") === "1";
+  const hourly = url.searchParams.get("hourly") === "1";
+  const isDailyRun = hourly || url.searchParams.get("daily") === "1";
 
   const directNotifs: DirectNotification[] = [];
 
@@ -227,14 +230,20 @@ Deno.serve(async (req) => {
     ]),
   ];
 
-  const { data: pushPrefs } = allSubUserIds.length
+  type Pref = { user_id: string; push_task_reminders: boolean; push_daily_digest: boolean; digest_hour?: number; digest_push_sent_on?: string | null };
+  const { data: pushPrefs, error: prefsError } = allSubUserIds.length
     ? await supabase
         .from("notification_preferences")
-        .select("user_id, push_task_reminders, push_daily_digest")
+        .select(hourly ? "user_id, push_task_reminders, push_daily_digest, digest_hour, digest_push_sent_on" : "user_id, push_task_reminders, push_daily_digest")
         .in("user_id", allSubUserIds)
-    : { data: [] };
+    : { data: [], error: null };
+  // Bez předvoleb by hodinový režim posílal souhrn opakovaně.
+  if (hourly && prefsError) {
+    console.error("push-notify: preferences query failed:", prefsError);
+    dailyWsNotif.clear();
+  }
   const pushPrefsMap = new Map(
-    (pushPrefs ?? []).map((p: { user_id: string; push_task_reminders: boolean; push_daily_digest: boolean }) => [p.user_id, p])
+    ((pushPrefs ?? []) as unknown as Pref[]).map((p) => [p.user_id, p])
   );
 
   let sent = 0;
@@ -274,6 +283,7 @@ Deno.serve(async (req) => {
       .in("id", pushedTaskIds);
   }
 
+  const digestSentTo = new Set<string>();
   for (const [wsId, notifPayload] of dailyWsNotif) {
     const { data: subs } = await supabase
       .from("push_subscriptions")
@@ -283,9 +293,13 @@ Deno.serve(async (req) => {
     for (const sub of subs ?? []) {
       const pref = pushPrefsMap.get(sub.user_id);
       if (pref?.push_daily_digest === false) continue;
+      if (hourly && !digestDue(pref, pref?.digest_push_sent_on, now)) continue;
       try {
         const status = await sendPush(sub.endpoint, sub.p256dh, sub.auth, notifPayload);
-        if (status === 200 || status === 201) sent++;
+        if (status === 200 || status === 201) {
+          sent++;
+          digestSentTo.add(sub.user_id);
+        }
         if (status === 410 || status === 404) {
           await supabase.from("push_subscriptions").delete().eq("id", sub.id);
         }
@@ -293,6 +307,13 @@ Deno.serve(async (req) => {
         console.error("Push error:", err);
       }
     }
+  }
+
+  if (hourly && digestSentTo.size) {
+    const { error: markError } = await supabase
+      .from("notification_preferences")
+      .upsert([...digestSentTo].map((user_id) => ({ user_id, digest_push_sent_on: today })), { onConflict: "user_id" });
+    if (markError) console.error("push-notify: digest mark failed:", markError);
   }
 
   return new Response(JSON.stringify({ sent, direct: directNotifs.length, workspaces: dailyWsNotif.size }), {

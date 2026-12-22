@@ -16,6 +16,21 @@ Pořadí je podle přínosu pro každodenní používání na telefonu. Každá 
 
 Smazat staré obrazovky za přepínači, po jedné, s kontrolou dané obrazovky. Menší balík a jedno místo pro každou úpravu.
 
-## 3.0.0 · Stejné nastavení všude (vyžaduje migraci a nasazení funkcí)
+## 3.0.0 · Stejné nastavení všude a spolehlivé připomínky (migrace a nasazení funkcí)
 
-Osobní nastavení, pohledy a šablony v databázi, čas denního souhrnu podle volby, dohánění zmeškaných připomínek, popis databáze a vyzkoušená obnova.
+**Cíl:** vzhled, pohledy, šablony a zkratky jsou na telefonu i počítači stejné, připomínka se po výpadku plánovače neztratí a denní souhrn chodí ve zvolenou hodinu.
+
+- **Zvolený postup:** nastavení dál žije v zařízení (rychlý start, práce bez signálu) a na pozadí se slučuje s tabulkou `user_preferences`. Zamítnuté varianty: číst nastavení jen z databáze (pomalejší start, nefunguje bez signálu) a „poslední vyhrává“ pro celé nastavení (zařízení by si mazala šablony).
+- **Slučování:** po položkách proti poslednímu společnému stavu. Změny různých položek přežijí obě. U téže položky platí změna z tohoto zařízení. Seznamy s `id` se slučují po položkách. Při prvním setkání platí databáze a místní položky navíc se přidají.
+- **Neodesílá se:** rozvržení obrazovek (tabulka z počítače se na telefon nevejde), historie verzí poznámek, naposledy otevřené, běžící časovač a rozpracovaná relace.
+- **Bez migrace** se synchronizace sama vypne, aplikace funguje jako dosud.
+- **Připomínky:** e-mail i push doženou zmeškané až 12 hodin zpět.
+- **Souhrn:** funkce volaná s `?hourly=1` pošle souhrn v hodinu zvolenou uživatelem, nejvýš jednou denně. Bez parametru se chová jako dosud.
+
+**Pořadí nasazení (každý krok vyžaduje souhlas):** 1. záloha databáze, 2. migrace `20261223120000_user_preferences.sql`, 3. funkce `task-reminders`, `daily-reminders` a `push-notify`, 4. plánovač souhrnu (e-mail i push) na každou celou hodinu s `hourly=1`, 5. frontend. Návrat: předchozí nasazení frontendu a funkcí, tabulka může zůstat.
+
+## Později
+
+- **3.1.0:** měsíční opakování z 31., které si původní den pamatuje (nový sloupec).
+- **3.2.0:** popis databáze v repozitáři a vyzkoušená obnova ze zálohy.
+- Ověření na skutečném iPhonu: klávesnice, gesta, push.
