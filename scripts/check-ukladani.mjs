@@ -123,16 +123,32 @@ const scenarios = {
     assert.doesNotMatch(await toasts(page), /nepodařilo|nejde|chyba|spojení/i, "výpadek signálu není chyba");
     await page.getByText("Koupit pásku").first().waitFor();
     await noOverflow(page);
+    const overlap = await page.evaluate(() => {
+      const bar = document.querySelector(".uns-bar").getBoundingClientRect();
+      return [...document.querySelectorAll(".toast-item")].some((t) => t.getBoundingClientRect().bottom > bar.top + 1);
+    });
+    assert.equal(overlap, false, "hlášky nesmí překrýt lištu");
     await page.screenshot({ path: `${dir}/zmeny-390-light.png` });
     await page.getByRole("button", { name: "Zobrazit", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Čeká na odeslání" });
     assert.deepEqual(await dialog.getByRole("listitem").allInnerTexts().then((t) => t.map((x) => x.replace(/\s+/g, " "))), ["Zkontrolovat faktury Hotovo", "Koupit pásku Nové"]);
+    await page.waitForTimeout(400);
     await page.screenshot({ path: `${dir}/zmeny-okno-390-light.png` });
     assert.equal(await page.evaluate(() => window.__db.quick_todos.some((q) => q.text === "Koupit pásku")), false);
     await page.reload();
     await until(page, () => window.__db?.quick_todos.some((q) => q.text === "Koupit pásku") && window.__db.tasks.find((t) => t.title === "Zkontrolovat faktury").status === "done");
     await page.locator(".uns-bar").waitFor({ state: "detached" });
     assert.equal(await page.evaluate(() => window.__db.quick_todos.filter((q) => q.text === "Koupit pásku").length), 1);
+  },
+
+  async "klepnutí na upozornění otevře i úkol, který aplikace ještě nezná"() {
+    const page = await open("#notes");
+    await page.getByText("Nápady na dárky").first().waitFor();
+    await page.evaluate(() => {
+      window.__db.tasks.push({ ...window.__db.tasks[1], id: "push1", title: "Zavolat klempíři" });
+      navigator.serviceWorker.dispatchEvent(new MessageEvent("message", { data: { type: "OPEN_LINK", url: "/?task=push1" } }));
+    });
+    await page.getByRole("dialog", { name: "Detail úkolu: Zavolat klempíři" }).waitFor();
   },
 
   async "obnova dat čekající změnu nepřepíše"() {

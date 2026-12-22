@@ -355,7 +355,7 @@ function AppShell() {
   }, [dk]);
 
   const toast = useToast();
-  const onMissingTask = useCallback(() => toast("Úkol už v tomto prostoru není", "error"), [toast]);
+  const onMissingTask = useCallback((checked) => toast(checked ? "Úkol už v tomto prostoru není" : "Úkol teď nejde načíst, zkus to po připojení", "error"), [toast]);
   useTaskLink({ loaded, tasks, refreshSilently, setTaskDetail, onMissing: onMissingTask });
 
   useEffect(() => {

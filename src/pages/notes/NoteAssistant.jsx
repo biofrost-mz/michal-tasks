@@ -75,7 +75,7 @@ export default function NoteAssistant({ getNote, enabled, onAppend, onTasks }) {
 
   return (
     <div className="ta-body">
-      <div className="ta-actions" role="group" aria-label="Co má AI udělat">
+      <div className="ta-actions nl-ai-actions" role="group" aria-label="Co má AI udělat">
         {ACTIONS.map(({ id, label, Icon }) => (
           <Button key={id} size="sm" variant={proposal?.action === id ? "primary" : "secondary"} loading={loading === id}
             disabled={!!loading && loading !== id} onClick={() => run(id)}>

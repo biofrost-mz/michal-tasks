@@ -260,7 +260,7 @@ function LegacyProjectDetailPage() {
   const createTask = (status = "todo", title = quickTask) => {
     const clean = title.trim();
     if (!clean) return;
-    addTask({ title: clean, status, projectId: project.id });
+    addTask({ title: clean, status, projectId: project.id }, { recover: true });
     setQuickTask("");
     setInlineVal("");
     setInlineAdd(null);

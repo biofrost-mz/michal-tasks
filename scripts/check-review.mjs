@@ -8,7 +8,7 @@ const extra = `
 const a=data["ws-a"]
 const day=n=>new Date(Date.now()+n*86400000).toISOString()
 a.projects[0].color="#00855d"
-a.tasks=["Navrhnout stránku referencí","Získat souhlas s použitím fotek","Připravit šablony pro sociální sítě","Zkontrolovat finální logo","Prověřit starou fotobanku","Odeslat nabídku"].map((title,i)=>({...a.tasks[0],id:"t"+i,title,updated_at:day(-36+i*5),description:"Vybrat ukázky dokončených projektů, připravit texty a navrhnout rozložení pro mobil i desktop.",estimate_minutes:120,subtasks:[{id:"s1",text:"Hotový krok",done:true}],status:i===0?"doing":i===1?"waiting":"todo",due_date:i<2?day(-5).slice(0,10):i===3?day(3).slice(0,10):null}))
+a.tasks=["Navrhnout stránku referencí","Získat souhlas s použitím fotek","Připravit šablony pro sociální sítě","Zkontrolovat finální logo","Prověřit starou fotobanku","Odeslat nabídku"].map((title,i)=>({...a.tasks[0],id:"t"+i,title,updated_at:day(-36+i*6),description:"Vybrat ukázky dokončených projektů, připravit texty a navrhnout rozložení pro mobil i desktop.",estimate_minutes:120,subtasks:[{id:"s1",text:"Hotový krok",done:true}],status:i===0?"doing":i===1?"waiting":"todo",due_date:i<2?day(-5).slice(0,10):i===3?day(3).slice(0,10):null}))
 supabase.functions={invoke:async(key,{body})=>{window.ai=body;return {data:{result:JSON.stringify([{id:"t0",reason:"Začni výběrem projektů.",verdict:"split"}])}}}}
 `;
 const dir = "scratch/etapa6-review";

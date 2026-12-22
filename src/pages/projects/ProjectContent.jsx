@@ -75,7 +75,7 @@ function Add({ app, p, status = "todo", close }) {
       projectId: p.id,
       dueDate: date || null,
       status,
-    })?.persistPromise;
+    }, { recover: true })?.persistPromise;
     setBusy(false);
     if (result?.ok) {
       setTitle("");

@@ -7,7 +7,7 @@ Osobní webová a mobilní PWA aplikace pro správu úkolů, rychlých poznámek
 ## Technologický stack
 
 - **Frontend:** JavaScript (JSX), React 19 (`19.2.0`), Vite 7 (`7.3.1`), Custom CSS design tokeny (`src/styles/tokens.css`, `src/styles/atlas-shell.css`), `@dnd-kit` (`@dnd-kit/core`, `@dnd-kit/sortable`), `DOMPurify` (`3.5.1`).
-- **PWA:** Vlastní Service Worker (`src/sw.js`) + `workbox-build`, iOS standalone režim (`viewport-fit=cover`, `100dvh`). Start z posledního stavu a čtení bez internetu (`src/boot/offlineStart.js`, kontrola `npm run test:offline`).
+- **PWA:** Vlastní Service Worker (`src/sw.js`) + `workbox-build`, iOS standalone režim (`viewport-fit=cover`, `100dvh`). Start z posledního stavu a čtení bez internetu (`src/boot/offlineStart.js`, kontrola `npm run test:offline`). Úkoly a Rychlý seznam jdou bez signálu i měnit, změny čekají v zařízení (`src/offline/outbox.js`, kontrola `npm run test:ukladani`).
 - **Backend & DB:** Supabase (PostgreSQL + RLS podle `workspace_id`, Supabase Auth, Storage bucket `attachments`, 11 Edge Functions v TypeScript/Deno).
 - **AI integrace:** Sdílený klient `supabase/functions/_shared/ai.ts` (primárně Google Gemini `gemini-2.5-flash` / `gemini-2.5-pro` přes hlavičku `x-goog-api-key`, s automatickým fallbackem na Anthropic Claude při výpadku/přetížení).
 - **Testy & kvalita:** Vitest 4 + `jsdom` (75 testovacích souborů / 546 testů na `main`) + izolovaný Postgres 16 RLS integrační test v CI (`supabase/tests/z20_notes_rls_integration.sql`), ESLint 9.

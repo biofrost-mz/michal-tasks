@@ -584,7 +584,7 @@ function TaskDrawerContent() {
       estimateMinutes: task.estimateMinutes,
       assigneeUserId: task.assigneeUserId ?? null,
       starred: false,
-    });
+    }, { recover: true });
     if (copy?.id) setTaskDetail(copy.id);
   };
   const removeTask = async () => {

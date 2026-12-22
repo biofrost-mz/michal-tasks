@@ -1075,7 +1075,7 @@ export default function TaskCollection() {
                         projectId: task.projectId,
                         tagIds: task.tagIds,
                         estimateMinutes: task.estimateMinutes,
-                      });
+                      }, { recover: true });
                       if (copy) openDetail(copy.id);
                     }}
                   >

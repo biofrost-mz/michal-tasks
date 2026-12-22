@@ -3,6 +3,20 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "2.19.0",
+    date: "2026-12-23",
+    title: "Funguje i bez signálu",
+    items: [
+      "Úkoly a Rychlý seznam můžeš přidávat, upravovat, dokončovat i mazat bez internetu. Odešlou se samy.",
+      "Lišta ukáže, kolik změn čeká. Klepnutím na Zobrazit uvidíš které.",
+      "Klepnutí na upozornění otevře daný úkol, i když už Zentero běží.",
+      "Opakovaný úkol dokončený po termínu dostane další datum až v budoucnu.",
+      "Týdenní revize zahrne i úkoly po termínu, bez termínu a čekající, u každého řekne proč.",
+      "Asistent v Poznámkách používá skutečnou AI: shrnutí, odrážky, opravu textu, pokračování a úkoly.",
+      "Dlouhé seznamy se načtou celé a posouvají se plynuleji.",
+    ],
+  },
+  {
     version: "2.18.0",
     date: "2026-12-22",
     title: "Rychlejší start a jednotné hlášky",

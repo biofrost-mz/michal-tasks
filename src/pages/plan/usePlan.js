@@ -79,7 +79,7 @@ export function usePlan(app) {
             taskSaved = true;
           }
         } else {
-          const added = app.addTask(fields, { silent: true });
+          const added = app.addTask(fields, { silent: true, recover: true });
           const saved = await added?.persistPromise;
           if (!saved?.ok) {
             fail("Úkol se nepodařilo přidat.");

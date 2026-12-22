@@ -323,3 +323,6 @@ main:has(> .page-enter .nl-note-workspace)>[role=status] {flex-shrink:0}
 .nl-ai-text > :last-child {margin-bottom:0}
 .nl-ai-tasks label {display:flex;align-items:center;gap:12px;min-height:44px;font-size:var(--zf-3)}
 .nl-ai-tasks span {min-width:0;overflow-wrap:anywhere}
+.nl-ai-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.nl-ai-actions > * {width:100%;min-height:44px}
+.nl-ai-actions > :last-child:nth-child(odd) {grid-column:1/-1}

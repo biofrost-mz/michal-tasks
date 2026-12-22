@@ -1,6 +1,6 @@
 // Změny, které zůstaly jen v tomto zařízení (bez signálu). Odesílají se samy (src/offline/useOutbox.js);
 // lišta dává jistotu, že se neztratily, a ruční ovládání.
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { CloudOff, X } from "lucide-react";
 import { DesignRoot } from "../design/DesignRoot.jsx";
 import { Dialog } from "../design/Controls.jsx";
@@ -17,6 +17,16 @@ export default function UnsavedTasksBar() {
   const rows = waitingRows({ unsavedTasks, waitingChanges, tasks: [...tasks, ...deletedTasks], quickTodos });
   const count = rows.length;
 
+  // Hlášky se skládají nad lištu, jinak by ji překryly.
+  const bar = useRef(null);
+  const shown = count > 0 && hiddenFor !== count && !open;
+  useEffect(() => {
+    if (!shown || !bar.current) return undefined;
+    const style = document.documentElement.style;
+    style.setProperty("--toast-lift", `${bar.current.offsetHeight + 12}px`);
+    return () => style.removeProperty("--toast-lift");
+  }, [shown]);
+
   if (!count) return null;
 
   const send = async () => {
@@ -26,8 +36,8 @@ export default function UnsavedTasksBar() {
 
   return (
     <DesignRoot settings={uiSettings} className="upd-root">
-      {hiddenFor !== count && !open && (
-        <div className="upd-bar uns-bar" role="status">
+      {shown && (
+        <div ref={bar} className="upd-bar uns-bar" role="status">
           <span className="upd-mark" aria-hidden="true"><CloudOff size={18} strokeWidth={1.75} /></span>
           <span className="upd-text">
             <strong>{waitingLabel(rows)} na odeslání</strong>

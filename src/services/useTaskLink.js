@@ -13,7 +13,7 @@ function cleanAddress() {
 export function useTaskLink({ loaded, tasks, refreshSilently, setTaskDetail, onMissing }) {
   const [wanted, setWanted] = useState(() => taskFromUrl(window.location.href, window.location.origin));
   const latest = useRef({});
-  useEffect(() => { latest.current = { tasks, refreshSilently, onMissing }; });
+  useEffect(() => { latest.current = { refreshSilently, onMissing }; });
 
   useEffect(() => {
     const onMessage = (event) => {
@@ -26,20 +26,27 @@ export function useTaskLink({ loaded, tasks, refreshSilently, setTaskDetail, onM
     return () => worker?.removeEventListener?.("message", onMessage);
   }, []);
 
+  // Úkol může být novější než zobrazená data: stáhnout a teprve po jejich vykreslení to vzdát.
+  const [checked, setChecked] = useState(null); // { id, ok }
   const found = !!wanted && loaded && tasks.some((t) => t.id === wanted);
+  const missing = !found && !!wanted && checked?.id === wanted;
   useEffect(() => {
-    if (!wanted || !loaded) return undefined;
+    if (!wanted || !loaded || found || missing) return undefined;
     let live = true;
-    const settle = (missing) => {
+    latest.current.refreshSilently().then((ok) => { if (live) setChecked({ id: wanted, ok }); });
+    return () => { live = false; };
+  }, [wanted, loaded, found, missing]);
+  useEffect(() => {
+    if (!found && !missing) return undefined;
+    let live = true;
+    Promise.resolve().then(() => {
       if (!live) return;
       setWanted(null);
+      setChecked(null);
       cleanAddress();
-      if (missing) latest.current.onMissing();
-      else setTaskDetail(wanted);
-    };
-    // Úkol může být novější než zobrazená data: stáhnout a teprve pak to vzdát.
-    const ready = found ? Promise.resolve() : latest.current.refreshSilently().then(() => new Promise((r) => { setTimeout(r, 0); }));
-    ready.then(() => settle(!latest.current.tasks.some((t) => t.id === wanted)));
+      if (found) setTaskDetail(wanted);
+      else latest.current.onMissing(checked.ok);
+    });
     return () => { live = false; };
-  }, [wanted, loaded, found, setTaskDetail]);
+  }, [found, missing, wanted, checked, setTaskDetail]);
 }

@@ -41,9 +41,14 @@ it("neznámý úkol nejdřív dotáhne ze serveru", async () => {
   expect(props.setTaskDetail).toHaveBeenCalledExactlyOnceWith("b");
   expect(props.onMissing).not.toHaveBeenCalled();
 });
+it("bez spojení netvrdí, že úkol neexistuje", async () => {
+  await render({ refreshSilently: vi.fn(async () => false) });
+  await click("/?task=nic");
+  expect(props.onMissing).toHaveBeenCalledExactlyOnceWith(false);
+});
 it("když úkol neexistuje, řekne to", async () => {
   await render();
   await click("/?task=nic");
-  expect(props.onMissing).toHaveBeenCalledTimes(1);
+  expect(props.onMissing).toHaveBeenCalledExactlyOnceWith(true);
   expect(props.setTaskDetail).not.toHaveBeenCalled();
 });

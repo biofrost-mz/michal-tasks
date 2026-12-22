@@ -1032,7 +1032,7 @@ function NotePropertiesPanel({ note, onClose, isMobile, onExportMD, projects, ta
       .filter(line => line.length > 4)
       .slice(0, 5);
     const created = (candidates.length ? candidates : [note.title || "Nový úkol z poznámky"])
-      .map(title => addTask({ title, projectId: note.primaryProjectId || null }));
+      .map(title => addTask({ title, projectId: note.primaryProjectId || null }, { recover: true }));
     if (created.length) toast(`Z poznámky: ${tasksCount(created.length)}`, "success");
   };
 
@@ -1307,7 +1307,7 @@ function NotePropertiesPanel({ note, onClose, isMobile, onExportMD, projects, ta
               )}
             </div>
           )}
-          <button onClick={() => addTask({ title: note.title || "Úkol z poznámky", projectId: note.primaryProjectId || null })} style={{ width:"100%", marginTop:8, padding:"8px 10px", borderRadius:9, border:"1px solid var(--border-soft)", background:"var(--accent-soft)", color:"var(--accent)", fontSize:12, fontWeight:850 }}>
+          <button onClick={() => addTask({ title: note.title || "Úkol z poznámky", projectId: note.primaryProjectId || null }, { recover: true })} style={{ width:"100%", marginTop:8, padding:"8px 10px", borderRadius:9, border:"1px solid var(--border-soft)", background:"var(--accent-soft)", color:"var(--accent)", fontSize:12, fontWeight:850 }}>
             Vytvořit úkol z poznámky
           </button>
         </div>
