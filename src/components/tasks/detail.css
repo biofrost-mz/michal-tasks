@@ -754,7 +754,8 @@
 .td-bar-icon:hover {
   background: color-mix(in srgb, var(--zt-text) 10%, transparent);
 }
-.td-bar-done {
+/* [data-zt] je tu kvůli controls.css, které jinak tlačítku vrátí barvu běžného textu. */
+[data-zt] .td-bar-done {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -775,7 +776,7 @@
   background: var(--zt-action);
   color: var(--zt-on-action);
 }
-.td-bar-done.is-done {
+[data-zt] .td-bar-done.is-done {
   background: var(--zt-quiet);
   color: var(--zt-text);
   border: 1px solid var(--zt-line);
@@ -1039,7 +1040,7 @@
 }
 
 /* Primary pill button inside sheets */
-.td-primary-pill {
+[data-zt] .td-primary-pill {
   display: inline-flex;
   align-items: center;
   justify-content: center;

@@ -8,8 +8,8 @@
   background-size: 18px 18px;
 }
 .zd[data-mode="dark"] {
-  --field: #2a2e34;
-  --subtle: #2a2e34;
+  --field: var(--zt-quiet);
+  --subtle: var(--zt-quiet);
 }
 .zd[data-mode="dark"]
   :is(
@@ -413,16 +413,6 @@
     font-size: 11px;
   }
 }
-/* Neutral colors for the dashboard's cards and dialogs, leaving metric cards alone. */
-.zd[data-mode="dark"] {
-  --bg: #15181c;
-}
-.zd[data-mode="dark"]
-  :is(.daily, .panel:not(.focus), .quick, .row, [role="dialog"]) {
-  --surface: #202327;
-  --soft: #292e34;
-  --line: #373c43;
-}
 .zd[data-mode="dark"] [data-panel="Můj den"] .daycard {
   background: var(--field);
 }
@@ -433,6 +423,6 @@
     .tabscroll button[aria-pressed="true"],
     .ai .plan
   ) {
-  background: #292e34;
-  border-color: #373c43;
+  background: var(--soft);
+  border-color: var(--line);
 }

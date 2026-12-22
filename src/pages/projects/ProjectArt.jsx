@@ -103,8 +103,9 @@ export function ProjectIcon({ project, fallbackIndex = 0, size = 20, strokeWidth
     "aria-hidden": true,
   });
 }
-export function Art({ i }) {
-  const c = colors[i],
+// themed: kresba v barvě zvolené ve Vzhledu (Upozornění, revize), jinak barva projektu.
+export function Art({ i, themed = false }) {
+  const c = themed ? "var(--accent-deep, #00855d)" : colors[i],
     id = useId();
   return (
     <svg
@@ -119,7 +120,7 @@ export function Art({ i }) {
           <stop
             offset="1"
             stopColor={
-              [
+              themed ? "var(--hero-solid)" : [
                 "#032f31",
                 "#302069",
                 "#ffb555",
@@ -138,7 +139,7 @@ export function Art({ i }) {
             key={j}
             d={`M-5 ${102 - j} C137 ${190 - j * 2.7} 210 ${-160 + j * 4.8} 405 ${52 - j * 1.6}`}
             fill="none"
-            stroke="#99ffd0"
+            stroke={themed ? "var(--hero-bright)" : "#99ffd0"}
             opacity={0.22 + j / 125}
             strokeWidth=".8"
           />

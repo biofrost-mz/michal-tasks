@@ -1,12 +1,31 @@
+/* Hlavní plochy (Hlavní úkol, Upozornění, Rychlý seznam, revize): tmavý podklad
+   s bílým textem v obou režimech, odstín určuje zvolená barva. */
+:root,
+[data-zt] {
+  --hero-solid: color-mix(in srgb, var(--accent-deep, #00783d) 48%, #060d0c);
+  --hero-bg: linear-gradient(
+    140deg,
+    color-mix(in srgb, var(--accent-deep, #00783d) 26%, #060d0c),
+    color-mix(in srgb, var(--accent-deep, #00783d) 54%, #060d0c) 64%,
+    color-mix(in srgb, var(--accent-deep, #00783d) 92%, #060d0c)
+  );
+  --hero-chip: color-mix(in srgb, color-mix(in srgb, var(--accent-deep, #00783d) 48%, #0b1413) 74%, transparent);
+  --hero-line: color-mix(in srgb, var(--accent-bright, #49e68a) 38%, transparent);
+  --hero-bright: var(--accent-bright, #49e68a);
+  --hero-tip: color-mix(in srgb, var(--accent-bright, #49e68a) 58%, #fff6c9);
+  --hero-soft: color-mix(in srgb, var(--accent-bright, #49e68a) 16%, #ffffff);
+  --hero-button: color-mix(in srgb, var(--accent-bright, #49e68a) 30%, #ffffff);
+  --hero-button-ink: color-mix(in srgb, var(--accent-deep, #00783d) 70%, #050a09);
+}
 /* Shared theme, scoped to DesignRoot. Keep legacy :root and portal hosts independent. */
 [data-zt] {
   color-scheme: light;
-  --zt-canvas: light-dark(#F8FAF9, #101715);
-  --zt-panel: light-dark(#FFFFFF, #17211E);
-  --zt-quiet: light-dark(#EBF0ED, #1C2824);
-  --zt-text: light-dark(#13221C, #EFF5F2);
-  --zt-muted: light-dark(#4E6058, #A7B8B0);
-  --zt-line: light-dark(rgba(16, 39, 30, 0.08), rgba(255, 255, 255, 0.085));
+  --zt-canvas: light-dark(#F8FAF9, #141719);
+  --zt-panel: light-dark(#FFFFFF, #1d2123);
+  --zt-quiet: light-dark(#EBF0ED, #272c2e);
+  --zt-text: light-dark(#13221C, #eef2f0);
+  --zt-muted: light-dark(#4E6058, #aab5b1);
+  --zt-line: light-dark(rgba(16, 39, 30, 0.08), rgba(255, 255, 255, 0.1));
   --zt-action: light-dark(#00783d, #49e68a);
   --zt-on-action: light-dark(#ffffff, #060A09);
   --zt-focus: var(--zt-action);
@@ -70,6 +89,12 @@
   [data-zt] {
     --zt-fast: 0ms;
     --zt-enter: 0ms;
+  }
+}
+@media (max-width: 767px) {
+  [data-zt] {
+    --page-pad-x: 12px; /* jednotný okraj karet na telefonu */
+    --page-pad-top: 16px;
   }
 }
 @media (max-width: 600px) {

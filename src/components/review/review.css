@@ -181,7 +181,7 @@
     gap: 10px;
   }
   .revHero {
-    background: #003e37;
+    background: var(--hero-solid);
     isolation: isolate;
     position: relative;
     overflow: hidden;
@@ -201,10 +201,10 @@
   .revHero:after {
     content: "";
     z-index: -1;
-    background: linear-gradient(105deg, #012e2bf7, #00342b99 53%, #04332c44);
+    background: linear-gradient(105deg, color-mix(in srgb, var(--hero-solid) 96%, transparent), color-mix(in srgb, var(--hero-solid) 60%, transparent) 53%, color-mix(in srgb, var(--hero-solid) 27%, transparent));
   }
   .revIntro span {
-    color: #ccf7df;
+    color: var(--hero-soft);
     font-size: 13px;
     font-weight: 600;
   }
@@ -215,14 +215,14 @@
     margin: 12px 0 6px;
   }
   .revIntro p {
-    color: #e1f3ea;
+    color: var(--hero-soft);
     margin: 0;
   }
   .meter {
     padding: 18px 22px;
     gap: 20px;
     backdrop-filter: blur(20px);
-    background: #002a2a4d;
+    background: #0000004d;
     border: 1px solid #ffffff36;
     border-radius: 22px;
   }
@@ -241,18 +241,18 @@
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    background: conic-gradient(#63ffac var(--done), #ffffff30 0);
+    background: conic-gradient(var(--hero-bright) var(--done), #ffffff30 0);
     mask: radial-gradient(closest-side, transparent 83%, black 85%);
   }
   .meter button {
-    background: #effff5;
-    color: #034e35;
+    background: color-mix(in srgb, var(--hero-button) 25%, white);
+    color: var(--hero-button-ink);
     min-height: 36px;
     margin-top: 8px;
     font-size: 13px;
   }
   .meter button:hover {
-    background: #c9ffe1;
+    background: var(--hero-button);
   }
   .meter button svg {
     width: 15px;
@@ -501,7 +501,7 @@
   .weekly .doneCard button,
   .choice button.primary {
     background: var(--accent);
-    color: light-dark(white, #052614);
+    color: var(--zt-on-action);
     border-color: transparent;
   }
   .decide .done:hover,
@@ -799,7 +799,7 @@
   }
   @media (max-width: 700px) {
     .revHero:after {
-      background: linear-gradient(110deg, #012e2bf7, #00342baf 72%, #04332c44);
+      background: linear-gradient(110deg, color-mix(in srgb, var(--hero-solid) 96%, transparent), color-mix(in srgb, var(--hero-solid) 69%, transparent) 72%, color-mix(in srgb, var(--hero-solid) 27%, transparent));
     }
   }
   .insights {

@@ -284,7 +284,7 @@ export default function TaskCollection() {
     const tagMap = Object.fromEntries(tags.map((t) => [t.id, t]));
     return Object.entries(dict).map(([value, label]) => {
       if (key === "status") {
-        if (value === "active") return { value, label, icon: <Layers size={14} />, color: "#00783D" };
+        if (value === "active") return { value, label, icon: <Layers size={14} />, color: "var(--zt-action)" };
         if (value === "today") return { value, label, icon: <Sun size={14} />, color: "#0EA5E9" };
         if (value === "waiting") return { value, label, icon: <Clock size={14} />, color: "#F59E0B" };
         if (value === "done") return { value, label, icon: <CheckCircle2 size={14} />, color: "#10B981" };
@@ -324,7 +324,7 @@ export default function TaskCollection() {
         if (value === "all") return { value, label, icon: <CalendarDays size={14} /> };
         if (value === "today") return { value, label, icon: <Sun size={14} />, color: "#0EA5E9" };
         if (value === "soon") return { value, label, icon: <Clock size={14} />, color: "#F59E0B" };
-        if (value === "week") return { value, label, icon: <CalendarDays size={14} />, color: "#00783D" };
+        if (value === "week") return { value, label, icon: <CalendarDays size={14} />, color: "var(--zt-action)" };
         if (value === "overdue") return { value, label, icon: <AlertCircle size={14} />, color: "#EF4444" };
         if (value === "no-date") return { value, label, icon: <CalendarOff size={14} />, color: "var(--zt-muted)" };
       }

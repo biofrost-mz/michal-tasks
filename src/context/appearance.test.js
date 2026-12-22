@@ -88,6 +88,17 @@ it("persists an atomic backward-compatible profile, retaining unrelated preferen
   });
 });
 
+it("keeps the mobile bar counters on unless this account turns them off", async () => {
+  expect(resolveSettings(null, "a", true).navBadges).toBe(true);
+  expect(resolveSettings({ accent: "rose" }, "a", false).navBadges).toBe(true);
+  setup({ accent: "rose", "zentero.ui.v1": { b: { navBadges: "nesmysl" } } });
+  await save({ navBadges: false });
+  expect(resolveSettings(read(), "a", true).navBadges).toBe(false);
+  expect(resolveSettings(read(), "b", true).navBadges).toBe(true);
+  await save({ navBadges: true });
+  expect(resolveSettings(read(), "a", true).navBadges).toBe(true);
+});
+
 it("retains Forest when the first change affects only the start page", async () => {
   await save({ defaultPage: "projects" });
   expect(resolveSettings(read(), "a", true)).toMatchObject({

@@ -121,9 +121,9 @@
   overflow: hidden;
   padding: 24px;
   color: white;
-  background: linear-gradient(140deg, #06221f, #064033 64%, #087e50);
-  --gleam: #4ee598;
-  --wave-tip: #daff86;
+  background: var(--hero-bg);
+  --gleam: var(--hero-bright);
+  --wave-tip: var(--hero-tip);
   gap: 14px;
 }
 .tc-hero .silk {
@@ -161,7 +161,7 @@
   text-overflow: ellipsis;
   text-align: left;
   letter-spacing: -0.04em;
-  text-shadow: 0 1px 5px #00221f99;
+  text-shadow: 0 1px 5px #00000066;
   margin-bottom: auto;
 }
 .tc-root .tc-hero .tc-focus {
@@ -263,14 +263,10 @@
   bottom: 4px;
   left: 4px;
   border-radius: 10px;
-  background: #10271E;
-  box-shadow: 0 4px 12px -4px rgba(16, 39, 30, 0.35);
+  background: light-dark(var(--accent-deep), color-mix(in srgb, var(--accent-deep) 88%, white));
+  box-shadow: 0 4px 12px -4px #0004;
   transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), width 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease;
   pointer-events: none;
-}
-[data-zt][data-mode="dark"] .tc-tabs-slider {
-  background: #49E68A;
-  box-shadow: 0 4px 14px -4px rgba(73, 230, 138, 0.45);
 }
 .tc-root .tc-tabs button {
   position: relative;
@@ -296,9 +292,6 @@
 .tc-root .tc-tabs button[aria-pressed="true"] {
   color: #FFFFFF;
 }
-[data-zt][data-mode="dark"] .tc-root .tc-tabs button[aria-pressed="true"] {
-  color: #061710;
-}
 .tc-root .tc-tabs small {
   font-size: 11px;
   font-weight: 700;
@@ -316,10 +309,6 @@
 .tc-root .tc-tabs button[aria-pressed="true"] small {
   background: rgba(255, 255, 255, 0.22);
   color: inherit;
-}
-[data-zt][data-mode="dark"] .tc-root .tc-tabs button[aria-pressed="true"] small {
-  background: rgba(6, 23, 16, 0.16);
-  color: #061710;
 }
 
 /* =========================================
@@ -469,8 +458,8 @@
 [data-zt] .zt-dialog.zt-filters-dialog input.tc-fm-search:focus,
 [data-zt] .zt-dialog.zt-filters-dialog input.tc-fm-input:focus {
   outline: none;
-  border-color: rgba(0, 120, 61, 0.55);
-  box-shadow: 0 0 0 3px rgba(0, 120, 61, 0.14);
+  border-color: color-mix(in srgb, var(--zt-action, var(--accent)) 55%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--zt-action, var(--accent)) 14%, transparent);
 }
 [data-zt] .zt-dialog.zt-filters-dialog .tc-fields {
   gap: 10px;
@@ -535,7 +524,7 @@
   transition: transform 0.16s ease;
 }
 [data-zt] .zt-dialog.zt-filters-dialog button.tc-fm-toggle.is-on .tc-fm-switch {
-  background: #00783D;
+  background: var(--zt-action, var(--accent));
 }
 [data-zt] .zt-dialog.zt-filters-dialog button.tc-fm-toggle.is-on .tc-fm-switch::after {
   transform: translateX(14px);
@@ -545,9 +534,9 @@
   height: 38px;
   min-height: 38px;
   border-radius: 11px;
-  border: 1px solid rgba(0, 120, 61, 0.24);
-  background: rgba(0, 120, 61, 0.08);
-  color: #006633;
+  border: 1px solid color-mix(in srgb, var(--zt-action, var(--accent)) 24%, transparent);
+  background: color-mix(in srgb, var(--zt-action, var(--accent)) 8%, transparent);
+  color: var(--zt-action, var(--accent));
   font: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -605,7 +594,7 @@
   padding: 0 16px;
   border: 0;
   border-radius: 11px;
-  background: linear-gradient(180deg, #008544, #007039);
+  background: linear-gradient(180deg, var(--zt-action, var(--accent)), color-mix(in srgb, var(--zt-action, var(--accent)) 90%, black));
   color: #fff;
   font: inherit;
   font-size: 13px;
@@ -652,9 +641,9 @@
   padding: 0 20px;
   border: 0;
   border-radius: 11px;
-  background: linear-gradient(180deg, #008544, #007039);
+  background: linear-gradient(180deg, var(--zt-action, var(--accent)), color-mix(in srgb, var(--zt-action, var(--accent)) 90%, black));
   color: #fff;
-  box-shadow: 0 5px 14px rgba(0, 120, 61, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  box-shadow: 0 5px 14px color-mix(in srgb, var(--zt-action, var(--accent)) 28%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.28);
   font: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -667,7 +656,7 @@
   border-color: rgba(255, 255, 255, 0.14);
   box-shadow:
     0 30px 72px -12px rgba(0, 0, 0, 0.72),
-    0 0 0 1px rgba(73, 230, 138, 0.10),
+    0 0 0 1px color-mix(in srgb, var(--zt-action, var(--accent)) 10%, transparent),
     inset 0 1px 1px rgba(255, 255, 255, 0.18);
   color: #EFF5F2;
 }
@@ -715,12 +704,12 @@
   background: rgba(255, 255, 255, 0.18);
 }
 [data-zt][data-mode="dark"] .zt-dialog.zt-filters-dialog button.tc-fm-toggle.is-on .tc-fm-switch {
-  background: #49E68A;
+  background: var(--zt-action, var(--accent));
 }
 [data-zt][data-mode="dark"] .zt-dialog.zt-filters-dialog button.tc-fm-ai {
-  border-color: rgba(73, 230, 138, 0.30);
-  background: rgba(73, 230, 138, 0.10);
-  color: #49E68A;
+  border-color: color-mix(in srgb, var(--zt-action, var(--accent)) 30%, transparent);
+  background: color-mix(in srgb, var(--zt-action, var(--accent)) 10%, transparent);
+  color: var(--zt-action, var(--accent));
 }
 [data-zt][data-mode="dark"] .zt-dialog.zt-filters-dialog .tc-fm-list {
   background: rgba(255, 255, 255, 0.04);
@@ -740,9 +729,9 @@
 }
 [data-zt][data-mode="dark"] .zt-dialog.zt-filters-dialog button.tc-fm-apply,
 [data-zt][data-mode="dark"] .zt-dialog.zt-filters-dialog button.tc-fm-save-btn {
-  background: #49E68A;
+  background: var(--zt-action, var(--accent));
   color: #061710;
-  box-shadow: 0 6px 18px rgba(73, 230, 138, 0.30);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--zt-action, var(--accent)) 30%, transparent);
 }
 .tc-summary {
   padding: 10px 0;
@@ -758,7 +747,8 @@
 }
 .tc-scroll {
   overflow: auto;
-  max-width: 100%;
+  max-width: calc(100% + 4px);
+  margin-inline: -2px; /* místo na obrys, karty zůstanou zarovnané */
   padding: 2px;
 }
 .tc-root button.tc-group {

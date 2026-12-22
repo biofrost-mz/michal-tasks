@@ -1110,9 +1110,6 @@
   flex-wrap: wrap;
 }
 @container (max-width: 350px) {
-  .pv-ui .pv-mobile {
-    padding-inline: 8px;
-  }
   .pv-mobile .pv-switch .seg button {
     padding-inline: 5px;
     font-size: 11px;
@@ -1182,11 +1179,6 @@
     max-height: 88dvh;
     bottom: max(8px, env(safe-area-inset-bottom));
     border-radius: 22px;
-  }
-}
-@media (max-width: 350px) {
-  .pv-wrap.pv-mobile {
-    padding-inline: 8px;
   }
 }
 .pv-wrap:not(.pv-mobile) {

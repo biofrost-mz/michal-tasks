@@ -4,17 +4,17 @@
 .qq-progress>span { width:32px; height:32px; border-radius:50%; background:conic-gradient(var(--accent) var(--percent),var(--border) 0); position:relative; }
 .qq-progress>span::after { content:""; position:absolute; inset:4px; background:var(--bg); border-radius:50%; }
 .qq-progress small {display:block;color:var(--text-3);font-size:11px}
-.qq-hero { position:relative; isolation:isolate; overflow:hidden; background:#043b33; border-radius:19px; padding:16px; margin-bottom:16px; }
+.qq-hero { position:relative; isolation:isolate; overflow:hidden; background:var(--hero-solid); border-radius:19px; padding:16px; margin-bottom:16px; }
 .qq-hero .tm-silk { position:absolute; right:0; top:0; width:80%; height:100%; z-index:-1; opacity:.83; mask-image:linear-gradient(90deg, transparent,#000 45%); }
 .qq-capture { display:flex; align-items:flex-start; gap:10px; }
 .qq-capture textarea { flex:1; min-width:0; border:0; color:#fff; font:inherit; font-size:17px; font-weight:550; resize:vertical; background:transparent; min-height:42px; padding:9px 0; line-height:1.4; outline:none; }
-.qq-capture textarea::placeholder { color:#def1e9; }
-.qq-capture textarea:focus-visible { outline:2px solid #b9f5d2; outline-offset:3px; border-radius:6px; }
-.qq-capture .zt-icon { border-radius:50%; width:42px; height:42px; background:#c5f9dc; color:#064834; flex-shrink:0; }
-.qq-capture .zt-icon:last-child { background:#143f36ae; backdrop-filter:blur(12px); border:1px solid #c9f4dc80; color:#fff; }
+.qq-capture textarea::placeholder { color:var(--hero-soft); }
+.qq-capture textarea:focus-visible { outline:2px solid var(--hero-button); outline-offset:3px; border-radius:6px; }
+.qq-capture .zt-icon { border-radius:50%; width:42px; height:42px; background:var(--hero-button); color:var(--hero-button-ink); flex-shrink:0; }
+.qq-capture .zt-icon:last-child { background:var(--hero-chip); backdrop-filter:blur(12px); border:1px solid var(--hero-line); color:#fff; }
 .qq-capture .zt-icon:disabled {opacity:.55}
 .qq-hero-tools { display:flex; gap:8px; margin-top:12px; }
-.qq-hero-tools button { display:flex; align-items:center; justify-content:center; gap:6px; padding:8px 13px; border:1px solid #a6e3c75e; background:#0b453ac2; color:#f1fff8; border-radius:100px; font:inherit; font-size:13px; cursor:pointer; }
+.qq-hero-tools button { display:flex; align-items:center; justify-content:center; gap:6px; padding:8px 13px; border:1px solid var(--hero-line); background:var(--hero-chip); color:#fff; border-radius:100px; font:inherit; font-size:13px; cursor:pointer; }
 .qq-toolbar { display:flex; align-items:center; gap:8px; margin:14px 0 12px; }
 .qq-tabs { display:flex; align-items:center; gap:3px; border-radius:13px; background:var(--bg-2); padding:4px; margin-right:auto; min-width:0; }
 .qq-tabs button { font:inherit; font-weight:650; font-size:13px; white-space:nowrap; color:var(--text-3); background:transparent; border:0; padding:10px 12px; border-radius:10px; cursor:pointer; }
@@ -82,8 +82,8 @@
    including the mobile grid overrides in the existing Atlas shell. */
 .qq-design .qq-root .ph {flex-direction:row!important;align-items:center!important;}
 .qq-design .qq-root .ph-title {font-size:var(--page-title-size,clamp(26px,3vw,34px))!important;font-weight:650;letter-spacing:var(--page-title-tracking,-.035em);}
-.qq-design .qq-capture .btn.zt-icon {background:#c5f9dc;color:#064834;border-radius:50%;width:44px;height:44px;}
-.qq-design .qq-capture .btn.zt-icon:last-child {background:#143f36d9;border:1px solid #c9f4dc80;color:#fff;}
+.qq-design .qq-capture .btn.zt-icon {background:var(--hero-button);color:var(--hero-button-ink);border-radius:50%;width:44px;height:44px;}
+.qq-design .qq-capture .btn.zt-icon:last-child {background:var(--hero-chip);border:1px solid var(--hero-line);color:#fff;}
 .qq-design .qq-capture textarea {resize:none;padding-inline:4px;}
 .qq-design .qq-root .tcard.quick-todo-swipe-card {display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;}
 .qq-design .qq-root .tcard-acts {grid-column:3;width:auto;margin:0;padding:0;border:0;justify-content:flex-end;}
@@ -682,15 +682,14 @@
 
 /* The approved reading list remains compact and uses the workspace's colors. */
 .qq-design .qq-root {max-width:1120px}
-.qq-design[data-mode="dark"] {--zt-panel:#202427;--zt-quiet:#2b3033;--zt-canvas:#15191b;--zt-text:#eef3f1;--zt-muted:#aab5b2;--zt-line:rgba(255,255,255,.10)}
 .qq-design .qq-root .ph {margin-bottom:16px}
 .qq-design .qq-hero {padding:16px 18px;border-radius:20px}
 .qq-design .qq-capture {align-items:center;gap:12px}
 .qq-design .qq-capture textarea {border:1px solid transparent;border-radius:10px;padding:8px;outline:none!important;box-shadow:none!important}
-.qq-design .qq-capture textarea:focus {border-color:#b9f5d280;background:#ffffff0b}
-.qq-design .qq-capture .btn.zt-icon:disabled {background:#0b453ac2;color:#d4e9e1;opacity:.72}
+.qq-design .qq-capture textarea:focus {border-color:var(--hero-line);background:#ffffff0b}
+.qq-design .qq-capture .btn.zt-icon:disabled {background:var(--hero-chip);color:var(--hero-soft);opacity:.72}
 .qq-design .qq-hero-tools {gap:8px}
-.qq-design .qq-hero-tools button {border-radius:11px;min-height:36px;background:#0b453ab5;white-space:nowrap;min-width:0}
+.qq-design .qq-hero-tools button {border-radius:11px;min-height:36px;background:var(--hero-chip);white-space:nowrap;min-width:0}
 .qq-design .qq-hero-tools button span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .qq-design .qq-toolbar {margin:16px 0 10px}
 .qq-design .qq-tabs {background:var(--zt-quiet);border:1px solid var(--zt-line);padding:3px;gap:2px}

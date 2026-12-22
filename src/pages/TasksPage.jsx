@@ -951,7 +951,7 @@ function LegacyTasksPage() {
                 style={{
                   width: "100%",
                   padding: "13px", borderRadius: 12, fontSize: 14, fontWeight: 700,
-                  border: "none", background: "var(--accent)", color: "#fff",
+                  border: "none", background: "var(--accent)", color:"var(--on-accent)",
                   cursor: "pointer",
                 }}
               >

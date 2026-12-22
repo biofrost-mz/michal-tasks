@@ -473,7 +473,7 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
         .ws-settings-tabs-inner::-webkit-scrollbar{display:none;}
         .ws-tab{display:inline-flex;align-items:center;gap:8px;width:auto;flex:0 0 auto;padding:10px 14px 12px;border-radius:0;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--text-2);font-size:13.5px;font-weight:600;text-align:left;white-space:nowrap;cursor:pointer;transition:color .14s ease,border-color .14s ease;}
         .ws-tab:hover{background:transparent;color:var(--text);}
-        .ws-tab.active{background:transparent;color:var(--emerald,var(--accent));font-weight:700;border-color:transparent;border-bottom-color:var(--emerald,var(--accent));}
+        .ws-tab.active{background:transparent;color:var(--accent);font-weight:700;border-color:transparent;border-bottom-color:var(--accent);}
         .ws-settings-panels{display:grid;gap:10px;min-width:0;}
         .ws-card{background:var(--surface);border:1px solid var(--border-soft);border-radius:14px;padding:16px;min-width:0;}
         .ws-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;}
@@ -505,7 +505,7 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
         @media(max-width:767px){
           .workspace-settings-page{
             width:100%;
-            padding:14px 14px calc(88px + max(6px, var(--safe-area-inset-bottom, 0px)))!important;
+            padding:14px var(--page-pad-x,12px) calc(88px + max(6px, var(--safe-area-inset-bottom, 0px)))!important;
             max-width:none!important;
             overflow-x:clip;
           }
@@ -529,8 +529,8 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
             flex-wrap:nowrap;
             overflow-x:auto;
             scrollbar-width:none;
-            margin-right:-14px;
-            padding-right:14px;
+            margin-right:calc(-1 * var(--page-pad-x,12px));
+            padding-right:var(--page-pad-x,12px);
             -webkit-overflow-scrolling:touch;
           }
           .ws-settings-meta::-webkit-scrollbar{display:none;}
@@ -553,8 +553,8 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
             position:sticky;
             top:0;
             z-index:20;
-            margin:0 -14px 4px;
-            padding:7px 14px 8px;
+            margin:0 calc(-1 * var(--page-pad-x,12px)) 4px;
+            padding:7px var(--page-pad-x,12px) 8px;
             border:0;
             border-top:1px solid var(--border-soft);
             border-bottom:1px solid var(--border-soft);

@@ -3,6 +3,19 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "2.13.0",
+    date: "2026-12-22",
+    title: "Jednotný vzhled a nová spodní lišta",
+    items: [
+      "Spodní lišta na telefonu je nižší a skleněná, její materiál i číslovky si nastavíš ve Vzhledu. Otevřenou sekci ukazuje plynule posuvná kapsle a při psaní na klávesnici se lišta schová.",
+      "Mobilní navigace a nabídka Více mají nové, měkčí piktogramy.",
+      "Karty mají na telefonu na všech stránkách stejnou šířku jako na Přehledu. Úkoly a Projekty jsou širší, Upozornění už nejdou od kraje ke kraji.",
+      "Barva zvolená ve Vzhledu se propíše všude: do Hlavního úkolu, Rychlého seznamu, Upozornění, záložek, statistik i hledání.",
+      "Tmavý režim má na všech stránkách stejný grafitový podklad a hledání už v něm nesvítí bíle.",
+      "Drobné popisky a text na tlačítkách jsou lépe čitelné ve světlém i tmavém režimu.",
+    ],
+  },
+  {
     version: "2.12.0",
     date: "2026-12-22",
     title: "Nic se neztratí",

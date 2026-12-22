@@ -170,9 +170,9 @@ export default function NotificationsPage() {
 
   return (
     <section className="zn-page zn-vars" aria-labelledby="zn-notif-title">
-      {/* Green hero banner */}
+      {/* Hlavní plocha v barvě ze Vzhledu */}
       <header className="zn-hero">
-        <Art i={0} />
+        <Art i={0} themed />
         <div className="zn-hero-title">
           <span className="zn-hero-bell" aria-hidden="true">
             {muted ? <BellOff size={21} /> : <Bell size={21} />}
@@ -186,6 +186,7 @@ export default function NotificationsPage() {
             className={`zn-hero-btn ${muted ? "is-on" : ""}`}
             onClick={toggleMute}
             aria-pressed={muted}
+            title={muted ? "Ztlumeno do rána" : "Ztlumit do rána"}
           >
             {muted ? <Bell size={15} /> : <BellOff size={15} />}
             <span>{muted ? "Ztlumeno do rána" : "Ztlumit do rána"}</span>

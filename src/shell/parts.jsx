@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { createElement, useEffect } from "react";
 import {
   Bell, CalendarDays, Layers, LayoutGrid, ListChecks, NotebookPen, Settings,
   Shield, Tags, User, Users, Zap,
@@ -7,6 +7,7 @@ import {
 import { useApp } from "../context/AppContext.jsx";
 import { useSpaceSettings } from "../context/workspacePreferences.js";
 import { Mark, variants } from "../pages/WorkspaceArt.jsx";
+import { NAV_GLYPHS } from "./navGlyphs.js";
 
 export const NAV_ICONS = {
   "layout-grid": LayoutGrid,
@@ -26,6 +27,17 @@ export const NAV_ICONS = {
 export function NavIcon({ name, size = 18 }) {
   const I = NAV_ICONS[name] || LayoutGrid;
   return <I size={size} strokeWidth={1.75} aria-hidden="true" />;
+}
+
+/** Piktogram mobilní navigace; `solid` je aktivní podoba. Počítač dál používá NavIcon. */
+export function NavGlyph({ name, solid = false, size = 22, className }) {
+  const glyph = NAV_GLYPHS[name] || NAV_GLYPHS["layout-grid"];
+  return (
+    <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {((solid && glyph.solid) || glyph.line).map(([tag, attrs], i) => createElement(tag, { key: i, ...attrs }))}
+    </svg>
+  );
 }
 
 const TILE_COLORS = ["#b69cff", "#25e479", "#ffb547", "#5ab0ff", "#ff7a9c", "#2dd4bf"];

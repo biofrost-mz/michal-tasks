@@ -224,6 +224,12 @@
   & .ap-effects .zt-switch {
     min-height: 50px;
   }
+  & .ap-dock .zt-switch {
+    min-height: 44px;
+  }
+  & .ap-dock .zt-switch svg {
+    color: var(--zt-action);
+  }
   & .ap-effects svg {
     color: var(--zt-action);
   }

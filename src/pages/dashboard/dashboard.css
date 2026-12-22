@@ -280,8 +280,8 @@
   padding: 0;
 }
 .zd .avatar {
-  background: #123d32;
-  color: #a6f5c9;
+  background: var(--hero-solid);
+  color: var(--hero-soft);
   font-size: 13px;
 }
 .zd .banner {
@@ -317,7 +317,7 @@
   z-index: -1;
 }
 .zd .banner.simple {
-  background: linear-gradient(130deg, #093431, #037752);
+  background: var(--hero-bg);
   min-height: 140px;
   padding-block: 21px;
 }
@@ -357,7 +357,7 @@
 }
 .zd .sky:hover {
   background: none;
-  color: #b1ffce;
+  color: var(--hero-soft);
 }
 .zd .glass {
   flex-direction: column;
@@ -774,7 +774,7 @@
   margin-bottom: 14px;
 }
 .zd .focus {
-  background: linear-gradient(125deg, #0096580b, transparent), var(--surface);
+  background: linear-gradient(125deg, color-mix(in srgb, var(--accent) 5%, transparent), transparent), var(--surface);
 }
 .zd .focushead {
   padding: 0;
@@ -897,16 +897,16 @@
   background: var(--soft);
 }
 .zd .heat button[data-level="1"] {
-  background: #b3edcb;
+  background: color-mix(in srgb, var(--accent) 28%, var(--surface));
 }
 .zd .heat button[data-level="2"] {
-  background: #6edba2;
+  background: color-mix(in srgb, var(--accent) 50%, var(--surface));
 }
 .zd .heat button[data-level="3"] {
-  background: #24b66e;
+  background: color-mix(in srgb, var(--accent) 74%, var(--surface));
 }
 .zd .heat button[data-level="4"] {
-  background: #017a46;
+  background: var(--accent);
 }
 .zd .heat button:hover {
   outline: 1px solid var(--fg);
@@ -1723,7 +1723,7 @@
   justify-content: space-between;
   border: 1px solid var(--line);
   background:
-    radial-gradient(ellipse at 100% 0%, #53dc9a15, transparent 70%),
+    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%),
     var(--surface);
   border-radius: 24px;
   padding: 17px 22px 21px;
@@ -1942,16 +1942,16 @@
 }
 .zd :is(.fresh, .freshSheet) .panel.focus {
   background:
-    radial-gradient(ellipse at 100% 0%, #21a47560, transparent 65%),
-    linear-gradient(135deg, #102f2a, #0c2524);
+    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--accent-deep) 60%, transparent), transparent 65%),
+    var(--hero-solid);
   border: 1px solid #ffffff15;
   color: white;
-  box-shadow: 0 6px 20px #062d2212;
-  --muted: #bad2c9;
+  box-shadow: 0 6px 20px #00000012;
+  --muted: #c9d2ce;
   --soft: #ffffff12;
   --line: #ffffff20;
-  --accent: #56ee9b;
-  --surface: #082b23;
+  --accent: var(--hero-bright);
+  --surface: var(--hero-solid);
   --gold: #ffda8b;
 }
 .zd :is(.fresh, .freshSheet) .focus .focushead {
@@ -1971,15 +1971,15 @@
   border-radius: 8px;
 }
 .zd :is(.fresh, .freshSheet) .focus .step i {
-  border-color: #97b4ab;
+  border-color: #ffffff80;
 }
 .zd :is(.fresh, .freshSheet) .focus .timer button {
   background: #ffffff18;
   color: white;
 }
 .zd :is(.fresh, .freshSheet) .focus .timer .primary {
-  background: #58f09f;
-  color: #052419;
+  background: var(--hero-bright);
+  color: var(--hero-button-ink);
 }
 .zd .timer button:not(.primary) {
   padding: 0 10px;
@@ -2724,7 +2724,7 @@
 /* unified */
 /* Adaptace prvků ze stránek Úkoly, Projekty, Poznámky a Plán. */
 .zd {
-  --subtle: light-dark(#f2f5f3, #24302b);
+  --subtle: light-dark(#f2f5f3, var(--zt-quiet));
 }
 .zd .banner .glass {
   position: absolute;
@@ -2842,8 +2842,8 @@
   width: 95%;
   height: 145px;
   z-index: -1;
-  --gleam: #89f9cf;
-  --wave-tip: #98fa53;
+  --gleam: var(--hero-bright);
+  --wave-tip: var(--hero-tip);
   opacity: 0.72;
   mask-image: linear-gradient(245deg, black, transparent 58%);
   pointer-events: none;
@@ -2853,7 +2853,7 @@
 }
 .zd .fresh .panel.focus,
 .zd .freshSheet .panel.focus {
-  background: linear-gradient(135deg, #092a25 15%, #074335 84%, #075042);
+  background: var(--hero-bg);
 }
 .zd .fresh .focus .step,
 .zd .freshSheet .focus .step {
@@ -2863,7 +2863,7 @@
 .zd .fresh .focus .timer .primary,
 .zd .freshSheet .focus .timer .primary {
   background: white;
-  color: #082f23;
+  color: var(--hero-button-ink);
 }
 .zd .timer .primary:hover {
   filter: brightness(0.94);
@@ -3702,16 +3702,16 @@
   background: var(--line);
 }
 .zd .heatBlock :is(.heat button, .heatKey span)[data-level="1"] {
-  background: light-dark(#a2edbe, #21543f);
+  background: color-mix(in srgb, var(--accent) 28%, var(--surface));
 }
 .zd .heatBlock :is(.heat button, .heatKey span)[data-level="2"] {
-  background: light-dark(#50d88e, #21865a);
+  background: color-mix(in srgb, var(--accent) 50%, var(--surface));
 }
 .zd .heatBlock :is(.heat button, .heatKey span)[data-level="3"] {
-  background: light-dark(#1db36b, #2bbb77);
+  background: color-mix(in srgb, var(--accent) 74%, var(--surface));
 }
 .zd .heatBlock :is(.heat button, .heatKey span)[data-level="4"] {
-  background: light-dark(#037442, #70ffab);
+  background: var(--accent);
 }
 .zd [role="dialog"] .heat button:disabled {
   background: transparent;
@@ -5320,7 +5320,7 @@
 @media (max-width: 767px) {
   .zd .zd-page {
     width: 100%;
-    padding-inline: 12px;
+    padding-inline: var(--page-pad-x, 12px);
   }
   .zd .zd-tools h2 {
     font-size: 21px;
@@ -5440,12 +5440,12 @@
    Modál „Plán dne“ — Deep Frosted Glass + ring + barevný levý kraj
    ========================================================= */
 .zd [role="dialog"][data-panel="Plán dne"] {
-  --dp-emerald: #00783D;
-  --dp-em-soft: rgba(0, 120, 61, 0.10);
+  --dp-emerald: var(--zt-action, var(--accent));
+  --dp-em-soft: color-mix(in srgb, var(--zt-action, var(--accent)) 10%, transparent);
   --dp-card: rgba(255, 255, 255, 0.68);
   --dp-card-hover: rgba(255, 255, 255, 0.92);
   --dp-hair: rgba(16, 39, 30, 0.08);
-  --dp-cta: linear-gradient(180deg, #008544, #007039);
+  --dp-cta: linear-gradient(180deg, var(--zt-action, var(--accent)), color-mix(in srgb, var(--zt-action, var(--accent)) 90%, black));
   --dp-cta-ink: #FFFFFF;
   width: min(496px, calc(100vw - 24px));
   max-height: min(84dvh, 680px);
@@ -5463,18 +5463,18 @@
   overflow: auto;
 }
 :is([data-theme="dark"], [data-zt][data-mode="dark"]) .zd [role="dialog"][data-panel="Plán dne"] {
-  --dp-emerald: #49E68A;
-  --dp-em-soft: rgba(73, 230, 138, 0.13);
+  --dp-emerald: var(--zt-action, var(--accent));
+  --dp-em-soft: color-mix(in srgb, var(--zt-action, var(--accent)) 13%, transparent);
   --dp-card: rgba(255, 255, 255, 0.055);
   --dp-card-hover: rgba(255, 255, 255, 0.10);
   --dp-hair: rgba(255, 255, 255, 0.09);
-  --dp-cta: #49E68A;
+  --dp-cta: var(--zt-action, var(--accent));
   --dp-cta-ink: #061710;
-  background: linear-gradient(155deg, rgba(16, 27, 23, 0.68), rgba(7, 13, 11, 0.62));
+  background: linear-gradient(155deg, rgba(24, 28, 30, 0.68), rgba(12, 14, 15, 0.62));
   border-color: rgba(255, 255, 255, 0.15);
   box-shadow:
     0 34px 86px -14px rgba(0, 0, 0, 0.78),
-    0 0 0 1px rgba(73, 230, 138, 0.12),
+    0 0 0 1px color-mix(in srgb, var(--zt-action, var(--accent)) 12%, transparent),
     inset 0 1px 1px rgba(255, 255, 255, 0.20);
   color: #EFF5F2;
 }
@@ -5490,7 +5490,7 @@
   box-shadow: none;
 }
 :is([data-theme="dark"], [data-zt][data-mode="dark"]) .zd [role="dialog"][data-panel="Plán dne"] .head {
-  background: linear-gradient(180deg, rgba(16, 27, 23, 0.62), transparent);
+  background: linear-gradient(180deg, rgba(24, 28, 30, 0.62), transparent);
 }
 .zd [role="dialog"][data-panel="Plán dne"] .head > svg:first-child,
 .zd [role="dialog"][data-panel="Plán dne"] .head .modalIcon {
@@ -5596,7 +5596,7 @@
   border-radius: 14px;
   background: var(--dp-card);
   border: 1px solid var(--dp-hair);
-  box-shadow: inset 3.5px 0 0 var(--dp-edge, #00783D);
+  box-shadow: inset 3.5px 0 0 var(--dp-edge, var(--zt-action, var(--accent)));
   transition: background 0.14s ease, transform 0.12s ease, border-color 0.14s ease;
   overflow: hidden;
 }
@@ -5607,7 +5607,7 @@
 .zd [role="dialog"][data-panel="Plán dne"] .proposal.is-selected {
   background: var(--dp-em-soft);
   border-color: color-mix(in srgb, var(--dp-emerald) 34%, transparent);
-  box-shadow: inset 4px 0 0 var(--dp-edge, #00783D);
+  box-shadow: inset 4px 0 0 var(--dp-edge, var(--zt-action, var(--accent)));
 }
 .zd [role="dialog"][data-panel="Plán dne"] .proposalMain {
   background: transparent;
@@ -5725,7 +5725,7 @@
   color: var(--dp-cta-ink);
   font-size: 13px;
   font-weight: 600;
-  box-shadow: 0 5px 14px rgba(0, 120, 61, 0.26);
+  box-shadow: 0 5px 14px color-mix(in srgb, var(--zt-action, var(--accent)) 26%, transparent);
   white-space: nowrap;
 }
 
@@ -5734,14 +5734,14 @@
    ========================================================= */
 .zd .quick .bar {
   background: rgba(255, 255, 255, 0.88);
-  border: 1.5px solid rgba(0, 120, 61, 0.22);
+  border: 1.5px solid color-mix(in srgb, var(--zt-action, var(--accent)) 22%, transparent);
   border-radius: 18px;
   box-shadow: 0 10px 26px -12px rgba(16, 39, 30, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.96);
   transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 .zd .quick .bar:focus-within {
-  border-color: #00783D;
-  box-shadow: 0 0 0 4px rgba(0, 120, 61, 0.16), 0 10px 26px -12px rgba(16, 39, 30, 0.16);
+  border-color: var(--zt-action, var(--accent));
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--zt-action, var(--accent)) 16%, transparent), 0 10px 26px -12px rgba(16, 39, 30, 0.16);
 }
 .zd .quick .bar input,
 .zd .quick .bar input:focus,
@@ -5753,13 +5753,13 @@
 }
 :is([data-theme="dark"], [data-zt][data-mode="dark"]) .zd .quick .bar {
   background: rgba(19, 31, 27, 0.86);
-  border-color: rgba(73, 230, 138, 0.28);
+  border-color: color-mix(in srgb, var(--zt-action, var(--accent)) 28%, transparent);
   box-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.10);
   color: #FFFFFF;
 }
 :is([data-theme="dark"], [data-zt][data-mode="dark"]) .zd .quick .bar:focus-within {
-  border-color: #49E68A;
-  box-shadow: 0 0 0 4px rgba(73, 230, 138, 0.24);
+  border-color: var(--zt-action, var(--accent));
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--zt-action, var(--accent)) 24%, transparent);
 }
 :is([data-theme="dark"], [data-zt][data-mode="dark"]) .zd .quick .bar input {
   color: #FFFFFF;
@@ -5773,17 +5773,17 @@
 .zd [role="dialog"][data-panel="Nový úkol"],
 .zd [role="dialog"][data-panel="Upravit úkol"],
 .edInnerGlass {
-  --tc-em: #00783D;
-  --tc-em-soft: rgba(0, 120, 61, 0.10);
+  --tc-em: var(--zt-action, var(--accent));
+  --tc-em-soft: color-mix(in srgb, var(--zt-action, var(--accent)) 10%, transparent);
   --tc-ai: #6D28D9;
   --tc-ai-soft: rgba(109, 40, 217, 0.10);
   --tc-surf: rgba(255, 255, 255, 0.72);
   --tc-surf-h: rgba(255, 255, 255, 0.94);
   --tc-hair: rgba(16, 39, 30, 0.085);
-  --tc-cta: linear-gradient(180deg, #008544, #007039);
+  --tc-cta: linear-gradient(180deg, var(--zt-action, var(--accent)), color-mix(in srgb, var(--zt-action, var(--accent)) 90%, black));
   --tc-cta-ink: #FFFFFF;
   --tc-seg-bg: rgba(16, 39, 30, 0.06);
-  --tc-seg-act-bg: #10271E;
+  --tc-seg-act-bg: var(--accent-deep);
   --tc-seg-act-ink: #FFFFFF;
   border-radius: 26px;
   background: linear-gradient(155deg, rgba(255, 255, 255, 0.78), rgba(242, 248, 244, 0.62));
@@ -5798,21 +5798,21 @@
 :is([data-theme="dark"], [data-zt][data-mode="dark"]) .zd [role="dialog"][data-panel="Nový úkol"],
 :is([data-theme="dark"], [data-zt][data-mode="dark"]) .zd [role="dialog"][data-panel="Upravit úkol"],
 :is([data-theme="dark"], [data-zt][data-mode="dark"]) .edInnerGlass {
-  --tc-em: #49E68A;
-  --tc-em-soft: rgba(73, 230, 138, 0.14);
+  --tc-em: var(--zt-action, var(--accent));
+  --tc-em-soft: color-mix(in srgb, var(--zt-action, var(--accent)) 14%, transparent);
   --tc-ai: #C4B5FD;
   --tc-ai-soft: rgba(196, 181, 253, 0.14);
   --tc-surf: rgba(255, 255, 255, 0.065);
   --tc-surf-h: rgba(255, 255, 255, 0.12);
   --tc-hair: rgba(255, 255, 255, 0.10);
-  --tc-cta: #49E68A;
+  --tc-cta: var(--zt-action, var(--accent));
   --tc-cta-ink: #061710;
   --tc-seg-bg: rgba(0, 0, 0, 0.34);
-  --tc-seg-act-bg: #49E68A;
+  --tc-seg-act-bg: var(--zt-action, var(--accent));
   --tc-seg-act-ink: #061710;
-  background: linear-gradient(155deg, rgba(16, 27, 23, 0.76), rgba(7, 13, 11, 0.70));
+  background: linear-gradient(155deg, rgba(24, 28, 30, 0.76), rgba(12, 14, 15, 0.70));
   border-color: rgba(255, 255, 255, 0.16);
-  box-shadow: 0 34px 86px -14px rgba(0, 0, 0, 0.80), 0 0 0 1px rgba(73, 230, 138, 0.12), inset 0 1px 1px rgba(255, 255, 255, 0.20);
+  box-shadow: 0 34px 86px -14px rgba(0, 0, 0, 0.80), 0 0 0 1px color-mix(in srgb, var(--zt-action, var(--accent)) 12%, transparent), inset 0 1px 1px rgba(255, 255, 255, 0.20);
   color: #FFFFFF;
 }
 
@@ -5999,7 +5999,7 @@
   border-radius: 12px;
   height: 40px;
   font-weight: 600;
-  box-shadow: 0 5px 14px rgba(0, 120, 61, 0.26);
+  box-shadow: 0 5px 14px color-mix(in srgb, var(--zt-action, var(--accent)) 26%, transparent);
 }
 
 /* Editor („Nový úkol“ / „Upravit úkol“) */
@@ -6333,14 +6333,9 @@
 }
 .zd [role="dialog"][data-panel="Plán dne"] {width:min(510px,calc(100vw - 24px))}
 .zd[data-mode="dark"] [role="dialog"]:is([data-panel="Nový úkol"], [data-panel="Upravit úkol"], [data-panel="Rozdělit zadání"], [data-panel="Plán dne"]) {
-  --dialog-face:#1d2123;
+  --dialog-face:var(--zt-panel);
   --dialog-field:#292e30;
   --dialog-glass:rgba(29,33,35,.95);
-  --surface:#23282a;
-  --soft:#2c3234;
-  --line:rgba(255,255,255,.11);
-  --fg:#eff2f1;
-  --muted:#a9b5b2;
   box-shadow:0 24px 64px #0007;
 }
 .zd [role="dialog"]:has(> .zd-dialog-body) > .head {

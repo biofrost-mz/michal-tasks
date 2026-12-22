@@ -68,7 +68,7 @@
 .nl-related button {background:none;border:0;display:flex;align-items:center;gap:10px;color:var(--zt-text);text-align:left;font:inherit;cursor:pointer;}
 .nl-related small {display:block;color:var(--zt-muted);font-size:11px;}
 .nl-root[data-zt] .zt-overlay {z-index:800;}.nl-root[data-zt] .zt-dialog {z-index:801;}.nl-root[data-zt] .zt-options {z-index:820;}
-@media(max-width:767px){.nl-library{padding:14px 13px 95px;gap:13px;}.nl-heading{flex-wrap:wrap}.nl-heading>div{justify-content:flex-start;gap:5px}.nl-heading>div .btn{font-size:12px}.nl-toolbar>.btn{font-size:12px;padding:8px}.nl-view{gap:0}.nl-view .btn{min-width:35px;width:35px}.nl-filters{grid-template-columns:repeat(2,minmax(0,1fr));}.nl-pinned{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:3px;}.nl-pinned .nl-card{flex:0 0 85%;scroll-snap-align:start;}.nl-grid{grid-template-columns:1fr}.nl-card{min-height:130px}.nl-list .nl-open{display:flex;align-items:stretch;gap:7px}.nl-list .nl-open p{display:none}.nl-root[data-zt] .zt-dialog{bottom:calc(var(--bottom-nav-height,50px) + env(safe-area-inset-bottom));max-height:calc(90dvh - var(--bottom-nav-height,50px));border-radius:22px;}.nl-editor-heading{padding:14px}.nl-editor-heading input{font-size:24px!important}.nl-editor{width:calc(100% - 24px)!important;}}
+@media(max-width:767px){.nl-library{padding:14px var(--page-pad-x,12px) 95px;gap:13px;}.nl-heading{flex-wrap:wrap}.nl-heading>div{justify-content:flex-start;gap:5px}.nl-heading>div .btn{font-size:12px}.nl-toolbar>.btn{font-size:12px;padding:8px}.nl-view{gap:0}.nl-view .btn{min-width:35px;width:35px}.nl-filters{grid-template-columns:repeat(2,minmax(0,1fr));}.nl-pinned{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:3px;}.nl-pinned .nl-card{flex:0 0 85%;scroll-snap-align:start;}.nl-grid{grid-template-columns:1fr}.nl-card{min-height:130px}.nl-list .nl-open{display:flex;align-items:stretch;gap:7px}.nl-list .nl-open p{display:none}.nl-root[data-zt] .zt-dialog{bottom:calc(var(--bottom-nav-height,50px) + env(safe-area-inset-bottom));max-height:calc(90dvh - var(--bottom-nav-height,50px));border-radius:22px;}.nl-editor-heading{padding:14px}.nl-editor-heading input{font-size:24px!important}.nl-editor{width:calc(100% - 24px)!important;}}
 .nl-colors {display:flex;flex-wrap:wrap;gap:12px;}
 .nl-colors button {width:44px;height:44px;border:3px solid transparent;border-radius:12px;cursor:pointer;}
 .nl-colors button[aria-pressed=true] {outline:2px solid var(--zt-action);outline-offset:3px;}
@@ -431,15 +431,6 @@ main:has(> .page-enter .nl-note-workspace)>[role=status] {flex-shrink:0}
 .nl-editor .note-ce {min-height:110px!important}
 .nl-featured .nl-menu-icon {right:10px;border-radius:0 12px 12px 0;border-left:0}
 .nl-root .nl-pin-icon {right:44px;border-radius:12px 0 0 12px;border-right:0}
-/* The approved dark note surfaces are graphite; semantic colors remain theme-driven. */
-.nl-root[data-zt][data-mode=dark] {
-  --zt-canvas:#141719;
-  --zt-panel:#1d2123;
-  --zt-quiet:#272c2e;
-  --zt-text:#eef2f0;
-  --zt-muted:#aab5b1;
-  --zt-line:rgba(255,255,255,.10);
-}
 .nl-editor .note-blocknote,.nl-editor .note-blocknote .bn-editor {min-height:110px}
 .nl-root .zt-body {scrollbar-width:thin;scrollbar-color:var(--zt-line) transparent}
 .nl-root .zt-actions:has(>button:only-child) {justify-content:flex-end}

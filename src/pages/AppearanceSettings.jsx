@@ -16,6 +16,7 @@ import {
   Type,
   PanelsTopLeft,
   Pipette,
+  Hash,
 } from "lucide-react";
 import { DesignBoundary } from "../design/DesignRoot.jsx";
 import {
@@ -37,6 +38,7 @@ import {
   backgrounds,
   isHex,
 } from "../design/themeOptions.js";
+import DockSample from "../shell/DockSample.jsx";
 import "./appearance.css";
 import "./gallery.css";
 
@@ -368,6 +370,7 @@ function Editor({
               ...forest,
               reducedMotion: value.reducedMotion,
               reducedTransparency: value.reducedTransparency,
+              navBadges: value.navBadges,
             })
           }
           disabled={
@@ -377,6 +380,7 @@ function Editor({
                 ...forest,
                 reducedMotion: value.reducedMotion,
                 reducedTransparency: value.reducedTransparency,
+                navBadges: value.navBadges,
               }))
           }
         >
@@ -507,22 +511,6 @@ function Editor({
               )}
               {tab === "surface" && (
                 <>
-                  <div className="ap-material">
-                    <strong>Materiál</strong>
-                    <SegmentedControl
-                      label="Materiál"
-                      options={toOptions(materials)}
-                      value={value.material}
-                      onChange={field("material")}
-                    />
-                  </div>
-                  {value.material !== "plain" && (
-                    <small>
-                      {value.reducedTransparency
-                        ? "Průhlednost je vypnutá."
-                        : "Efekt uvidíš na liště a v náhledu. Nastavení systému má přednost."}
-                    </small>
-                  )}
                   <Choices
                     name="Vzor záhlaví"
                     value={value.pattern}
@@ -540,6 +528,42 @@ function Editor({
                 </>
               )}
             </Panel>
+            <div className="ap-dock" role="group" aria-label="Spodní lišta">
+              <Panel className="ap-group">
+                <div className="ap-row">
+                  <strong>Spodní lišta</strong>
+                  <small>Na telefonu</small>
+                </div>
+                <DockSample
+                  material={value.reducedTransparency ? "plain" : value.material}
+                  badges={value.navBadges}
+                />
+                <SegmentedControl
+                  label="Materiál"
+                  options={toOptions(materials)}
+                  value={value.material}
+                  onChange={field("material")}
+                />
+                {value.material !== "plain" && (
+                  <small>
+                    {value.reducedTransparency
+                      ? "Průhlednost je vypnutá, lišta zůstane plná."
+                      : "Když máš průhlednost omezenou v systému, lišta zůstane plná."}
+                  </small>
+                )}
+                {!editing && (
+                  <Switch
+                    checked={value.navBadges}
+                    onChange={field("navBadges")}
+                  >
+                    <b>
+                      <Hash />
+                      Zobrazovat číslovky
+                    </b>
+                  </Switch>
+                )}
+              </Panel>
+            </div>
             {!editing && (
               <Panel className="ap-effects" padding="0">
                 <Switch
