@@ -52,6 +52,8 @@ import {
   balance,
   assign,
   priorityRank,
+  plural,
+  tasksCount,
 } from "./model.js";
 import { Day, Balance } from "./Capacity.jsx";
 import { drag } from "./drag.js";
@@ -565,12 +567,7 @@ function Calendar({ app }) {
         >
           <Flag />
           <span>
-            {list.length}{" "}
-            {list.length === 1
-              ? "termín"
-              : list.length < 5
-                ? "termíny"
-                : "termínů"}
+            {plural(list.length, "termín", "termíny", "termínů")}
           </span>
           <ChevronRight />
         </button>
@@ -610,9 +607,9 @@ function Calendar({ app }) {
         className="pv-week"
         style={{
           gridTemplateColumns: days
-            .map((d) => (compact(d) ? "70px" : "minmax(118px,1fr)"))
+            .map((d) => (compact(d) ? "70px" : "minmax(122px,1fr)"))
             .join(" "),
-          minWidth: days.reduce((a, d) => a + (compact(d) ? 70 : 118), 0),
+          minWidth: days.reduce((a, d) => a + (compact(d) ? 70 : 122), 0),
         }}
       >
         {days.map((d) => (
@@ -760,7 +757,7 @@ function Calendar({ app }) {
                   <span>
                     {d === today ? "Dnes · " : ""}
                     {longDay(d)}
-                    <small>{list.length} úkolů</small>
+                    <small>{list.length ? tasksCount(list.length) : "Bez úkolů"}</small>
                   </span>
                 </button>
                 {!single && meter(d)}
@@ -1131,6 +1128,7 @@ function Calendar({ app }) {
           {allowEmpty && (
             <button
               type="button"
+              className="pv-unplanned"
               aria-pressed={!value}
               onClick={() => onChange("")}
             >
@@ -1235,8 +1233,14 @@ function Calendar({ app }) {
           [
             Inbox,
             "Bez plánu",
-            allPending.length + " úkolů",
-            "v " + new Set(allPending.map((t) => t.p)).size + " projektech",
+            tasksCount(allPending.length),
+            "v " +
+              plural(
+                new Set(allPending.map((t) => t.p)).size,
+                "projektu",
+                "projektech",
+                "projektech",
+              ),
             "all",
           ],
           [Clock, "Bez odhadu", missing, "Úkoly k upřesnění", "missing"],
@@ -1424,7 +1428,7 @@ function Calendar({ app }) {
                       <b>
                         {excess.length === 1
                           ? longDay(excess[0])
-                          : excess.length + " přetížené dny"}
+                          : plural(excess.length, "den", "přetížené dny", "přetížených dnů")}
                       </b>{" "}
                       · chybí {time(excess.reduce((a, d) => a - free(d), 0))}
                     </span>
@@ -1483,6 +1487,19 @@ function Calendar({ app }) {
                 Skrýt hotové <X />
               </button>
             )}
+            <button
+              onClick={() =>
+                setFilters({
+                  ...filters,
+                  project: "all",
+                  status: "all",
+                  priority: "all",
+                  hide: false,
+                })
+              }
+            >
+              Vymazat filtry
+            </button>
           </div>
         )}
         {outside.length > 0 && (!mobile || tab === "plan") && (
@@ -1720,9 +1737,21 @@ function Calendar({ app }) {
                   </button>
                 )}
                 <div className="pv-footer">
-                  <button type="button" onClick={close}>
-                    Zrušit
-                  </button>
+                  {taskDate(edit.id) ? (
+                    <button
+                      type="button"
+                      title="Zrušit den práce, termín zůstane"
+                      onClick={() =>
+                        commit([{ ...edit, date: "", locked: false }])
+                      }
+                    >
+                      <Undo2 /> Do zásobníku
+                    </button>
+                  ) : (
+                    <button type="button" onClick={close}>
+                      Zrušit
+                    </button>
+                  )}
                   <button
                     type="submit"
                     className="primary"
@@ -2010,7 +2039,7 @@ function Calendar({ app }) {
                 <div className="pv-two">
                   <div>
                     <small>K naplánování</small>
-                    <strong>{proposals.length} úkolů</strong>
+                    <strong>{tasksCount(proposals.length)}</strong>
                   </div>
                   <div>
                     <small>Čas celkem</small>
@@ -2071,12 +2100,23 @@ function Calendar({ app }) {
             )}
             {modal === "estimate" && (
               <>
-                <div className="pv-context">
-                  <strong>{pickIds.length} vybraných úkolů</strong>
-                  <small>
-                    Stejný odhad se uloží ke všem vybraným položkám.
-                  </small>
-                </div>
+                {pickIds.length === 1 && tasks.some((t) => t.id === pickIds[0]) ? (
+                  context(tasks.find((t) => t.id === pickIds[0]))
+                ) : (
+                  <div className="pv-context">
+                    <strong>
+                      {plural(
+                        pickIds.length,
+                        "vybraný úkol",
+                        "vybrané úkoly",
+                        "vybraných úkolů",
+                      )}
+                    </strong>
+                    <small>
+                      Stejný odhad se uloží ke všem vybraným položkám.
+                    </small>
+                  </div>
+                )}
                 <EstimateFields
                   value={estimateValue}
                   onChange={setEstimateValue}

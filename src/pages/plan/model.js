@@ -13,6 +13,10 @@ export const time = (m) =>
       ]
         .filter(Boolean)
         .join(" ");
+// Český tvar podle počtu: 1 úkol, 2 úkoly, 5 úkolů.
+export const plural = (n, one, few, many) =>
+  n + " " + (n === 1 ? one : n > 1 && n < 5 ? few : many);
+export const tasksCount = (n) => plural(n, "úkol", "úkoly", "úkolů");
 export const seq = (d, n) => Array.from({ length: n }, (_, j) => shift(d, j));
 export const load = (tasks, d) =>
   tasks.reduce((a, t) => a + (t.date === d ? t.min : 0), 0);

@@ -298,6 +298,10 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - Vizuální sjednocení seznamu a modálů s původním náhledem. Rychlé přidání zpřístupňuje všechny podporované vlastnosti položky a náhled chytrého zápisu.
 - Dvoufázový převod na úkol má nově výběr projektu, řešitele, stavu a odhadu. Opakování po částečném selhání nadále dokončí archivaci bez duplicitního úkolu.
 
+### Verze 2.11.0 · Plán v2
+
+- Plán podle schváleného náhledu: týdenní deska se zásobníkem na počítači, denní rozvrh na mobilu, doplnění dne podle volné kapacity, hromadný odhad a plánování, volitelné pracovní dny. Bez migrace, pracovní dny se ukládají do stávajícího osobního plánu. Viz [etapa 6 · Plán](docs/design-system/etapa-6-plan.md). Otevřená zůstává kontrola na fyzickém iPhonu.
+
 ### Verze 2.10.0 · Navigace
 
 - Schválená varianta C v postranním panelu, varianta A jako kompaktní ikonová glass lišta na mobilu (46 px, dotykové cíle 44 px). Bezpečný okraj PWA se přesouvá před plovoucí lištu, kořen PWA zůstává neprůhledný.

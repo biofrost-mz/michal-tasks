@@ -116,6 +116,7 @@ export function useDashboard(app, close) {
       today,
       schedule.plan.capacity,
       schedule.plan.exceptions,
+      schedule.plan.weekdays,
     ),
     detail: (id, section) => {
       close();

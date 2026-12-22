@@ -26,3 +26,15 @@ Sdílený úkol a soukromý rozvrh mají samostatné zápisy. Při selhání dru
 - `npm test` zahrnuje model termínů, změnu času, kapacitu, výměny úkolů a validaci dat.
 - `npm run test:plan` spouští Chromium nad izolovanými daty. Testuje mobilní agendu, časovou osu, přetížení, vrácení, editor, oprávnění, odmítnutí zápisu a přepnutí prostoru. Snímky jsou ve `scratch/etapa6-plan/`.
 - Regrese pokrývají `test:shell`, `test:tasks` a `test:projects`. Před vydáním zbývá ověřit skutečné API po migraci a dotykové ovládání v Safari na iPhonu.
+
+## Plán v2 · 2.11.0 (22. 12. 2026)
+
+Rozvržení podle schváleného náhledu `zentero-plan-v2`. Úložiště, oprávnění ani zápis úkolů se nemění, nová migrace není potřeba.
+
+- **Počítač:** pohledy Týden, Projekty a Agenda, vedle nich zásobník „Bez plánu“ s hledáním, skupinami, výběrem a společným odhadem či plánováním. Souhrn ukazuje kapacitu, úkoly bez plánu, bez odhadu a po termínu.
+- **Mobil:** záložky Rozvrh a Bez plánu, pohledy Den a Agenda, pás dnů, sbalený souhrn týdne a sbalené hotové úkoly. Den práce se mění tlačítkem, přetahování úchytem na mobilu nahradil dialog.
+- **Doplnit den:** nabízí úkoly, které se vejdou do volné kapacity, nečekají a nejsou po termínu. Volba „Všechny úkoly“ omezení zruší a dialog upozorní na překročení.
+- **Pracovní dny:** pole `weekdays` v osobním plánu (0 = neděle). Starší plány bez něj používají pondělí až pátek. Stejné dny používá kapacita v Přehledu a v Týdenní revizi. Starší verze aplikace pole nezná a při uložení plánu ho odstraní.
+- Návrh rozvrhu řadí úkoly podle termínu, potom podle priority.
+
+`npm run test:plan` kontroluje i nové části. `PLAN_STRESS=1` přidá 72 úkolů v 16 projektech, `DETAIL_WIDTH=390` omezí běh na jednu šířku.

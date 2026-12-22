@@ -3,6 +3,17 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "2.11.0",
+    date: "2026-12-22",
+    title: "Nový Plán",
+    items: [
+      "Na telefonu začínáš jedním dnem: vidíš volnou kapacitu a dny přepínáš v horním pásu. Rozvrh a úkoly bez plánu mají vlastní záložky.",
+      "„Přidat ze zásobníku“ nabídne úkoly, které se do dne ještě vejdou, a průběžně počítá zbývající čas.",
+      "V zásobníku můžeš hledat, vybrat víc úkolů najednou a společně jim nastavit odhad nebo den práce.",
+      "V nastavení Plánu si zvolíš pracovní dny. Navržený rozvrh bere v úvahu i prioritu.",
+    ],
+  },
+  {
     version: "2.10.0",
     date: "2026-12-22",
     title: "Lehčí navigace",

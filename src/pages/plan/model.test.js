@@ -7,6 +7,7 @@ import {
   normalizePlan,
   seq,
   suggest,
+  tasksCount,
 } from "./model.js";
 
 const [mon, tue, wed] = seq("2026-03-30", 3);
@@ -63,6 +64,17 @@ it("ignores malformed dates and preserves the previous schedule on unplanning", 
   expect(assign(plan, [task]).dates).toEqual({});
   expect(plan.dates).toEqual({ a: { date: mon, locked: true } });
   expect(plan.capacity).toBe(360);
+});
+
+it("declines Czech counts", () => {
+  expect([0, 1, 2, 4, 5, 22].map(tasksCount)).toEqual([
+    "0 úkolů",
+    "1 úkol",
+    "2 úkoly",
+    "4 úkoly",
+    "5 úkolů",
+    "22 úkolů",
+  ]);
 });
 
 it("uses configured working days while preserving old plans and daily exceptions", () => {

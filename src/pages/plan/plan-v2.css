@@ -1,4 +1,26 @@
 /* Plan workspace and contextual scheduling, scoped to the production design tokens. */
+/* Velké jen první písmeno: plan.css jinak dělá „Úterý 22. Prosince“. */
+.pv-ui .daytitle,
+.pv-ui .daylink {
+  text-transform: none;
+}
+.pv-ui .daylink > span::first-letter {
+  text-transform: uppercase;
+}
+.pv-day-head > span:first-child,
+.pv-options.days button {
+  text-transform: capitalize;
+}
+.pv-options.days button small,
+.pv-options.days .pv-unplanned {
+  text-transform: none;
+}
+.pv-ui .daylink > span {
+  display: block;
+}
+.pv-ui .pv-day-strip button > span:first-child {
+  text-transform: capitalize;
+}
 .pv-ui {
   --pv-gold: light-dark(#985500, #ffbd55);
 }
@@ -349,6 +371,7 @@
   font-size: 10px;
 }
 .pv-card-meta > span {
+  white-space: nowrap;
   font-size: inherit !important;
   min-width: 0;
   display: flex;
@@ -1128,8 +1151,10 @@
 }
 .pv-dialog .pv-footer {
   position: sticky;
-  bottom: -1px;
-  background: var(--surface);
+  bottom: calc(var(--zt-pad, 16px) * -1);
+  margin-bottom: calc(var(--zt-pad, 16px) * -1);
+  padding-bottom: 14px;
+  background: var(--zt-surface, var(--surface));
   z-index: 2;
 }
 .pv-dialog .pv-dialog-title {
@@ -1198,7 +1223,7 @@
     bottom: calc(max(68px, var(--mobile-main-bottom-padding, 68px)) + 74px);
   }
   .pv-ui > .zp-toast {
+    width: max-content;
     max-width: calc(100vw - 24px);
-    white-space: normal;
   }
 }
