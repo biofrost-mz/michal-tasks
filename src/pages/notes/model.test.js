@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import {describe,it,expect} from "vitest";
-import {cleanTemplateHtml,relatedNotes,notesKey,readNotePrefs,checklistItems,toggleChecklistItem} from "./model.js";
+import {cleanTemplateHtml,relatedNotes,notesKey,readNotePrefs,checklistItems,toggleChecklistItem,noteShortDate,wordsLabel} from "./model.js";
 describe("Poznámky a šablony",()=>{
   it("šablona nepřenáší zaškrtnutí a identifikátory vazby",()=>{
     const html=cleanTemplateHtml('<h2>Osnova</h2><div data-type="todo" class="done"><input type="checkbox" checked><span>Krok</span></div><a data-noteid="n1">Odkaz</a>');
@@ -17,4 +17,9 @@ describe("Poznámky a šablony",()=>{
   it("lokální šablony jsou izolované uživatelem a prostorem",()=>{
     const a=notesKey("a","space"),b=notesKey("b","space");localStorage.setItem(a,JSON.stringify({templates:[{id:"1",label:"První"}]}));expect(readNotePrefs(a).templates).toHaveLength(1);expect(readNotePrefs(b).templates).toEqual([]);localStorage.removeItem(a);
   });
+});
+
+describe("Popisky poznámek",()=>{
+  it("zkrátí datum návratu",()=>{expect(noteShortDate("2027-03-01")).toBe("1. 3.");expect(noteShortDate(undefined)).toBe("");});
+  it("skloňuje počet slov",()=>{expect([0,1,3,5,22].map(wordsLabel)).toEqual(["0 slov","1 slovo","3 slova","5 slov","22 slov"]);});
 });

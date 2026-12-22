@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { ChevronRight, Plus, Folder, Check, FolderOpen } from "lucide-react";
 import { Art, icons, colors, ProjectIcon } from "../projects/ProjectArt";
 import { NoteMark, Cover } from "../notes/Cover";
-import { Dropdown } from "./dropdown";
+import { Field, Select, WindowActions } from "../../design/Controls.jsx";
+import Button from "../../components/ui/Button.jsx";
+import { projectOptions } from "../../components/pickers/pickers.jsx";
 import { when } from "./model.js";
 
 const artIndex = (p) => p.art ?? 0;
@@ -10,26 +12,27 @@ export function ProjectGlyph({ project: p }) {
   if (!p) return <Folder style={{ color: "var(--muted)" }} />;
   return <ProjectIcon project={p} fallbackIndex={artIndex(p)} size={16} style={{ color: p?.color || "var(--muted)" }} />;
 }
-export function ProjectSelect({ projects, value, change, create }) {
-  const items = [null, ...projects];
-  if (create) items.push({ id: "new", name: "Nový projekt" });
+export function ProjectSelect({ projects, value, change }) {
   return (
-    <Dropdown
-      label="Projekt"
-      create={create}
-      value={value}
-      change={(v) => (v === "new" ? create() : change(v === "0" ? 0 : v))}
-      items={items.map((p) => [p?.id || 0, p?.name || "Bez projektu"])}
-      icons={items.map((p) =>
-        p?.id === "new" ? Plus : () => <ProjectGlyph project={p} />,
-      )}
-    />
+    <Field label="Projekt">
+      <Select
+        value={value || "none"}
+        onChange={(v) => change(v === "none" ? 0 : v)}
+        options={projectOptions(projects).map((o) => ({
+          ...o,
+          value: o.value || "none",
+        }))}
+      />
+    </Field>
   );
 }
 function Picture({ p, wide = false }) {
   const idx = artIndex(p);
   return (
-    <span className={"projectArt" + (wide ? " wide" : "")}>
+    <span
+      className={"projectArt" + (wide ? " wide" : "")}
+      aria-hidden={wide || undefined}
+    >
       <Art i={idx} />
       <span>
         <ProjectIcon project={p} fallbackIndex={idx} size={22} />
@@ -87,7 +90,8 @@ export function ProjectList({ data, open, all = false }) {
     </>
   );
 }
-export function NewProject({ data, patch, back, onCreate }) {
+export function NewProject({ data, patch, back }) {
+  const formId = useId();
   const [name, set] = useState(""),
     [art, pick] = useState(data.projects.length % icons.length),
     [desc, description] = useState("");
@@ -100,13 +104,13 @@ export function NewProject({ data, patch, back, onCreate }) {
   };
   return (
     <form
+      id={formId}
       className="edit projectEditor"
       onSubmit={async (e) => {
         e.preventDefault();
         if (!project.name) return;
         const created = await patch({ newProject: project });
         if (!created) return;
-        onCreate?.(created.id);
         back();
       }}
     >
@@ -150,14 +154,14 @@ export function NewProject({ data, patch, back, onCreate }) {
           </button>
         ))}
       </div>
-      <div className="formEnd">
-        <button type="button" onClick={back}>
+      <WindowActions>
+        <Button variant="secondary" onClick={back}>
           Zrušit
-        </button>
-        <button className="primary" disabled={!project.name}>
+        </Button>
+        <Button type="submit" form={formId} disabled={!project.name}>
           Vytvořit projekt
-        </button>
-      </div>
+        </Button>
+      </WindowActions>
     </form>
   );
 }
@@ -193,11 +197,13 @@ export function Notes({ data, open, all = false }) {
   );
 }
 export function NoteEditor({ data, patch, back }) {
+  const formId = useId();
   const [p, choose] = useState(0);
   const [title, set] = useState("");
   const style = { color: 2 };
   return (
     <form
+      id={formId}
       className="edit"
       onSubmit={async (e) => {
         e.preventDefault();
@@ -234,14 +240,14 @@ export function NoteEditor({ data, patch, back }) {
         <textarea rows="5" name="body" />
       </label>
       <ProjectSelect projects={data.projects} value={p} change={choose} />
-      <div className="formEnd">
-        <button type="button" onClick={back}>
+      <WindowActions>
+        <Button variant="secondary" onClick={back}>
           Zrušit
-        </button>
-        <button className="primary" disabled={!title.trim()}>
+        </Button>
+        <Button type="submit" form={formId} disabled={!title.trim()}>
           Uložit poznámku
-        </button>
-      </div>
+        </Button>
+      </WindowActions>
     </form>
   );
 }

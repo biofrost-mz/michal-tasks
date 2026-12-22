@@ -1,43 +1,44 @@
-import { useState } from "react";
-import { ArrowUpRight, Tag, UserRound } from "lucide-react";
-import { Dialog, Field, Select } from "../../design/Controls.jsx";
-import { priorityOptions, projectOptions, statusOptions } from "../../components/pickers/pickers.jsx";
+import { useId, useState } from "react";
+import { ArrowUpRight } from "lucide-react";
+import { Dialog, Field } from "../../design/Controls.jsx";
 import Button from "../../components/ui/Button.jsx";
+import { TaskFields, TitleField } from "../../components/tasks/TaskFields.jsx";
+import { statusOptions } from "../../components/pickers/pickers.jsx";
 
-const named = (options) => options.map((o) => ({ ...o, value: o.value || "none" }));
+const fold = (text) => String(text).normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+const openStatuses = statusOptions.filter((o) => o.value !== "done");
 
-export default function QuickPromoteDialog({ todo, projects, members, busy, onClose, onPromote }) {
+export default function QuickPromoteDialog({ todo, projects, tags = [], members = [], userId, busy, onClose, onPromote }) {
+  const formId = useId();
   const [title, setTitle] = useState(todo.text);
   const [description, setDescription] = useState(todo.description || "");
-  const [projectId, setProjectId] = useState("none");
-  const [priority, setPriority] = useState(todo.priority || "none");
-  const [dueDate, setDueDate] = useState(todo.dueDate || "");
-  const [estimate, setEstimate] = useState("");
-  const [assignee, setAssignee] = useState("none");
-  const [status, setStatus] = useState("todo");
-  const validEstimate = !estimate || (Number.isInteger(Number(estimate)) && Number(estimate) >= 1 && Number(estimate) <= 1440);
-  const submit = () => {
-    if (!title.trim() || !validEstimate || busy) return;
-    onPromote({ ...todo, text: title.trim(), description: description.trim(), priority: priority === "none" ? null : priority, dueDate: dueDate || null }, {
-      projectId: projectId === "none" ? null : projectId,
-      estimateMinutes: estimate ? Number(estimate) : null,
-      assigneeUserId: assignee === "none" ? null : assignee,
-      status,
-    });
+  const [value, setValue] = useState(() => {
+    const names = new Set((todo.tags || []).map(fold));
+    return {
+      projectId: null, priority: todo.priority || null, dueDate: todo.dueDate || "", tagIds: tags.filter((t) => names.has(fold(t.name))).map((t) => t.id),
+      status: "todo", waitingFor: "", estimateMinutes: null, recurrence: null, remindAt: null, assignee: null,
+    };
+  });
+  const submit = (e) => {
+    e.preventDefault();
+    if (!title.trim() || busy) return;
+    const { priority, dueDate, assignee, ...options } = value;
+    onPromote({ ...todo, text: title.trim(), description: description.trim(), priority, dueDate: dueDate || null }, { ...options, waitingFor: options.waitingFor.trim(), assigneeUserId: assignee });
   };
-  return <Dialog open title="Převést na úkol" className="qq-promote-dialog" onClose={() => !busy && onClose()} footer={<><Button variant="secondary" disabled={busy} onClick={onClose}>Zrušit</Button><Button disabled={!title.trim() || !validEstimate || busy} onClick={submit}><ArrowUpRight size={16}/>{busy ? "Převádím…" : "Vytvořit úkol"}</Button></>}>
-    <div className="qq-panel">
-      <div className="qq-edit-composer"><Field label="Název úkolu"><input className="detail-input" value={title} onChange={e=>setTitle(e.target.value)} disabled={busy}/></Field><Field label="Popis"><textarea className="detail-input" rows={2} placeholder="Přidat kontext…" value={description} onChange={e=>setDescription(e.target.value)} disabled={busy}/></Field></div>
-      <Field label="Projekt"><Select aria-label="Projekt" value={projectId} onChange={setProjectId} disabled={busy} options={named(projectOptions(projects))}/></Field>
-      <div className="qq-form-pair">
-        <Field label="Priorita"><Select aria-label="Priorita" value={priority} onChange={setPriority} disabled={busy} options={named(priorityOptions)}/></Field>
-        <Field label="Stav"><Select aria-label="Stav" value={status} onChange={setStatus} disabled={busy} options={statusOptions.filter((o) => ["todo", "doing"].includes(o.value))}/></Field>
-        <Field label="Termín"><input type="date" className="detail-input" value={dueDate} onChange={e=>setDueDate(e.target.value)} disabled={busy}/></Field>
-        <Field label="Odhad (min)"><input type="number" min="1" max="1440" step="1" className="detail-input" value={estimate} placeholder="Bez odhadu" onChange={e=>setEstimate(e.target.value)} disabled={busy}/></Field>
-      </div>
-      {members.length > 0 && <Field label="Řešitel"><Select aria-label="Řešitel" value={assignee} onChange={setAssignee} disabled={busy} options={[{value:"none",label:"Bez řešitele",icon:<UserRound/>},...members.filter(m=>m.role!=="viewer" && m.userId).map(m=>({value:m.userId,label:m.displayName || m.email || "Člen prostoru",icon:<UserRound/>}))]}/></Field>}
-      {todo.tags?.length>0 && <div className="qq-promote-tags"><Tag size={15}/><span>{todo.tags.join(", ")}</span></div>}
-      <p className="qq-qp-hint">Po vytvoření úkolu se původní položka přesune do archivu.</p>
-    </div>
-  </Dialog>;
+  return (
+    <Dialog open title="Převést na úkol" onClose={() => !busy && onClose()} footer={
+      <>
+        <Button variant="secondary" disabled={busy} onClick={onClose}>Zrušit</Button>
+        <Button type="submit" form={formId} disabled={!title.trim() || busy}><ArrowUpRight size={16} aria-hidden="true" />{busy ? "Převádím…" : "Vytvořit úkol"}</Button>
+      </>
+    }>
+      <form id={formId} className="nt-form" onSubmit={submit}><TitleField value={title} onChange={setTitle} disabled={busy} /></form>
+      <TaskFields value={value} onChange={(key, v) => setValue((old) => ({ ...old, [key]: v }))} disabled={busy} statuses={openStatuses}
+        extra={["status", "estimateMinutes", "recurrence", "remindAt", "assignee"]} projects={projects} tags={tags} members={members.filter((m) => m.role !== "viewer" && m.userId)} userId={userId} />
+      <Field label="Popis">
+        <textarea className="nt-input" rows={2} placeholder="Podrobnosti k úkolu" value={description} onChange={(e) => setDescription(e.target.value)} disabled={busy} />
+      </Field>
+      <p className="nt-note">Původní položka se po vytvoření úkolu přesune do archivu.</p>
+    </Dialog>
+  );
 }

@@ -20,7 +20,9 @@ import { parse, duration, when, priorities } from "./model.js";
 import { fold } from "./catalog.mjs";
 import { Chip, allTags } from "./tags";
 import { ProjectSelect, ProjectGlyph } from "./library";
-import { Dropdown } from "./dropdown";
+import { Field, Select, WindowActions } from "../../design/Controls.jsx";
+import Button from "../../components/ui/Button.jsx";
+import { priorityOptions } from "../../components/pickers/pickers.jsx";
 
 const samples = [
   [
@@ -255,17 +257,16 @@ export function Batch({ data, text, commit, active, doneToday }) {
             value={p}
             change={project}
           />
-          <Dropdown
-            label="Výchozí priorita"
-            value={defaultPriority}
-            change={setDefaultPriority}
-            items={[
-              ["none", "Bez priority"],
-              ["low", "Nízká"],
-              ["medium", "Střední"],
-              ["high", "Vysoká"],
-            ]}
-          />
+          <Field label="Výchozí priorita">
+            <Select
+              value={defaultPriority}
+              onChange={setDefaultPriority}
+              options={priorityOptions.map((o) => ({
+                ...o,
+                value: o.value || "none",
+              }))}
+            />
+          </Field>
         </div>
 
         <small className="aiQuietNote">
@@ -277,8 +278,8 @@ export function Batch({ data, text, commit, active, doneToday }) {
             Doplň aspoň jeden název úkolu.
           </small>
         )}
-        <button
-          className="primary assistGo"
+        <WindowActions>
+        <Button
           disabled={!input.trim() || (!!mode && !parent.trim())}
           onClick={() => {
             const raw = divide(input, data);
@@ -289,9 +290,10 @@ export function Batch({ data, text, commit, active, doneToday }) {
             set(result);
           }}
         >
-          <WandSparkles />
+          <WandSparkles size={16} aria-hidden="true" />
           Navrhnout úkoly
-        </button>
+        </Button>
+        </WindowActions>
       </div>
     );
   return (
@@ -457,13 +459,12 @@ export function Batch({ data, text, commit, active, doneToday }) {
           Uprav odhad hlavního úkolu na nejvýše 24 h.
         </small>
       )}
-      <div className="formEnd">
-        <button onClick={() => set([])}>
-          <ArrowLeft />
+      <WindowActions>
+        <Button variant="secondary" onClick={() => set([])}>
+          <ArrowLeft size={16} aria-hidden="true" />
           Zadání
-        </button>
-        <button
-          className="primary"
+        </Button>
+        <Button
           disabled={
             !chosen.length ||
             chosen.some(
@@ -478,8 +479,8 @@ export function Batch({ data, text, commit, active, doneToday }) {
           onClick={apply}
         >
           {mode ? "Vytvořit úkol" : "Přidat vybrané"}
-        </button>
-      </div>
+        </Button>
+      </WindowActions>
     </>
   );
 }

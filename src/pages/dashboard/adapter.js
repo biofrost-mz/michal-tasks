@@ -107,6 +107,7 @@ export function taskPatch(change, previous, tags) {
     due: "dueDate",
     min: "estimateMinutes",
     starred: "starred",
+    waitingFor: "waitingFor",
     remindAt: "remindAt",
     assigneeUserId: "assigneeUserId",
   })) {

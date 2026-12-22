@@ -75,10 +75,10 @@ try {
   await input.fill("Zápis zítra #Test !!!");await page.evaluate(()=>window.reject=true);await root.getByRole("button",{name:"Přidat položky",exact:true}).click();await root.getByRole("alert").waitFor();assert.equal(await input.inputValue(),"Zápis zítra #Test !!!");await page.evaluate(()=>{window.reject=false;window.writes=[]});
   await input.fill("Vyřídit reklamaci zítra #Práce !!!\nObjednat čaj");await root.getByRole("button",{name:"Přidat položky",exact:true}).click();await root.getByText("Vyřídit reklamaci",{exact:true}).waitFor();await root.getByText("Objednat čaj",{exact:true}).waitFor();await page.waitForFunction(()=>window.writes.filter(w=>w.table==="quick_todos"&&w.create).length===2);
   const writes=await page.evaluate(()=>window.writes.filter(w=>w.table==="quick_todos"&&w.create));assert(writes.every(w=>w.create.workspace_id==="demo"));assert.equal(writes[0].create.priority,"high");
-  await root.getByRole("button",{name:"Rychlé přidání",exact:true}).click();const dialog=page.getByRole("dialog");await dialog.waitFor();await dialog.getByText("Historie",{exact:true}).click();await dialog.getByText("Objednat kávu",{exact:true}).waitFor();await dialog.getByRole("button",{name:"Přidat do oblíbených"}).click();await dialog.getByText("Oblíbené",{exact:true}).click();await dialog.getByText("Objednat kávu",{exact:true}).waitFor();await page.screenshot({path:`${dir}/panel-${width}.png`});
+  await root.getByRole("button",{name:"Zkratky, historie a vlastní sady"}).click();await page.getByRole("tab",{name:"Zápis"}).click();const dialog=page.getByRole("dialog");await dialog.waitFor();await dialog.getByText("Historie",{exact:true}).click();await dialog.getByText("Objednat kávu",{exact:true}).waitFor();await dialog.getByRole("button",{name:"Přidat do oblíbených"}).click();await dialog.getByText("Oblíbené",{exact:true}).click();await dialog.getByText("Objednat kávu",{exact:true}).waitFor();await page.screenshot({path:`${dir}/panel-${width}.png`});
   if(width===390){await dialog.getByRole("tab",{name:"Historie"}).click();await dialog.getByRole("combobox",{name:"Tah prstem doprava"}).click();await page.getByRole("option",{name:"Zobrazit nabídku"}).click();}
   await dialog.getByText("Sady",{exact:true}).click();await dialog.getByRole("button",{name:"Nová sada"}).click();await dialog.getByLabel("Název sady").fill("Nákup");await dialog.getByLabel("Položky sady").fill("Mléko\nObjednat čaj");await dialog.getByRole("button",{name:"Uložit sadu"}).click();await dialog.getByRole("button",{name:/Nákup/}).click();await dialog.getByRole("button",{name:"Přidat vybrané · 1"}).click();await root.getByText("Mléko",{exact:true}).waitFor();await dialog.waitFor({state:"detached"});
-  await root.getByRole("button",{name:"Rychlé přidání",exact:true}).click();
+  await root.getByRole("button",{name:"Zkratky, historie a vlastní sady"}).click();await page.getByRole("tab",{name:"Zápis"}).click();
   const capture=page.getByRole("dialog",{name:"Rychlé přidání",exact:true});
   await capture.getByRole("textbox",{name:"Co potřebuješ udělat?"}).fill("Rozšířený zápis");
   await capture.getByRole("button",{name:"Podrobnosti"}).click();
@@ -97,12 +97,14 @@ try {
   await page.getByRole("dialog",{name:"Možnosti položky"}).getByRole("button",{name:"Převést na úkol"}).click();
   const promote=page.getByRole("dialog",{name:"Převést na úkol"});
   await promote.getByLabel("Název úkolu").waitFor();
-  await promote.getByLabel("Odhad (min)").fill("45");
-  await promote.getByRole("combobox",{name:"Projekt"}).click();
+  await promote.getByRole("button",{name:"Projekt",exact:true}).click();
   await page.getByRole("option",{name:"Studio Forma"}).click();
-  await promote.getByRole("combobox",{name:"Stav"}).click();
+  await promote.getByRole("button",{name:"Další možnosti"}).click();
+  await promote.getByRole("button",{name:"Odhad",exact:true}).click();
+  await page.getByRole("option",{name:"45 min"}).click();
+  await promote.getByRole("button",{name:"Stav",exact:true}).click();
   await page.getByRole("option",{name:"Rozpracováno"}).click();
-  await promote.getByRole("combobox",{name:"Řešitel"}).click();
+  await promote.getByRole("button",{name:"Řešitel",exact:true}).click();
   await page.getByRole("option",{name:"Eva Malá"}).click();
   await page.locator(".toast-item").first().waitFor({state:"detached"});
   await page.screenshot({path:`${dir}/promote-${width}.png`});
@@ -111,6 +113,7 @@ try {
   await root.getByText("Rozšířený zápis",{exact:true}).waitFor({state:"detached"});
   const task=await page.evaluate(()=>window.writes.find(w=>w.table==="tasks"&&w.create?.title==="Rozšířený zápis")?.create);
   assert.equal(task.project_id,"p1");assert.equal(task.estimate_minutes,45);assert.equal(task.assignee_user_id,"eva");assert.equal(task.status,"doing");
+  assert.deepEqual(await root.locator(".qq-group-title").evaluateAll(els=>els.map(e=>e.textContent.replace(/\d+/g,"").trim())),["Po termínu","Naplánované","Bez termínu"]);
   const target=root.locator(".quick-todo-swipe-card").filter({hasText:"Zavolat Evě"});
   await target.evaluate(el=>el.scrollIntoView({block:"center",inline:"nearest"}));
   await page.locator(".toast-item").first().waitFor({state:"detached",timeout:15000}).catch(()=>{});
@@ -124,6 +127,16 @@ try {
       for(let i=1;i<=10;i++)await cdp.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:start+(end-start)*i/10,y}]});
       await cdp.send("Input.dispatchTouchEvent",{type:finish,touchPoints:[]});
     };
+    // Rozpracované posunutí: plocha lícuje s kartou, krátké posunutí nic neudělá.
+    const drag=async(dx)=>{await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:from,y}]});for(let i=1;i<=10;i++)await cdp.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[{x:from+dx*i/10,y}]});await page.waitForTimeout(250);};
+    const shell=target.locator("xpath=..");
+    const fit=()=>shell.evaluate(el=>{const c=el.querySelector(".quick-todo-swipe-card"),b=el.querySelector(".quick-todo-swipe-bg"),r=c.getBoundingClientRect(),q=b.getBoundingClientRect(),o=getComputedStyle;return {gap:Math.round(q.left-r.right),top:Math.round(q.top-r.top),height:Math.round(q.height-r.height),radius:o(b).borderRadius===o(c).borderRadius,ready:el.classList.contains("is-complete-ready"),label:b.querySelector("span:last-child").offsetWidth>0};});
+    await drag(-50);assert.deepEqual(await fit(),{gap:8,top:0,height:0,radius:true,ready:false,label:false});
+    await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});await page.waitForTimeout(450);
+    assert.equal(await target.count(),1,"krátké posunutí položku nedokončí");
+    await drag(-110);assert.deepEqual(await fit(),{gap:8,top:0,height:0,radius:true,ready:true,label:true});
+    await page.screenshot({path:`${dir}/swipe-${width}.png`});
+    await cdp.send("Input.dispatchTouchEvent",{type:"touchCancel",touchPoints:[]});await page.waitForTimeout(450);
     await gesture(from,to,"touchCancel");
     await target.waitFor();
     await page.waitForTimeout(350);

@@ -1,5 +1,6 @@
 // Piktogram v hlavičce okna podle názvu. Okno si ho může určit samo přes prop icon.
 import {
+  Activity, ArrowDownUp, ArrowUpRight, CalendarCheck, CheckCheck, FolderPlus, Layers, Search, Star, Sun,
   AlignLeft, Bell, BellOff, CalendarDays, Circle, Clock, Ellipsis, Flag, Folder, Hourglass, ListChecks, Mail,
   NotebookPen, Paperclip, Pencil, Plus, Repeat, SlidersHorizontal, Sparkles, Tag, Timer, UserPlus, UserRound, Users, Zap,
 } from "lucide-react";
@@ -13,4 +14,8 @@ export const windowIcons = {
   "Návrh úkolů z AI": Sparkles, "Návrh z textu": Sparkles, "Možnosti": Ellipsis, "Možnosti položky": Ellipsis, "Možnosti úkolu": Ellipsis,
   "Nový úkol": Plus, "Rychlé přidání": Zap, "Upravit položku": Pencil,
   "Filtry a řazení": SlidersHorizontal, "Filtry a zobrazení": SlidersHorizontal,
+  "Všechny filtry": SlidersHorizontal, "Řazení a skupiny": ArrowDownUp, "Přizpůsobit přehled": SlidersHorizontal, "První kroky": ListChecks,
+  "Nová poznámka": NotebookPen, "Nový projekt": FolderPlus, "Projekty": Layers, "Hledat": Search, "Aktivita": Activity,
+  "Dnešní den": Sun, "Můj den": CalendarCheck, "Plán dne": Sparkles, "Hlavní úkol": Star, "Mám chvíli": Clock, "Dokončené úkoly": CheckCheck,
+  "Soustředění": Timer, "Délka soustředění": Timer, "Upravit úkol": Pencil, "Rozdělit zadání": Sparkles, "Převést na úkol": ArrowUpRight,
 };

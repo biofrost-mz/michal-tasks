@@ -74,6 +74,21 @@
 
 /* ── Border radius ────────────────────────────────────────────── */
 :root {
+  /* Jediná řada pro celou aplikaci: pět zaoblení a sedm velikostí písma.
+     Nové styly berou velikosti odsud. Výjimky: drobnosti do 6 px a velká čísla nad 34 px. */
+  --zr-1: 8px;
+  --zr-2: 12px;
+  --zr-3: 16px;
+  --zr-4: 26px;
+  --zr-full: 999px;
+  --zf-1: 11px;
+  --zf-2: 13px;
+  --zf-3: 14px;
+  --zf-4: 16px;
+  --zf-5: 18px;
+  --zf-6: 22px;
+  --zf-7: 28px;
+
   --radius-xs: 4px;
   --radius-sm: 6px;
   --radius-md: 8px;

@@ -11,11 +11,11 @@
   }
   & h2,
   & h3 {
-    font: 700 28px/1.12 var(--zt-font);
+    font: 700 var(--zf-7)/1.12 var(--zt-font);
     letter-spacing: -0.05em;
   }
   & h3 {
-    font-size: 19px;
+    font-size: var(--zf-5);
     letter-spacing: -0.035em;
   }
   & strong,
@@ -23,7 +23,7 @@
     font-weight: 650;
   }
   & small {
-    font-size: 12px;
+    font-size: var(--zf-2);
     color: var(--zt-muted);
     display: block;
   }
@@ -50,7 +50,7 @@
   & .sp-layout {
     background: var(--zt-canvas);
     border: 1px solid var(--zt-line);
-    border-radius: 24px;
+    border-radius: var(--zr-4);
     padding: clamp(14px, 2.4cqi, 23px);
   }
   & .sp-layout > *,
@@ -65,7 +65,7 @@
   }
   & .sp-role {
     padding: 5px 10px;
-    border-radius: 10px;
+    border-radius: var(--zr-2);
     background: var(--sp-soft);
     color: var(--zt-action);
     font-weight: 650;
@@ -125,7 +125,7 @@
   }
   & .sp-hero p {
     margin: 6px 0;
-    font-size: 13px;
+    font-size: var(--zf-2);
   }
   & .sp-hero > div {
     min-width: 0;
@@ -134,7 +134,7 @@
   & .sp-mark-preview span {
     background: #fcffed;
     color: #09352d;
-    border-radius: 22px;
+    border-radius: var(--zr-3);
     width: 72px;
     height: 72px;
     display: grid;
@@ -152,7 +152,7 @@
     border: 0;
     padding: 0;
     min-height: 40px;
-    font-size: 13px;
+    font-size: var(--zf-2);
     font-weight: 600;
   }
   & .sp-edit {
@@ -161,7 +161,7 @@
     top: 16px;
     padding: 6px 12px;
     border: 1px solid #fff6;
-    border-radius: 12px;
+    border-radius: var(--zr-2);
     background: #082221bb;
     backdrop-filter: var(--zt-glass);
   }
@@ -175,7 +175,7 @@
   & .sp-people i {
     display: grid;
     place-items: center;
-    font: 700 10px var(--zt-font);
+    font: 700 var(--zf-1) var(--zt-font);
     width: 29px;
     height: 29px;
     color: #152720;
@@ -250,7 +250,7 @@
     width: 40px;
     height: 40px;
     flex: none;
-    border-radius: 13px;
+    border-radius: var(--zr-2);
     color: var(--tone, var(--zt-action));
     background: color-mix(in srgb, currentColor 10%, transparent);
   }
@@ -280,9 +280,9 @@
   & .sp-templates .sp-row {
     border: none;
     background: var(--zt-quiet);
-    border-radius: 15px;
+    border-radius: var(--zr-3);
     padding: 11px;
-    font-size: 13px;
+    font-size: var(--zf-2);
     gap: 9px;
   }
   & .sp-templates .sp-icon {
@@ -302,7 +302,7 @@
     background: var(--zt-quiet);
   }
   & .sp-counts span {
-    font-size: 13px;
+    font-size: var(--zf-2);
   }
   & .sp-counts i {
     width: 9px;
@@ -338,7 +338,7 @@
     border: 0;
     background: var(--zt-panel);
     height: 44px;
-    border-radius: 12px;
+    border-radius: var(--zr-2);
     font-weight: 600;
   }
   & .sp-days button[aria-pressed="true"] {
@@ -360,11 +360,11 @@
     display: grid;
     gap: 13px;
     padding: 16px;
-    border-radius: 16px;
+    border-radius: var(--zr-3);
     background: var(--sp-soft);
   }
   & .sp-inset .sp-between {
-    font-size: 13px;
+    font-size: var(--zf-2);
   }
   & .sp-inset svg {
     color: var(--zt-action);
@@ -373,7 +373,7 @@
     display: flex;
     gap: 10px 14px;
     flex-wrap: wrap;
-    font-size: 13px;
+    font-size: var(--zf-2);
   }
   & .sp-ai {
     background: color-mix(in srgb, var(--zt-ai) 8%, var(--zt-panel));
@@ -418,7 +418,7 @@
   & code {
     display: block;
     border: 1px solid var(--zt-line);
-    border-radius: 12px;
+    border-radius: var(--zr-2);
     padding: 12px;
     max-width: 100%;
     font: inherit;
@@ -430,7 +430,7 @@
   }
   & pre,
   & code {
-    font: 12px/1.5 monospace;
+    font: var(--zf-2)/1.5 monospace;
   }
   & .sp-stack [role="alert"] {
     color: var(--zt-danger);
@@ -486,10 +486,10 @@ body:has(.sp-root :is(.zt-dialog, .zt-options)) .mobile-nav-bar {
       box-shadow: 0 0 0 7px var(--zt-canvas);
     }
     & h2 {
-      font-size: 22px;
+      font-size: var(--zf-6);
     }
     & h3 {
-      font-size: 17px;
+      font-size: var(--zf-5);
     }
     & .sp-hero {
       gap: 12px;
@@ -500,12 +500,12 @@ body:has(.sp-root :is(.zt-dialog, .zt-options)) .mobile-nav-bar {
       background: linear-gradient(90deg, #021813bb, #02181355);
     }
     & .sp-hero h3 {
-      font-size: 23px;
+      font-size: var(--zf-6);
     }
     & .sp-logo {
       width: 50px;
       height: 50px;
-      border-radius: 15px;
+      border-radius: var(--zr-3);
     }
     & .sp-logo svg {
       width: 32px;
@@ -515,11 +515,11 @@ body:has(.sp-root :is(.zt-dialog, .zt-options)) .mobile-nav-bar {
       top: 10px;
       right: 12px;
       min-height: 36px;
-      font-size: 12px;
+      font-size: var(--zf-2);
     }
     & .sp-people {
       gap: 5px;
-      font-size: 12px;
+      font-size: var(--zf-2);
     }
     & .sp-people i {
       height: 25px;
@@ -530,7 +530,7 @@ body:has(.sp-root :is(.zt-dialog, .zt-options)) .mobile-nav-bar {
       padding: 6px;
     }
     & .sp-between .btn {
-      font-size: 12px;
+      font-size: var(--zf-2);
     }
     & .sp-bars {
       display: none;
@@ -544,14 +544,14 @@ body:has(.sp-root :is(.zt-dialog, .zt-options)) .mobile-nav-bar {
       height: 36px;
     }
     & .sp-role {
-      font-size: 11px;
+      font-size: var(--zf-1);
     }
   }
 }
 @media (max-width: 767px) {
   .sp-root[data-zt] {
     & textarea {
-      font-size: 16px;
+      font-size: var(--zf-4);
     }
     & .zt-toast {
       top: calc(106px + env(safe-area-inset-top));
@@ -576,5 +576,5 @@ body:has(.sp-root :is(.zt-dialog, .zt-options)) .mobile-nav-bar {
 @container space (max-width:510px) {
   .sp-root[data-zt] .sp-layout {background:transparent;box-shadow:none;border-radius:0;}
   .sp-root[data-zt] .sp-layout > .sp-between {padding:4px 0 2px;}
-  .sp-root[data-zt] .sp-layout > .sp-between h2 {font-size:26px;letter-spacing:-.03em;}
+  .sp-root[data-zt] .sp-layout > .sp-between h2 {font-size:var(--zf-7);letter-spacing:-.03em;}
 }

@@ -20,7 +20,7 @@
   }
   & small {
     color: var(--zt-muted);
-    font-size: 12px;
+    font-size: var(--zf-2);
     font-weight: 550;
   }
   & .ap-layout {
@@ -31,7 +31,7 @@
     background: var(--zt-canvas);
     border: 1px solid var(--zt-line);
     padding: var(--ap-space);
-    border-radius: 24px;
+    border-radius: var(--zr-4);
   }
   & .ap-row,
   & .ap-spacing {
@@ -53,7 +53,7 @@
     line-height: 1.1;
   }
   & h2 {
-    font-size: 28px;
+    font-size: var(--zf-7);
   }
   & .ap-heading .btn {
     padding: 5px 0;
@@ -86,8 +86,8 @@
     position: relative;
     cursor: pointer;
     border: 1px solid var(--zt-line);
-    border-radius: 13px;
-    font-size: 12px;
+    border-radius: var(--zr-2);
+    font-size: var(--zf-2);
     line-height: 1.25;
     color: var(--zt-muted);
     padding: 6px 6px 9px;
@@ -114,7 +114,7 @@
   & .ap-screen {
     width: 100%;
     height: 51px;
-    border-radius: 8px;
+    border-radius: var(--zr-1);
     background: #fff;
     box-shadow: inset 0 0 0 1px #0e392411;
     display: grid;
@@ -192,10 +192,10 @@
     justify-content: flex-start;
     padding: 11px;
     gap: 9px;
-    font-size: 13px;
+    font-size: var(--zf-2);
   }
   & .ap-fonts b {
-    font-size: 19px;
+    font-size: var(--zf-5);
     line-height: 1;
     letter-spacing: -0.05em;
   }
@@ -275,7 +275,7 @@
     min-height: 66px;
   }
   & .ap-preview-title strong {
-    font-size: 13px;
+    font-size: var(--zf-2);
     white-space: nowrap;
   }
   & .ap-preview-title i {
@@ -292,12 +292,12 @@
   }
   & .ap-preview-title .zt-segments span {
     min-height: 36px;
-    font-size: 12px;
+    font-size: var(--zf-2);
   }
   & .ap-sample {
     background: color-mix(in srgb, var(--ap-sample) 91%, transparent);
     border: 1px solid #ffffff50;
-    border-radius: 16px;
+    border-radius: var(--zr-3);
     padding: var(--zt-pad);
     box-shadow: 0 12px 30px #00271810;
   }
@@ -307,7 +307,7 @@
   }
   & .ap-project {
     margin: -9px -8px 14px 0;
-    font-size: 13px;
+    font-size: var(--zf-2);
   }
   & .ap-project b svg {
     color: var(--zt-action);
@@ -339,8 +339,8 @@
     margin: 18px 0;
     background: var(--zt-panel);
     border: 1px solid var(--zt-line);
-    border-radius: 14px;
-    font-size: 13px;
+    border-radius: var(--zr-3);
+    font-size: var(--zf-2);
   }
   & .ap-steps button {
     width: 100%;
@@ -462,7 +462,7 @@
     }
     & .ap-fonts label {
       padding: 10px 6px;
-      font-size: 12px;
+      font-size: var(--zf-2);
       gap: 6px;
     }
     & .ap-options {
@@ -472,7 +472,7 @@
       gap: 0;
     }
     & .ap-heading h2 {
-      font-size: 24px;
+      font-size: var(--zf-6);
     }
   }
 }

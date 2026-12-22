@@ -2,6 +2,7 @@ import { useId } from "react";
 import { NotebookPen, Users, SquareCheckBig, Bug, GitFork, RefreshCcw, Palette, ClipboardList, Feather, CodeXml, Lightbulb, Send } from "lucide-react";
 export const marks={blank:NotebookPen,meeting:Users,checklist:SquareCheckBig,bug:Bug,decision:GitFork,retro:RefreshCcw,brief:Palette,"project-brief":ClipboardList,project:ClipboardList,linkedin:Send,article:Feather,"dev-prompt":CodeXml,code:CodeXml,idea:Lightbulb};
 export const hues=["#08664f","#6646ac","#b76315","#226cb4","#ad3c6b","#566473"];
+export const coverNames=["Zelená","Fialová","Oranžová","Modrá","Růžová","Grafitová"];
 export const noteCover=(note,prefs)=>prefs.covers[note?.id]||{color:Math.abs([...String(note?.id||"")].reduce((a,c)=>a+c.charCodeAt(0),0))%6};
 export function NoteMark({note,cover, size=20}) {
   const Mark=marks[cover?.icon]||NotebookPen;

@@ -18,7 +18,7 @@
   & h2,
   & h3,
   & h4 {
-    font: 700 28px/1.1 var(--zt-font);
+    font: 700 var(--zf-7)/1.1 var(--zt-font);
     letter-spacing: -0.045em;
   }
   & h3 {
@@ -26,7 +26,7 @@
     overflow-wrap: anywhere;
   }
   & h4 {
-    font-size: 16px;
+    font-size: var(--zf-4);
     display: flex;
     align-items: center;
     gap: 7px;
@@ -39,7 +39,7 @@
   & small {
     display: block;
     color: var(--zt-muted);
-    font: 500 12px/1.45 var(--zt-font);
+    font: 500 var(--zf-2)/1.45 var(--zt-font);
   }
   & button,
   & summary {
@@ -122,7 +122,7 @@
     display: inline-block;
     background: color-mix(in srgb, var(--zt-muted) 13%, transparent);
     color: var(--zt-muted);
-    font-size: 12px;
+    font-size: var(--zf-2);
     padding: 2px 6px;
     border-radius: 6px;
     letter-spacing: 0;
@@ -130,7 +130,7 @@
   & .tm-search {
     flex: 1;
     background: color-mix(in srgb, var(--zt-quiet) 75%, var(--zt-panel));
-    border-radius: 12px;
+    border-radius: var(--zr-2);
     padding: 0 12px;
     color: var(--zt-muted);
   }
@@ -143,7 +143,7 @@
     border: 0;
     background: transparent;
     color: var(--zt-text);
-    font: 500 14px var(--zt-font);
+    font: 500 var(--zf-3) var(--zt-font);
     padding: 0;
     outline: 0;
     box-shadow: none;
@@ -169,11 +169,11 @@
     padding: 12px 10px;
     text-align: left;
     border: 1px solid transparent;
-    border-radius: 15px;
+    border-radius: var(--zr-3);
     position: relative;
     background: transparent;
     color: var(--zt-text);
-    font: 550 14px/1.4 var(--zt-font);
+    font: 550 var(--zf-3)/1.4 var(--zt-font);
   }
   & .tm-row + .tm-row:before {
     content: "";
@@ -208,7 +208,7 @@
     text-overflow: ellipsis;
   }
   & .tm-row strong {
-    font-size: 15px;
+    font-size: var(--zf-4);
     letter-spacing: -0.022em;
   }
   & .tm-row small {
@@ -232,8 +232,8 @@
     flex: none;
     padding: 6px 9px;
     gap: 5px;
-    border-radius: 9px;
-    font: 600 12px/1.2 var(--zt-font);
+    border-radius: var(--zr-1);
+    font: 600 var(--zf-2)/1.2 var(--zt-font);
   }
   & .tm-role[data-role="admin"] {
     --tm-color: var(--zt-info);
@@ -251,7 +251,7 @@
   & .tm-wide > .tm-card {
     border: 1px solid var(--zt-line);
     background: var(--zt-panel);
-    border-radius: var(--zt-panel-radius, 22px);
+    border-radius: var(--zt-panel-radius, var(--zr-3));
     overflow: hidden;
   }
   & .tm-banner {
@@ -312,13 +312,13 @@
     border: 0;
     padding: 3px 0;
     color: var(--zt-muted);
-    font: 550 14px/1.4 var(--zt-font);
+    font: 550 var(--zf-3)/1.4 var(--zt-font);
     text-align: left;
     overflow-wrap: anywhere;
   }
   & .tm-profile > small {
     margin: 9px 0 0;
-    font-size: 13px;
+    font-size: var(--zf-2);
   }
   & .tm-email svg,
   & .tm-profile > small svg {
@@ -331,7 +331,7 @@
   }
   & .tm-actions .btn:not(.zt-icon) {
     flex: 1;
-    font-size: 13px;
+    font-size: var(--zf-2);
     padding: 6px;
     gap: 6px;
   }
@@ -350,7 +350,7 @@
     list-style: none;
     padding: 9px 0;
     font-weight: 600;
-    font-size: 14px;
+    font-size: var(--zf-3);
   }
   & .tm-project summary::-webkit-details-marker {
     display: none;
@@ -370,7 +370,7 @@
       var(--zt-panel)
     );
     color: var(--tm-color, var(--zt-action));
-    border-radius: 10px;
+    border-radius: var(--zr-2);
     width: 32px;
     height: 32px;
     display: grid;
@@ -387,7 +387,7 @@
   & .tm-item {
     padding: 8px 0 10px 41px;
     overflow-wrap: anywhere;
-    font-size: 13px;
+    font-size: var(--zf-2);
   }
   & .tm-item strong {
     font-weight: 550;
@@ -395,7 +395,7 @@
   & .tm-late,
   & .tm-project em {
     color: var(--zt-danger);
-    font: 550 12px var(--zt-font);
+    font: 550 var(--zf-2) var(--zt-font);
   }
   & .tm-project em {
     display: inline-block;
@@ -408,7 +408,7 @@
   }
   & .zt-body .tm-card {
     overflow: hidden;
-    border-radius: 16px;
+    border-radius: var(--zr-3);
   }
   & .zt-body .tm-profile {
     padding: 0 6px;
@@ -421,7 +421,7 @@
     border: 1px solid transparent;
     text-align: left;
     color: var(--zt-text);
-    border-radius: 13px;
+    border-radius: var(--zr-2);
     padding: 12px;
     display: grid;
     gap: 6px;
@@ -439,7 +439,7 @@
     align-items: center;
     gap: 8px;
     padding: 10px 0;
-    font-size: 14px;
+    font-size: var(--zf-3);
     font-weight: 600;
     overflow-wrap: anywhere;
   }
@@ -449,8 +449,8 @@
   & .tm-load {
     padding: 16px;
     background: var(--zt-quiet);
-    border-radius: 14px;
-    font-size: 13px;
+    border-radius: var(--zr-3);
+    font-size: var(--zf-2);
     display: grid;
     gap: 12px;
   }
@@ -474,7 +474,7 @@
   }
   & .tm-flow .zt-field input {
     padding: 10px 12px;
-    border-radius: 11px;
+    border-radius: var(--zr-2);
     background: var(--zt-quiet);
     color: var(--zt-text);
     width: 100%;
@@ -482,7 +482,7 @@
   }
   & .zt-body .tm-flow p {
     line-height: 1.45;
-    font-size: 14px;
+    font-size: var(--zf-3);
   }
 }
 @media (hover: hover) {
@@ -507,7 +507,7 @@ body:has(.tm-root) .shortcuts-fab {
       padding-inline: 6px;
     }
     & .tm-profile h3 {
-      font-size: 23px;
+      font-size: var(--zf-6);
     }
   }
 }
@@ -517,7 +517,7 @@ body:has(.tm-root) .shortcuts-fab {
       display: none;
     }
     & .tm-header h2 {
-      font-size: 22px;
+      font-size: var(--zf-6);
     }
     & .tm-header {
       margin-bottom: 12px;
@@ -526,7 +526,7 @@ body:has(.tm-root) .shortcuts-fab {
       padding-inline: 12px;
     }
     & .tm-role {
-      font-size: 11px;
+      font-size: var(--zf-1);
       padding: 5px 7px;
     }
     & .tm-row > span.tm-initials,
@@ -535,11 +535,11 @@ body:has(.tm-root) .shortcuts-fab {
       height: 38px !important;
     }
     & .tm-row strong {
-      font-size: 14px;
+      font-size: var(--zf-3);
     }
     & .zt-segments span {
       gap: 4px;
-      font-size: 12px;
+      font-size: var(--zf-2);
     }
     & .tm-row {
       padding: 10px 2px;
@@ -548,16 +548,16 @@ body:has(.tm-root) .shortcuts-fab {
       left: 47px;
     }
     & .tm-search input {
-      font-size: 16px;
+      font-size: var(--zf-4);
     }
     & .tm-search input::placeholder {
-      font-size: 13px;
+      font-size: var(--zf-2);
     }
     & .tm-person {
       gap: 6px;
     }
     & .tm-split .zt-trigger {
-      font-size: 14px;
+      font-size: var(--zf-3);
     }
   }
 }
@@ -568,14 +568,14 @@ body:has(.tm-root) .shortcuts-fab {
       display: none;
     }
     & .tm-actions .btn:not(.zt-icon) {
-      font-size: 12px;
+      font-size: var(--zf-2);
     }
     & .tm-search {
       padding-inline: 8px;
       gap: 6px;
     }
     & .tm-header h2 {
-      font-size: 20px;
+      font-size: var(--zf-6);
     }
     & .tm-header .btn svg {
       display: none;

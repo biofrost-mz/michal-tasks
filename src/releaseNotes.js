@@ -3,6 +3,29 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "2.16.0",
+    date: "2026-12-22",
+    title: "Rychlý seznam a Poznámky",
+    items: [
+      "Rychlý seznam má nové záhlaví a pod ním výrazné pole pro zápis. Termín, priorita a štítky se rozsvítí, jakmile je z textu poznáme.",
+      "Položky jsou rozdělené na Po termínu, Dnes, Naplánované a Bez termínu.",
+      "Barevná plocha při posunutí lícuje s kartou a položka se dokončí až po delším tažení, ne omylem.",
+      "Karty poznámek mají barevné záhlaví, stav, projekt i postup checklistu. Připnuté, K revizi a Archiv jsou na záložkách.",
+      "Detail poznámky je zarovnaný jako ostatní stránky. Na počítači jsou vlastnosti a souvislosti v panelu vpravo, na telefonu pod názvem.",
+    ],
+  },
+  {
+    version: "2.15.0",
+    date: "2026-12-22",
+    title: "Jednotné stránky",
+    items: [
+      "Okno na telefonu zavřeš tažením dolů. Posouvání obsahu má přednost a rozepsaný úkol se neztratí.",
+      "Okna Přehledu a týdenní revize mají stejný tvar, záhlaví, tlačítka i materiál jako zbytek aplikace.",
+      "Upravit úkol a Převést na úkol mají stejnou mřížku jako Nový úkol. Při převodu z Rychlého seznamu jde nastavit i připomínka, opakování, štítky a na koho čekáš.",
+      "Písmo a zaoblení jsou na všech stránkách ze stejné krátké řady, drobné popisky jsou o trochu větší.",
+    ],
+  },
+  {
     version: "2.14.0",
     date: "2026-12-22",
     title: "Jednotná okna",

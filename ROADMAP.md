@@ -298,6 +298,21 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - Vizuální sjednocení seznamu a modálů s původním náhledem. Rychlé přidání zpřístupňuje všechny podporované vlastnosti položky a náhled chytrého zápisu.
 - Dvoufázový převod na úkol má nově výběr projektu, řešitele, stavu a odhadu. Opakování po částečném selhání nadále dokončí archivaci bez duplicitního úkolu.
 
+### Verze 2.16.0 · Rychlý seznam a Poznámky
+
+- **Rychlý seznam:** nové záhlaví s vystupujícím polem pro zápis, skupiny podle termínu (`groupByDue`), souhrn rozpoznaných hodnot (`captureSummary`) a plocha posunutí, která lícuje s kartou. Dokončí se až po 72 px.
+- **Knihovna poznámek:** karty s barevným záhlavím, stavem, projektem a postupem checklistu; záložky Vše, Připnuté, K revizi, Archiv.
+- **Detail poznámky:** stejný okraj jako ostatní stránky, od 1100 px panel vlastností `NoteSide.jsx`, užší displej má vlastnosti pod názvem. Ukládání, koncepty a řešení střetu verzí beze změny.
+- Bez změny databáze a Edge funkcí. Editor a práce s HTML následují ve verzi 2.17.0. Gesta na fyzickém iPhonu zatím neověřena.
+
+### Verze 2.15.0 · Jednotné stránky
+
+- **Okna Přehledu a týdenní revize** běží na společném `Dialog`. Vlastní vrstvy, hlavičky a patičky ve stylech stránek jsou odstraněné. Tlačítka formuláře dává do pevné patičky okna `WindowActions`.
+- **Společná pole úkolu:** `src/components/tasks/TaskFields.jsx` (název, mřížka vlastností, podúkoly) používá Nový úkol, Upravit úkol i Převést na úkol. Převod předá i připomínku, opakování, štítky a stav Čekám.
+- **Jedna řada velikostí:** `--zf-1` až `--zf-7` (11/13/14/16/18/22/28 px) a `--zr-1` až `--zr-4`, `--zr-full` (8/12/16/26 px, kapsle) v `src/styles/tokens.css`. Výjimky: drobnosti do 6 px, popisky do 10 px a velká čísla nad 34 px.
+- **Zavření tažením dolů** na telefonu: `src/design/sheetDrag.js`. Odposunutý obsah a otevřená klávesnice mají přednost.
+- Bez změny databáze a Edge funkcí. Tažení, klávesnice a bezpečná oblast na fyzickém iPhonu zatím neověřeny.
+
 ### Verze 2.14.0 · Jednotná okna
 
 - **Jeden základ:** každé okno je `Dialog` ze `src/design/Controls.jsx`, vzhled má celý v `src/design/windows.css` (tvar, okraje, materiál podle Vzhledu). `DetailSheet` a `BottomSheet` jsou jen obaly, přepisy vzhledu oken ve stylech stránek jsou odstraněné.
@@ -306,7 +321,6 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - **Nový úkol:** jedno kompaktní okno i pro Přehled, čtyři hlavní vlastnosti v zarovnané mřížce, ostatní (nově i odhad a opakování) pod „Další možnosti“. AI doplní jen prázdná pole, návrh je čárkovaný a jde zrušit (`src/components/quickadd/aiFill.js`). Používá stávající akci `draft_task`.
 - **Rychlejší zápis:** název v okně rozpozná datum, čas, prioritu, projekt i štítek (`parseSmartTaskInput`), ručně zvolený termín má přednost. „Založit a další“ ponechá projekt. Stav Čekám se zeptá na koho, Odložit umí vlastní datum.
 - Bez změny databáze a Edge funkcí. Ověření: `npm run test:okna` (tvar při 320/393/1280 px, dotykové plochy, přetečení a kontrast ve všech materiálech a obou režimech). Návrh: [jednotná okna](docs/superpowers/specs/2026-12-22-jednotna-okna-design.md).
-- **Zbývá na 2.15.0:** obsah oken Plánu, Poznámek, Projektů, Nastavení a Přehledu („Upravit úkol“, Rozdělit zadání, Plán dne) a písmo a zaoblení na stránkách. Klávesnice a bezpečná oblast na fyzickém iPhonu zatím neověřeny.
 
 ### Verze 2.13.0 · Jednotný vzhled a nová spodní lišta
 

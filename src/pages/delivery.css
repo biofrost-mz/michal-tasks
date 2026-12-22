@@ -12,14 +12,14 @@
     margin: 0;
   }
   & h2 {
-    font: 700 28px/1.1 var(--zt-font);
+    font: 700 var(--zf-7)/1.1 var(--zt-font);
     letter-spacing: -0.05em;
   }
   & h3 {
     display: flex;
     align-items: center;
     gap: 8px;
-    font: 700 16px/1.15 var(--zt-font);
+    font: 700 var(--zf-4)/1.15 var(--zt-font);
     letter-spacing: -0.03em;
   }
   & h3 i {
@@ -31,12 +31,12 @@
   }
   & small {
     display: block;
-    font: 500 12px/1.5 var(--zt-font);
+    font: 500 var(--zf-2)/1.5 var(--zt-font);
     color: var(--zt-muted);
   }
   & strong {
     font-weight: 650;
-    font-size: 15px;
+    font-size: var(--zf-4);
     letter-spacing: -0.025em;
   }
   & button {
@@ -103,7 +103,7 @@
     flex: none;
     width: 38px;
     height: 38px;
-    border-radius: 12px;
+    border-radius: var(--zr-2);
     background: color-mix(in srgb, var(--dn-tone) 10%, var(--zt-panel));
     color: var(--dn-tone);
   }
@@ -126,7 +126,7 @@
     color: var(--zt-action);
     gap: 4px;
     padding: 4px 0;
-    font: 600 12px/1.3 var(--zt-font);
+    font: 600 var(--zf-2)/1.3 var(--zt-font);
     text-align: left;
   }
   & .dn-status svg {
@@ -170,7 +170,7 @@
     align-items: center;
     justify-content: center;
     color: var(--zt-muted);
-    font-size: 12px;
+    font-size: var(--zf-2);
     font-weight: 600;
   }
   & .dn-delivery {
@@ -183,7 +183,7 @@
   & .dn-saved {
     justify-content: center;
     flex-wrap: wrap;
-    font-size: 12px;
+    font-size: var(--zf-2);
     color: var(--zt-muted);
   }
   & .dn-saved svg {
@@ -209,7 +209,7 @@
     width: 175px;
   }
   & .dn-summary {
-    font-size: 13px;
+    font-size: var(--zf-2);
     padding-top: 13px;
     border-top: 1px solid var(--zt-line);
   }
@@ -222,7 +222,7 @@
   }
   & .dn-lab small {
     text-align: right;
-    font-size: 11px;
+    font-size: var(--zf-1);
   }
   & .dn-lab {
     border-top: 1px solid var(--zt-line);
@@ -242,9 +242,9 @@
     border: 1px solid var(--zt-line);
     background: var(--zt-quiet);
     color: var(--zt-text);
-    font-size: 13px;
+    font-size: var(--zf-2);
     padding: 0;
-    border-radius: 10px;
+    border-radius: var(--zr-2);
     height: 42px;
   }
   & .dn-days button[aria-pressed="true"] {
@@ -275,7 +275,7 @@
     overflow: hidden;
     position: relative;
     isolation: isolate;
-    border-radius: 18px;
+    border-radius: var(--zr-3);
     min-height: clamp(302px, 34cqi, 360px);
     display: flex;
     flex-direction: column;
@@ -321,7 +321,7 @@
     justify-items: center;
     gap: 4px;
     text-shadow: 0 1px 14px #06183838;
-    font-size: 17px;
+    font-size: var(--zf-5);
     font-weight: 550;
     letter-spacing: -0.025em;
   }
@@ -343,7 +343,7 @@
     width: 100%;
     gap: 12px;
     padding: 15px;
-    border-radius: 22px;
+    border-radius: var(--zr-3);
     background: light-dark(#ffffffa8, #071723ad);
     border: 1px solid #ffffff59;
     backdrop-filter: blur(20px) saturate(155%);
@@ -351,7 +351,7 @@
     box-shadow: 0 8px 24px #062e361e;
     color: light-dark(#0d251f, #fff);
     font:
-      450 14px/1.38 var(--zt-font),
+      450 var(--zf-3)/1.38 var(--zt-font),
       sans-serif;
   }
   .dn-message > div {
@@ -360,7 +360,7 @@
   .dn-message-meta,
   .dn-message-meta small {
     color: light-dark(#33463e, #d5e0e6);
-    font-size: 12px;
+    font-size: var(--zf-2);
     margin: 0;
   }
   .dn-message b {
@@ -373,12 +373,12 @@
   }
   .dn-sender {
     font-weight: 650;
-    font-size: 14px;
+    font-size: var(--zf-3);
     gap: 9px;
   }
   .dn-sender small,
   .dn-sender time {
-    font-size: 12px;
+    font-size: var(--zf-2);
     margin: 0;
     font-weight: 500;
     color: var(--zt-muted);
@@ -390,32 +390,32 @@
     margin-top: 15px;
     padding: 19px;
     background: var(--zt-panel);
-    border-radius: 14px;
+    border-radius: var(--zr-3);
     flex: 1;
   }
   .dn-date {
-    font-size: 12px;
+    font-size: var(--zf-2);
     color: var(--zt-action);
     font-weight: 600;
   }
   .dn-letter h3 {
     margin: 5px 0 8px;
-    font-size: 22px;
+    font-size: var(--zf-6);
     letter-spacing: -0.04em;
   }
   .dn-letter p {
-    font-size: 14px;
+    font-size: var(--zf-3);
     margin-bottom: 16px;
     color: var(--zt-muted);
   }
   .dn-mail-task {
     padding: 10px 0;
-    font-size: 14px;
+    font-size: var(--zf-3);
   }
   .dn-mail-task small {
     flex: none;
     margin: 0;
-    font-size: 12px;
+    font-size: var(--zf-2);
   }
   .dn-mail-task:first-of-type small {
     color: light-dark(#c13040, #ff8088);
@@ -428,11 +428,11 @@
     flex-direction: column;
     background: var(--zt-quiet);
     padding: 16px;
-    border-radius: 11px;
+    border-radius: var(--zr-2);
   }
   .dn-mail-note span {
     color: var(--zt-muted);
-    font-size: 13px;
+    font-size: var(--zf-2);
   }
 
   & .dn-mail-task + .dn-mail-task {
@@ -475,7 +475,7 @@ body:has(.dn-root) .shortcuts-fab {
       padding: 16px 12px 12px;
     }
     & .dn-lock-time {
-      font-size: 14px;
+      font-size: var(--zf-3);
     }
     & .dn-lock-time time {
       font-size: 50px;
@@ -486,9 +486,9 @@ body:has(.dn-root) .shortcuts-fab {
     }
     & .dn-message {
       padding: 11px;
-      font-size: 13px;
+      font-size: var(--zf-2);
       gap: 9px;
-      border-radius: 17px;
+      border-radius: var(--zr-3);
     }
     & .dn-message > svg {
       width: 35px;
@@ -501,7 +501,7 @@ body:has(.dn-root) .shortcuts-fab {
       padding: 13px;
     }
     & .dn-letter h3 {
-      font-size: 19px;
+      font-size: var(--zf-5);
     }
     & .dn-jump {
       display: flex;
@@ -514,7 +514,7 @@ body:has(.dn-root) .shortcuts-fab {
 @container delivery (max-width:425px) {
   .dn-root[data-zt] {
     & h2 {
-      font-size: 22px;
+      font-size: var(--zf-6);
     }
     & .dn-header {
       margin-bottom: 12px;
@@ -531,20 +531,20 @@ body:has(.dn-root) .shortcuts-fab {
       height: 34px;
     }
     & strong {
-      font-size: 14px;
+      font-size: var(--zf-3);
     }
     & .dn-preview .dn-between .zt-segments {
       width: 140px;
     }
     & .dn-preview .zt-segments span {
-      font-size: 12px;
+      font-size: var(--zf-2);
     }
     & .dn-matrix,
     & .dn-delivery {
       grid-template-columns: minmax(0, 1fr) 52px 52px;
     }
     & .dn-matrix > span {
-      font-size: 11px;
+      font-size: var(--zf-1);
     }
     & .dn-matrix {
       padding-top: 12px;
@@ -557,10 +557,10 @@ body:has(.dn-root) .shortcuts-fab {
       padding: 10px 0;
     }
     & .dn-message {
-      font-size: 12px;
+      font-size: var(--zf-2);
     }
     & .dn-summary {
-      font-size: 12px;
+      font-size: var(--zf-2);
     }
     & .dn-interval .zt-trigger {
       padding-inline: 7px;
@@ -583,10 +583,10 @@ body:has(.dn-root) .shortcuts-fab {
     }
     & .dn-interval {
       gap: 5px;
-      font-size: 12px;
+      font-size: var(--zf-2);
     }
     & .dn-interval .zt-trigger {
-      font-size: 13px;
+      font-size: var(--zf-2);
     }
     & .dn-status svg:first-child {
       display: none;
@@ -595,7 +595,7 @@ body:has(.dn-root) .shortcuts-fab {
       gap: 3px;
     }
     & .dn-days button {
-      font-size: 12px;
+      font-size: var(--zf-2);
     }
   }
 }

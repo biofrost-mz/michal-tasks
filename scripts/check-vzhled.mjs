@@ -63,7 +63,7 @@ async function zkontroluj(nazev, fn) {
   try { await fn(); console.log(`OK  ${nazev}`); }
   catch (e) { chyby.push(nazev); console.error(`CHYBA  ${nazev}\n  ${e.message}`); }
 }
-async function soubezne(prace, najednou = 6) {
+async function soubezne(prace, najednou = Number(process.env.ZT_NAJEDNOU) || 6) {
   await Promise.all(Array.from({ length: najednou }, async () => { for (let p; (p = prace.shift());) await p(); }));
 }
 
@@ -74,7 +74,9 @@ await soubezne([320, 390, 430].flatMap(width => STRANKY.map(stranka => () => zko
   try {
     const karty = await page.evaluate(okrajeKaret);
     assert.ok(karty.length, "na stránce není žádná karta");
-    const spatne = karty.filter(k => Math.abs(k.vlevo - OKRAJ) > 1 || Math.abs(k.vpravo - OKRAJ) > 1);
+    // Pole pro zápis leží na záhlaví Rychlého seznamu a je z obou stran o 10 px užší.
+    const ma = k => k.co === "qq-capture" ? OKRAJ + 10 : OKRAJ;
+    const spatne = karty.filter(k => Math.abs(k.vlevo - ma(k)) > 1 || Math.abs(k.vpravo - ma(k)) > 1);
     assert.deepEqual(spatne, [], `karty mimo okraj ${OKRAJ} px: ${JSON.stringify(spatne)}`);
     const presah = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     assert.ok(presah <= 0, `stránka přetéká o ${presah} px`);
@@ -87,7 +89,7 @@ const PODLE_VOLBY = {
   dashboard: [".taskToolbarIndicator", ".panel.focus"],
   tasks: [".tc-hero", ".tc-tabs [aria-pressed=true] small"],
   notifications: [".zn-hero", ".zn-tab[aria-selected=true], .zn-tab.is-on, .zn-tab[aria-pressed=true]", ".zn-unread-dot"],
-  "quick-todos": [".qq-hero", ".qq-capture button", ".qq-tabs [aria-pressed=true]"],
+  "quick-todos": [".qq-hero", ".qq-add", ".qq-tabs [aria-pressed=true]"],
   "user-profile": [".ws-tab.active span"],
   "workspace-settings": [".ws-tab.active span"],
 };
