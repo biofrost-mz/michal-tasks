@@ -9,7 +9,6 @@ import {
 } from "react";
 import {
   SETTINGS_KEY,
-  APPEARANCE_PILOT,
   readProfile,
   resolveSettings,
   persistSettings,
@@ -55,12 +54,7 @@ function applySettings(settings, dk) {
     root.dataset.uiPattern = settings.pattern;
     root.style.setProperty("--ui-intensity", String(settings.intensity / 100));
     root.style.setProperty("--ui-size", String(settings.size / 100));
-    if (
-      import.meta.env.DEV ||
-      import.meta.env.VITE_APPEARANCE_PILOT === "true"
-    ) {
-      void import("../design/surfaces.css");
-    }
+    void import("../design/surfaces.css");
   } else {
     delete root.dataset.uiMaterial;
     delete root.dataset.uiBackground;
@@ -71,18 +65,13 @@ function applySettings(settings, dk) {
   if (settings.font === "original") delete root.dataset.uiFont;
   else {
     root.dataset.uiFont = settings.font;
-    if (
-      import.meta.env.DEV ||
-      import.meta.env.VITE_APPEARANCE_PILOT === "true"
-    ) {
-      void import("../design/fonts.css");
-    }
+    void import("../design/fonts.css");
   }
 }
 
 export function useUiPreferences(
   userId,
-  { key = SETTINGS_KEY, pilot = APPEARANCE_PILOT, onLoad } = {},
+  { key = SETTINGS_KEY, pilot = true, onLoad } = {},
 ) {
   const [profile, setProfile] = useState({ status: "loading", raw: null });
   const serial = useRef({ id: 0 });

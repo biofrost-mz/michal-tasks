@@ -25,16 +25,15 @@ try {
     executablePath:
       process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
   });
-  for (const [width, legacy] of process.env.DETAIL_WIDTH
-    ? [[Number(process.env.DETAIL_WIDTH), false]]
+  for (const width of process.env.DETAIL_WIDTH
+    ? [Number(process.env.DETAIL_WIDTH)]
     : [
-        [1440, false],
-        [1024, false],
-        [768, false],
-        [390, false],
-        [320, false],
-        [375, false],
-        [1440, true],
+        1440,
+        1024,
+        768,
+        390,
+        320,
+        375,
       ]) {
     const context = await browser.newContext({
       viewport: { width, height: 900 },
@@ -60,7 +59,7 @@ try {
     page.setDefaultTimeout(6000);
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
-    await page.goto(origin + (legacy ? "/?nav=0#tasks" : "/#tasks"), {
+    await page.goto(origin + "/#tasks", {
       waitUntil: "domcontentloaded",
       timeout: 90000,
     });
@@ -68,7 +67,7 @@ try {
     const snap = async (mode) => {
       await page.evaluate(() => document.fonts.ready);
       await page.screenshot({
-        path: dir + "/" + mode + width + (legacy ? "-legacy" : "") + ".png",
+        path: dir + "/" + mode + width + ".png",
       });
       assert(
         await page.evaluate(
@@ -127,7 +126,7 @@ try {
       await sheet.getByText("Prověřit starou fotobanku").waitFor();
       await click("Dokončit");
       await root.getByText("Revize dokončena").waitFor();
-      if (width === 1440 && !legacy) {
+      if (width === 1440) {
         await click("Zavřít");
         await root.waitFor({ state: "detached" });
         await open();
@@ -147,7 +146,7 @@ try {
         .waitFor();
       assert.equal((await writes()).at(-1).patch.status, "todo");
       assert.equal((await writes()).length, 6);
-      if (width === 1440 && !legacy) {
+      if (width === 1440) {
         assert(
           (await writes()).every((w) => w.filters.workspace_id === "ws-a"),
         );
@@ -175,7 +174,7 @@ try {
       }
     }
     assert.deepEqual(errors, []);
-    console.log(width, legacy ? "legacy" : "pilot", "OK");
+    console.log(width, "OK");
     await context.close();
   }
 } finally {

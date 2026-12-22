@@ -808,12 +808,6 @@
 .td-sheet .zt-body .detail-sect > .detail-h:first-child {
   display: none;
 }
-.td-sheet .zt-body .td-description > .detail-h:first-child {
-  display: flex;
-  margin-bottom: 10px;
-  font-family: var(--zt-font);
-  font-size: var(--zf-2);
-}
 .td-sheet .zt-body .detail-input {
   width: 100%;
   min-width: 0;
@@ -897,47 +891,8 @@
 .td-choice-row > span:not(.td-tag-dot) {
   flex: 1;
 }
-.td-choice-check {
-  color: var(--zt-action);
-  flex-shrink: 0;
-}
-.td-choice-row[data-status] .td-choice-check,
-.td-choice-row[data-priority] .td-choice-check {
-  color: var(--semantic);
-}
 .td-choice-row.is-danger,
 .td-choice-row.is-danger svg {
-  color: var(--zt-danger);
-}
-
-/* Due date sheet */
-.td-due-sheet {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.td-due-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.td-due-chip {
-  min-height: 36px;
-  padding: 0 14px;
-  border-radius: var(--zr-full);
-  border: 1px solid var(--zt-line);
-  background: var(--zt-quiet);
-  color: var(--zt-text);
-  font: inherit;
-  font-size: var(--zf-2);
-  font-weight: 600;
-  cursor: pointer;
-}
-.td-due-chip:hover {
-  border-color: var(--zt-action);
-  color: var(--zt-action);
-}
-.td-due-chip.is-clear {
   color: var(--zt-danger);
 }
 
@@ -1085,8 +1040,7 @@
 }
 
 /* Upravit popis & Připomínka sheets */
-.td-desc-sheet,
-.td-reminder-sheet {
+.td-desc-sheet {
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -1153,10 +1107,6 @@
 .td-link-btn.is-danger {
   color: var(--zt-danger);
 }
-.td-choice-row-icon {
-  color: var(--zt-action);
-  flex-shrink: 0;
-}
 .td-choice-row.is-active-outline {
   background: color-mix(in srgb, var(--zt-text) 6%, transparent);
   border: 1px solid color-mix(in srgb, var(--zt-line) 90%, rgba(255, 255, 255, 0.14));
@@ -1185,37 +1135,6 @@
 [data-zt][data-mode="dark"] .td-detail input[type="datetime-local"]::-webkit-calendar-picker-indicator {
   filter: invert(1) brightness(1.85);
   opacity: 0.92;
-}
-.td-date-picker-wrap {
-  display: flex;
-  cursor: pointer;
-  align-items: center;
-  gap: 10px;
-  padding: 2px 12px;
-  border-radius: var(--zr-3);
-  border: 1px solid var(--zt-line);
-  background: color-mix(in srgb, var(--zt-canvas) 65%, transparent);
-}
-.td-date-picker-wrap:focus-within {
-  border-color: var(--zt-action);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--zt-action) 18%, transparent);
-}
-.td-date-picker-wrap > svg {
-  color: var(--zt-text);
-  flex-shrink: 0;
-  opacity: 0.9;
-}
-.td-date-picker-wrap input[type="date"] {
-  flex: 1;
-  min-height: 44px;
-  border: 0 !important;
-  background: transparent !important;
-  padding: 0 !important;
-  color: var(--zt-text);
-  font: inherit;
-  font-size: var(--zf-3);
-  font-weight: 600;
-  outline: none;
 }
 
 /* ── Čekání sheet (zentero-ukoly preview) ── */
@@ -1547,24 +1466,6 @@
   color: var(--zt-action);
 }
 
-/* ── Due sheet quick options first ── */
-.td-due-quick-row {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-.td-due-quick-row .td-due-chip {
-  min-height: 44px;
-  border-radius: var(--zr-2);
-  text-align: center;
-}
-.td-due-other-label {
-  font-size: var(--zf-2);
-  font-weight: 650;
-  color: var(--zt-muted);
-  margin-top: 2px;
-}
-
 /* ── NotesMiniList inline title creation ── */
 .td-note-create {
   display: flex;
@@ -1669,33 +1570,6 @@
   display: grid;
   gap: 12px;
 }
-.td-people-chips {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.td-people-chips button,
-.td-suggestions button {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  border: 1px solid var(--zt-line);
-  padding: 7px 10px;
-  background: var(--zt-quiet);
-  color: var(--zt-text);
-  border-radius: var(--zr-1);
-  font: inherit;
-  font-size: var(--zf-2);
-  cursor: pointer;
-}
-.td-suggestions {
-  display: grid;
-  gap: 5px;
-}
-.td-suggestions button {
-  justify-content: space-between;
-  text-align: left;
-}
 .td-estimate-dial {
   display: flex;
   align-items: center;
@@ -1775,12 +1649,6 @@
 }
 .td-design .td-detail .tag::before {
   display: none;
-}
-.td-design .td-description [title="Klikni pro editaci"] {
-  border: 0 !important;
-  background: transparent !important;
-  padding: 0 !important;
-  min-height: 0 !important;
 }
 
 /* Mobile PWA full-height sheet */

@@ -368,18 +368,6 @@ try {
     ok(`${width}: po přepnutí prostoru hledání ani nedávné neukazují data původního prostoru`);
     await page.keyboard.press("Escape");
     await pal.waitFor({ state: "detached" });
-    if (width === 390) {
-      await page.goto(origin + "/?nav=0#dashboard");
-      await page.locator(".mobile-nav-surface").waitFor();
-      assert.equal(await page.locator(".zs-dock").count(), 0);
-      const legacy = await page.evaluate(() => {
-        document.documentElement.classList.add("pwa-standalone");
-        const cs = getComputedStyle(document.documentElement);
-        return { height: cs.getPropertyValue("--nav-tabs-height").trim(), side: cs.getPropertyValue("--nav-side-gap").trim() };
-      });
-      assert.deepEqual(legacy, { height: "52px", side: "0px" });
-      ok("390: nouzový starý obal zachovává původní PWA rozměry");
-    }
     await context.close();
   }
   assert.deepEqual(errors, [], "chyby v konzoli:\n" + errors.join("\n"));

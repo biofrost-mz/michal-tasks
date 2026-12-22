@@ -50,16 +50,15 @@ try {
     executablePath:
       process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
   });
-  for (const [width, legacy] of process.env.DETAIL_WIDTH
-    ? [[Number(process.env.DETAIL_WIDTH), false]]
+  for (const width of process.env.DETAIL_WIDTH
+    ? [Number(process.env.DETAIL_WIDTH)]
     : [
-        [1440, false],
-        [1024, false],
-        [768, false],
-        [390, false],
-        [320, false],
-        [375, false],
-        [1440, true],
+        1440,
+        1024,
+        768,
+        390,
+        320,
+        375,
       ]) {
     const context = await browser.newContext({
       viewport: { width, height: 900 },
@@ -88,7 +87,7 @@ try {
       "pageerror",
       (e) => console.error(e.message) || errors.push(e.message),
     );
-    await page.goto(origin + (legacy ? "/?nav=0#dashboard" : "/#dashboard"), {
+    await page.goto(origin + "/#dashboard", {
       waitUntil: "domcontentloaded",
       timeout: 90000,
     });
@@ -98,7 +97,7 @@ try {
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(300);
       await page.screenshot({
-        path: dir + "/" + mode + width + (legacy ? "-legacy" : "") + ".png",
+        path: dir + "/" + mode + width + ".png",
       });
       assert(
         await page.evaluate(
@@ -157,8 +156,8 @@ try {
     assert((await meta.boundingBox()).width > 76, "Project metadata must not inherit square icon width");
     assert((await meta.locator(".metaValue").boundingBox()).height < 25, "Long project name must remain on one line");
     assert((await task.boundingBox()).height < 190, "Task metadata must not stack into vertical text");
-    await toolbar.screenshot({path: dir + "/task-toolbar" + width + (legacy ? "-legacy" : "") + ".png"});
-    await task.screenshot({path: dir + "/task-row" + width + (legacy ? "-legacy" : "") + ".png"});
+    await toolbar.screenshot({path: dir + "/task-toolbar" + width + ".png"});
+    await task.screenshot({path: dir + "/task-row" + width + ".png"});
     const headingBox = await heading.boundingBox();
     const sortBox = await sortButton.boundingBox();
     const filterBox = await filterButton.boundingBox();
@@ -270,7 +269,7 @@ try {
       assert.equal(await root.locator(".quick").count(), 0);
       assert.equal(await page.evaluate(() => window.writes.length), 0);
     }
-    if (width === 1440 && !legacy) {
+    if (width === 1440) {
       await click(/Série/);
       await modal.locator(".weekChart").waitFor();
       await snap("activity");
@@ -358,12 +357,9 @@ try {
         .click();
       await root.getByText("Koupit mléko", { exact: true }).first().waitFor();
       assert.equal(await root.getByText(/Mobilní verze/).count(), 0);
-      await page.goto(origin + "/?dashboard=0#dashboard");
-      await page.locator(".dashboard-content").waitFor({ timeout: 20000 });
-      assert.equal(await root.count(), 0);
     }
     assert.deepEqual(errors, []);
-    console.log(width, legacy ? "legacy" : "pilot", "OK");
+    console.log(width, "OK");
     await context.close();
   }
 } finally {

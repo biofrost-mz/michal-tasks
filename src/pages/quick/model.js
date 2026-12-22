@@ -1,5 +1,3 @@
-export const quickPilot = import.meta.env.VITE_QUICK_PILOT === "true" ||
-  (import.meta.env.DEV && import.meta.env.VITE_QUICK_PILOT !== "false" && new URLSearchParams(globalThis.location?.search).get("quick") !== "0");
 
 export const fold = (value = "") => String(value ?? "").toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 export function localDay(offset = 0, base = new Date()) {

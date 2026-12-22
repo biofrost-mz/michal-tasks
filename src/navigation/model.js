@@ -21,20 +21,14 @@ export const NAV_SECONDARY = [
   { id: "admin", label: "Administrace", short: "Admin", icon: "shield", admin: true },
 ];
 
-/** Na mobilu 4 sekce v liště, zbytek ve „Více“. */
-export const MOBILE_BAR = ["dashboard", "quick-todos", "tasks", "projects"];
 
 const ALL = [...NAV_SECTIONS, ...NAV_SECONDARY];
-const BY_ID = new Map(ALL.map((t) => [t.id, t]));
 export const PAGE_LABELS = {
   ...Object.fromEntries(ALL.map((t) => [t.id, t.label])),
   "project-detail": "Detail projektu",
   "admin-users": "Uživatelé",
 };
 
-export function navTarget(id) {
-  return BY_ID.get(id) || null;
-}
 
 /** Cíle viditelné pro uživatele (administrace jen systémovému správci). */
 export function visibleTargets({ isSystemAdmin = false } = {}) {

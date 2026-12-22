@@ -7,11 +7,6 @@ import {
   reminders,
 } from "./workCalendar.js";
 
-export const workspacePilot =
-  import.meta.env.VITE_WORKSPACE_PILOT === "true" ||
-  (import.meta.env.DEV &&
-    import.meta.env.VITE_WORKSPACE_PILOT !== "false" &&
-    new URLSearchParams(globalThis.location?.search).get("workspace") !== "0");
 export const deadlines = {
   "": "Bez termínu",
   0: "Dnes",
@@ -212,7 +207,7 @@ export async function writeSpace(key, base, next) {
     return "error";
   }
 }
-export function useSpaceSettings(userId, spaceId, enabled = workspacePilot) {
+export function useSpaceSettings(userId, spaceId, enabled = true) {
   const key = enabled ? keyFor(userId, spaceId) : null;
   const snapshot = useSyncExternalStore(
     subscribe,

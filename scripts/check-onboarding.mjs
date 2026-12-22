@@ -190,14 +190,13 @@ try {
 
   // 4b) Úplně prázdný prostor: jen uvítání přehledu, bez druhé karty
   {
-    // Původní Přehled (?dashboard=0) má uvítání „Pojďme to rozjet“, nový Přehled (etapa 6) „Začít s přehledem“.
-    for (const [query, welcome] of [["?dashboard=0", "Pojďme to rozjet"], ["", "Začít s přehledem"]]) {
-      const { context, page } = await open(SIZES[0], { onboardedAt: new Date(Date.now() - DAY).toISOString(), empty: true }, { query });
-      await page.getByText(welcome).first().waitFor();
+    {
+      const { context, page } = await open(SIZES[0], { onboardedAt: new Date(Date.now() - DAY).toISOString(), empty: true });
+      await page.getByText("Začít s přehledem").first().waitFor();
       assert.equal(await page.locator(".gs-card").count(), 0);
       await context.close();
     }
-    ok("prázdný prostor nemá dvě uvítání najednou (původní i nový Přehled)");
+    ok("prázdný prostor nemá dvě uvítání najednou");
   }
 
   // 4) Existující účet: bez průvodce i bez karty; chyba profilu: bez průvodce

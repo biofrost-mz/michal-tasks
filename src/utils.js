@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { formatDate } from "./locale.js";
 
 // UUID v4 (for Supabase primary keys). Uses crypto.randomUUID when available.
@@ -58,14 +57,6 @@ export function relTime(ts) {
   return formatDate(ts);
 }
 
-// Debounced effect helper (saves)
-export function useDebouncedEffect(effect, deps, delay = 350) {
-  useEffect(() => {
-    const id = setTimeout(() => effect(), delay);
-    return () => clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
-}
 
 // Particle micro-confetti burst animation for satisfying task completions
 export function triggerConfettiBurst(e) {

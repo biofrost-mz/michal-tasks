@@ -394,12 +394,6 @@
   border-color: transparent;
   color: var(--accent);
 }
-.zp-ui .tray {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 14px;
-}
 .zp-ui .wide {
   padding: 12px;
   width: 100%;
@@ -489,9 +483,6 @@
   font-size: var(--zf-2);
 }
 @container (max-width: 980px) {
-  .zp-ui .tray {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .zp-ui .toolbar {
     flex-wrap: wrap;
     gap: 9px;
@@ -549,9 +540,6 @@
   }
   .zp-ui .badge {
     display: none;
-  }
-  .zp-ui .tray {
-    grid-template-columns: 100%;
   }
   .zp-ui .inbox {
     padding: 12px;
@@ -1013,14 +1001,6 @@
   .zp-ui .pair {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-
-.zp-ui .start-plan {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 6px;
-  margin-block: 12px;
 }
 .zp-ui input[type="date"]::-webkit-calendar-picker-indicator {
   filter: none;

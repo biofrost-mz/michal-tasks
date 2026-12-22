@@ -9,25 +9,18 @@
 .qq-root .tcard-meta .due.qq-late {color:var(--danger,#dc4159)}
 .qq-root .qq-description {display:inline-flex;align-items:center;gap:4px;max-width:100%;overflow-wrap:anywhere;}
 .qq-tag { display:inline-flex; align-items:center; padding:3px 8px; border-radius:var(--zr-1); color:var(--accent); background:var(--accent-soft); font-size:var(--zf-1); font-weight:600; overflow-wrap:anywhere; max-width:100%; }
-.qq-preview,.qq-filters {display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap;}
+.qq-preview {display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap;}
 .qq-preview {font-size:var(--zf-2);color:var(--text-3);justify-content:space-between;}
 .qq-preview button,.qq-shortcuts-btn {background:transparent;border:0;color:var(--accent);cursor:pointer;font:inherit;}
 .qq-shortcuts-btn {display:flex;align-items:center;gap:8px;padding:14px 2px;font-size:var(--zf-2);color:var(--text-3)}
-.qq-filters>* {flex:1;min-width:0}
 .qq-search {margin-bottom:12px;width:100%}
 .qq-panel {display:grid;gap:14px;min-width:0;}
 .qq-panel textarea {width:100%;resize:vertical;}
 .qq-panel .zt-segments {font-size:var(--zf-2);}
-.qq-shortcut {display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border-soft);min-width:0;}
-.qq-shortcut>span {flex:1;min-width:0;overflow-wrap:anywhere;}
-.qq-shortcut strong,.qq-shortcut small {display:block;}
-.qq-shortcut small {color:var(--text-3);font-size:var(--zf-2);}
-.qq-shortcut button[aria-pressed=true] {color:#b9890d;}
 .qq-danger {color:var(--danger,#dc4159)!important;}
 .qq-settings {display:flex;align-items:center;gap:12px;padding:12px;background:var(--bg-2);border-radius:var(--zr-2);}
 .qq-settings .zt-field {flex:1;min-width:0;}
 .qq-panel-empty {display:grid;justify-items:center;gap:10px;padding:25px;text-align:center;color:var(--text-3);}
-.qq-actions {display:flex;justify-content:flex-end;gap:8px;}
 @media (max-width:600px) {
  .qq-tabs button {padding:9px 7px;font-size:var(--zf-2);}
  .qq-toolbar {gap:5px;}
@@ -227,27 +220,6 @@
 .qq-qp-chip.is-active {
   border-color: color-mix(in srgb, var(--zt-action) 65%, transparent);
   background: color-mix(in srgb, var(--zt-action) 16%, var(--zt-quiet));
-}
-.qq-qp-submit {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: var(--zr-2);
-  background: var(--zt-action);
-  color: var(--zt-on-action);
-  font: inherit;
-  font-size: var(--zf-2);
-  font-weight: 700;
-  cursor: pointer;
-  transition: opacity 140ms ease, transform 140ms ease;
-}
-.qq-qp-submit:disabled {
-  background: color-mix(in srgb, var(--zt-text) 14%, var(--zt-quiet));
-  color: var(--zt-muted);
-  cursor: default;
 }
 .qq-qp-hint {
   margin: -4px 0 0;
@@ -505,7 +477,6 @@
 .qq-design .qq-preview-item svg {color:var(--zt-success);flex:none;margin-top:2px}
 .qq-design .qq-preview-item span {min-width:0}
 .qq-design .qq-preview-item small {display:block;color:var(--zt-muted);font-size:var(--zf-1)}
-.qq-design .qq-edit-composer {display:grid;gap:10px}
 .qq-design .qq-primary-pill,.qq-design .qq-ghost-btn {border-radius:var(--zr-2);min-height:40px}
 .qq-design .qq-primary-pill {display:inline-flex;align-items:center;justify-content:center;gap:7px}
 .qq-design .qq-primary-pill:disabled {background:var(--zt-quiet);color:var(--zt-muted);opacity:1}

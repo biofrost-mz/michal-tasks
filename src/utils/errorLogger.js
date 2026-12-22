@@ -68,10 +68,3 @@ export function simulateError() {
   }, 10);
 }
 
-export function simulatePromiseRejection() {
-  new Promise((_, reject) => {
-    setTimeout(() => {
-      reject(new Error("Testovací selhání asynchronní operace (Promise Rejection)!"));
-    }, 10);
-  });
-}

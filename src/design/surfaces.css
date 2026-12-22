@@ -110,12 +110,3 @@
     --paper-opacity: 100%;
   }
 }
-:root[data-ui-material] .tb {
-  background: color-mix(
-    in srgb,
-    var(--surface) var(--paper-opacity),
-    transparent
-  );
-  backdrop-filter: var(--paper-blur);
-  -webkit-backdrop-filter: var(--paper-blur);
-}

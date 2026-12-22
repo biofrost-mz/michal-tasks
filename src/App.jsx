@@ -1,4 +1,3 @@
-import { openNewTask } from "./components/quickadd/openQuickAdd.js";
 import { tagsTitle } from "./context/tagPilot.js";
 import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useApp, AppProvider } from "./context/AppContext.jsx";
@@ -18,7 +17,6 @@ import { useOnline } from "./boot/useOnline.js";
 import { applyDocumentMetadata } from "./appMeta.js";
 import { useEdgeSwipe } from "./hooks/useEdgeSwipe.js";
 import "./styles/atlas-shell.css";
-import { navPilot } from "./shell/navPilot.js";
 import ShellSidebar from "./shell/Sidebar.jsx";
 import ShellTopBar from "./shell/TopBar.jsx";
 import ShellMobileTop from "./shell/MobileTop.jsx";
@@ -49,12 +47,8 @@ const loadTaskDrawer = () => import("./components/TaskDrawer.jsx");
 const TaskDrawer = lazy(loadTaskDrawer);
 const loadSearch = () => import("./shell/SearchPalette.jsx");
 const SearchPalette = lazy(loadSearch);
-const CommandPalette = lazy(() => import("./components/CommandPalette.jsx"));
 const ShortcutHelper = lazy(() => import("./components/ShortcutHelper.jsx"));
 const WhatsNew = lazy(() => import("./boot/WhatsNew.jsx"));
-const MobileNav = lazy(() => import("./layout/MobileNav.jsx"));
-const AtlasSidebar = lazy(() => import("./layout/atlas/AtlasSidebar.jsx"));
-const AtlasTopBar = lazy(() => import("./layout/atlas/AtlasTopBar.jsx"));
 const NotificationsPage = lazy(() => import("./shell/NotificationsPage.jsx"));
 
 // Offline lišta (etapa 7): říká, z kdy jsou zobrazená data. Úkoly a Rychlý seznam jdou měnit dál (src/offline).
@@ -85,30 +79,6 @@ function AppErrorReporter() {
   }, [errorQueue, toast, clearErrors]);
 
   return null;
-}
-
-
-function MobileFAB() {
-  const { page, setPage } = useApp();
-  const [fabHint, setFabHint] = useState(false);
-
-  useEffect(() => {
-    if (sessionStorage.getItem("mt:fab-hint-shown")) return;
-    const timer = setTimeout(() => {
-      setFabHint(true);
-      sessionStorage.setItem("mt:fab-hint-shown", "1");
-      setTimeout(() => setFabHint(false), 2400);
-    }, 2000);
-    return () => clearTimeout(timer);
-  }, []);
-
-  const openTaskModal = () => openNewTask(setPage, page);
-
-  return (
-    <button className={`fab${fabHint ? " fab-hint" : ""}`} onClick={openTaskModal} aria-label="Nový úkol">
-      <Icon name="plus" size={28} color="currentColor" strokeWidth={2.5} />
-    </button>
-  );
 }
 
 function PageTransition({ pageKey, children }) {
@@ -220,7 +190,7 @@ function usePullToRefresh(enabled, onRefresh) {
 }
 
 function AppShell() {
-  const { dk, setDk, isMobile, page, setPage, taskDetail, cmdOpen, setCmdOpen, isSystemAdmin, systemAdminKnown, loaded, loadError, activeWorkspaceId, logout, onboarding, tasks, setTaskDetail, refetchAll, refreshSilently, popUndo, userId, canEditContent } = useApp();
+  const { dk, isMobile, page, setPage, taskDetail, cmdOpen, setCmdOpen, isSystemAdmin, systemAdminKnown, loaded, loadError, activeWorkspaceId, logout, onboarding, tasks, setTaskDetail, refetchAll, refreshSilently, popUndo, userId, canEditContent } = useApp();
 
   const handleSwipeLeft = useCallback(() => {
     if (!isMobile) return;
@@ -302,7 +272,6 @@ function AppShell() {
     }
   }, []);
 
-
   // Bez načteného prostoru (nepovedený start) se po připojení spustí plné načtení.
   // Detail úkolu a hledání se připraví hned po startu, aby se otevíraly bez čekání.
   useEffect(() => {
@@ -316,7 +285,6 @@ function AppShell() {
   const gPressedRef = useRef(false);
   const gTimerRef = useRef(null);
   const [gHint, setGHint] = useState(false);
-  const hideMobileFab = page === "workspace-settings" || page === "user-profile" || page === "admin";
 
   useEffect(() => {
     const handler = () => setShortcutsOpen(true);
@@ -364,7 +332,7 @@ function AppShell() {
       setPage("dashboard");
     }
     // Stránky nového obalu bez pilota nemají co ukázat.
-    if (!navPilot && (page === "notifications" || page === "team")) setPage("dashboard");
+
   }, [page, isSystemAdmin, systemAdminKnown, setPage]);
 
   useEffect(() => {
@@ -373,12 +341,12 @@ function AppShell() {
       const editable = e.target.isContentEditable;
 
       // ⌘K / Ctrl+K otevře nebo zavře hledání odkudkoli (i z pole); „/“ mimo psaní.
-      if (navPilot && (e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "k") {
+      if (e.metaKey || e.ctrlKey && !e.altKey && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setCmdOpen((v) => !v);
         return;
       }
-      if (navPilot && e.key === "/" && !e.shiftKey && !e.metaKey && !e.ctrlKey && tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT" && !editable && !cmdOpen) {
+      if (e.key === "/" && !e.shiftKey && !e.metaKey && !e.ctrlKey && tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT" && !editable && !cmdOpen) {
         e.preventDefault();
         setCmdOpen(true);
         return;
@@ -404,7 +372,7 @@ function AppShell() {
         gPressedRef.current = false;
         setGHint(false);
         clearTimeout(gTimerRef.current);
-        const pilotTarget = navPilot ? goTarget(e.key) : null;
+        const pilotTarget = goTarget(e.key);
         if (pilotTarget) {
           e.preventDefault();
           if (pilotTarget !== "admin" || isSystemAdmin) setPage(pilotTarget);
@@ -451,7 +419,6 @@ function AppShell() {
         }, 800);
         return;
       }
-
 
       if (e.key === "Escape" && shortcutsOpen) {
         e.preventDefault();
@@ -548,7 +515,7 @@ function AppShell() {
         /* Lišta nového obalu: řádek 44 px, pod ním bezpečná oblast (aspoň 16 px).
            Původní PWA nastavení zůstává pro ?nav=0; 100dvh a neprůhledný
            kořen PWA nadále chrání oblast okolo systémového Home Indikátoru. */
-        ${navPilot ? `
+        ${`
           @media (max-width: 767px) {
             :root, html.pwa-standalone {
               --nav-tabs-height: 44px;
@@ -561,7 +528,7 @@ function AppShell() {
               --nav-item-padding-bottom: 0px;
             }
           }
-        ` : ""}
+        `}
         *{margin:0;padding:0;box-sizing:border-box}
         html,body,#root{width:100%;min-height:100%;margin:0;padding:0}
         html{overscroll-behavior-x:none;overflow-x:hidden}
@@ -614,7 +581,7 @@ function AppShell() {
         }}>
           <kbd style={{ background: "var(--input)", border: "1px solid var(--border)", borderRadius: 5, padding: "1px 7px", fontFamily: "var(--mono)", fontSize: 12, color: "var(--text)" }}>g</kbd>
           <span>pak</span>
-          {(navPilot ? [...NAV_SECTIONS, ...NAV_SECONDARY].filter((t) => t.go && (!t.admin || isSystemAdmin)).map((t) => [t.go, t.label]) : [["h","Přehled"],["t","Úkoly"],["q","Rychlý seznam"],["j","Projekty"],["n","Poznámky"],["p","Plán"]]).map(([k, label]) => (
+          {([...NAV_SECTIONS, ...NAV_SECONDARY].filter((t) => t.go && (!t.admin || isSystemAdmin)).map((t) => [t.go, t.label])).map(([k, label]) => (
             <span key={k} style={{ display: "flex", alignItems: "center", gap: 4 }}>
               <kbd style={{ background: "var(--input)", border: "1px solid var(--border)", borderRadius: 5, padding: "1px 7px", fontFamily: "var(--mono)", fontSize: 12, color: "var(--accent)" }}>{k}</kbd>
               <span style={{ fontSize: 12, color: "var(--text-3)" }}>{label}</span>
@@ -630,53 +597,15 @@ function AppShell() {
           <OnboardingWizard />
         </Suspense>
       )}
-      {!isMobile && !navPilot && <button
-        className="shortcuts-fab"
-        onClick={() => window.dispatchEvent(new CustomEvent("openShortcuts"))}
-        title="Klávesové zkratky"
-        aria-label="Klávesové zkratky"
-      >
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <rect x="2" y="5" width="20" height="14" rx="2" />
-          <path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M8 13h.01M12 13h.01M16 13h.01M6 17h4M14 17h4" />
-        </svg>
-      </button>}
 
-      <div className={isMobile ? "mobile-app-container" : `app app-shell ${navPilot ? "zs-app " : ""}${collapsed ? "collapsed" : ""}`} style={isMobile ? { display: "flex", flexDirection: "column", width: "100%", height: "100%", overflow: "hidden", position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } : undefined}>
+      <div className={isMobile ? "mobile-app-container" : `app app-shell ${"zs-app "}${collapsed ? "collapsed" : ""}`} style={isMobile ? { display: "flex", flexDirection: "column", width: "100%", height: "100%", overflow: "hidden", position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } : undefined}>
         {!isMobile && <div className="shell-ambient" aria-hidden="true" />}
         {!isMobile && <div className="shell-grain" aria-hidden="true" />}
-        {!isMobile && (navPilot
-          ? <ShellSidebar collapsed={collapsed} setCollapsed={setCollapsed} navigate={shellNavigate} />
-          : <Suspense fallback={null}><AtlasSidebar collapsed={collapsed} setCollapsed={setCollapsed} /></Suspense>)}
+        {!isMobile && (<ShellSidebar collapsed={collapsed} setCollapsed={setCollapsed} navigate={shellNavigate} />)}
         <div className={isMobile ? "mobile-main-container" : "main-column"} style={isMobile ? { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", overflow: "hidden", height: "100%" } : undefined}>
-          {!isMobile && (navPilot ? <ShellTopBar navigate={shellNavigate} /> : <Suspense fallback={null}><AtlasTopBar /></Suspense>)}
-          {isMobile && navPilot && <ShellMobileTop navigate={shellNavigate} />}
-          {isMobile && !navPilot && (() => {
-            const now = new Date();
-            const days = ["Ne", "Po", "Út", "St", "Čt", "Pá", "So"];
-            const months = ["ledna", "února", "března", "dubna", "května", "června", "července", "srpna", "září", "října", "listopadu", "prosince"];
-            const dayLabel = `${days[now.getDay()]} ${now.getDate()}. ${months[now.getMonth()]}`;
-            return (
-              <div className="mob-topbar" onClick={() => {
-                if (page === "dashboard") {
-                  document.querySelector("main")?.scrollTo({ top: 0, behavior: "smooth" });
-                } else {
-                  setPage("dashboard");
-                }
-              }}>
-                <span className="mob-topbar-brand">Zen<span>tero</span></span>
-                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  <span style={{ fontSize: 12, color: "var(--text-3)", fontFamily: "var(--font-ui)", fontWeight: 500 }}>{dayLabel}</span>
-                  <button
-                    onClick={(e) => { e.stopPropagation(); setCmdOpen(true); }}
-                    style={{ background: "none", border: "none", padding: "4px", display: "flex", alignItems: "center", color: "var(--text-3)", cursor: "pointer" }}
-                  >
-                    <Icon name="search" size={17} color="var(--text-3)" strokeWidth={1.75} />
-                  </button>
-                </div>
-              </div>
-            );
-          })()}
+          {!isMobile && (<ShellTopBar navigate={shellNavigate} />)}
+          {isMobile && <ShellMobileTop navigate={shellNavigate} />}
+
           {isMobile && pullY > 0 && (
             <div style={{
               position: "fixed",
@@ -732,7 +661,7 @@ function AppShell() {
                   {page === "tags" && <PageErrorBoundary label={tagsTitle}><TagsPage /></PageErrorBoundary>}
                   {page === "notes" && <PageErrorBoundary label="Poznámky"><NotesPage /></PageErrorBoundary>}
                   {page === "workspace-settings" && <PageErrorBoundary label="Nastavení"><WorkspaceSettingsPage initialTab="workspace" /></PageErrorBoundary>}
-                  {page === "notifications" && navPilot && <PageErrorBoundary label="Upozornění"><NotificationsPage /></PageErrorBoundary>}
+                  {page === "notifications" && <PageErrorBoundary label="Upozornění"><NotificationsPage /></PageErrorBoundary>}
                   {page === "team" && <PageErrorBoundary label="Tým"><WorkspaceSettingsPage initialTab="members" /></PageErrorBoundary>}
                   {page === "user-profile" && <PageErrorBoundary label="Nastavení"><WorkspaceSettingsPage initialTab="account" /></PageErrorBoundary>}
                   {page === "quick-todos" && <PageErrorBoundary label="Rychlý seznam"><QuickTodosPage /></PageErrorBoundary>}
@@ -772,7 +701,7 @@ function AppShell() {
                       {page === "tags" && <PageErrorBoundary label={tagsTitle}><TagsPage /></PageErrorBoundary>}
                       {page === "notes" && <PageErrorBoundary label="Poznámky"><NotesPage /></PageErrorBoundary>}
                       {page === "workspace-settings" && <PageErrorBoundary label="Nastavení"><WorkspaceSettingsPage initialTab="workspace" /></PageErrorBoundary>}
-                      {page === "notifications" && navPilot && <PageErrorBoundary label="Upozornění"><NotificationsPage /></PageErrorBoundary>}
+                      {page === "notifications" && <PageErrorBoundary label="Upozornění"><NotificationsPage /></PageErrorBoundary>}
                       {page === "team" && <PageErrorBoundary label="Tým"><WorkspaceSettingsPage initialTab="members" /></PageErrorBoundary>}
                       {page === "user-profile" && <PageErrorBoundary label="Nastavení"><WorkspaceSettingsPage initialTab="account" /></PageErrorBoundary>}
                       {page === "quick-todos" && <PageErrorBoundary label="Rychlý seznam"><QuickTodosPage /></PageErrorBoundary>}
@@ -795,7 +724,7 @@ function AppShell() {
           {cmdOpen && (
             <ErrorBoundary inline label="Command palette">
               <Suspense fallback={null}>
-                {navPilot ? <SearchPalette onClose={() => setCmdOpen(false)} /> : <CommandPalette onClose={() => setCmdOpen(false)} />}
+                <SearchPalette onClose={() => setCmdOpen(false)} />
               </Suspense>
             </ErrorBoundary>
           )}
@@ -818,10 +747,8 @@ function AppShell() {
             </Suspense>
           )}
         </div>
-        {isMobile && splashDone && !navPilot && !hideMobileFab && canEditContent && <MobileFAB />}
-        {isMobile && splashDone && (navPilot
-          ? <ShellMobileDock navigate={shellNavigate} />
-          : <Suspense fallback={null}><MobileNav toggleDk={() => setDk(!dk)} /></Suspense>)}
+
+        {isMobile && splashDone && (<ShellMobileDock navigate={shellNavigate} />)}
       </div>
     </>
   );

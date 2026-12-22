@@ -15,21 +15,6 @@
     gap: 6px;
     justify-content: center;
   }
-  .main:has(.ws-appearance) .tb {
-    padding-inline: 16px;
-  }
-  .main:has(.ws-appearance) .tb-crumbs {
-    display: none;
-  }
-  .main:has(.ws-appearance) .tb-center {
-    min-width: 0;
-  }
-  .main:has(.ws-appearance) .tb-search {
-    max-width: 100%;
-  }
-  .main:has(.ws-appearance) .tb-user-name {
-    display: none;
-  }
 }
 
 /* Hlavička je ve všech sekcích stejná: nadpis vlevo, akce vpravo, bez vnějšího rámečku. */

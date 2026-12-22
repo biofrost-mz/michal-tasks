@@ -211,11 +211,6 @@ try {
     await hide();
     await button("Všechny").click();
     await row("Brief").waitFor();
-    if (width === 1440) {
-      await page.goto(origin + "/?tags=0#tags");
-      await page.locator(".tagtable").waitFor();
-      assert.equal(await root.count(), 0);
-    }
     await context.close();
     console.log(width, "OK");
   }

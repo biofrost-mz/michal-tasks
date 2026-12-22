@@ -344,8 +344,7 @@
   background: var(--hero-solid);
   color: #fff;
 }
-.zn-hero > .art,
-.zn-hero-art {
+.zn-hero > .art {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -708,11 +707,6 @@
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-}
-.zn-row-sender {
-  font-size: var(--zf-2);
-  font-weight: 700;
-  color: var(--zn-text);
 }
 .zn-row-subject {
   font-size: var(--zf-4);

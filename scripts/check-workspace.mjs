@@ -244,17 +244,14 @@ try {
         assert.equal(manual.priority, "high");
         assert.equal(manual.assignee_user_id, undefined);
         assert.equal(manual.remind_at, undefined);
-        await page.goto(origin + "/?workspace=0#workspace-settings");
-        await page.getByText("Název workspace", { exact: true }).waitFor();
-        assert.equal(await root.count(), 0);
       }
     }
     if (width === 1024) {
-      await page.goto(origin + "/?workspace=0#workspace-settings");
-      await button("Opustit workspace").click();
-      await page.getByText("Opustit tento prostor?").waitFor();
+      await page.goto(origin + "/#workspace-settings");
+      await button("Opustit prostor").click();
+      await page.getByRole("dialog", { name: "Opustit prostor" }).waitFor();
       await button("Zrušit").click();
-      await button("Opustit workspace").waitFor();
+      await button("Opustit prostor").waitFor();
     }
     await context.close();
     console.log(width, "OK");

@@ -2,7 +2,6 @@ import React from "react";
 import { Hourglass } from "lucide-react";
 import { Button } from "../ui/index.js";
 import Icon from "../Icon.jsx";
-import { taskDetailPilot } from "../tasks/taskPilot.js";
 import { allowed } from "../../context/workspacePreferences.js";
 
 export default function TaskPeopleFollowupSection({
@@ -10,12 +9,10 @@ export default function TaskPeopleFollowupSection({
   canEditContent,
   space,
   waitingForDraft,
-  setWaitingForDraft,
   newCollab,
   setNewCollab,
   onAddCollaborator,
   onRemoveCollaborator,
-  onUpdate,
   onOpenWaitingModal,
   followupTone,
   setFollowupTone,
@@ -29,48 +26,12 @@ export default function TaskPeopleFollowupSection({
 }) {
   return (
     <div className="detail-sect td-people">
-      <div className="detail-h">{taskDetailPilot ? "Lidé a komunikace" : "Lidé & stav čekání"}</div>
-      {taskDetailPilot && (
-        <div className="td-communication">
+      <div className="detail-h">{"Lidé a komunikace"}</div>
+      <div className="td-communication">
           <Button variant="secondary" disabled={!canEditContent} onClick={onOpenWaitingModal}>
             <Hourglass size={16} /> Upravit čekání
           </Button>
         </div>
-      )}
-      {!taskDetailPilot && (
-        <div className="row" style={{ gap: 8, marginBottom: 10 }}>
-          <input
-            className="detail-input"
-            value={waitingForDraft}
-            disabled={!canEditContent}
-            onChange={(e) => setWaitingForDraft(e.target.value)}
-            onBlur={() => {
-              if (!canEditContent) return;
-              const next = waitingForDraft.trim() || null;
-              if (next !== (task.waitingFor ?? null)) onUpdate({ waitingFor: next });
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && canEditContent) {
-                e.preventDefault();
-                const next = waitingForDraft.trim() || null;
-                if (next !== (task.waitingFor ?? null)) onUpdate({ waitingFor: next });
-              }
-            }}
-            placeholder="Čeká na… (např. reakce mailem od Malone)"
-          />
-          {waitingForDraft && canEditContent && (
-            <button
-              type="button"
-              className="btn"
-              onClick={() => { setWaitingForDraft(""); onUpdate({ waitingFor: null }); }}
-              title="Vymazat čekání"
-              style={{ flexShrink: 0 }}
-            >
-              ×
-            </button>
-          )}
-        </div>
-      )}
 
       {(task.collaborators || []).length > 0 && (
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>

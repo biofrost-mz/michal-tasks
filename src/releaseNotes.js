@@ -287,4 +287,3 @@ export const RELEASES = [
   },
 ];
 
-export const latestRelease = RELEASES[0];

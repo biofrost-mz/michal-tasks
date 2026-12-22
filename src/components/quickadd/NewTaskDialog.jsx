@@ -7,7 +7,7 @@ import { Dialog, Field, SegmentedControl, Select } from "../../design/Controls.j
 import { ActionList } from "../../design/Choices.jsx";
 import Button from "../ui/Button.jsx";
 import { priorityOptions, projectOptions } from "../pickers/pickers.jsx";
-import { allowed, workspacePilot } from "../../context/workspacePreferences.js";
+import { allowed } from "../../context/workspacePreferences.js";
 import { StepsField, TaskFields, TitleField } from "../tasks/TaskFields.jsx";
 import "./newtask.css";
 
@@ -77,7 +77,7 @@ export default function NewTaskDialog({ m }) {
   const draftAllowed = allowed(m.space, "draft", form.projectId);
   const stepsAllowed = allowed(m.space, "steps", form.projectId);
   const selectedCount = (m.aiSuggestedTasks || []).filter((t) => t.selected && t.action !== "skip").length;
-  const templates = workspacePilot && m.space.features.templates ? m.space.templates : [];
+  const templates = m.space.features.templates ? m.space.templates : [];
   const hasAi = Object.keys(aiFilled).length > 0;
   const own = { estimateMinutes: m.setEstimateMinutes, recurrence: m.setRecurrence, remindAt: m.setReminder, assignee: m.setAssignee };
   const set = (key, v) => (own[key] ? own[key](v) : editField(key, v));

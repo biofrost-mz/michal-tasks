@@ -31,22 +31,6 @@ export async function fetchProjectChat(projectId, limit = MAX) {
   }));
 }
 
-export async function insertProjectChat({
-  projectId,
-  workspaceId,
-  userId,
-  role,
-  content,
-}) {
-  const { error } = await supabase.from("project_chats").insert({
-    project_id: projectId,
-    workspace_id: workspaceId,
-    owner: userId,
-    role,
-    content,
-  });
-  if (error) throw error;
-}
 
 export async function clearProjectChat(projectId) {
   const remove = (onlyLegacy) => {

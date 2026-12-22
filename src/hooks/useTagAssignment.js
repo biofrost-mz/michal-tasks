@@ -1,7 +1,6 @@
 import { useCallback, useLayoutEffect, useRef } from "react";
 import { useConfirm } from "../components/Confirm.jsx";
 import { useToast } from "../components/Toast.jsx";
-import { tagsPilot } from "../context/tagPilot.js";
 import { keyForTags, readTags, planTagAssignments } from "../context/tagStudio.js";
 
 // Personal tag preferences run only on a deliberate assignment. The existing
@@ -15,7 +14,7 @@ export function useTagAssignment(userId,workspaceId,tags,members=[]) {
     return ()=>{scope.current=null};
   },[userId,workspaceId]);
   return useCallback(async (task,previousIds=[])=>{
-    if(!tagsPilot||!workspaceId)return task;
+    if(!workspaceId)return task;
     const key=keyForTags(userId,workspaceId);
     if(scope.current!==key)return null;
     const plan=planTagAssignments(readTags(key),tags,task,previousIds,members);

@@ -1,5 +1,4 @@
 import { getNoteProjectIds, getNoteTaskIds } from "../../services/noteRelationsService.js";
-export const notesPilot = import.meta.env.VITE_NOTES_PILOT === "true" || (import.meta.env.DEV && import.meta.env.VITE_NOTES_PILOT !== "false" && new URLSearchParams(globalThis.location?.search).get("notes") !== "0");
 export const foldNote = value => String(value ?? "").toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 export function plainNote(html) {
   return String(html || "").replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;/g," ").replace(/\s+/g," ").trim();

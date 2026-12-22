@@ -7,7 +7,6 @@ export const STATUSES = {
 
 export const STATUS_KEYS = Object.keys(STATUSES);
 
-export const STATUS_SHORT = { todo: "To do", doing: "Začít", waiting: "Čekám", done: "Hotovo" };
 
 export const PRIORITIES = {
   low:    { label: "Nízká",   color: "#22c55e", bg: "#22c55e18", icon: "arrow-down"  },
@@ -24,7 +23,6 @@ export const NOTE_STATUSES = {
   archived: { label: "Archiv", color: "#64748b", bg: "#64748b15" },
 };
 
-export const NOTE_STATUS_KEYS = Object.keys(NOTE_STATUSES);
 
 export const PROJ_STATUS = {
   idea:     { label: "Nápad",   color: "#94a3b8" },

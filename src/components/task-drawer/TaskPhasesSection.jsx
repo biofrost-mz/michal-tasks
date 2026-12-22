@@ -1,8 +1,6 @@
 import React, { useState } from "react";
 import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { Button } from "../ui/index.js";
-import Icon from "../Icon.jsx";
-import { taskDetailPilot } from "../tasks/taskPilot.js";
 import { formatDateTime } from "../../locale.js";
 
 export default function TaskPhasesSection({ task, canEditContent, onUpdate, updateTask }) {
@@ -40,7 +38,7 @@ export default function TaskPhasesSection({ task, canEditContent, onUpdate, upda
               }}
             >
               <div style={{ flex: 1 }}>
-                {taskDetailPilot && canEditContent && phaseEdit === ph.id ? (
+                {canEditContent && phaseEdit === ph.id ? (
                   <div className="td-dialog-stack">
                     <textarea className="detail-input" value={phaseText} onChange={(e) => setPhaseText(e.target.value)} rows={2} />
                     <div className="row">
@@ -65,7 +63,7 @@ export default function TaskPhasesSection({ task, canEditContent, onUpdate, upda
                   {formatDateTime(ph.date)}
                 </div>
               </div>
-              {taskDetailPilot && canEditContent && (
+              {canEditContent && (
                 <div className="td-sub-menu">
                   <button
                     type="button"
@@ -93,18 +91,7 @@ export default function TaskPhasesSection({ task, canEditContent, onUpdate, upda
                   )}
                 </div>
               )}
-              {!taskDetailPilot && canEditContent && (
-                <button
-                  className="icon-btn"
-                  onClick={() => {
-                    const next = (task.phases || []).filter((x) => x.id !== ph.id);
-                    onUpdate({ phases: next });
-                  }}
-                  title="Smazat"
-                >
-                  <Icon name="x" size={14} color="var(--text-3)" strokeWidth={2} />
-                </button>
-              )}
+
             </div>
           ))}
         </div>

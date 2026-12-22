@@ -835,12 +835,6 @@
 .tc-root .tc-title:hover {
   color: var(--zt-action);
 }
-.tc-root .tc-filter-actions {
-  position: sticky;
-  bottom: 0;
-  background: var(--zt-panel);
-  border-top: 1px solid var(--zt-line);
-}
 .tc-heading + section {
   margin-top: 7px;
 }
@@ -976,102 +970,6 @@
 }
 
 /* Liquid-glass quick modals (Podúkoly, Priorita, Stav, Štítky) matching zentero-ukoly preview */
-.tc-tags-modal {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.tc-tag-search {
-  min-height: 40px;
-}
-.tc-tag-list {
-  display: flex;
-  flex-direction: column;
-  max-height: 340px;
-  overflow-y: auto;
-}
-.tc-tag-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 44px;
-  padding: 8px 10px;
-  border: 0;
-  border-radius: var(--zr-2);
-  background: transparent;
-  color: var(--zt-text);
-  font: inherit;
-  font-size: var(--zf-3);
-  font-weight: 550;
-  text-align: left;
-  cursor: pointer;
-}
-.tc-tag-row + .tc-tag-row {
-  border-top: 1px solid color-mix(in srgb, var(--zt-line) 55%, transparent);
-}
-.tc-tag-row:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--zt-text) 6%, transparent);
-}
-.tc-tag-row.is-selected {
-  background: color-mix(in srgb, var(--zt-action) 14%, transparent);
-  font-weight: 650;
-}
-.tc-tag-row.is-create {
-  color: var(--zt-action);
-  font-weight: 650;
-}
-.tc-tag-row > span {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.tc-tag-check {
-  color: var(--zt-action);
-  flex-shrink: 0;
-}
-.tc-tag-empty {
-  margin: 14px 0;
-  text-align: center;
-  font-size: var(--zf-2);
-  color: var(--zt-muted);
-}
-.tc-tag-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--zt-line);
-}
-.tc-tag-clear {
-  border: 0;
-  background: transparent;
-  color: var(--zt-muted);
-  font: inherit;
-  font-size: var(--zf-2);
-  font-weight: 600;
-  cursor: pointer;
-  padding: 6px 4px;
-}
-.tc-tag-clear:hover {
-  color: var(--zt-text);
-}
-.tc-primary-pill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 38px;
-  padding: 0 20px;
-  border: 0;
-  border-radius: var(--zr-full);
-  background: var(--zt-action);
-  color: var(--zt-on-action);
-  font: inherit;
-  font-size: var(--zf-3);
-  font-weight: 650;
-  cursor: pointer;
-}
 .tc-steps-add {
   display: flex;
   align-items: center;

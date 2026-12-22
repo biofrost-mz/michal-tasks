@@ -1,12 +1,3 @@
-export const weekdayNames = [
-  "Pondělí",
-  "Úterý",
-  "Středa",
-  "Čtvrtek",
-  "Pátek",
-  "Sobota",
-  "Neděle",
-];
 export const sampleSchedule = {
   days: [0, 1, 2, 3, 4, 5, 6],
   quiet: false,

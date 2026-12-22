@@ -80,7 +80,3 @@ export function compareText(a = "", b = "", options = {}) {
   return getCollator(options).compare(String(a ?? ""), String(b ?? ""));
 }
 
-export function applyDocumentLanguage(doc = globalThis.document) {
-  if (!doc?.documentElement) return;
-  doc.documentElement.lang = APP_LANGUAGE;
-}

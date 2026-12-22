@@ -183,10 +183,6 @@ try {
         await toggle("Push na tomto zařízení").getAttribute("aria-checked"),
         "true",
       );
-      await page.goto(origin + "/?delivery=0#workspace-settings");
-      await button("Notifikace", page.locator(".ws-settings-tabs")).click();
-      await page.getByText("Typy upozornění", { exact: true }).waitFor();
-      assert.equal(await root.count(), 0);
     }
     await context.close();
     console.log(width, "OK");
