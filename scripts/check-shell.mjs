@@ -349,8 +349,17 @@ try {
     await page.getByRole("button", { name: /Domácnost/ }).first().waitFor();
     assert.equal(await page.evaluate(() => localStorage.getItem("lastWorkspaceId")), "ws-b");
     ok(`${width}: výsledek z jiného prostoru přepne prostor a otevře položku`);
-    await page.keyboard.press("Escape");
+    // Hledání nad otevřeným detailem: Esc zavře nejdřív to, co je nahoře.
+    const detail = page.getByRole("dialog", { name: /^Detail úkolu/ });
+    await detail.waitFor();
     await page.evaluate(() => document.activeElement?.blur());
+    await page.keyboard.press(process.platform === "darwin" ? "Meta+k" : "Control+k");
+    await pal.waitFor();
+    await page.keyboard.press("Escape");
+    await pal.waitFor({ state: "detached" });
+    assert.equal(await detail.count(), 1, "Esc v hledání nesmí zavřít detail pod ním");
+    await page.keyboard.press("Escape");
+    await detail.waitFor({ state: "detached" });
     await page.keyboard.press(process.platform === "darwin" ? "Meta+k" : "Control+k");
     await pal.waitFor();
     assert.equal(await pal.getByRole("group", { name: "Nedávno otevřené" }).count(), 0, "nedávné patří jen prostoru, kde vznikly");

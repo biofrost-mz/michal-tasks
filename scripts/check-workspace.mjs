@@ -252,7 +252,7 @@ try {
     if (width === 1024) {
       await page.goto(origin + "/?workspace=0#workspace-settings");
       await button("Opustit workspace").click();
-      await page.getByText("Opravdu chceš opustit tento workspace?").waitFor();
+      await page.getByText("Opustit tento prostor?").waitFor();
       await button("Zrušit").click();
       await button("Opustit workspace").waitFor();
     }

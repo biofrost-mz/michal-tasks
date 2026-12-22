@@ -162,7 +162,7 @@ try {
       await page.getByText(/Jméno je uložené/).waitFor();
     }
     await button("Uložit").click();
-    await page.getByText("Profil uložen.", { exact: true }).waitFor();
+    await page.getByText("Profil uložen", { exact: true }).waitFor();
     await page.reload();
     await name.waitFor();
     assert.equal(await name.inputValue(), "Eva Černá");
