@@ -5770,9 +5770,7 @@
    Tmavý režim: ostrý BÍLÝ text (#FFFFFF) + výrazný active přepínač (#49E68A)
    ========================================================= */
 .zd [role="dialog"][data-panel="Rozdělit zadání"],
-.zd [role="dialog"][data-panel="Nový úkol"],
-.zd [role="dialog"][data-panel="Upravit úkol"],
-.edInnerGlass {
+.zd [role="dialog"][data-panel="Upravit úkol"] {
   --tc-em: var(--zt-action, var(--accent));
   --tc-em-soft: color-mix(in srgb, var(--zt-action, var(--accent)) 10%, transparent);
   --tc-ai: #6D28D9;
@@ -5794,10 +5792,7 @@
   color: #10271E;
 }
 
-:is([data-theme="dark"], [data-zt][data-mode="dark"]) .zd [role="dialog"][data-panel="Rozdělit zadání"],
-:is([data-theme="dark"], [data-zt][data-mode="dark"]) .zd [role="dialog"][data-panel="Nový úkol"],
-:is([data-theme="dark"], [data-zt][data-mode="dark"]) .zd [role="dialog"][data-panel="Upravit úkol"],
-:is([data-theme="dark"], [data-zt][data-mode="dark"]) .edInnerGlass {
+:is([data-theme="dark"], [data-zt][data-mode="dark"]) .zd [role="dialog"][data-panel="Rozdělit zadání"], :is([data-theme="dark"], [data-zt][data-mode="dark"]) .zd [role="dialog"][data-panel="Upravit úkol"] {
   --tc-em: var(--zt-action, var(--accent));
   --tc-em-soft: color-mix(in srgb, var(--zt-action, var(--accent)) 14%, transparent);
   --tc-ai: #C4B5FD;
@@ -5817,15 +5812,12 @@
 }
 
 /* White crisp text across dark modals */
-:is([data-theme="dark"], [data-zt][data-mode="dark"]) .zd [role="dialog"][data-panel="Rozdělit zadání"] :is(h2, h3, label, .edFieldLabel, input, textarea, button, span),
-:is([data-theme="dark"], [data-zt][data-mode="dark"]) .zd [role="dialog"][data-panel="Nový úkol"] :is(h2, h3, label, .edFieldLabel, input, textarea, button, span),
-:is([data-theme="dark"], [data-zt][data-mode="dark"]) .zd [role="dialog"][data-panel="Upravit úkol"] :is(h2, h3, label, .edFieldLabel, input, textarea, button, span) {
+:is([data-theme="dark"], [data-zt][data-mode="dark"]) .zd [role="dialog"][data-panel="Rozdělit zadání"] :is(h2, h3, label, .edFieldLabel, input, textarea, button, span), :is([data-theme="dark"], [data-zt][data-mode="dark"]) .zd [role="dialog"][data-panel="Upravit úkol"] :is(h2, h3, label, .edFieldLabel, input, textarea, button, span) {
   color: inherit;
 }
 
 /* Soft circular close button */
-.zd [role="dialog"]:is([data-panel="Rozdělit zadání"], [data-panel="Nový úkol"], [data-panel="Upravit úkol"]) .head button[aria-label="Zavřít"],
-.edInnerClose {
+.zd [role="dialog"]:is([data-panel="Rozdělit zadání"], [data-panel="Upravit úkol"]) .head button[aria-label="Zavřít"] {
   width: 30px;
   height: 30px;
   min-width: 30px;
@@ -6119,7 +6111,7 @@
   color: var(--tc-em) !important;
   flex: none;
 }
-.zd [role="dialog"]:is([data-panel="Nový úkol"], [data-panel="Upravit úkol"]) .formEnd .primary {
+.zd [role="dialog"]:is([data-panel="Upravit úkol"]) .formEnd .primary {
   background: var(--tc-cta);
   color: var(--tc-cta-ink) !important;
   border: 0;
@@ -6128,140 +6120,6 @@
 }
 
 /* Floating Glass Calendar & Tags Modals inside Editor */
-.edInnerGlass {
-  position: fixed;
-  z-index: 1200;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: min(340px, calc(100vw - 24px));
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-.edInnerGlass.edInnerTags {
-  width: min(430px, calc(100vw - 24px));
-  max-height: min(76dvh, 560px);
-}
-.edInnerHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 13px 15px;
-  border-bottom: 1px solid var(--tc-hair);
-}
-.edInnerTitleInline {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-}
-.edInnerSlash { opacity: 0.35; }
-.edInnerCtx {
-  font-size: 12.5px;
-  opacity: 0.75;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.edCalBody {
-  padding: 12px 14px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.edCalPresets {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 6px;
-}
-.edCalPresets button {
-  height: 30px;
-  border-radius: 9px;
-  border: 1px solid var(--tc-hair);
-  background: var(--tc-surf);
-  color: inherit;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.edCalPresets button.is-active {
-  background: var(--tc-em-soft);
-  color: var(--tc-em) !important;
-  border-color: color-mix(in srgb, var(--tc-em) 45%, transparent);
-}
-.edCalNav {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 2px;
-  font-size: 13px;
-}
-.edCalNav button {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  border: 1px solid var(--tc-hair);
-  background: var(--tc-surf);
-  color: inherit;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-.edCalGrid {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 3px;
-  text-align: center;
-}
-.edCalDow {
-  font-size: 10.5px;
-  font-weight: 700;
-  opacity: 0.65;
-  padding: 2px 0;
-}
-.edCalDay {
-  height: 32px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 500;
-  cursor: pointer;
-}
-.edCalDay:hover:not(:disabled) {
-  background: var(--tc-surf-h);
-}
-.edCalDay.is-dim {
-  opacity: 0.30;
-  cursor: default;
-}
-.edCalDay.is-today {
-  box-shadow: inset 0 0 0 1.5px var(--tc-em);
-  font-weight: 700;
-}
-.edCalDay.is-selected {
-  background: var(--tc-cta);
-  color: var(--tc-cta-ink) !important;
-  font-weight: 700;
-}
-.edTagsSheetWrap {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-  width: 100%;
-  max-width: none;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
 
 /* Dashboard capture and dialog surfaces share one restrained, theme-aware material. */
 .zd .quick {
@@ -6292,7 +6150,7 @@
 .zd .quick .tokens {padding-block:6px}
 
 /* The frame clips the rounded corners, and only its interior can scroll. */
-.zd [role="dialog"]:is([data-panel="Nový úkol"], [data-panel="Upravit úkol"], [data-panel="Rozdělit zadání"], [data-panel="Plán dne"]) {
+.zd [role="dialog"]:is([data-panel="Upravit úkol"], [data-panel="Rozdělit zadání"], [data-panel="Plán dne"]) {
   --dialog-space: 22px;
   --dialog-field: color-mix(in srgb, var(--soft) 86%, var(--surface));
   --dialog-face: color-mix(in srgb, var(--surface) 96%, var(--bg));
@@ -6332,7 +6190,7 @@
   -webkit-backdrop-filter:none;
 }
 .zd [role="dialog"][data-panel="Plán dne"] {width:min(510px,calc(100vw - 24px))}
-.zd[data-mode="dark"] [role="dialog"]:is([data-panel="Nový úkol"], [data-panel="Upravit úkol"], [data-panel="Rozdělit zadání"], [data-panel="Plán dne"]) {
+.zd[data-mode="dark"] [role="dialog"]:is([data-panel="Upravit úkol"], [data-panel="Rozdělit zadání"], [data-panel="Plán dne"]) {
   --dialog-face:var(--zt-panel);
   --dialog-field:#292e30;
   --dialog-glass:rgba(29,33,35,.95);
@@ -6456,10 +6314,6 @@
 .zd[data-mode="dark"] [role="dialog"][data-panel="Plán dne"] .dp-pill-red {color:#ffabb2;background:#a6324236}
 .zd[data-mode="dark"] [role="dialog"][data-panel="Plán dne"] .dp-pill-amber {color:#ffd18a;background:#b0782c33}
 .zd[data-mode="dark"] [role="dialog"][data-panel="Plán dne"] .dp-pill-blue {color:#a7d2ff;background:#3269a633}
-.zd [role="dialog"].edInnerGlass {z-index:2103;padding:0;gap:0;overflow:hidden;width:min(340px,calc(100vw - 24px));background:var(--surface);border:1px solid var(--line);color:var(--fg);box-shadow:0 20px 55px #0004}
-.zd [role="dialog"].edInnerTags {width:min(430px,calc(100vw - 24px));max-height:76dvh}
-.zd [role="dialog"].edInnerGlass .edInnerHead {flex-shrink:0;background:var(--surface)}
-@media (max-width:620px) {.zd [role="dialog"].edInnerGlass {top:auto;bottom:8px;transform:translateX(-50%)}}
 @media (max-width:365px) {
   .zd .zd-dialog-body .edGrid {grid-template-columns:1fr}
 }

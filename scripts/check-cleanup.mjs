@@ -122,7 +122,7 @@ try {
     assert.ok(call.body.tasks.every((t) => !("description" in t)), "AI nedostane popis úkolu");
     if (size.mobile) {
       const box = await wc.boundingBox();
-      assert.ok(box.x <= 1 && Math.abs(box.width - size.width) <= 2, `spodní okno přes celou šířku (${box.x}, ${box.width})`);
+      assert.ok(Math.abs(box.x - 8) <= 1 && Math.abs(box.width - size.width + 16) <= 2, `spodní okno má na obou stranách okraj 8 px (${box.x}, ${box.width})`);
     }
     const trashColor = await wc.locator(".wc-trash").first().evaluate((el) => getComputedStyle(el).color);
     const danger = await wc.evaluate((el) => { const p = document.createElement("span"); p.style.color = "var(--zt-danger)"; el.append(p); const c = getComputedStyle(p).color; p.remove(); return c; });

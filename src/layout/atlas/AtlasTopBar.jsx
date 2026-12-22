@@ -1,3 +1,4 @@
+import { openNewTask } from "../../components/quickadd/openQuickAdd.js";
 import React, {useMemo} from "react";
 import { useApp } from "../../context/AppContext.jsx";
 import Icon from "../../components/Icon.jsx";
@@ -37,15 +38,7 @@ export default function AtlasTopBar() {
     ];
   }, [page, projects, selProject]);
 
-  const openNewTaskModal = () => {
-    const dispatchOpen = () => window.dispatchEvent(new CustomEvent("openQuickAddModal"));
-    if (page === "dashboard" || page === "tasks") {
-      dispatchOpen();
-      return;
-    }
-    setPage("dashboard");
-    window.setTimeout(dispatchOpen, 180);
-  };
+  const openNewTaskModal = () => openNewTask(setPage, page);
 
   return (
     <div className="tb">

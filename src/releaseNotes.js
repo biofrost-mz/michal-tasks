@@ -3,6 +3,20 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "2.14.0",
+    date: "2026-12-22",
+    title: "Jednotná okna",
+    items: [
+      "Všechna okna mají stejný tvar, okraje i záhlaví, jsou vycentrovaná a řídí se materiálem ze Vzhledu: Liquid Glass, Matný nebo Plný.",
+      "Nový úkol je menší a přehlednější. Projekt, termín, priorita a štítky jsou zarovnané v mřížce, ostatní včetně nového odhadu a opakování najdeš pod „Další možnosti“.",
+      "Napiš do názvu třeba „zítra v 9:00 !vysoka“ a termín, připomínka i priorita se vyplní samy. Tlačítko „Založit a další“ nechá okno otevřené pro další úkol.",
+      "U stavu Čekám rovnou napíšeš, na koho čekáš, a úkol jde odložit na libovolné datum.",
+      "Hvězdičky u názvu nového úkolu nechají AI doplnit projekt, termín, prioritu a štítky. Mění jen prázdná pole a návrh jde jedním klepnutím zrušit.",
+      "Výběry ukazují piktogramy a barvy: vlajky priorit, stavy, projekty i štítky.",
+      "Okna se už neotvírají přes sebe. Výběr se ukáže ve stejném okně a šipka tě vrátí zpět.",
+    ],
+  },
+  {
     version: "2.13.0",
     date: "2026-12-22",
     title: "Jednotný vzhled a nová spodní lišta",

@@ -25,9 +25,6 @@
     margin: 12px 0 6px;
     overflow-wrap: anywhere;
   }
-  & .zt-heading h2 {
-    font-size: 19px;
-  }
   & h4 {
     font-size: 16px;
     display: flex;
@@ -293,10 +290,13 @@
     background: #fff2ca;
   }
   & .tm-profile {
+    display: flow-root;
     position: relative;
     padding: 0 clamp(16px, 2.4cqi, 24px) 20px;
   }
   & .tm-profile > .tm-between {
+    /* Zasahuje přes obrázek, nesmí zakrýt tlačítko připnutí. */
+    pointer-events: none;
     align-items: flex-end;
     margin-top: -48px;
   }

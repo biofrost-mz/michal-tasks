@@ -1,7 +1,9 @@
 import { useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { ArrowDownAZ, Archive, CalendarDays, CalendarPlus, CalendarRange, Folder, Layers, Pencil, Pin, RotateCcw, Sun, Tag } from "lucide-react";
 import { Button } from "../../components/ui/index.js";
 import { Dialog, Field, Select } from "../../design/Controls.jsx";
+import { PickerRow } from "../../design/Choices.jsx";
+import { ProjectGlyph } from "../../components/pickers/pickers.jsx";
 import TagsPickerSheet from "../../components/task-drawer/TagsPickerSheet.jsx";
 import { NOTE_STATUSES } from "../../constants.js";
 import { foldNote } from "./model.js";
@@ -24,18 +26,20 @@ export default function FiltersDialog({
     setDraft({ filter: "active", project: "all", status: "all", tag: "all", period: "all", sort: "updated" });
 
   return (
-    <Dialog open title="Filtry a řazení" onClose={onClose}>
-      <div className="nl-dialog-actions">
+    <Dialog open title="Filtry a řazení" onClose={onClose} footer={<>
+      <Button variant="secondary" onClick={reset}>Vymazat filtry</Button>
+      <Button onClick={() => { onApply(draft); onClose(); }}>Zobrazit</Button>
+    </>}>
         <Field label="Zobrazit">
           <Select
             aria-label="Zobrazit"
             value={draft.filter}
             onChange={(v) => setDraft({ ...draft, filter: v })}
             options={[
-              { value: "active", label: "Aktivní i rozepsané" },
-              { value: "pinned", label: "Připnuté" },
-              { value: "review", label: "K revizi" },
-              { value: "archive", label: "Archiv" },
+              { value: "active", label: "Aktivní i rozepsané", icon: <Layers /> },
+              { value: "pinned", label: "Připnuté", icon: <Pin /> },
+              { value: "review", label: "K revizi", icon: <RotateCcw /> },
+              { value: "archive", label: "Archiv", icon: <Archive /> },
             ]}
           />
         </Field>
@@ -45,9 +49,9 @@ export default function FiltersDialog({
             value={draft.project}
             onChange={(v) => setDraft({ ...draft, project: v })}
             options={[
-              { value: "all", label: "Všechny projekty" },
-              { value: "none", label: "Bez projektu" },
-              ...projects.map((p) => ({ value: p.id, label: p.name })),
+              { value: "all", label: "Všechny projekty", icon: <Layers /> },
+              { value: "none", label: "Bez projektu", icon: <Folder /> },
+              ...projects.map((p) => ({ value: p.id, label: p.name, icon: <ProjectGlyph project={p} /> })),
             ]}
           />
         </Field>
@@ -57,23 +61,15 @@ export default function FiltersDialog({
             value={draft.status}
             onChange={(v) => setDraft({ ...draft, status: v })}
             options={[
-              { value: "all", label: "Všechny stavy" },
-              ...Object.entries(NOTE_STATUSES).map(([value, s]) => ({ value, label: s.label })),
+              { value: "all", label: "Všechny stavy", icon: <Layers /> },
+              ...Object.entries(NOTE_STATUSES).map(([value, s]) => ({ value, label: s.label, dot: s.color || "var(--zt-muted)" })),
             ]}
           />
         </Field>
         <Field label="Štítek">
-          <button
-            type="button"
-            className="nl-picker-row"
-            aria-label="Vybrat štítek"
-            onClick={() => setTagsOpen(true)}
-          >
-            <span className={draft.tag === "all" ? "is-empty" : ""}>
-              {draft.tag === "all" ? "Všechny štítky" : draft.tag}
-            </span>
-            <ChevronRight size={16} aria-hidden="true" />
-          </button>
+          <PickerRow icon={Tag} empty={draft.tag === "all"} aria-label="Vybrat štítek" onClick={() => setTagsOpen(true)}>
+            {draft.tag === "all" ? "Všechny štítky" : draft.tag}
+          </PickerRow>
         </Field>
         <Field label="Období úpravy">
           <Select
@@ -81,9 +77,9 @@ export default function FiltersDialog({
             value={draft.period}
             onChange={(v) => setDraft({ ...draft, period: v })}
             options={[
-              { value: "all", label: "Kdykoli" },
-              { value: "today", label: "Dnes" },
-              { value: "week", label: "Posledních 7 dní" },
+              { value: "all", label: "Kdykoli", icon: <CalendarDays /> },
+              { value: "today", label: "Dnes", icon: <Sun /> },
+              { value: "week", label: "Posledních 7 dní", icon: <CalendarRange /> },
             ]}
           />
         </Field>
@@ -93,28 +89,20 @@ export default function FiltersDialog({
             value={draft.sort}
             onChange={(v) => setDraft({ ...draft, sort: v })}
             options={[
-              { value: "updated", label: "Naposledy upravené" },
-              { value: "created", label: "Naposledy vytvořené" },
-              { value: "title", label: "Podle názvu" },
+              { value: "updated", label: "Naposledy upravené", icon: <Pencil /> },
+              { value: "created", label: "Naposledy vytvořené", icon: <CalendarPlus /> },
+              { value: "title", label: "Podle názvu", icon: <ArrowDownAZ /> },
             ]}
           />
         </Field>
 
-        <div className="nl-dialog-split">
-          <Button variant="secondary" onClick={reset}>Vymazat filtry</Button>
-          <Button onClick={() => { onApply(draft); onClose(); }}>
-            Zobrazit
-          </Button>
-        </div>
-      </div>
-
       {tagsOpen && (
-        <Dialog open title="Štítky" className="zt-tags-dialog" onClose={() => setTagsOpen(false)}>
+        <Dialog open title="Štítek" onClose={() => setTagsOpen(false)}>
           <TagsPickerSheet
             tags={tagOptions}
             selectedIds={draft.tag === "all" ? [] : tagOptions.filter((t) => foldNote(t.name) === foldNote(draft.tag)).map((t) => t.id)}
-            canEditContent={true}
-            doneLabel="Hotovo"
+            single
+            canEditContent
             onToggleTag={(id) => {
               const tagName = tagOptions.find(t => t.id === id)?.name;
               if (!tagName) return;

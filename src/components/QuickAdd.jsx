@@ -8,6 +8,8 @@ import { useToast } from './Toast.jsx'
 import Icon from './Icon.jsx'
 import { PRIORITIES } from '../constants.js'
 import NewTaskDialog from './quickadd/NewTaskDialog.jsx'
+import { takeWaitingQuickAdd } from './quickadd/openQuickAdd.js'
+import { fillFromDraft } from './quickadd/aiFill.js'
 import { invokeAiFunction } from '../services/aiService.js'
 import { startOfToday, uuid4 } from '../utils.js'
 import { formatDateKey } from '../locale.js'
@@ -28,7 +30,6 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
   // Modal States
   const [modalOpen, setModalOpen] = useState(false);
   const [modalTitle, setModalTitle] = useState("");
-  const [templateOpen, setTemplateOpen] = useState(false);
   const [status, setStatus] = useState("todo");
   const [priority, setPriority] = useState(null);
   const [projectId, setProjectId] = useState(defaultProjectId);
@@ -36,8 +37,11 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
   const [remindAt, setRemindAt] = useState(null);
   const [assignee, setAssignee] = useState(null);
   const [autoReminder, setAutoReminder] = useState(false);
-  const reminder = autoReminder && space.features.reminder ? reminderAt(dueDate, space.calendar, space.task.reminder) : remindAt;
   const [tagIds, setTagIds] = useState([]);
+  const [estimateMinutes, setEstimateMinutes] = useState(null);
+  const [recurrence, setRecurrence] = useState(null);
+  const [waitingFor, setWaitingFor] = useState(null);
+  const [collaborators, setCollaborators] = useState([]);
   const [dismissedTokens, setDismissedTokens] = useState({});
 
   // AI Drafting States
@@ -51,15 +55,55 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
   const [newSubtaskText, setNewSubtaskText] = useState("");
   const [aiSuggestedTasks, setAiSuggestedTasks] = useState(null);
   const [aiExplanation, setAiExplanation] = useState("");
+  // Pole doplněná AI a jejich původní hodnoty; ruční změna pole z návrhu vyřadí.
+  const [aiFilled, setAiFilled] = useState({});
+  const aiRequest = useRef(0);
+  const onCreatedRef = useRef(null);
 
-  // Inline additions inside modal
-  const [newProjOpen, setNewProjOpen] = useState(false);
-  const [newProjName, setNewProjName] = useState("");
-  const [newProjColor, setNewProjColor] = useState("#3b82f6");
+  // Text napsaný do názvu („zítra v 9:00 !vysoka @projekt #štítek“) hned vyplní dlaždice.
+  // Z názvu zmizí až po jeho opuštění nebo při založení, ať se pod prsty nic nepřepisuje.
+  const [titleTyped, setTitleTyped] = useState(false);
+  const [dueTouched, setDueTouched] = useState(false);
+  const [addedTitle, setAddedTitle] = useState("");
+  const typed = useMemo(() => {
+    const parsed = titleTyped ? parseSmartTaskInput(modalTitle, { projects, tags, dates: !dueTouched }) : null;
+    if (!parsed?.title) return {};
+    const found = {
+      ...(parsed.dueDate ? { dueDate: parsed.dueDate } : {}),
+      ...(parsed.priority ? { priority: parsed.priority } : {}),
+      ...(parsed.projectId ? { projectId: parsed.projectId } : {}),
+      ...(parsed.tagIds.length ? { tagIds: [...new Set([...tagIds, ...parsed.tagIds])] } : {}),
+    };
+    return Object.keys(found).length ? { fields: found, title: parsed.title, remindAt: parsed.remindAt } : {};
+  }, [titleTyped, modalTitle, projects, tags, dueTouched, tagIds]);
+  const effectiveDue = typed.fields?.dueDate ?? dueDate;
+  const reminder = typed.remindAt || (autoReminder && space.features.reminder ? reminderAt(effectiveDue, space.calendar, space.task.reminder) : remindAt);
 
-  const [newTagOpen, setNewTagOpen] = useState(false);
-  const [newTagName, setNewTagName] = useState("");
-  const [newTagColor, setNewTagColor] = useState("#6366f1");
+  const form = { title: modalTitle, projectId, dueDate, priority, tagIds, ...typed.fields, description, subtasks: draftSubtasks, status, waitingFor, collaborators };
+  const formRef = useRef(form);
+  useEffect(() => { formRef.current = form; });
+  const setters = {
+    title: setModalTitle, projectId: setProjectId, dueDate: setDueDate, priority: setPriority, tagIds: setTagIds,
+    description: setDescription, subtasks: setDraftSubtasks, status: setStatus, waitingFor: setWaitingFor, collaborators: setCollaborators,
+  };
+  const applyFields = (patch) => { for (const [field, value] of Object.entries(patch)) setters[field](value); };
+  const dropAiMarks = (fields) => setAiFilled((prev) => {
+    if (!fields.some((f) => f in prev)) return prev;
+    return Object.fromEntries(Object.entries(prev).filter(([f]) => !fields.includes(f)));
+  });
+  const commitTyped = () => {
+    if (!typed.fields) return;
+    applyFields({ ...typed.fields, title: typed.title });
+    dropAiMarks(Object.keys(typed.fields));
+    if (typed.remindAt) { setAutoReminder(false); setRemindAt(typed.remindAt); }
+  };
+  const editField = (field, value) => {
+    setters[field](value);
+    if (field === "title") { setTitleTyped(true); setAddedTitle(""); }
+    if (field === "dueDate") setDueTouched(true);
+    dropAiMarks([field]);
+  };
+  const undoAi = () => { applyFields(aiFilled); setAiFilled({}); };
 
   const smartParsed = useMemo(() => {
     const base = parseSmartTaskInput(val, { projects, tags });
@@ -77,13 +121,14 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
   }, [val, projects, tags, dismissedTokens]);
 
   // Triggered when clicking "Detail" or pressing Shift+Enter
-  const handleOpenModal = useCallback((initialTitle = "") => {
+  const handleOpenModal = useCallback((initialTitle = "", prefill = null) => {
     const prefTitle = typeof initialTitle === "string" ? initialTitle.trim() : "";
-    const parsed = prefTitle
+    const parsed = prefill
+      ? { title: prefTitle, ...prefill }
+      : prefTitle
       ? parseSmartTaskInput(prefTitle, { projects, tags })
       : smartParsed;
-    setModalTitle(parsed.title || prefTitle || val.trim());
-    setTemplateOpen(false);
+    setModalTitle(parsed.title || prefTitle || (prefill ? "" : val.trim()));
     setStatus("todo");
     const preset = quickPreset(space, presetContext, parsed, dismissedTokens, defaultProjectId);
     setAssignee(preset.assigneeUserId);
@@ -94,6 +139,16 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
     setRemindAt(parsed.remindAt || null);
     setTagIds(parsed.tagIds || []);
     setDescription("");
+    setEstimateMinutes(null);
+    setRecurrence(null);
+    setWaitingFor(null);
+    setCollaborators([]);
+    setAiFilled({});
+    setTitleTyped(false);
+    setDueTouched(false);
+    setAddedTitle("");
+    aiRequest.current += 1;
+    onCreatedRef.current = null;
     setDraftSubtasks([]);
     setAiSubtasksLoading(false);
     setNewSubtaskText("");
@@ -101,8 +156,6 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
     setAiInputText("");
     setAiLength(space.ai.length);
     setAiLoading(false);
-    setNewProjOpen(false);
-    setNewTagOpen(false);
     setAiSuggestedTasks(null);
     setAiExplanation("");
     setModalOpen(true);
@@ -113,6 +166,7 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
   const applyTaskTemplate = (template) => {
     const preset=taskPreset(space,presetContext,template);
     setModalTitle(template.title);
+    setTitleTyped(false);
     setPriority(preset.priority);
     setProjectId(preset.projectId);
     setDueDate(preset.dueDate||"");
@@ -120,7 +174,7 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
     setAutoReminder(false);
     setRemindAt(preset.remindAt||null);
     setDraftSubtasks(template.steps.map(text=>({id:uuid4(),text,done:false})));
-    setTemplateOpen(false);
+    setAiFilled({});
   };
 
   // Instant smart capture on Enter without opening the heavy modal
@@ -186,8 +240,10 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
   useEffect(() => {
     const focusHandler = () => inputRef.current?.focus();
     const modalHandler = (event) => {
-      const title = event?.detail?.title || "";
-      handleOpenModal(title);
+      event.preventDefault();
+      const { title = "", fields = null, onCreated = null } = event?.detail || {};
+      handleOpenModal(title, fields);
+      onCreatedRef.current = onCreated;
     };
     const aiHandler = (event) => {
       const seed = typeof event?.detail?.text === "string" ? event.detail.text.trim() : "";
@@ -198,6 +254,7 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
     window.addEventListener("focusQuickAdd", focusHandler);
     window.addEventListener("openQuickAddModal", modalHandler);
     window.addEventListener("openQuickAddAI", aiHandler);
+    if (takeWaitingQuickAdd()) handleOpenModal();
     return () => {
       window.removeEventListener("focusQuickAdd", focusHandler);
       window.removeEventListener("openQuickAddModal", modalHandler);
@@ -230,15 +287,23 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
     };
   }, [modalOpen]);
 
-  // AI draft generation
-  const handleGenerateAiDraft = async () => {
+  const closeModal = () => {
+    aiRequest.current += 1;
+    setAiLoading(false);
+    setModalOpen(false);
+  };
+
+  // Návrh z názvu (hvězdičky) nebo z vloženého textu
+  const handleGenerateAiDraft = async (source) => {
     if (!allowed(space, "draft", projectId)) return;
-    const text = aiInputText.trim();
+    const text = (source === "title" ? modalTitle : aiInputText).trim();
     if (!text) {
       toast("Zadej text pro návrh úkolu", "error");
       return;
     }
 
+    const request = ++aiRequest.current;
+    const isStale = () => request !== aiRequest.current;
     setAiLoading(true);
     try {
       const todayDate = formatDateKey(startOfToday());
@@ -259,6 +324,7 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
           existingTasks,
         }
       });
+      if (isStale()) return;
 
       if (error || data?.error) {
         const msg = data?.error || error?.message || String(error);
@@ -371,15 +437,27 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
         };
       });
 
+      const [only] = mappedTasks;
+      if (mappedTasks.length === 1 && !only.duplicateOfTaskId) {
+        const { patch, before } = fillFromDraft(formRef.current, only);
+        if (!Object.keys(patch).length) {
+          toast("AI nemá co doplnit.", "warning");
+          return;
+        }
+        applyFields(patch);
+        setAiFilled((prev) => ({ ...before, ...prev }));
+        setShowAiDraft(false);
+        return;
+      }
       setAiSuggestedTasks(mappedTasks);
       setAiExplanation(parsed.explanation || "");
-
-      toast("Návrh vytvořen ✨", "success");
+      setShowAiDraft(false);
     } catch (err) {
+      if (isStale()) return;
       console.error("AI draft generation failed:", err);
       toast("Chyba při parsování návrhu z AI.", "error");
     } finally {
-      setAiLoading(false);
+      if (!isStale()) setAiLoading(false);
     }
   };
 
@@ -487,7 +565,8 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
     });
 
     navigator.vibrate?.([20, 30, 60]);
-    setModalOpen(false);
+    closeModal();
+    onCreatedRef.current?.();
 
     let msg = "";
     if (createdCount > 0 && mergedCount > 0) {
@@ -585,9 +664,9 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
     setDraftSubtasks((prev) => prev.filter((s) => s.id !== id));
   };
 
-  // Saves the task and closes modal
-  const handleCreate = async (openDetailAfter = false) => {
-    const title = modalTitle.trim();
+  // after: "open" otevře detail, "next" nechá okno připravené pro další úkol.
+  const handleCreate = async (after = "") => {
+    const title = (typed.title || modalTitle).trim();
     if (!title) {
       toast("Název úkolu nesmí být prázdný", "error");
       return;
@@ -599,13 +678,17 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
       title,
       description: description.trim(),
       status,
-      priority,
-      projectId,
-      dueDate: dueDate || null,
+      priority: form.priority,
+      projectId: form.projectId,
+      dueDate: form.dueDate || null,
       remindAt: reminder || null,
       assigneeUserId: assignee,
-      tagIds,
+      tagIds: form.tagIds,
       subtasks: draftSubtasks,
+      estimateMinutes,
+      recurrence,
+      ...(status === "waiting" && waitingFor ? { waitingFor } : {}),
+      ...(collaborators.length ? { collaborators } : {}),
     };
     let planned;
     try{planned=await prepareTagAssignment(payload);}finally{tagSubmitLock.current=false;}
@@ -616,62 +699,34 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
 
     setDraftSubtasks([]);
     setNewSubtaskText("");
-    setModalOpen(false);
+    onCreatedRef.current?.();
+    if (after === "next") {
+      // Více úkolů za sebou patří většinou do stejného projektu.
+      handleOpenModal("", { projectId: form.projectId });
+      setProjectId(form.projectId);
+      setAddedTitle(title);
+      return;
+    }
+    closeModal();
 
-    if (openDetailAfter && tsk) {
+    if (after === "open") {
       setTimeout(() => {
         setTaskDetail(tsk.id);
       }, 50);
     }
   };
 
-  // Quick relative date setters
-  const setRelativeDate = (days) => {
-    const d = new Date();
-    d.setDate(d.getDate() + days);
-    const yyyy = d.getFullYear();
-    const mm = String(d.getMonth() + 1).padStart(2, "0");
-    const dd = String(d.getDate()).padStart(2, "0");
-    setDueDate(`${yyyy}-${mm}-${dd}`);
+  const createProject = (name, color) => {
+    const p = addProject({ name, color });
+    if (p) editField("projectId", p.id);
+    return Boolean(p);
   };
 
-  const openNativeDatePicker = (event) => {
-    try {
-      event.currentTarget.showPicker?.();
-    } catch {
-      // Some browsers only allow the native picker from direct pointer input.
-    }
-  };
-
-  // Quick project creator inside modal
-  const handleCreateProject = (e) => {
-    e.preventDefault();
-    const name = newProjName.trim();
-    if (!name) return;
-    const p = addProject({ name, color: newProjColor });
-    setProjectId(p.id);
-    setNewProjName("");
-    setNewProjOpen(false);
-    toast("Projekt vytvořen", "success");
-  };
-
-  // Quick tag creator inside modal
-  const handleCreateTag = (e) => {
-    e.preventDefault();
-    const name = newTagName.trim();
-    if (!name) return;
-    const tg = addTag({ name, color: newTagColor });
-    setTagIds((prev) => [...prev, tg.id]);
-    setNewTagName("");
-    setNewTagOpen(false);
-    toast("Tag vytvořen", "success");
-  };
-
-  // Toggle tag ID in local array
-  const toggleTag = (id) => {
-    setTagIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
+  // Stejně pojmenovaný štítek se jen vybere.
+  const createTag = (name, color) => {
+    const same = tags.find((t) => t.name.trim().toLowerCase() === name.trim().toLowerCase());
+    const tag = same || addTag({ name: name.trim(), color });
+    if (tag && !form.tagIds.includes(tag.id)) editField("tagIds", [...form.tagIds, tag.id]);
   };
 
   const hasSmartMeta = Boolean(
@@ -683,15 +738,6 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
       smartParsed.tagNames.length
     )
   );
-
-  // Top 3 active projects + Inbox
-  const quickProjects = [
-    { id: null, name: "Inbox" },
-    ...projects.filter((p) => p.status === "active").slice(0, 3)
-  ];
-
-  // Top 4 tags
-  const quickTags = tags.slice(0, 4);
 
   return (
     <>
@@ -858,21 +904,16 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
       {modalOpen && createPortal(
         <NewTaskDialog m={{
           uiSettings, isMobile, space, projects, tags, userId, workspaceMembers: workspaceMembers || [],
-          close: () => setModalOpen(false),
-          modalTitle, setModalTitle, templateOpen, setTemplateOpen, applyTaskTemplate,
-          status, setStatus, priority, setPriority, projectId, setProjectId,
-          dueDate, setDueDate, setRelativeDate, openNativeDatePicker,
-          assignee, setAssignee, reminder, setAutoReminder, setRemindAt,
-          tagIds, toggleTag, quickProjects, quickTags,
-          description, setDescription,
-          draftSubtasks, newSubtaskText, setNewSubtaskText, addSubtask: handleAddDraftSubtask, removeSubtask: handleRemoveDraftSubtask,
+          close: closeModal, create: handleCreate, applyTaskTemplate,
+          form, editField, commitTyped, addedTitle, aiFilled, undoAi,
+          assignee, setAssignee, reminder, setReminder: (value) => { setAutoReminder(false); setRemindAt(value); },
+          estimateMinutes, setEstimateMinutes, recurrence, setRecurrence,
+          createProject, createTag,
+          newSubtaskText, setNewSubtaskText, addSubtask: handleAddDraftSubtask, removeSubtask: handleRemoveDraftSubtask,
           aiSubtasks: handleAiSubtasks, aiSubtasksLoading,
           showAiDraft, setShowAiDraft, aiInputText, setAiInputText, aiLength, setAiLength, aiLoading, generateAiDraft: handleGenerateAiDraft,
           aiSuggestedTasks, aiExplanation, updateSuggestedTask, saveSuggestions: handleSaveMultipleAiTasks,
           cancelSuggestions: () => { setAiSuggestedTasks(null); setAiExplanation(""); },
-          newProjOpen, setNewProjOpen, newProjName, setNewProjName, newProjColor, setNewProjColor, createProject: handleCreateProject,
-          newTagOpen, setNewTagOpen, newTagName, setNewTagName, newTagColor, setNewTagColor, createTag: handleCreateTag,
-          create: handleCreate,
         }} />
       , document.getElementById("root") || document.body)}
     </>

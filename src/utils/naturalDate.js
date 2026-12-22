@@ -146,7 +146,8 @@ function extractTime(text) {
   return { hour: null, minute: null, label: null, cleaned: text };
 }
 
-export function parseSmartTaskInput(text, { projects = [], tags = [] } = {}) {
+// dates: false nechá v textu datum i čas (uživatel si termín nastavil sám).
+export function parseSmartTaskInput(text, { projects = [], tags = [], dates = true } = {}) {
   const raw = String(text || "");
   if (!raw.trim()) {
     return {
@@ -206,11 +207,11 @@ export function parseSmartTaskInput(text, { projects = [], tags = [] } = {}) {
   }
 
   // 4. Time for reminder
-  const timeRes = extractTime(working);
+  const timeRes = dates ? extractTime(working) : { hour: null, label: null, cleaned: working };
   working = timeRes.cleaned;
 
   // 5. Natural date
-  const dateRes = parseNaturalDate(working);
+  const dateRes = dates ? parseNaturalDate(working) : { date: null, cleaned: working };
   let dueDate = dateRes.date;
   working = dateRes.cleaned;
 

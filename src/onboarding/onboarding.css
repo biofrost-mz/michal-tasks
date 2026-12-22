@@ -1,6 +1,4 @@
 /* První spuštění (etapa 7): průvodce a karta První kroky. Tokeny --zt-*. */
-.ob-root .zt-overlay { z-index: 2000; }
-.ob-root .zt-dialog { z-index: 2001; }
 .ob-root .zt-actions .ob-wide { flex: 1; justify-content: center; }
 .ob-root .zt-actions > .btn--ghost:first-child { margin-right: auto; }
 .ob-stack { display: grid; gap: 16px; }

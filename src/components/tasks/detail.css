@@ -790,46 +790,6 @@
 }
 
 /* ── In-drawer floating glass modal sheets (zentero-ukoly preview) ── */
-.td-sheet-layer {
-  position: absolute;
-  inset: 0;
-  z-index: 40;
-  display: block;
-}
-.td-veil {
-  position: absolute;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.44);
-  backdrop-filter: blur(2px);
-  -webkit-backdrop-filter: blur(2px);
-}
-.td-sheet {
-  position: absolute;
-  top: 10%;
-  left: 5%;
-  right: 5%;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  max-height: 82%;
-  border-radius: 22px;
-  border: 1px solid color-mix(in srgb, var(--zt-line) 70%, rgba(255, 255, 255, 0.22));
-  background: color-mix(in srgb, var(--zt-panel) 74%, transparent);
-  backdrop-filter: saturate(165%) blur(24px);
-  -webkit-backdrop-filter: saturate(165%) blur(24px);
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-  overflow: hidden;
-  outline: none;
-  animation: tdSheetIn 0.2s cubic-bezier(0.2, 0.8, 0.25, 1);
-}
-.td-sheet:focus,
-.td-sheet:focus-visible {
-  outline: none !important;
-}
-.td-sheet-close:focus:not(:focus-visible) {
-  outline: none;
-}
-.td-sheet-scroll,
 .td-sheet-tall {
   height: min(76%, 640px);
 }
@@ -837,70 +797,24 @@
   from { opacity: 0; transform: translateY(14px) scale(0.98); }
   to { opacity: 1; transform: none; }
 }
-.td-sheet-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 16px 18px 12px;
-  border-bottom: 1px solid var(--zt-line);
-  flex-shrink: 0;
-}
-.td-sheet-head h3 {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 700;
-  color: var(--zt-text);
-}
-.td-sheet-close {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--zt-muted);
-  cursor: pointer;
-}
-.td-sheet-close:hover {
-  background: color-mix(in srgb, var(--zt-text) 10%, transparent);
-  color: var(--zt-text);
-}
-.td-sheet-body {
-  scrollbar-width: thin;
-  scrollbar-color: var(--zt-line) transparent;
-  padding: 14px 18px 18px;
-  overflow-y: auto;
-  flex: 1;
-  min-height: 0;
-}
-.td-sheet-foot {
-  padding: 12px 18px 16px;
-  border-top: 1px solid var(--zt-line);
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  flex-shrink: 0;
-}
 
 /* Strip redundant card wrappers when legacy sections render inside DetailSheet */
-.td-sheet-body .detail-sect {
+.td-sheet .zt-body .detail-sect {
   margin: 0;
   padding: 0;
   border: 0;
   background: transparent;
 }
-.td-sheet-body .detail-sect > .detail-h:first-child {
+.td-sheet .zt-body .detail-sect > .detail-h:first-child {
   display: none;
 }
-.td-sheet-body .td-description > .detail-h:first-child {
+.td-sheet .zt-body .td-description > .detail-h:first-child {
   display: flex;
   margin-bottom: 10px;
   font-family: var(--zt-font);
   font-size: 13px;
 }
-.td-sheet-body .detail-input {
+.td-sheet .zt-body .detail-input {
   width: 100%;
   min-width: 0;
   max-width: 100%;
@@ -913,7 +827,7 @@
   outline: none;
   box-shadow: none;
 }
-.td-sheet-body .detail-input:focus {
+.td-sheet .zt-body .detail-input:focus {
   border-color: color-mix(in srgb, var(--zt-line) 50%, var(--zt-text) 35%);
   outline: none;
   box-shadow: none;
@@ -1067,117 +981,6 @@
 }
 
 /* Štítky picker sheet */
-.td-tags-sheet {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  height: 100%;
-  min-height: 0;
-}
-.td-tag-search {
-  width: 100%;
-  min-height: 42px;
-  padding: 0 14px;
-  border-radius: 12px;
-  border: 1px solid var(--zt-line);
-  background: var(--zt-quiet);
-  color: var(--zt-text);
-  font: inherit;
-  font-size: 14px;
-  outline: none;
-}
-.td-tag-search:focus {
-  border-color: var(--zt-action);
-}
-.td-seg {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 999px;
-  background: var(--zt-quiet);
-  flex-shrink: 0;
-}
-.td-seg button {
-  min-height: 34px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--zt-muted);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.td-seg button.active {
-  background: var(--zt-canvas);
-  color: var(--zt-text);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
-}
-.td-tag-list {
-  flex: 1;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 2px 6px 2px 2px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--zt-line) transparent;
-  min-height: 0;
-}
-.td-tag-item {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  width: 100%;
-  min-height: 46px;
-  padding: 8px 12px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--zt-text);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 550;
-  text-align: left;
-  cursor: pointer;
-}
-.td-tag-item:hover:not(:disabled) {
-  background: var(--zt-quiet);
-}
-.td-tag-item[data-selected="true"] {
-  background: color-mix(in srgb, var(--zt-action) 9%, var(--zt-panel));
-  border-color: color-mix(in srgb, var(--zt-action) 35%, var(--zt-line));
-  font-weight: 650;
-}
-.td-tag-create {
-  color: var(--zt-action);
-  font-weight: 650;
-}
-.td-tag-name {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.td-tag-check {
-  color: var(--zt-action);
-  flex-shrink: 0;
-}
-.td-empty-note {
-  margin: 18px 0;
-  text-align: center;
-  font-size: 13.5px;
-  color: var(--zt-muted);
-}
-.td-sheet-inline-foot {
-  display: flex;
-  justify-content: flex-end;
-  padding-top: 8px;
-  border-top: 1px solid var(--zt-line);
-  flex-shrink: 0;
-}
-
-/* Options sheet metadata */
 .td-options-sheet {
   display: flex;
   flex-direction: column;
@@ -2013,17 +1816,6 @@
   .td-design .td-title-field > :is(span, textarea.detail-title) {
     font-size: var(--td-title-size) !important;
   }
-  .td-sheet {
-    top: auto;
-    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
-    left: 8px;
-    right: 8px;
-    max-height: 88%;
-    border-radius: 26px;
-  }
-  .td-design [role="dialog"].zt-dialog {
-    padding-bottom: env(safe-area-inset-bottom);
-  }
   body:has(.td-design .td-detail) .mobile-nav-bar {
     display: none !important;
   }
@@ -2031,8 +1823,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .td-design .td-overlay,
-  .td-design .td-detail,
-  .td-sheet {
+  .td-design .td-detail {
     animation: none;
   }
 }

@@ -14,8 +14,7 @@
     font: 700 28px/1.12 var(--zt-font);
     letter-spacing: -0.05em;
   }
-  & h3,
-  & .zt-heading h2 {
+  & h3 {
     font-size: 19px;
     letter-spacing: -0.035em;
   }
@@ -441,8 +440,7 @@
     cursor: pointer;
     padding: 9px 0;
   }
-  & .zt-stack,
-  & .zt-dialog {
+  & .zt-stack {
     min-width: 0;
   }
   & .zt-trigger {

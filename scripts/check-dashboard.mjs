@@ -115,6 +115,7 @@ try {
         .first()
         .click();
     const modal = page.locator(".zd [role=dialog]").last();
+    const novy = page.locator(".nt-root .zt-dialog");
     const close = () => page.keyboard.press("Escape");
     await snap("today");
     if (width !== 375) {
@@ -132,7 +133,7 @@ try {
         return frame;
       };
       await click("Nový úkol");
-      await checkFrame("Nový úkol");
+      await page.locator(".nt-root .zt-dialog").waitFor();
       await snap("polish-new-task");
       await close();
       await click("Přidat více úkolů");
@@ -180,7 +181,7 @@ try {
       await root.locator(".row .metaAction.due").first().click();
       const due = page.getByRole("dialog", { name: "Termín závazku", exact: true });
       await due.waitFor();
-      await due.getByRole("button", { name: "Zavřít nabídku" }).click();
+      await due.getByRole("button", { name: "Zavřít", exact: true }).click();
       await page.getByRole("button", { name: "Zavřít detail úkolu" }).click();
     }
     if (width <= 620) {
@@ -218,14 +219,14 @@ try {
     await close();
     if (width !== 375) {
       await click("Nový úkol");
-      await modal.getByLabel("Název úkolu").fill("Nový první krok");
-      await modal.getByRole("button", { name: "Vybrat termín" }).click();
-      await page.getByRole("dialog", { name: "Vybrat termín", exact: true }).getByRole("button", { name: "Zítra", exact: true }).click();
-      await modal.getByRole("button", { name: "Zítra", exact: true }).click();
-      await page.getByRole("dialog", { name: "Vybrat termín", exact: true }).getByRole("button", { name: "Bez termínu", exact: true }).click();
+      await novy.getByLabel("Název úkolu").fill("Nový první krok");
+      await novy.getByRole("button", { name: "Termín", exact: true }).click();
+      await novy.getByRole("option", { name: /^Zítra/ }).click();
+      await novy.getByRole("button", { name: "Termín: Zítra" }).click();
+      await novy.getByRole("option", { name: "Bez termínu" }).click();
       await snap("edit");
-      await modal.getByRole("button", { name: "Přidat úkol" }).click();
-      await modal.waitFor({ state: "detached" });
+      await novy.getByRole("button", { name: "Založit úkol" }).click();
+      await novy.waitFor({ state: "detached" });
       const row = await page.evaluate(
         () => window.inserts.find((w) => w.table === "tasks")?.row,
       );
@@ -282,14 +283,14 @@ try {
       await modal.getByText("Focení menu", { exact: true }).waitFor();
       await close();
       await click("Nový úkol");
-      await modal.getByRole("button", { name: /Nový projekt/ }).click();
-      const sub = page.locator(".nestedProject");
-      await sub.getByLabel("Název projektu").fill("Test projektu");
+      await novy.getByRole("button", { name: "Projekt", exact: true }).click();
+      await novy.getByRole("button", { name: "Nový projekt" }).click();
+      await novy.getByLabel("Název nového projektu").fill("Test projektu");
       await snap("project");
-      await sub.getByRole("button", { name: "Vytvořit projekt" }).click();
-      await sub.waitFor({ state: "detached" });
-      await modal.getByText("Test projektu", { exact: true }).first().waitFor();
+      await novy.getByRole("button", { name: "Vytvořit" }).click();
+      await novy.getByRole("button", { name: "Projekt: Test projektu" }).waitFor();
       await close();
+      await novy.waitFor({ state: "detached" });
       await click(/Více · Mobilní verze/);
       await modal.getByText("Upravit nebo přesunout").click();
       await modal.getByLabel("Název úkolu").fill("Mobilní verze po revizi");
@@ -316,14 +317,15 @@ try {
       await modal.getByRole("button", { name: /Přidat na dnešek/ }).waitFor();
       await close();
       await click("Nový úkol");
-      await modal.getByRole("combobox").first().click();
-      await modal.getByRole("option", { name: /Studio Forma/ }).click();
-      await modal.getByRole("button", { name: /Vybrat štítky/ }).click();
-      const tagPicker = page.getByRole("dialog", { name: "Štítky", exact: true });
-      await tagPicker.getByRole("option", { name: "Web", exact: true }).click();
+      await novy.getByRole("button", { name: "Projekt", exact: true }).click();
+      await novy.getByRole("option", { name: /Studio Forma/ }).click();
+      await novy.getByRole("button", { name: "Štítky", exact: true }).click();
+      await novy.getByRole("option", { name: "Web", exact: true }).click();
       await snap("tags");
       await close();
+      await novy.getByRole("button", { name: "Štítky: Web" }).waitFor();
       await close();
+      await novy.waitFor({ state: "detached" });
       await click("Přidat více úkolů");
       await modal
         .locator("textarea")

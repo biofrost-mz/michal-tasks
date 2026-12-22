@@ -35,7 +35,7 @@ import {
 } from "lucide-react";
 import { useApp } from "../../context/AppContext.jsx";
 import { DesignRoot } from "../../design/DesignRoot.jsx";
-import { Dialog, Field, Select, IconButton } from "../../design/Controls.jsx";
+import { Dialog, Field, Select, IconButton, SegmentedControl, Switch } from "../../design/Controls.jsx";
 import { Button } from "../../components/ui/index.js";
 import QuickAdd from "../../components/QuickAdd.jsx";
 import TagsPickerSheet from "../../components/task-drawer/TagsPickerSheet.jsx";
@@ -700,13 +700,6 @@ export default function TaskCollection() {
       </div>
       <Dialog
         open={!!dialog}
-        className={
-          kind === "tags"
-            ? "zt-tags-dialog"
-            : kind === "filters"
-              ? "zt-filters-dialog"
-              : ""
-        }
         subtitle={kind === "tags" ? task?.title : undefined}
         title={
           kind === "column"
@@ -714,6 +707,10 @@ export default function TaskCollection() {
             : titles[kind] || "Úkol"
         }
         onClose={() => !busy && close()}
+        footer={kind === "filters" ? <>
+          <Button variant="secondary" onClick={reset}>Vymazat filtry</Button>
+          <Button onClick={close}>Zobrazit · {visible.length}</Button>
+        </> : undefined}
       >
         <div className="tc-dialog" data-kind={kind}>
           {kind === "column" && (
@@ -770,39 +767,22 @@ export default function TaskCollection() {
           )}
           {kind === "filters" && (
             <div className="tc-fm">
-              <div className="tc-fm-tabs" role="tablist" aria-label="Sekce filtrů">
-                {[
-                  ["filters", "Filtry"],
-                  ["view", "Zobrazení"],
-                  ["saved", "Pohledy"],
-                ].map(([key, label]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    role="tab"
-                    aria-selected={filterTab === key}
-                    className={filterTab === key ? "is-active" : ""}
-                    onClick={() => setFilterTab(key)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+              <SegmentedControl label="Sekce filtrů" value={filterTab} onChange={setFilterTab}
+                options={[{ value: "filters", label: "Filtry" }, { value: "view", label: "Zobrazení" }, { value: "saved", label: "Pohledy" }]} />
 
               <div className="tc-fm-body">
                 {filterTab === "filters" && (
                   <>
-                    <div className="tc-fm-search-wrap">
-                      <Search size={14} className="tc-fm-search-ico" aria-hidden="true" />
+                    <label className="zt-search">
+                      <Search aria-hidden="true" />
                       <input
                         type="search"
-                        className="tc-fm-search"
                         placeholder="Hledat v úkolech…"
                         aria-label="Hledat v úkolech"
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                       />
-                    </div>
+                    </label>
 
                     <div className="tc-fields">
                       {filterPrimaryKeys.map((key) => (
@@ -833,18 +813,9 @@ export default function TaskCollection() {
                       />
                     </Field>
 
-                    <button
-                      type="button"
-                      className={`tc-fm-toggle ${filter.stale ? "is-on" : ""}`}
-                      role="switch"
-                      aria-checked={!!filter.stale}
-                      onClick={() =>
-                        setFilter({ ...filter, stale: !filter.stale })
-                      }
-                    >
-                      <span>Čekám alespoň tři dny od poslední změny</span>
-                      <span className="tc-fm-switch" aria-hidden="true" />
-                    </button>
+                    <Switch checked={!!filter.stale} onChange={(stale) => setFilter({ ...filter, stale })}>
+                      Čekám alespoň tři dny od poslední změny
+                    </Switch>
 
                     {canEditContent && (
                       <button
@@ -1012,14 +983,6 @@ export default function TaskCollection() {
                 )}
               </div>
 
-              <div className="tc-fm-foot">
-                <button type="button" className="tc-fm-reset" onClick={reset}>
-                  Vymazat filtry
-                </button>
-                <button type="button" className="tc-fm-apply" onClick={close}>
-                  Zobrazit · {visible.length}
-                </button>
-              </div>
             </div>
           )}
           {kind === "pick" && (

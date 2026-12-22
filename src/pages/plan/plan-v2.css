@@ -930,9 +930,6 @@
 .pv-dialog {
   overflow: hidden;
 }
-.pv-dialog .zt-body {
-  scrollbar-width: thin;
-}
 .pv-ui .pv-week-summary {
   display: flex;
   background: var(--surface);
@@ -1172,15 +1169,6 @@
   width: 19px;
   height: 19px;
 }
-@media (max-width: 767px) {
-  [data-zt] .zt-dialog.pv-dialog {
-    width: calc(100vw - 16px);
-    max-width: 520px;
-    max-height: 88dvh;
-    bottom: max(8px, env(safe-area-inset-bottom));
-    border-radius: 22px;
-  }
-}
 .pv-wrap:not(.pv-mobile) {
   padding-inline: 24px;
 }
@@ -1201,13 +1189,6 @@
   right: 12px;
   bottom: max(68px, var(--mobile-main-bottom-padding, 68px));
   z-index: 12;
-}
-@media (max-width: 767px) {
-  [data-zt] .zt-dialog.pv-dialog {
-    top: auto;
-    left: 50%;
-    transform: translateX(-50%);
-  }
 }
 
 @media (max-width: 767px) {

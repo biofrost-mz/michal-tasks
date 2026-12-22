@@ -1,3 +1,4 @@
+import { openNewTask } from "./components/quickadd/openQuickAdd.js";
 import { tagsTitle } from "./context/tagPilot.js";
 import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useApp, AppProvider } from "./context/AppContext.jsx";
@@ -95,15 +96,7 @@ function MobileFAB() {
     return () => clearTimeout(timer);
   }, []);
 
-  const openTaskModal = () => {
-    const dispatchOpen = () => window.dispatchEvent(new CustomEvent("openQuickAddModal"));
-    if (page === "dashboard" || page === "tasks") {
-      dispatchOpen();
-      return;
-    }
-    setPage("dashboard");
-    window.setTimeout(dispatchOpen, 180);
-  };
+  const openTaskModal = () => openNewTask(setPage, page);
 
   return (
     <button className={`fab${fabHint ? " fab-hint" : ""}`} onClick={openTaskModal} aria-label="Nový úkol">

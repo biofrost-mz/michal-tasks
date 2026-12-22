@@ -322,7 +322,6 @@ export default function NoteDialogs({
                   open
                   title="Štítky"
                   subtitle={note?.title || undefined}
-                  className="zt-tags-dialog"
                   onClose={() => setTagsOpen(false)}
                 >
                   <TagsPickerSheet

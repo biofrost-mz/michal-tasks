@@ -34,7 +34,7 @@ import { searchAllSpaces } from "../services/searchService.js";
 import { formatDateKey } from "../locale.js";
 import { ProjectIcon } from "../pages/projects/ProjectArt.jsx";
 import { useShellNavigate } from "./useShellNavigate.js";
-import { openNewTask } from "./Sidebar.jsx";
+import { openNewTask } from "../components/quickadd/openQuickAdd.js";
 
 const SCOPE_ICON = {
   all: LayoutGrid,

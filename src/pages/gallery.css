@@ -304,11 +304,3 @@
 body:has(.ap-root :is(.zt-dialog, .zt-options)) .mobile-nav-bar {
   visibility: hidden;
 }
-.ap-root[data-zt] .zt-heading h2 {
-  font-size: 20px;
-  letter-spacing: -0.035em;
-}
-.ap-root[data-zt] .zt-overlay {
-  backdrop-filter: var(--paper-blur);
-  -webkit-backdrop-filter: var(--paper-blur);
-}

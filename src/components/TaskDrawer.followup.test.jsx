@@ -110,14 +110,19 @@ function createTask(id, overrides = {}) {
 
 async function openPeopleFold(container = document.body) {
   // Nový detail rozbalí Lidé inline a follow-up / čekání otevře v in-drawer DetailSheetu.
-  const existingDialog = container.querySelector('.td-sheet[aria-label="Lidé"]');
+  const existingDialog = findSheet("Lidé");
   if (existingDialog) return;
   const row = container.querySelector(".td-row-people");
   if (row && row.getAttribute("aria-expanded") !== "true") {
     await act(async () => { row.click(); });
   }
-  const openBtn = findButtonByText(container, "Čekání a follow-up");
+  const openBtn = findButtonByText(document.body, "Čekání a follow-up");
   if (openBtn) await act(async () => { openBtn.click(); });
+}
+
+// Okna se vykreslují nad celou aplikací, tedy mimo kontejner detailu.
+function findSheet(title) {
+  return [...document.querySelectorAll(".td-sheet")].find((s) => document.getElementById(s.getAttribute("aria-labelledby"))?.textContent === title) || null;
 }
 
 function findButtonByText(container, text) {
@@ -173,7 +178,7 @@ describe("TaskDrawer follow-up (R01 & R04 session token)", () => {
     });
     await openPeopleFold(container);
 
-    const generateBtn = findButtonByText(container, "Napsat follow-up");
+    const generateBtn = findButtonByText(document.body, "Napsat follow-up");
     expect(generateBtn).toBeTruthy();
 
     await act(async () => {
@@ -188,11 +193,11 @@ describe("TaskDrawer follow-up (R01 & R04 session token)", () => {
       region: "eu-central-1",
     });
 
-    expect(container.textContent).toContain("Předmět: Krátké připomenutí");
-    expect(container.textContent).toContain("Ahoj Malone, jak to prosím vypadá?");
+    expect(document.body.textContent).toContain("Předmět: Krátké připomenutí");
+    expect(document.body.textContent).toContain("Ahoj Malone, jak to prosím vypadá?");
     expect(mockUpdateTask).not.toHaveBeenCalled();
 
-    const copyBtn = findButtonByText(container, "Kopírovat zprávu");
+    const copyBtn = findButtonByText(document.body, "Kopírovat zprávu");
     expect(copyBtn).toBeTruthy();
 
     await act(async () => {
@@ -217,7 +222,7 @@ describe("TaskDrawer follow-up (R01 & R04 session token)", () => {
     });
     await openPeopleFold(container);
 
-    const recordBtnA = findButtonByText(container, "Zaznamenat odeslání");
+    const recordBtnA = findButtonByText(document.body, "Zaznamenat odeslání");
     expect(recordBtnA).toBeTruthy();
 
     await act(async () => {
@@ -246,7 +251,7 @@ describe("TaskDrawer follow-up (R01 & R04 session token)", () => {
     // Nová relace na úkolu A zůstává funkční pro nové potvrzení
     mockConfirm.mockResolvedValueOnce(true);
     await openPeopleFold(container);
-    const freshRecordBtnA = findButtonByText(container, "Zaznamenat odeslání");
+    const freshRecordBtnA = findButtonByText(document.body, "Zaznamenat odeslání");
     expect(freshRecordBtnA.disabled).toBe(false);
 
     await act(async () => {
@@ -299,22 +304,22 @@ describe("TaskDrawer follow-up (R01 & R04 session token)", () => {
       root.render(<TaskDrawer />);
     });
 
-    const tagsRow = findButtonByText(container, "Štítky");
+    const tagsRow = findButtonByText(document.body, "Štítky");
     expect(tagsRow).toBeTruthy();
     await act(async () => {
       tagsRow.click();
     });
 
-    const tagsSheet = container.querySelector('.td-sheet[aria-label="Štítky"]');
+    const tagsSheet = findSheet("Štítky");
     expect(tagsSheet).toBeTruthy();
     expect(tagsSheet.textContent).toContain("Web");
     expect(tagsSheet.textContent).toContain("Design");
 
     await act(async () => {
-      window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+      document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
     });
 
-    expect(container.querySelector('.td-sheet[aria-label="Štítky"]')).toBeNull();
+    expect(findSheet("Štítky")).toBeNull();
     expect(appState.taskDetail).toBe("task-a");
   });
 
@@ -329,7 +334,7 @@ describe("TaskDrawer follow-up (R01 & R04 session token)", () => {
       aiRow.click();
     });
 
-    const aiSheet = container.querySelector('.td-sheet[aria-label="AI asistent"]');
+    const aiSheet = findSheet("AI asistent");
     expect(aiSheet).toBeTruthy();
     expect(aiSheet.textContent).toContain("Analyzovat e-mail");
   });
@@ -346,13 +351,13 @@ describe("TaskDrawer follow-up (R01 & R04 session token)", () => {
     });
     expect(descRow.getAttribute("aria-expanded")).toBe("true");
 
-    const editLink = findButtonByText(container, "Upravit popis");
+    const editLink = findButtonByText(document.body, "Upravit popis");
     expect(editLink).toBeTruthy();
     await act(async () => {
       editLink.click();
     });
 
-    const descSheet = container.querySelector('.td-sheet[aria-label="Upravit popis"]');
+    const descSheet = findSheet("Upravit popis");
     expect(descSheet).toBeTruthy();
     expect(descSheet.textContent).toContain("Popis · Markdown");
     expect(descSheet.textContent).toContain("Uložit");
@@ -385,7 +390,7 @@ describe("TaskDrawer follow-up (R01 & R04 session token)", () => {
       optionsBtn.click();
     });
 
-    const optionsSheet = container.querySelector('.td-sheet[aria-label="Možnosti"]');
+    const optionsSheet = findSheet("Možnosti");
     expect(optionsSheet).toBeTruthy();
     expect(optionsSheet.textContent).toContain("AI asistent");
     expect(optionsSheet.textContent).toContain("Název úkolu");
@@ -401,13 +406,13 @@ describe("TaskDrawer follow-up (R01 & R04 session token)", () => {
       root.render(<TaskDrawer />);
     });
 
-    const editWaitBtn = findButtonByText(container, "Doplnit důvod čekání") || findButtonByText(container, "Upravit");
+    const editWaitBtn = findButtonByText(document.body, "Doplnit důvod čekání") || findButtonByText(document.body, "Upravit");
     expect(editWaitBtn).toBeTruthy();
     await act(async () => {
       editWaitBtn.click();
     });
 
-    const waitSheet = container.querySelector('.td-sheet[aria-label="Čekání"]');
+    const waitSheet = findSheet("Čekání");
     expect(waitSheet).toBeTruthy();
     expect(waitSheet.textContent).toContain("Na koho čekám");
     expect(waitSheet.textContent).toContain("Na co čekám");
@@ -423,13 +428,13 @@ describe("TaskDrawer follow-up (R01 & R04 session token)", () => {
     await act(async () => {
       commRow.click();
     });
-    const followupBtn = findButtonByText(container, "Připravit follow-up");
+    const followupBtn = findButtonByText(document.body, "Připravit follow-up");
     expect(followupBtn).toBeTruthy();
     await act(async () => {
       followupBtn.click();
     });
 
-    const followupSheet = container.querySelector('.td-sheet[aria-label="Follow-up"]');
+    const followupSheet = findSheet("Follow-up");
     expect(followupSheet).toBeTruthy();
     expect(followupSheet.textContent).toContain("Tykání");
     expect(followupSheet.textContent).toContain("Vykání");
@@ -446,13 +451,13 @@ describe("TaskDrawer follow-up (R01 & R04 session token)", () => {
     });
     expect(peopleRow.getAttribute("aria-expanded")).toBe("true");
 
-    const addPersonBtn = findButtonByText(container, "Přidat spolupracovníka");
+    const addPersonBtn = findButtonByText(document.body, "Přidat spolupracovníka");
     expect(addPersonBtn).toBeTruthy();
     await act(async () => {
       addPersonBtn.click();
     });
 
-    const addSheet = container.querySelector('.td-sheet[aria-label="Přidat osobu"]');
+    const addSheet = findSheet("Přidat osobu");
     expect(addSheet).toBeTruthy();
     expect(addSheet.querySelector('input[placeholder*="Vybrat nebo zadat jméno"]')).toBeTruthy();
   });

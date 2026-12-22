@@ -1,8 +1,4 @@
 /* Týdenní úklid (etapa 9). Tokeny --zt-*. */
-.wc-root .zt-dialog { max-height: min(88dvh, 720px); z-index: 2001; }
-@media (min-width: 768px) { .wc-root .zt-dialog { width: min(620px, 94vw); } }
-.wc-root .zt-overlay { z-index: 2000; }
-.wc-root .zt-actions { justify-content: flex-end; }
 .wc-spacer { flex: 1; }
 .wc-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; }
 .wc-item { display: grid; gap: 10px; padding: 14px 0; border-top: 1px solid var(--zt-line); }

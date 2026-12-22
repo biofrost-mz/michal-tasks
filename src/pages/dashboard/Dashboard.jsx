@@ -149,7 +149,27 @@ export default function Dashboard({ app }) {
       ].includes(name)
     )
       return;
-    if (name === "Nový úkol") arg = defaults(arg);
+    if (name === "Nový úkol") {
+      const quickText = inputText;
+      close();
+      window.dispatchEvent(
+        new CustomEvent("openQuickAddModal", {
+          detail: {
+            title: arg.title,
+            fields: {
+              projectId: arg.p || null,
+              dueDate: arg.due || null,
+              priority: arg.priority === "none" ? null : arg.priority,
+              tagIds: app.tags.filter((t) => arg.tags.includes(t.name)).map((t) => t.id),
+              remindAt: arg.remindAt || null,
+            },
+            // Rozepsaný text zmizí až po založení úkolu.
+            onCreated: () => type((now) => (now === quickText ? "" : now)),
+          },
+        }),
+      );
+      return;
+    }
     if (name === "Přizpůsobit přehled") patch({ customized: true });
     if (name === "Plán dne" || name === "Rozdělit zadání")
       patch({ tried: true });
@@ -215,7 +235,7 @@ export default function Dashboard({ app }) {
   async function save(item, initial) {
     if (item.id != null)
       return update(initial || tasks.find((x) => x.id === item.id), item);
-    if (await batch([name === "Nový úkol" ? item : defaults(item)])) {
+    if (await batch([defaults(item)])) {
       filter(item.status === "done" ? "Hotovo" : "Aktivní");
       search("");
       type("");
@@ -762,7 +782,7 @@ export default function Dashboard({ app }) {
                         </button>
                       </>
                     )}
-                    {(name === "Upravit úkol" || name === "Nový úkol") && (
+                    {name === "Upravit úkol" && (
                       <div className="zd-dialog-body">
                         <Editor
                           update={patch}

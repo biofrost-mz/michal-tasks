@@ -1,3 +1,4 @@
+import { StatusGlyph } from "./StatusGlyph.jsx";
 import {useState} from "react";
 import {Flag, Mail, Pencil, Hourglass, Plus, Sparkles, X, Clock, Minus, ChevronRight} from "lucide-react";
 import {STATUSES, PRIORITIES} from "../../constants.js";
@@ -6,10 +7,7 @@ import {Button} from "../ui/index.js";
 import {readWaitingContext,waitingPatch,formatEstimate} from "../../utils/taskDetailFields.js";
 import "./detail.css";
 
-export function StatusGlyph({status,size=20}) {
-  const key=STATUSES[status]?status:"todo";
-  return <svg viewBox="0 0 24 24" width={size} height={size} className="td-status-glyph" data-status={key} aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill={key==="done"?"currentColor":"none"} stroke="currentColor" strokeWidth="1.7"/>{key==="doing"&&<path d="M12 5.9a6.1 6.1 0 0 1 0 12.2Z" fill="currentColor"/>}{key==="waiting"&&<circle cx="12" cy="12" r="6" fill="currentColor"/>}{key==="done"&&<path d="m7.8 12.2 2.8 2.7 5.8-6" stroke="var(--zt-panel, white)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>}</svg>;
-}
+export { StatusGlyph };
 export function PriorityGlyph({priority,size=18}) {return <Flag size={size} className="td-priority-glyph" data-priority={priority||"none"} fill={priority?"currentColor":"none"} aria-hidden="true"/>;}
 export function StateControls({task,update,disabled}) {
   const values=Object.entries(STATUSES).map(([value,v])=>({value,label:<span className="td-option-label" data-status={value}><StatusGlyph status={value}/>{v.label}</span>}));

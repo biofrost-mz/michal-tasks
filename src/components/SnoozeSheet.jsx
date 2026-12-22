@@ -1,7 +1,10 @@
 import React from "react";
 import { useApp } from "../context/AppContext.jsx";
 import { CalendarDays, CalendarRange, Sunrise } from "lucide-react";
-import { BottomSheet, SheetAction } from "./sheets/BottomSheet.jsx";
+import { BottomSheet } from "./sheets/BottomSheet.jsx";
+import { ActionList } from "../design/Choices.jsx";
+import { NativeDateRow } from "./pickers/pickers.jsx";
+import { dueText } from "./pickers/dates.js";
 import { startOfToday } from "../utils.js";
 import { formatDateKey } from "../locale.js";
 
@@ -12,27 +15,26 @@ const OPTIONS = [
 ];
 const TONE = "var(--zt-warning, #b45309)";
 
-export default function SnoozeSheet({ taskId, task, onClose, onSnoozed }) {
+export default function SnoozeSheet({ taskId, task, onClose, onBack, onSnoozed }) {
   const { updateTask } = useApp();
 
-  const snooze = (days) => {
-    const d = new Date(startOfToday().getTime() + days * 86400000);
-    const nextDueDate = formatDateKey(d);
+  const dayKey = (days) => { const d = startOfToday(); d.setDate(d.getDate() + days); return formatDateKey(d); };
+  const snooze = (nextDueDate, label) => {
+    if (!nextDueDate) return;
     updateTask(taskId, { dueDate: nextDueDate }, { silent: !!onSnoozed });
     onSnoozed?.({
       previousDueDate: task?.dueDate ?? null,
       nextDueDate,
-      label: OPTIONS.find((o) => o.days === days)?.label || "Odloženo",
+      label,
     });
     navigator.vibrate?.([15, 20]);
     onClose();
   };
 
   return (
-    <BottomSheet title="Odložit úkol" subtitle={task?.title} onClose={onClose}>
-      {OPTIONS.map(({ label, icon, days }) => (
-        <SheetAction key={days} icon={icon} tone={TONE} onClick={() => snooze(days)}>{label}</SheetAction>
-      ))}
+    <BottomSheet title="Odložit úkol" subtitle={task?.title} onClose={onClose} onBack={onBack}>
+      <ActionList actions={OPTIONS.map(({ label, icon, days }) => ({ label, icon, tone: TONE, onClick: () => snooze(dayKey(days), label) }))} />
+      <NativeDateRow label="Vybrat datum" value="" onChange={(date) => snooze(date, dueText(date))} />
     </BottomSheet>
   );
 }

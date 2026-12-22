@@ -617,9 +617,6 @@
   & .zt-notice {
     margin: 12px 4px;
   }
-  & .zt-actions {
-    flex-wrap: nowrap;
-  }
   & .zt-body .tg-between {
     gap: 12px;
   }
