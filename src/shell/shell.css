@@ -120,23 +120,25 @@
   flex-shrink: 0;
 }
 .zs-rail button:not(.zs-btn):hover { background: var(--nav-hover-bg, var(--zt-quiet, var(--input))); color: var(--ink, var(--zt-text, var(--text))); }
-.zs-rail button[aria-current="page"] {
-  background: var(--nav-active-bg);
-  box-shadow: var(--nav-active-shadow);
-  color: var(--ink, var(--zt-text, var(--text)));
-  font-weight: 700;
+/* Varianta C: klidná glass plocha a samostatná barevná ikona. */
+.zs-rail, .zs-dock { color-scheme: dark; }
+:root.light :is(.zs-rail, .zs-dock) { color-scheme: light; }
+.zs-rail .zs-nav-icon {
+  display: grid; place-items: center; flex: 0 0 26px; width: 26px; height: 26px;
+  margin-inline: -4px; border-radius: 8px; overflow: visible;
 }
-.zs-rail button[aria-current="page"]::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 3px;
-  height: 16px;
-  border-radius: 0 3px 3px 0;
-  background: var(--emerald-bright, #49E68A);
-  box-shadow: 0 0 8px rgba(73, 230, 138, 0.45);
+.zs-rail button:not(.zs-btn):not(.zs-icon-btn)[aria-current="page"] {
+  background: linear-gradient(115deg, light-dark(#ffffffc9,#ffffff19), light-dark(#ffffff70,#ffffff09));
+  box-shadow: inset 0 0 0 1px light-dark(#ffffff,#ffffff15), 0 2px 6px #0000000c, inset 0 1px 0 #ffffff35;
+  color: var(--ink, var(--zt-text, var(--text))); font-weight: 700;
+}
+.zs-rail button[aria-current="page"] .zs-nav-icon {
+  color: var(--zt-action, var(--accent));
+  background: color-mix(in srgb, var(--zt-action, var(--accent)) 14%, transparent);
+}
+.zs-rail button[aria-current="page"] small {
+  color: var(--zt-action, var(--accent));
+  background: color-mix(in srgb, var(--zt-action, var(--accent)) 10%, transparent);
 }
 .zs-rail-projects { border-top: 1px solid var(--hairline, var(--zt-line, var(--border))); padding-top: 18px; }
 .zs-rail-projects > small {
@@ -153,21 +155,23 @@
 /* Úzký panel: ručně sbalený, nebo automaticky na tabletu (768–1023 px). */
 .app.collapsed .zs-rail { padding: 16px 12px; align-items: stretch; }
 .app.collapsed .zs-rail-brand b,
-.app.collapsed .zs-rail button span:not(.zs-project-icon),
+.app.collapsed .zs-rail button span:not(.zs-project-icon):not(.zs-nav-icon),
 .app.collapsed .zs-rail button small,
 .app.collapsed .zs-rail-projects > small { display: none; }
 .app.collapsed .zs-rail-brand { flex-direction: column; }
 .app.collapsed .zs-rail-brand .zs-icon-btn { margin: 0; }
 .app.collapsed .zs-rail button:not(.zs-icon-btn) { justify-content: center; padding: 0; }
+.app.collapsed .zs-rail .zs-nav-icon { margin: 0; }
 @media (max-width: 1023px) {
   .app.zs-app .zs-rail { width: 76px; padding: 16px 12px; align-items: stretch; }
   .app.zs-app .zs-rail-brand b,
   .app.zs-app .zs-rail-brand .zs-icon-btn,
-  .app.zs-app .zs-rail button span:not(.zs-project-icon),
+  .app.zs-app .zs-rail button span:not(.zs-project-icon):not(.zs-nav-icon),
   .app.zs-app .zs-rail button small,
   .app.zs-app .zs-rail-projects > small { display: none; }
   .app.zs-app .zs-rail-brand { justify-content: center; }
   .app.zs-app .zs-rail button:not(.zs-icon-btn) { justify-content: center; padding: 0; }
+  .app.zs-app .zs-rail .zs-nav-icon { margin: 0; }
 }
 
 /* Ovládací prvky */
@@ -309,50 +313,83 @@
 .zs-mtop-space { flex: 1; min-width: 0; }
 .zs-mtop .zs-space-btn { max-width: 100%; }
 .zs-mtop .zs-pop { position: fixed; top: calc(60px + env(safe-area-inset-top, 0px)); left: 12px; right: 12px; width: auto; }
-/* Umístění převzaté 1:1 ze starého MobileNav (iOS PWA pravidla v AGENTS.md §4). */
+/* Varianta A: ikonová plovoucí 46px lišta. PWA safe-area je vně povrchu. */
 .zs-dock {
   position: fixed; left: 0; right: 0; bottom: calc(-1 * var(--nav-system-overdraw, 0px)); z-index: 2147483647;
-  isolation: isolate; transform: translateZ(0); will-change: transform; pointer-events: none;
+  pointer-events: none;
 }
 .zs-dock-surface {
-  position: absolute; left: var(--nav-side-gap, 0px); right: var(--nav-side-gap, 0px); bottom: var(--nav-bottom-gap, 0px);
-  height: calc(var(--nav-tabs-height, 64px) + var(--nav-inner-safe, 0px)); box-sizing: border-box;
-  display: flex; flex-direction: column; overflow: visible; pointer-events: auto; z-index: 1;
-  background: var(--nav-bg); border: var(--nav-border); border-radius: var(--nav-radius, 0px); box-shadow: var(--nav-shadow);
+  position: absolute; left: var(--nav-side-gap, 15px); right: var(--nav-side-gap, 15px); bottom: var(--nav-bottom-gap, 15px);
+  height: var(--nav-tabs-height, 46px); max-width: 440px; margin-inline: auto; box-sizing: border-box;
+  display: flex; flex-direction: column; overflow: visible; pointer-events: auto;
+  padding: 0 6px; border-radius: var(--nav-radius, 23px);
+  background: var(--nav-bg, var(--surface));
+  border: 1px solid var(--border);
+  box-shadow: 0 3px 12px #0002;
 }
-.zs-dock-row { display: flex; align-items: center; height: var(--nav-tabs-height, 64px); flex: 0 0 var(--nav-tabs-height, 64px); width: 100%; }
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .zs-dock-surface {
+    background: linear-gradient(180deg, light-dark(#ffffffa6,#ffffff23) 0%, light-dark(#ffffff24,#ffffff03) 46%, light-dark(#e4eee84a,#10191244) 100%), light-dark(#f4faf35c,#24352b58);
+    border-color: light-dark(#ffffffc4,#d6f7e13d);
+    box-shadow: inset 0 1px 1px light-dark(#ffffffee,#ffffff42), inset 0 -1px 1px light-dark(#a9bdaf4d,#76a88b24), 0 3px 12px light-dark(#133c2418,#0004), 0 0 0 1px light-dark(#334c3812,#0003);
+    backdrop-filter: blur(16px) saturate(175%);
+    -webkit-backdrop-filter: blur(16px) saturate(175%);
+  }
+}
+/* Nastavení přístupnosti má přednost před průsvitností. */
+:root[data-transparency="reduced"] .zs-dock-surface,
+:root[data-ui-material="plain"] .zs-dock-surface {
+  background: var(--nav-bg, var(--surface)); backdrop-filter: none; -webkit-backdrop-filter: none;
+  border-color: var(--border); box-shadow: 0 3px 12px #0002;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .zs-dock-surface { background: var(--nav-bg, var(--surface)); backdrop-filter: none; -webkit-backdrop-filter: none; border-color: var(--border); }
+  .zs-rail button:not(.zs-btn):not(.zs-icon-btn)[aria-current="page"] { background: var(--nav-active-bg); box-shadow: var(--nav-active-shadow); }
+}
+:root[data-transparency="reduced"] .zs-rail button:not(.zs-btn):not(.zs-icon-btn)[aria-current="page"],
+:root[data-ui-material="plain"] .zs-rail button:not(.zs-btn):not(.zs-icon-btn)[aria-current="page"] {
+  background: var(--nav-active-bg); box-shadow: var(--nav-active-shadow);
+}
+.zs-dock-row { display: flex; align-items: center; height: 44px; flex: 0 0 44px; width: 100%; }
 .zs-dock-item {
-  flex: 1; height: 100%; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: var(--nav-item-justify, center);
-  gap: 4px; padding: var(--nav-item-padding-top, 0px) 2px var(--nav-item-padding-bottom, 0px);
-  border: none; background: transparent; color: var(--zt-muted, var(--text-3)); font-size: 10.5px; font-weight: 600; cursor: pointer;
+  flex: 1; height: 44px; min-width: 44px; display: grid; place-items: center;
+  position: relative; padding: 0; border: 0; border-radius: 14px; background: transparent;
+  color: var(--zt-muted, var(--text-2)); cursor: pointer;
 }
 .zs-dock-item[aria-current="page"] { color: var(--zt-action, var(--accent)); }
-.zs-dock-icon { position: relative; display: inline-flex; }
-/* Počet u položky lišty: tlumený štítek vpravo od ikony, ikonu nepřekrývá a je čitelný v každém motivu. */
+.zs-dock-icon { position: relative; display: grid; place-items: center; width: 28px; height: 25px; }
+.zs-dock-icon > svg { width: 20px; height: 20px; }
+.zs-dock-item[aria-current="page"] .zs-dock-icon { transform: translateY(-2px); }
+.zs-dock-item[aria-current="page"] .zs-dock-icon > svg { stroke-width: 2.1; }
+.zs-dock-item[aria-current="page"]::after {
+  content: ""; position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%);
+  width: 4px; height: 4px; border-radius: 50%; background: currentColor;
+}
+/* Počet zůstává čitelný i nad průsvitným povrchem. */
 .zs-badge {
-  position: absolute; top: -4px; left: calc(100% - 1px); min-width: 15px; height: 15px; padding: 0 4px; border-radius: 8px;
-  display: grid; place-items: center; font-size: 9.5px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: 0;
-  background: color-mix(in srgb, var(--zt-text, var(--text)) 16%, var(--nav-bg, var(--surface)));
-  color: var(--zt-text, var(--text)); box-shadow: 0 0 0 2px var(--nav-bg, var(--surface)); white-space: nowrap;
+  position: absolute; top: -1px; left: 21px; min-width: 13px; height: 13px; padding: 0 3px; border-radius: 8px;
+  display: grid; place-items: center; font-size: 8px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
+  background: var(--surface); color: var(--text-2); border: 1px solid var(--border); white-space: nowrap;
 }
-.zs-dock-item[aria-current="page"] .zs-badge {
-  background: color-mix(in srgb, var(--zt-action, var(--accent)) 22%, var(--nav-bg, var(--surface)));
-  color: var(--zt-action, var(--accent));
-}
-/* Plus se vždy vejde do řádku lišty (v PWA má řádek 44 px); dřív přetékal a iOS ho dole ořízl. */
+.zs-dock-item[aria-current="page"] .zs-badge { color: var(--zt-action, var(--accent)); }
+/* Sytý kruh o průměru 36 px uvnitř plnohodnotné 44px dotykové plochy. */
 .zs-dock-plus {
-  flex: none; display: grid; place-items: center; width: 52px; height: min(44px, calc(var(--nav-tabs-height, 64px) - 12px));
-  margin: 0 6px; border-radius: 14px; border: none; cursor: pointer;
-  background: var(--zt-action, var(--accent)); color: var(--zt-on-action, #fff); box-shadow: 0 8px 22px color-mix(in srgb, var(--zt-action, #00783d) 35%, transparent);
+  flex: none; display: grid; place-items: center; width: 44px; height: 44px;
+  position: relative; isolation: isolate; border-radius: 50%; border: 0; background: transparent;
+  color: var(--zt-on-action, light-dark(#fff,#060a09)); cursor: pointer;
 }
-.zs-dock-spacer { flex: none; width: 66px; }
+.zs-dock-plus::before {
+  content: ""; position: absolute; inset: 4px; border-radius: 50%;
+  background: var(--zt-action, var(--accent)); z-index: -1;
+}
+.zs-dock-spacer { flex: none; width: 44px; }
 .zs-sheet-backdrop {
   position: fixed; inset: 0; z-index: 2147483646; background: rgba(5, 12, 10, .45);
   display: flex; align-items: flex-end;
 }
 .zs-sheet {
   width: 100%; max-height: calc(100dvh - 40px - env(safe-area-inset-top, 0px)); overflow: auto;
-  padding: 14px 16px calc(var(--nav-tabs-height, 64px) + 24px + env(safe-area-inset-bottom, 0px));
+  padding: 14px 16px calc(var(--bottom-nav-height, 64px) + 16px);
   border-radius: 24px 24px 0 0; background: var(--zt-panel, var(--surface)); color: var(--zt-text, var(--text));
   animation: zs-up var(--zt-enter, 220ms) ease;
 }

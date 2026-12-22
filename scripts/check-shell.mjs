@@ -60,7 +60,7 @@ try {
   const origin = new URL(server.resolvedUrls.local[0]).origin;
   browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined });
   const errors = [];
-  for (const width of [1440, 1240, 900, 768, 767, 390, 320]) {
+  for (const width of (process.env.SHELL_WIDTHS ? process.env.SHELL_WIDTHS.split(",").map(Number) : [1440, 1240, 900, 768, 767, 390, 320])) {
     const mobile = width < 768;
     const context = await browser.newContext({
       viewport: { width, height: 900 }, colorScheme: width === 390 ? "dark" : "light",
@@ -78,6 +78,13 @@ try {
       return route.continue();
     });
     const page = await context.newPage();
+    // Izolovaný prohlížeč pro vizuální test nastaví běžnou průsvitnost.
+    // Systémové nastavení skutečného počítače se nemění.
+    const cdp = await context.newCDPSession(page);
+    await cdp.send("Emulation.setEmulatedMedia", { features: [
+      { name: "prefers-color-scheme", value: width === 390 ? "dark" : "light" },
+      { name: "prefers-reduced-transparency", value: "no-preference" },
+    ] });
     page.setDefaultTimeout(16000);
     page.setDefaultNavigationTimeout(45000);
     page.on("console", (m) => {
@@ -129,9 +136,9 @@ try {
       await peek.getByText("Odeslat nabídku").waitFor();
       await peek.getByText("1 položka k roztřídění").waitFor();
       await snap("peek");
-      await peek.getByRole("button", { name: "Označit vše jako přečtené" }).click();
+      await peek.getByRole("button", { name: "Vše přečteno" }).click();
       assert.equal(await bell.getAttribute("aria-label"), "Upozornění");
-      await peek.getByRole("button", { name: /Zobrazit všechna upozornění/ }).click();
+      await peek.getByRole("button", { name: "Otevřít upozornění" }).click();
     } else {
       await bell.click();
     }
@@ -139,12 +146,16 @@ try {
     const npage = page.getByRole("region", { name: "Upozornění" });
     await npage.getByRole("heading", { name: "Upozornění" }).waitFor();
     await snap("notifications");
-    await npage.getByRole("button", { name: "Vyřízeno: Odeslat nabídku" }).click();
+    await npage.locator(".zn-row-main", { hasText: "Odeslat nabídku" }).click();
+    await page.getByRole("dialog", { name: "Odeslat nabídku" }).getByRole("button", { name: "Vyřízeno", exact: true }).click();
     await npage.getByText("Odeslat nabídku").waitFor({ state: "detached" });
     await page.reload();
     await page.getByRole("region", { name: "Upozornění" }).getByText("1 položka k roztřídění").waitFor();
     assert.equal(await page.getByRole("region", { name: "Upozornění" }).getByText("Odeslat nabídku").count(), 0, "vyřízené zůstane skryté po obnovení");
-    await page.getByRole("region", { name: "Upozornění" }).locator(".zs-notif-main", { hasText: "k roztřídění" }).click();
+    await page.getByRole("region", { name: "Upozornění" }).locator(".zn-row-main", { hasText: "k roztřídění" }).click();
+    const quickDetail = page.getByRole("dialog", { name: /k roztřídění/ });
+    await quickDetail.getByRole("button", { name: "Další možnosti" }).click();
+    await quickDetail.getByRole("button", { name: "Otevřít Rychlý seznam" }).click();
     await page.waitForFunction(() => location.hash.startsWith("#quick-todos"));
     await page.getByRole("button", { name: "Zpět na Upozornění" }).first().waitFor();
     ok(`${width}: zvonek, náhled, stránka Upozornění, vyřízení a návrat fungují a přežijí obnovení`);
@@ -161,6 +172,9 @@ try {
         throw e;
       });
       assert.equal(await nav.getByRole("button", { name: /Úkoly/ }).getAttribute("aria-current"), "page");
+      const activeIcon = nav.getByRole("button", { name: /Úkoly/ }).locator(".zs-nav-icon");
+      assert.ok(await activeIcon.isVisible(), "barevná ikona zůstává viditelná i ve sbaleném panelu");
+      await snap("active-nav");
       if (width >= 1024) assert.match(await nav.getByRole("button", { name: /Úkoly/ }).innerText(), /2/);
       else assert.equal(await page.locator(".zs-rail").evaluate((e) => e.getBoundingClientRect().width), 76, "tablet má úzký panel");
       ok(`${width}: panel přepne stránku a označí aktivní položku`);
@@ -183,24 +197,54 @@ try {
       assert.equal(await dock.getByRole("button", { name: "Více" }).getAttribute("aria-current"), "page");
       ok(`${width}: mobilní lišta a nabídka Více přepínají stránky`);
       const dockBox = await page.locator(".mobile-nav-surface").boundingBox();
-      assert.ok(dockBox.height >= 44 && dockBox.y + dockBox.height <= 900 + 1 && dockBox.y + dockBox.height >= 900 - 40, `lišta musí být dole a celá vidět ${JSON.stringify(dockBox)}`);
+      assert.equal(dockBox.height, 46, "plovoucí lišta má schválenou výšku");
+      assert.equal(dockBox.x, Math.max(15, (width - 440) / 2), "lišta má boční odsazení a na širším displeji se centruje");
+      assert.equal(dockBox.y + dockBox.height, 900 - 15, "lišta je celá uvnitř okna");
       assert.equal(await page.locator(".zs-dock").evaluate((e) => getComputedStyle(e).position), "fixed");
-      ok(`${width}: mobilní lišta je celá v okně`);
-      // iOS PWA (AGENTS.md §4): neprůhledná lišta a nulový overdraw i v režimu standalone.
+      const touchTargets = await dock.locator("button").evaluateAll(buttons => buttons.map(button => {
+        const { width, height } = button.getBoundingClientRect();
+        return { width, height, label: button.getAttribute("aria-label") };
+      }));
+      assert.ok(touchTargets.every(({width, height, label}) => width >= 44 && height >= 44 && label), "ikony mají přístupný popis a dotykovou plochu alespoň 44 px");
+      const glass = await page.locator(".zs-dock-surface").evaluate(el => ({blur:getComputedStyle(el).backdropFilter, material:document.documentElement.dataset.uiMaterial, reduced:document.documentElement.dataset.transparency, media:matchMedia("(prefers-reduced-transparency: reduce)").matches,supports:CSS.supports("backdrop-filter","blur(1px)")}));
+      assert.match(glass.blur, /blur\(16px\)/, `glass podklad rozostřuje obsah ${JSON.stringify(glass)}`);
+      await snap("compact-dock");
+      ok(`${width}: ikonová lišta má 46 px, boční odstup a 44px ovládání`);
+      // Nová plovoucí varianta: bezpečný okraj je vně lišty. Kořen PWA a
+      // fallback --nav-bg zůstávají neprůhledné, s nulovým overdraw.
       const pwa = await page.evaluate(() => {
-        document.documentElement.classList.add("pwa-standalone");
-        const root = getComputedStyle(document.documentElement);
+        const html = document.documentElement;
+        html.classList.add("pwa-standalone");
+        html.style.setProperty("--safe-area-inset-bottom", "34px");
+        const root = getComputedStyle(html);
         const dock = document.querySelector(".zs-dock");
         const surface = document.querySelector(".zs-dock-surface");
-        const bg = getComputedStyle(surface).backgroundColor;
-        return {
+        const { bottom, height } = surface.getBoundingClientRect();
+        const bg = root.backgroundColor;
+        const result = {
           overdraw: root.getPropertyValue("--nav-system-overdraw").trim() || "0px",
           bottom: getComputedStyle(dock).bottom,
-          opaque: !/rgba\(.*,\s*0(\.\d+)?\)$/.test(bg) && bg !== "transparent",
+          gap: innerHeight - bottom,
+          height,
+          opaqueRoot: !/rgba\(.*,\s*0(\.\d+)?\)$/.test(bg) && bg !== "transparent",
         };
+        html.dataset.transparency = "reduced";
+        result.reducedBlur = getComputedStyle(surface).backdropFilter;
+        const fallback = getComputedStyle(surface).backgroundColor;
+        result.opaqueReduced = !/rgba\(.*,\s*0(\.\d+)?\)$/.test(fallback) && fallback !== "transparent";
+        delete html.dataset.transparency;
+        html.style.removeProperty("--safe-area-inset-bottom");
+        return result;
       });
-      assert.deepEqual(pwa, { overdraw: "0px", bottom: "0px", opaque: true }, JSON.stringify(pwa));
-      ok(`${width}: v PWA zůstává lišta neprůhledná a bez přesahu pod okraj`);
+      assert.deepEqual(pwa, { overdraw: "0px", bottom: "0px", gap: 20, height: 46, opaqueRoot: true, reducedBlur: "none", opaqueReduced: true }, JSON.stringify(pwa));
+      ok(`${width}: PWA zachovává bezpečný okraj, neprůhledný kořen a omezení průsvitnosti`);
+      await dock.getByRole("button", { name: "Přidat úkol" }).click();
+      const addTask = page.getByRole("dialog", { name: "Nový úkol" });
+      await addTask.waitFor();
+      assert.equal(await page.locator(".zs-dock-surface").isVisible(), false, "lišta se při zakládání úkolu schová");
+      await addTask.getByRole("button", { name: "Zavřít" }).click();
+      await addTask.waitFor({ state: "detached" });
+      ok(`${width}: kulaté plus otevře editor úkolu a lišta se schová`);
     }
 
     // Přepnutí prostoru
@@ -238,7 +282,7 @@ try {
       await page.keyboard.press("Escape");
       ok(`${width}: nabídka účtu se otevře a zavře`);
       assert.equal(await page.locator(".shortcuts-fab").count(), 0, "plovoucí tlačítko zkratek v pilotu není");
-      assert.equal(await page.locator(".zs-top kbd").count(), 0, "lišta bez klávesových nápověd");
+      assert.equal(await page.locator(".zs-top .zs-search-pill kbd").innerText(), "⌘K", "horní lišta zobrazuje zkratku hledání");
       await page.locator(".zs-rail-bottom").getByRole("button", { name: /zkratky/i }).click();
       const sh = page.getByRole("dialog", { name: "Klávesové zkratky" });
       await sh.locator(".shortcut-helper").getByText("Tým").waitFor();
@@ -266,7 +310,7 @@ try {
     await input.fill("nabid");
     await pal.getByRole("option", { name: /Odeslat nabídku/ }).waitFor();
     await snap("search");
-    if (mobile) assert.equal(await page.locator(".zs-dock").isVisible(), false, "lišta se při hledání schová");
+    if (mobile) assert.equal(await page.locator(".zs-dock-surface").isVisible(), false, "lišta se při hledání schová");
     assert.equal(await pal.locator("kbd").count(), 0, "hledání bez klávesových nápověd");
     ok(`${width}: ⌘K otevře hledání a najde text bez diakritiky`);
     await input.fill("#web");
@@ -289,7 +333,7 @@ try {
     await input.fill("mléko");
     await pal.getByRole("option", { name: /Koupit mléko/ }).waitFor({ state: "detached", timeout: 600 }).catch(() => {});
     assert.equal(await pal.getByRole("option", { name: /Koupit mléko/ }).count(), 0, "bez Všech prostorů nic z jiného prostoru");
-    await pal.getByRole("checkbox", { name: "Všechny prostory" }).check();
+    await pal.getByRole("button", { name: "Hledat ve všech prostorech" }).click();
     const remoteRow = pal.getByRole("group", { name: "V ostatních prostorech" }).getByRole("option", { name: /Koupit mléko/ });
     await remoteRow.waitFor();
     assert.match(await remoteRow.innerText(), /Domácnost/);
@@ -316,6 +360,18 @@ try {
     ok(`${width}: po přepnutí prostoru hledání ani nedávné neukazují data původního prostoru`);
     await page.keyboard.press("Escape");
     await pal.waitFor({ state: "detached" });
+    if (width === 390) {
+      await page.goto(origin + "/?nav=0#dashboard");
+      await page.locator(".mobile-nav-surface").waitFor();
+      assert.equal(await page.locator(".zs-dock").count(), 0);
+      const legacy = await page.evaluate(() => {
+        document.documentElement.classList.add("pwa-standalone");
+        const cs = getComputedStyle(document.documentElement);
+        return { height: cs.getPropertyValue("--nav-tabs-height").trim(), side: cs.getPropertyValue("--nav-side-gap").trim() };
+      });
+      assert.deepEqual(legacy, { height: "52px", side: "0px" });
+      ok("390: nouzový starý obal zachovává původní PWA rozměry");
+    }
     await context.close();
   }
   assert.deepEqual(errors, [], "chyby v konzoli:\n" + errors.join("\n"));

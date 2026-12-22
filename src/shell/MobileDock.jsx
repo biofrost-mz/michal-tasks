@@ -10,7 +10,8 @@ const BAR = ["dashboard", "tasks", "timeline"];
 
 /**
  * Mobilní lišta (< 768 px). Zachovává obal `mobile-nav-bar` / `mobile-nav-surface`
- * a proměnné --nav-* (PWA: 100dvh, neprůhledné --nav-bg, --nav-system-overdraw 0px).
+ * a proměnné --nav-* (PWA: 100dvh, neprůhledné kořenové pozadí, nulový overdraw).
+ * Plovoucí glass lišta používá bezpečný okraj mimo samotný řádek.
  */
 export default function MobileDock({ navigate }) {
   const {
@@ -30,11 +31,11 @@ export default function MobileDock({ navigate }) {
   const go = (id) => { setMore(false); navigate(id); };
   const item = (t) => (
     <button key={t.id} type="button" className="zs-dock-item" aria-current={current === t.id ? "page" : undefined}
+      aria-label={t.short} aria-description={t.count && counts[t.count] ? `${counts[t.count]} otevřených` : undefined} title={t.label}
       onClick={() => go(t.id)}>
       <span className="zs-dock-icon"><NavIcon name={t.icon} size={19} />
-        {t.count && counts[t.count] ? <span className="zs-badge">{counts[t.count] > 99 ? "99+" : counts[t.count]}</span> : null}
+        {t.count && counts[t.count] ? <span className="zs-badge" aria-hidden="true">{counts[t.count] > 99 ? "99+" : counts[t.count]}</span> : null}
       </span>
-      <span>{t.short}</span>
     </button>
   );
   const bar = BAR.map((id) => primary.find((t) => t.id === id));
@@ -95,16 +96,15 @@ export default function MobileDock({ navigate }) {
             {item(bar[1])}
             {canEditContent ? (
               <button type="button" className="zs-dock-plus" aria-label="Přidat úkol" onClick={() => openNewTask(setPage, page)}>
-                <Plus size={22} />
+                <Plus size={20} aria-hidden="true" />
               </button>
             ) : <span className="zs-dock-spacer" aria-hidden="true" />}
             {item(bar[2])}
-            <button ref={moreRef} type="button" className="zs-dock-item" aria-expanded={more} aria-haspopup="dialog"
+            <button ref={moreRef} type="button" className="zs-dock-item" aria-expanded={more} aria-haspopup="dialog" aria-label="Více" aria-description={counts.quick ? `${counts.quick} otevřených v Rychlém seznamu` : undefined} title="Více"
               aria-current={inMore ? "page" : undefined} onClick={() => setMore((v) => !v)}>
               <span className="zs-dock-icon"><Ellipsis size={19} />
-                {counts.quick ? <span className="zs-badge">{counts.quick > 99 ? "99+" : counts.quick}</span> : null}
+                {counts.quick ? <span className="zs-badge" aria-hidden="true">{counts.quick > 99 ? "99+" : counts.quick}</span> : null}
               </span>
-              <span>Více</span>
             </button>
           </div>
         </div>

@@ -46,7 +46,7 @@ export default function Sidebar({ collapsed, setCollapsed, navigate }) {
           return (
             <button key={t.id} type="button" title={t.label} aria-current={current === t.id ? "page" : undefined}
               onClick={() => navigate(t.id)}>
-              <NavIcon name={t.icon} />
+              <span className="zs-nav-icon"><NavIcon name={t.icon} /></span>
               <span>{t.label}</span>
               {count ? <small aria-label={`${count} otevřených`}>{count}</small> : null}
             </button>
@@ -75,11 +75,11 @@ export default function Sidebar({ collapsed, setCollapsed, navigate }) {
 
       <div className="zs-rail-bottom">
         <button type="button" title="Tým" aria-current={page === "team" ? "page" : undefined} onClick={() => navigate("team")}>
-          <NavIcon name="users" /> <span>Tým</span>
+          <span className="zs-nav-icon"><NavIcon name="users" /></span> <span>Tým</span>
         </button>
         <button type="button" title="Klávesové zkratky"
           onClick={() => window.dispatchEvent(new CustomEvent("openShortcuts"))}>
-          <Keyboard size={18} strokeWidth={1.75} /> <span>Zkratky</span> <small>?</small>
+          <span className="zs-nav-icon"><Keyboard size={18} strokeWidth={1.75} /></span> <span>Zkratky</span> <small>?</small>
         </button>
       </div>
     </aside>

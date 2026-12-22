@@ -548,6 +548,29 @@ function AppShell() {
           /* iOS chin bere barvu z kořenové vrstvy; necháme ji splynout s pillem. */
           background: var(--surface) !important;
         }
+        /* Schválený pilot: 46px plovoucí řádek, bezpečný okraj vně lišty.
+           Původní PWA nastavení zůstává pro ?nav=0; 100dvh a neprůhledný
+           kořen PWA nadále chrání oblast okolo systémového Home Indikátoru. */
+        ${navPilot ? `
+          @media (max-width: 767px) {
+            :root, html.pwa-standalone {
+              --nav-tabs-height: 46px;
+              --nav-side-gap: 15px;
+              --nav-bottom-gap: max(15px, calc(var(--safe-area-inset-bottom) - 14px));
+              --nav-inner-safe: 0px;
+              --nav-radius: 23px;
+              --nav-item-justify: center;
+              --nav-item-padding-top: 0px;
+              --nav-item-padding-bottom: 0px;
+            }
+            html.pwa-standalone {
+              --nav-bottom-gap: max(18px, calc(var(--safe-area-inset-bottom) - 14px));
+            }
+          }
+          @media (max-width: 767px) and (display-mode: standalone) {
+            :root { --nav-bottom-gap: max(18px, calc(var(--safe-area-inset-bottom) - 14px)); }
+          }
+        ` : ""}
         *{margin:0;padding:0;box-sizing:border-box}
         html,body,#root{width:100%;min-height:100%;margin:0;padding:0}
         html{overscroll-behavior-x:none;overflow-x:hidden}

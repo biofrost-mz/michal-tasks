@@ -45,7 +45,7 @@ Osobní webová a mobilní PWA aplikace pro správu úkolů, rychlých poznámek
 - **AI Projektový plánovač & Chat (`ai-project-planner`, `gemini-project-chat`):** Vygenerování struktury nového projektu a kontextový chat nad existujícím projektem (včetně `waitingFor`, `collaborators` a popisů úkolů).
 
 ### 3. Rychlé ovládání a automatizace
-- **Nový obal a hledání (výchozí, nouzově `VITE_NAV_PILOT=false`; `src/shell/`, `src/navigation/`):** postranní panel, přepínač prostoru, mobilní lišta, hledání `⌘K` / `/` s rozsahy, prefixy `>` `@` `#`, nedávnými a uloženými dotazy a serverovým rozsahem *Všechny prostory* (RLS), centrum upozornění (`#notifications`) a zkratky `g` + klávesa. Viz [etapa 3](docs/design-system/etapa-3-navigace.md).
+- **Nový obal a hledání (výchozí, nouzově `VITE_NAV_PILOT=false`; `src/shell/`, `src/navigation/`):** postranní panel s barevnou aktivní ikonou, přepínač prostoru, plovoucí ikonová mobilní lišta (46 px), hledání `⌘K` / `/` s rozsahy, prefixy `>` `@` `#`, nedávnými a uloženými dotazy a serverovým rozsahem *Všechny prostory* (RLS), centrum upozornění (`#notifications`) a zkratky `g` + klávesa. Viz [etapa 3](docs/design-system/etapa-3-navigace.md).
 - **Paleta příkazů (starý obal, jen při `VITE_NAV_PILOT=false`, `CommandPalette.jsx`):** Vyhledávání úkolů, projektů, poznámek, tagů, **lidí** (skupina *Lidé* vyfiltruje vše pro konkrétní osobu), spuštění **AI Brain Dump** (delší text rovnou do AI generátoru úkolů) a **AI roztřídění Inboxu**.
 - **Apple Shortcuts / Externí Webhook (`inbox-webhook`):**
   - V **Nastavení → Workspace → Integrace (Inbox Webhook & Apple Shortcuts)** lze generovat a rušit osobní API tokeny (`znt_...`, v DB uložen pouze SHA-256 hash v `user_api_tokens`).

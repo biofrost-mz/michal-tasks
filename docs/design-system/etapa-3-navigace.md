@@ -88,3 +88,9 @@ Snímky jsou ve `scratch/etapa3-shell/` (mimo Git).
 - Stav upozornění je jen v tomto prohlížeči, nesynchronizuje se mezi zařízeními.
 - Odkazy `#tasks?f=…` na uložený filtr model umí (`buildRoute`, `parseRoute`), ale `AppContext` je zatím nepoužívá. Návrat na filtr pro Úkoly funguje jen v rámci jednoho okna.
 - Tokeny `src/design` jsou omezené na `[data-zt]` (stránky), proto obal používá `--zt-*` s náhradou na proměnné starého motivu. Barvy tak sledují současný přepínač motivu aplikace.
+
+## Aktualizace vzhledu 2.10.0 (22. 12. 2026)
+
+Schválená varianta C používá v desktopovém panelu jemně prosvětlenou aktivní položku s barevným piktogramem. Mobilní varianta A je plovoucí ikonová lišta vysoká 46 px. Tlačítka mají alespoň 44px dotykovou plochu, aktivní položka tečku a plus sytý kruh. Počty položek zůstávají dostupné čtečkám obrazovky. Nastavení omezené průsvitnosti vrací plný povrch.
+
+V PWA zůstává kořen neprůhledný a `--nav-system-overdraw` nulový. Bezpečné odsazení je u plovoucí lišty vně povrchu přes `--nav-bottom-gap`; starý obal `?nav=0` ponechává původní geometrii. Prohlížečový test simuluje i hodnotu bezpečného okraje 34 px. Chování skutečné nainstalované aplikace na iPhonu je třeba ověřit na zařízení.

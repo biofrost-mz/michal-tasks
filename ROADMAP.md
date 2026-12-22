@@ -297,3 +297,7 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 
 - Vizuální sjednocení seznamu a modálů s původním náhledem. Rychlé přidání zpřístupňuje všechny podporované vlastnosti položky a náhled chytrého zápisu.
 - Dvoufázový převod na úkol má nově výběr projektu, řešitele, stavu a odhadu. Opakování po částečném selhání nadále dokončí archivaci bez duplicitního úkolu.
+
+### Verze 2.10.0 · Navigace
+
+- Schválená varianta C v postranním panelu, varianta A jako kompaktní ikonová glass lišta na mobilu (46 px, dotykové cíle 44 px). Bezpečný okraj PWA se přesouvá před plovoucí lištu, kořen PWA zůstává neprůhledný.

@@ -3,6 +3,15 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "2.10.0",
+    date: "2026-12-22",
+    title: "Lehčí navigace",
+    items: [
+      "Aktivní stránku v postranním panelu označuje jemná glass plocha s barevným piktogramem.",
+      "Na telefonu navigace plave nad obsahem v kompaktní 46px liště s ikonami a kulatým tlačítkem plus.",
+    ],
+  },
+  {
     version: "2.9.0",
     date: "2026-12-21",
     title: "Rychlý seznam s více možnostmi",
