@@ -8,7 +8,7 @@ import { StatusGlyph } from "../../components/tasks/TaskDetailControls.jsx";
 import { STATUSES } from "../../constants.js";
 import { stripNotePlainText } from "../../services/noteRelationsService.js";
 import { formatEstimate } from "../../utils/taskDetailFields.js";
-import { renderMarkdown } from "../../utils.js";
+import { renderMarkdown } from "../../utils/richText.js";
 import { clean, caps, proposals } from "./assistant.js";
 
 export const markdown = (text) =>

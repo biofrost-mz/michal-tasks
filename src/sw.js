@@ -1,8 +1,8 @@
 // Force cache update v3.2.5 - 2026-06-21
 import { displayPush } from './services/pushPrivacy.js'
-import { precacheAndRoute, cleanupOutdatedCaches } from 'workbox-precaching'
+import { precacheAndRoute, cleanupOutdatedCaches, createHandlerBoundToURL } from 'workbox-precaching'
 import { registerRoute, NavigationRoute } from 'workbox-routing'
-import { NetworkOnly, NetworkFirst, StaleWhileRevalidate, CacheFirst } from 'workbox-strategies'
+import { NetworkOnly, StaleWhileRevalidate, CacheFirst } from 'workbox-strategies'
 import { ExpirationPlugin } from 'workbox-expiration'
 import { CacheableResponsePlugin } from 'workbox-cacheable-response'
 import { clientsClaim } from 'workbox-core'
@@ -15,6 +15,8 @@ cleanupOutdatedCaches()
 
 /* Nová verze čeká, dokud ji uživatel nepotvrdí (zpráva SKIP_WAITING). Dřív se
    aktivovala hned a otevřená okna se sama načetla znovu: rozepsaný text se ztratil. */
+
+self.addEventListener('activate', (event) => event.waitUntil(caches.delete('navigation')))
 
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'SKIP_WAITING') {
@@ -64,13 +66,11 @@ registerRoute(
   new NetworkOnly(),
 )
 
-/* SPA navigation — always network-first so refreshes always get latest index.html */
+/* Otevření aplikace: HTML ze stejné uložené verze jako skripty, bez čekání na síť.
+   Novou verzi hlídá registration.update() v src/main.jsx. */
 registerRoute(
   new NavigationRoute(
-    new NetworkFirst({
-      cacheName: 'navigation',
-      networkTimeoutSeconds: 3,
-    }),
+    createHandlerBoundToURL('index.html'),
     {
       denylist: [/^\/rest\//, /^\/auth\//, /^\/storage\//, /^\/realtime\//, /^\/functions\//],
     },

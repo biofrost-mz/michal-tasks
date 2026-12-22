@@ -89,9 +89,6 @@
 .adp .adp-error[data-severity="warning"] { --tone: var(--zt-warning, #b45309); }
 .adp .adp-error strong { display: block; font-size: var(--zf-3); color: var(--tone); }
 .adp .adp-error p { margin: 4px 0 0; font-size: var(--zf-2); color: var(--adp-text); line-height: 1.5; }
-.adp .adp-error details { margin-top: 8px; font-size: var(--zf-2); color: var(--adp-muted); }
-.adp .adp-error summary { cursor: pointer; }
-.adp .adp-error pre { white-space: pre-wrap; word-break: break-word; margin: 6px 0 0; font-size: var(--zf-2); }
 
 .adp .adp-mentioned { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--adp-line); }
 .adp .adp-mentioned-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }

@@ -298,6 +298,14 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - Vizuální sjednocení seznamu a modálů s původním náhledem. Rychlé přidání zpřístupňuje všechny podporované vlastnosti položky a náhled chytrého zápisu.
 - Dvoufázový převod na úkol má nově výběr projektu, řešitele, stavu a odhadu. Opakování po částečném selhání nadále dokončí archivaci bez duplicitního úkolu.
 
+### Verze 2.18.0 · Spolehlivost, hlášky a Nastavení
+
+- **Start z posledního stavu:** `src/boot/offlineStart.js` drží v IndexedDB poslední načtený stav jednoho prostoru pro přihlášený účet. Zobrazí se hned, čerstvá data se dotáhnou na pozadí a nepřepíšou změnu provedenou mezitím. Výpadek sítě už neznamená odhlášení, odhlášení kopii smaže. Bez internetu jde dál jen číst.
+- **Kratší načítání:** profil, prostory a data běží souběžně, ukázková data se zjišťují jen v prázdném prostoru. HTML se bere z uložené verze bez čekání na síť. Hlavní balíček 1 004 → 750 kB.
+- **Hlášky:** jedna fronta (`src/feedback/toastQueue.js`), zavření, „Vrátit“ u mazání a dokončení, česky i u chyb AI (`src/utils/aiErrors.js`). Potvrzovací okno má otázku v nadpisu.
+- **Nastavení:** jednotné záhlaví sekcí, nová `AppSettings.jsx`, ruční kontrola aktualizace, odstraněné volby bez účinku. Čas denního souhrnu server zatím nepoužívá, proto není v nabídce.
+- Kontrola `npm run test:offline`. Šest dříve selhávajících prohlížečových kontrol odpovídá dnešním obrazovkám. Bez změny databáze a Edge funkcí.
+
 ### Verze 2.17.0 · Nový editor poznámek
 
 - ✅ Editor je postavený na Tiptapu a dál ukládá HTML ve stejné podobě (úkolové body, zvýrazněné bloky, odkazy na poznámky, zarovnání). Schéma je v `noteSchema.js`, převody a čištění v `noteContent.js`.

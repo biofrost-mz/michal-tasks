@@ -1,3 +1,4 @@
+import { useSnapshotSaver } from "../boot/useSnapshotSaver.js";
 import React, {
   useState,
   useEffect,
@@ -180,6 +181,13 @@ export function AppProvider({ children }) {
     reportError,
   });
 
+  // Kopie posledního stavu pro okamžitý start a start bez internetu.
+  useSnapshotSaver(
+    Boolean(loaded && userId && activeWorkspaceId && dataLoadedAt && !notesLoadError && loadedContextRef.current.workspaceId === activeWorkspaceId),
+    { userId, workspaceId: activeWorkspaceId, savedAt: dataLoadedAt, onboardedAt: onboarding.at, workspaces, members: workspaceMembers,
+      projects, deletedProjects, tasks, deletedTasks, tags, notes, deletedNotes, attachments, quickTodos },
+  );
+
   // Role `viewer` = obsah jen ke čtení. Po přihlášení povolujeme editaci až
   // ve chvíli, kdy známe membership; server RLS zůstává skutečná hranice.
   const myMembership = workspaceMembers.find((m) => m.userId === userId) || null;
@@ -192,7 +200,7 @@ export function AppProvider({ children }) {
       markDataChange();
       return true;
     }
-    toast("Máš roli viewer — obsah je jen ke čtení.", "error");
+    toast("Tenhle prostor máš jen ke čtení", "error");
     return false;
   }, [toast]);
 
@@ -202,7 +210,7 @@ export function AppProvider({ children }) {
   const guardProjectDelete = useCallback(() => {
     if (!guardContentEdit()) return false;
     if (canDeleteProjectRef.current) return true;
-    toast("Projekty může smazat jen vlastník nebo správce prostoru.", "error");
+    toast("Projekt může smazat jen vlastník nebo správce prostoru", "error");
     return false;
   }, [guardContentEdit, toast]);
 
@@ -285,6 +293,7 @@ export function AppProvider({ children }) {
     userId,
     activeWorkspaceId,
     reportError,
+    toast,
     guardContentEdit,
     guardProjectDelete,
   });
@@ -324,7 +333,7 @@ export function AppProvider({ children }) {
     undoStackRef.current = rest;
     setUndoAvailable(rest.length > 0);
     top.fn();
-    toast(`↩ Vráceno: ${top.label}`, "success");
+    toast(`Vráceno: ${top.label}`, "success");
   }, [toast]);
 
   // CRUD — Tasks (vyštěpeno do useTaskMutations)
@@ -426,8 +435,8 @@ export function AppProvider({ children }) {
     notes, deletedNotes, acceptTrashNote]);
 
   const uploadAttachment = useCallback(async (file, { taskId = null, projectId = null, noteId = null } = {}) => {
-    if (!userId) throw new Error("Not logged in");
-    if (!guardContentEdit()) throw new Error("Viewer role — obsah je jen ke čtení.");
+    if (!userId) throw new Error("Nejdřív se přihlas.");
+    if (!guardContentEdit()) throw new Error("Tenhle prostor máš jen ke čtení.");
     const storagePath = await attachmentService.uploadFile(file, userId);
     const attId = (typeof crypto !== "undefined" && crypto.randomUUID) ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
     const att = {
@@ -530,7 +539,7 @@ export function AppProvider({ children }) {
   const generateInviteLink = useCallback(async (role = "member") => {
     const activeRole = workspaceMembers.find((m) => m.userId === userId)?.role ?? "viewer";
     if (role === "admin" && activeRole !== "owner") {
-      throw new Error("Admin pozvánky může vytvářet jen owner workspace.");
+      throw new Error("Správce může pozvat jen vlastník prostoru.");
     }
 
     return workspaceService.generateWorkspaceInviteLink({

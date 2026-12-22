@@ -116,19 +116,19 @@ try {
     await snap("light");
     if ([1440, 390, 320].includes(width)) {
       for (const name of [
-        "Solar",
-        "Ocean",
-        "Midnight",
-        "Paper",
-        "Peach",
-        "Mono",
-        "Forest",
+        "Slunce",
+        "Oceán",
+        "Půlnoc",
+        "Papír",
+        "Broskev",
+        "Černobílý",
+        "Les",
       ]) {
         await button(name).click();
         assert.equal(await button(name).getAttribute("aria-pressed"), "true");
       }
       assert.equal(await profile(), null);
-      await button("Solar").click();
+      await button("Slunce").click();
       const hex = page.getByLabel("Barva HEX");
       await hex.fill("#gg");
       assert(await button("Uložit").isDisabled());
@@ -237,7 +237,7 @@ try {
       await snap("error");
       await button("Zkusit znovu").click();
     } else await button("Uložit").click();
-    await page.getByText("Vzhled je uložený v tomto prohlížeči.").waitFor();
+    await page.getByText("Vzhled uložen").waitFor();
     const raw = await profile();
     assert.equal(raw.accent, "amber");
     assert.equal(raw["zentero.ui.v1"]["local-test"].font, "outfit");
@@ -262,7 +262,7 @@ try {
       await other.close();
       await page.goto(origin + "/?appearance=0#workspace-settings");
       await button("Aplikace").click();
-      await page.getByText("Vizuální režim aplikace").waitFor();
+      await page.getByText("Po spuštění otevřít").waitFor();
       assert.equal(await button("Vzhled").count(), 0);
       assert.equal(
         (await profile())["zentero.ui.v1"]["local-test"].font,

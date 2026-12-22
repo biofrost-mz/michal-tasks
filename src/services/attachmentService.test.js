@@ -69,11 +69,11 @@ describe("attachmentService", () => {
 
   it("odmítne nebezpečné typy a přípony (.html, .svg, text/html)", () => {
     expect(() => validateAttachmentFile({ name: "payload.html", size: 100, type: "text/plain" }))
-      .toThrow("Tento typ souboru není z bezpečnostních důvodů povolen.");
+      .toThrow("Tenhle typ souboru z bezpečnostních důvodů nejde nahrát.");
     expect(() => validateAttachmentFile({ name: "icon.svg", size: 100, type: "image/svg+xml" }))
-      .toThrow("Tento typ souboru není z bezpečnostních důvodů povolen.");
+      .toThrow("Tenhle typ souboru z bezpečnostních důvodů nejde nahrát.");
     expect(() => validateAttachmentFile({ name: "doc.txt", size: 100, type: "text/html; charset=utf-8" }))
-      .toThrow("Tento typ souboru není z bezpečnostních důvodů povolen.");
+      .toThrow("Tenhle typ souboru z bezpečnostních důvodů nejde nahrát.");
   });
 
   it("uploadFile nahraje soubor s bezpečnou příponou a contentType", async () => {
@@ -115,11 +115,11 @@ describe("attachmentService", () => {
   it("validateAttachmentFile blokuje všechny nebezpečné přípony a MIME typy", () => {
     for (const ext of BLOCKED_EXTENSIONS) {
       expect(() => validateAttachmentFile({ name: `evil.${ext}`, size: 10, type: "application/octet-stream" }))
-        .toThrow("Tento typ souboru není z bezpečnostních důvodů povolen.");
+        .toThrow("Tenhle typ souboru z bezpečnostních důvodů nejde nahrát.");
     }
     for (const mime of BLOCKED_MIME_TYPES) {
       expect(() => validateAttachmentFile({ name: "safe.bin", size: 10, type: `${mime}; charset=utf-8` }))
-        .toThrow("Tento typ souboru není z bezpečnostních důvodů povolen.");
+        .toThrow("Tenhle typ souboru z bezpečnostních důvodů nejde nahrát.");
     }
   });
 

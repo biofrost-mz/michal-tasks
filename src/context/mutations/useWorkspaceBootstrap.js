@@ -7,6 +7,7 @@ import {
   resetTaskMutationTracker,
 } from "../../utils/taskMutationTracker.js";
 import { activityMark, isQuietSince, keepUnsavedNotes, reuseUnchanged } from "../../utils/dataActivity.js";
+import { clearSnapshots, quickSession, readSnapshot, requireSession, settleSession } from "../../boot/offlineStart.js";
 import * as taskService from "../../services/taskService.js";
 import * as noteService from "../../services/noteService.js";
 import * as projectService from "../../services/projectService.js";
@@ -92,6 +93,40 @@ function isSystemAdminEmail(email) {
   return allowed.includes(email.toLowerCase());
 }
 
+// Zapíše poslední návštěvu, doplní jméno z registrace a zjistí, zda už proběhl průvodce.
+async function loadProfile({ userId, userEmail, userDisplayName, isStale, setOnboarding }) {
+  await supabase.from("user_profiles").upsert(
+    { id: userId, email: userEmail, last_seen_at: new Date().toISOString() },
+    { onConflict: "id", ignoreDuplicates: false }
+  );
+  if (isStale()) return;
+  const { data: profileRow, error: profileError } = await supabase
+    .from("user_profiles")
+    .select("*")
+    .eq("id", userId)
+    .maybeSingle();
+  if (profileError) console.warn("profile onboarding state:", profileError.message);
+  if (isStale()) return;
+  // Registration metadata can be older than a name edited in Settings.
+  const initialName = typeof userDisplayName === "string" ? userDisplayName.trim() : "";
+  if (!profileError && profileRow?.display_name === null && initialName) {
+    const { error } = await supabase.from("user_profiles")
+      .update({ display_name: initialName })
+      .eq("id", userId).is("display_name", null);
+    if (error) console.warn("profile name initialization:", error.message);
+    if (isStale()) return;
+  }
+  const inDb = hasOwn(profileRow, "onboarded_at") && profileRow.onboarded_at;
+  const locally = localStorage.getItem(onboardingKey(userId));
+  const localAt = localOnboardedAt(locally);
+  // Bez načteného profilu průvodce raději neukážeme (mohl by se vrátit už nastavenému účtu).
+  setOnboarding((prev) => ({ known: !profileError || Boolean(localAt) || prev.known, at: inDb || localAt || prev.at || null }));
+  if (inDb || locally) {
+    localStorage.setItem("mt3:onboarding_done", "1");
+    window.dispatchEvent(new Event("mt3:onboarding_done"));
+  }
+}
+
 // Auth session, bootstrap dat prostoru, transakční přepínání workspace,
 // onboarding a odhlášení — vyštěpeno z AppContextu.
 export function useWorkspaceBootstrap({
@@ -112,6 +147,7 @@ export function useWorkspaceBootstrap({
   setActiveWorkspaceIdRaw,
   setWorkspaceMembers,
   reportError,
+  retryDelay = 1500,
 }) {
   const [session, setSession] = useState(null);
   const userId = session?.user?.id ?? null;
@@ -201,6 +237,7 @@ export function useWorkspaceBootstrap({
         const mark = activityMark();
         if (!isQuietSince(mark)) continue;
         try {
+          await requireSession(supabase.auth, userId);
           const [members, data] = await Promise.all([
             workspaceService.fetchMembers(workspaceId),
             dbFetchAll(userId, workspaceId),
@@ -225,18 +262,20 @@ export function useWorkspaceBootstrap({
 
   // Auth session (Supabase)
   useEffect(() => {
-    supabase.auth.getSession().then(({ data, error }) => {
-      if (error) {
-        // Invalid/expired refresh token — clear storage and force re-login
-        supabase.auth.signOut();
-        return;
-      }
-      setSession(data.session ?? null);
+    let settled = false;
+    settleSession(supabase.auth).then(({ session: verified, invalid }) => {
+      settled = true;
+      // Neplatný klíč: uklidit úložiště a vyžádat nové přihlášení.
+      if (invalid) supabase.auth.signOut();
+      setSession(verified);
     });
+    // Známé zařízení nečeká na ověření klíče po síti, poslední stav ukáže hned.
+    quickSession(supabase.auth).then((known) => { if (known && !settled) setSession(known); });
     const { data: sub } = supabase.auth.onAuthStateChange((event, newSession) => {
       if (event === "TOKEN_REFRESHED" || event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") {
         setSession(newSession ?? null);
       }
+      if (event === "SIGNED_OUT") clearSnapshots();
     });
     return () => sub?.subscription?.unsubscribe?.();
   }, []);
@@ -276,64 +315,66 @@ export function useWorkspaceBootstrap({
     // Pomalý start řeší startovací obrazovka (src/boot); loadError je jen skutečná chyba.
 
     (async () => {
+      let fromDevice = false;
       try {
-        setLoaded(false);
+        const snapshot = loadedContextRef.current.workspaceId ? null : await readSnapshot(userId);
+        if (isStale()) return;
+        if (snapshot) {
+          fromDevice = true;
+          invalidateTaskMutationContext();
+          loadedContextRef.current = { userId, workspaceId: snapshot.workspaceId };
+          setWorkspaces(snapshot.workspaces);
+          setActiveWorkspaceIdRaw(snapshot.workspaceId);
+          setWorkspaceMembers(snapshot.members);
+          setOnboarding({ known: Boolean(snapshot.onboardedAt), at: snapshot.onboardedAt });
+          applyData(snapshot.data, { sameContext: false });
+          setDataLoadedAt(snapshot.savedAt);
+          setLoaded(true);
+        } else setLoaded(false);
         setLoadError(null);
-        await supabase.from("user_profiles").upsert(
-          {
-            id: userId,
-            email: userEmail,
-            last_seen_at: new Date().toISOString(),
-          },
-          { onConflict: "id", ignoreDuplicates: false }
-        );
+        await requireSession(supabase.auth, userId);
         if (isStale()) return;
-        const { data: profileRow, error: profileError } = await supabase
-          .from("user_profiles")
-          .select("*")
-          .eq("id", userId)
-          .maybeSingle();
-        if (profileError) console.warn("profile onboarding state:", profileError.message);
-        // Registration metadata can be older than a name edited in Settings.
+        // Profil a průvodce jedou souběžně, data na ně nečekají.
+        const profile = loadProfile({ userId, userEmail, userDisplayName, isStale, setOnboarding })
+          .catch((e) => console.warn("profile:", e?.message || e));
+        let wsList = await workspaceService.fetchWorkspaces(userId);
         if (isStale()) return;
-        const initialName = typeof userDisplayName === "string" ? userDisplayName.trim() : "";
-        if (!profileError && profileRow?.display_name === null && initialName) {
-          const { error } = await supabase.from("user_profiles")
-            .update({ display_name: initialName })
-            .eq("id", userId).is("display_name", null);
-          if (error) console.warn("profile name initialization:", error.message);
+        if (!wsList.length) {
+          // Nový účet: osobní prostor se zakládá až po profilu.
+          await profile;
+          if (isStale()) return;
+          await workspaceService.ensurePersonalWorkspace(userId);
+          wsList = await workspaceService.fetchWorkspaces(userId);
           if (isStale()) return;
         }
-        const userOnboardedInDb = hasOwn(profileRow, "onboarded_at") && profileRow.onboarded_at;
-        const userOnboardedLocally = localStorage.getItem(onboardingKey(userId));
-        {
-          const localAt = localOnboardedAt(userOnboardedLocally);
-          // Bez načteného profilu průvodce raději neukážeme (mohl by se vrátit už nastavenému účtu).
-          setOnboarding({ known: !profileError || Boolean(localAt), at: userOnboardedInDb || localAt || null });
-        }
-        if (!isStale() && (userOnboardedInDb || userOnboardedLocally)) {
-          localStorage.setItem("mt3:onboarding_done", "1");
-          window.dispatchEvent(new Event("mt3:onboarding_done"));
-        }
-        if (isStale()) return;
-        const personalWsId = await workspaceService.ensurePersonalWorkspace(userId);
-        if (isStale()) return;
-        const wsList = await workspaceService.fetchWorkspaces(userId);
-        if (isStale()) return;
+        if (!wsList.length) throw new Error("Prostor se nepodařilo založit.");
         setWorkspaces(wsList);
+        const personalWsId = wsList.reduce((first, w) => ((w.joinedAt ?? 0) < (first.joinedAt ?? 0) ? w : first)).id;
         const savedWsId = localStorage.getItem("lastWorkspaceId");
         const wsId = savedWsId && wsList.find((w) => w.id === savedWsId) ? savedWsId : personalWsId;
-        const normalized = await workspaceService.fetchMembers(wsId);
-        if (isStale()) return;
-        // Ukázková data jsou jen pohodlí: jejich selhání nesmí zablokovat načtení prostoru.
-        try {
-          await workspaceService.seedIfEmpty(userId, wsId);
-        } catch (seedError) {
-          console.warn("seedIfEmpty:", seedError?.message || seedError);
+        const loadSpace = () => Promise.all([workspaceService.fetchMembers(wsId), dbFetchAll(userId, wsId)]);
+        let normalized;
+        let data;
+        for (let attempt = 0; ; attempt += 1) {
+          const mark = activityMark();
+          [normalized, data] = await loadSpace();
+          if (isStale()) return;
+          if (!fromDevice || isQuietSince(mark)) break;
+          // Uživatel mezitím něco změnil: starší stažená data by to přepsala.
+          if (attempt >= 5) return;
+          await new Promise((resolve) => setTimeout(resolve, retryDelay));
+          if (isStale()) return;
         }
-        if (isStale()) return;
-        const data = await dbFetchAll(userId, wsId);
-        if (isStale()) return;
+        // Ukázková data jsou jen pohodlí: jejich selhání nesmí zablokovat načtení prostoru.
+        if (!fromDevice && (!data.projects.length || !data.tags.length)) {
+          try {
+            await workspaceService.seedIfEmpty(userId, wsId);
+            [normalized, data] = await loadSpace();
+          } catch (seedError) {
+            console.warn("seedIfEmpty:", seedError?.message || seedError);
+          }
+          if (isStale()) return;
+        }
         // Prostor, členy i data potvrdíme najednou až po úspěšném načtení,
         // aby nikdy nebyl aktivní prostor A se zobrazenými daty prostoru B.
         const isSameContext =
@@ -353,7 +394,8 @@ export function useWorkspaceBootstrap({
       } catch (e) {
         if (isStale()) return;
         console.error("load error:", e);
-        setLoadError(e?.message || "Nepodařilo se načíst data");
+        if (fromDevice && !navigator.onLine) return; // stav ukazuje offline lišta
+        if (!fromDevice) setLoadError(e?.message || "Nepodařilo se načíst data");
         // Už zobrazená data zůstávají; uživatel musí vědět, že se neobnovila.
         if (loadedContextRef.current.workspaceId) reportError("Data se nepodařilo obnovit. Zobrazuji naposledy načtená.", e);
       } finally {
@@ -373,6 +415,7 @@ export function useWorkspaceBootstrap({
     reportError,
     loadedContextRef,
     applyData,
+    retryDelay,
     setWorkspaces,
     setActiveWorkspaceIdRaw,
     setWorkspaceMembers,
@@ -400,6 +443,7 @@ export function useWorkspaceBootstrap({
     switchingToWsRef.current = wsId;
     setLoaded(false);
     try {
+      await requireSession(supabase.auth, userId);
       const [members, data] = await Promise.all([
         workspaceService.fetchMembers(wsId),
         dbFetchAll(userId, wsId),
@@ -458,6 +502,7 @@ export function useWorkspaceBootstrap({
     Object.keys(localStorage).forEach((key) => {
       if (key.startsWith("sb-")) localStorage.removeItem(key);
     });
+    await clearSnapshots(); // až po klíčích: bez nich se už nic neuloží (useSnapshotSaver)
     if (typeof window !== "undefined" && typeof window.location?.reload === "function") {
       window.location.reload();
     }

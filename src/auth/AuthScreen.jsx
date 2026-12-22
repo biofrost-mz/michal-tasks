@@ -271,7 +271,7 @@ export default function AuthScreen({ recovery = false, sessionKnown = true, hasS
     }
     if (error) { setFormError(authErrorMessage(error, "magic")); return; }
     setResendIn(RESEND_COOLDOWN_SECONDS);
-    toast("E-mail jsme poslali znovu.", "success");
+    toast("E-mail odešel znovu", "success");
   });
 
   const updatePassword = (ev) => {
@@ -282,7 +282,7 @@ export default function AuthScreen({ recovery = false, sessionKnown = true, hasS
     return run(async () => {
       const { error } = await supabase.auth.updateUser({ password: newPassword });
       if (error) { setFormError(authErrorMessage(error, "reset")); return; }
-      toast("Heslo je změněné. Jsi přihlášen.", "success");
+      toast("Heslo je změněné, přihlášení platí", "success");
       onRecoveryDone?.();
     });
   };
@@ -337,7 +337,7 @@ export default function AuthScreen({ recovery = false, sessionKnown = true, hasS
             ? "Poslali jsme potvrzovací odkaz. Po jeho otevření se rovnou přihlásíš."
             : t === "reset"
               ? "Pokud k adrese existuje účet, poslali jsme odkaz pro nastavení nového hesla."
-              : "Poslali jsme odkaz pro přihlášení. Otevři ho a vrátíš se sem přihlášený.",
+              : "Poslali jsme odkaz pro přihlášení. Po jeho otevření se rovnou přihlásíš.",
         )}
         <p className="ag-email-chip"><Mail size={16} strokeWidth={1.75} aria-hidden="true" /> {sent?.email}</p>
         <p className="ag-muted">Nic nepřišlo? Zkontroluj složku se spamem.</p>

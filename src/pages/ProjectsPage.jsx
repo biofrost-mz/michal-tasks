@@ -1,3 +1,4 @@
+import { aiToast } from "../utils/aiErrors.js";
 import ProjectStudio from "./projects/ProjectStudio.jsx";
 import React, { useMemo, useRef, useState, useEffect, useCallback } from "react";
 import { useApp } from "../context/AppContext.jsx";
@@ -320,7 +321,7 @@ function LegacyProjectDetailPage() {
               const isArchived = project.status === "archived";
               const nextStatus = isArchived ? "active" : "archived";
               updateProject(project.id, { status: nextStatus });
-              toast(isArchived ? "Projekt byl obnoven" : "Projekt byl archivován", "success");
+              toast(isArchived ? "Projekt obnoven" : "Projekt archivován", "success");
               setPage("projects");
             }}
             style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
@@ -331,7 +332,7 @@ function LegacyProjectDetailPage() {
           {canDeleteProject && <button
             className="btn danger"
             onClick={async () => {
-              if (!(await confirm("Přesunout projekt do koše? Úkoly zůstanou propojené až do trvalého odstranění projektu."))) return;
+              if (!(await confirm("Přesunout projekt do koše? Úkoly s ním zůstanou propojené, dokud projekt trvale nesmažeš.", { confirmLabel: "Do koše" }))) return;
               await deleteProject(project.id);
             }}
           >
@@ -693,7 +694,7 @@ function LegacyProjectsPage() {
                 e.stopPropagation();
                 const nextStatus = p.status === "archived" ? "active" : "archived";
                 updateProject(p.id, { status: nextStatus });
-                toast(p.status === "archived" ? "Projekt byl obnoven" : "Projekt byl archivován", "success");
+                toast(p.status === "archived" ? "Projekt obnoven" : "Projekt archivován", "success");
               }}
               title={p.status === "archived" ? "Obnovit z archivu" : "Archivovat projekt"}
               style={{
@@ -1003,15 +1004,8 @@ function AIProjectGeneratorModal({ onClose }) {
   // Loading text sequence
   useEffect(() => {
     if (step !== "loading") return;
-    const texts = [
-      "Analyzuji váš kreativní záměr...",
-      "Sestavuji agilní fáze a milníky...",
-      "Doplňuji detailní chronologické podúkoly...",
-      "Přiřazuji optimální priority a štítky...",
-      "Dokončuji finální úpravy vašeho plánu..."
-    ];
+    const texts = ["Čtu zadání…", "Skládám úkoly…", "Doplňuju podúkoly…", "Dolaďuju plán…"];
     let idx = 0;
-    setLoadingText(texts[0]);
     const timer = setInterval(() => {
       idx = (idx + 1) % texts.length;
       setLoadingText(texts[idx]);
@@ -1021,6 +1015,7 @@ function AIProjectGeneratorModal({ onClose }) {
 
   const handleGenerate = async () => {
     if (!promptText.trim()) return;
+    setLoadingText("Čtu zadání…");
     setStep("loading");
     try {
       const { data, error } = await invokeAiFunction("ai-project-planner", {
@@ -1031,7 +1026,9 @@ function AIProjectGeneratorModal({ onClose }) {
       });
 
       if (error || !data?.result) {
-        throw new Error(error?.message || data?.error || "Generování selhalo");
+        toast(aiToast(error, data));
+        setStep("prompt");
+        return;
       }
 
       const result = data.result;
@@ -1049,7 +1046,7 @@ function AIProjectGeneratorModal({ onClose }) {
       setStep("preview");
     } catch (err) {
       console.error(err);
-      toast(err.message || "Generování projektu selhalo", "error");
+      toast(aiToast(err));
       setStep("prompt");
     }
   };
@@ -1110,12 +1107,12 @@ function AIProjectGeneratorModal({ onClose }) {
         });
       }
 
-      toast("Projekt a úkoly úspěšně vytvořeny s AI!", "success");
+      toast("Projekt i s úkoly je vytvořený", "success");
       openProject(p.id);
       onClose();
     } catch (err) {
       console.error(err);
-      toast("Nepodařilo se uložit projekt", "error");
+      toast("Projekt se nepodařilo uložit", "error");
     }
   };
 

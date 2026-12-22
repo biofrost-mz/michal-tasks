@@ -1,3 +1,4 @@
+import { tasksCount } from "./plan/model.js";
 import React, { lazy, Suspense, useState, useEffect, useRef, useCallback, useMemo, useImperativeHandle } from 'react'
 import { SkeletonLine } from '../components/Skeleton.jsx'
 import { useApp } from '../context/AppContext.jsx'
@@ -394,16 +395,6 @@ const NOTE_AI_ACTIONS = [
   { id:"note_extract_tasks",  icon:"check-square", label:"Úkoly" },
 ];
 
-const NOTE_AI_MOCK_ACTIONS = [
-  "Shrnout poznámku",
-  "Vytáhnout úkoly",
-  "Navrhnout hooky",
-  "Zkontrolovat tón",
-  "Přepsat jako LinkedIn post",
-  "Zkrátit",
-  "Vytvořit checklist",
-  "Navrhnout štítky",
-];
 
 const NOTE_PRIORITIES = {
   low: "Nízká",
@@ -1106,7 +1097,7 @@ function NotePropertiesPanel({ note, onClose, isMobile, onExportMD, projects, ta
       .slice(0, 5);
     const created = (candidates.length ? candidates : [note.title || "Nový úkol z poznámky"])
       .map(title => addTask({ title, projectId: note.primaryProjectId || null }));
-    if (created.length) toast(`Vytvořeno ${created.length} úkolů z poznámky`, "success");
+    if (created.length) toast(`Z poznámky: ${tasksCount(created.length)}`, "success");
   };
 
   const toggleExtraProject = (id) => {
@@ -1387,18 +1378,6 @@ function NotePropertiesPanel({ note, onClose, isMobile, onExportMD, projects, ta
 
         {sep}
 
-        {/* ── AI pomocník ── */}
-        <div style={{ border:"1px solid color-mix(in srgb, var(--accent) 24%, transparent)", borderRadius:14, padding:13, background:"linear-gradient(160deg, var(--accent-soft), rgba(59,130,246,.05))", boxShadow:"0 0 28px rgba(var(--accent-rgb), .08)" }}>
-          <div style={{ fontSize:13, fontWeight:900, color:"var(--text)", marginBottom:6 }}>✨ AI pomocník</div>
-          <div style={{ fontSize:12, color:"var(--text-3)", lineHeight:1.45, marginBottom:10 }}>Mock akce připravené pro pozdější napojení. Reálný backend se teď nespouští.</div>
-          <div style={{ display:"grid", gap:6 }}>
-            {NOTE_AI_MOCK_ACTIONS.map(action => (
-              <button key={action} onClick={() => toast(`${action}: mock akce připravena`, "info")} style={{ height:31, display:"flex", alignItems:"center", justifyContent:"space-between", padding:"0 10px", borderRadius:9, border:"1px solid var(--border-soft)", background:"rgba(0,0,0,.12)", color:"var(--text-2)", fontSize:12 }}>
-                {action}<span>↵</span>
-              </button>
-            ))}
-          </div>
-        </div>
 
         {/* ── Historie ── */}
         <div>
@@ -1987,6 +1966,7 @@ function NotesWorkspace() {
     updateNote,
     restoreOrphanNoteDraft,
     deleteNote,
+    restoreNote,
     refetchAll,
     projects,
     tags: globalTags = [],
@@ -2022,7 +2002,7 @@ function NotesWorkspace() {
   useEffect(()=>{alive.current=true;return()=>{alive.current=false}},[]);
   const savePrefs=useCallback(next=>{
     try {localStorage.setItem(prefsKey,JSON.stringify(next));prefsRef.current=next;if(alive.current)setPrefs(next);return true;}
-    catch {if(alive.current)toast("Osobní nastavení poznámek se nepodařilo uložit.","error");return false;}
+    catch {if(alive.current)toast("Nastavení poznámek se nepodařilo uložit","error");return false;}
   },[prefsKey,toast]);
   const openNote=(id)=>{
     if(!notes.some(n=>n.id===id))return;
@@ -2126,8 +2106,8 @@ function NotesWorkspace() {
   };
 
   const handleDelete = async (id) => {
-    if (!canEditContent || !await confirm("Smazat poznámku?") || !alive.current) return;
-    deleteNote(id);
+    if (!canEditContent || !await confirm("Přesunout poznámku do koše?", { confirmLabel: "Do koše" }) || !alive.current) return;
+    const deletion = deleteNote(id);
     const remaining = notes.filter(n => n.id !== id);
     if (isMobile) {
       setSelId(remaining.length > 0 ? remaining[0].id : null);
@@ -2136,7 +2116,8 @@ function NotesWorkspace() {
       setSelId(null);
     }
     if(notesPilot)backToLibrary();
-    toast("Poznámka smazána", "success");
+    const result = await deletion;
+    if (result?.ok && alive.current) toast({ title: "Poznámka je v koši", action: { label: "Vrátit", run: () => restoreNote(id) ?? { ok: false } } }, "success");
   };
 
   const selNote = notes.find(n => n.id === selId) || null;

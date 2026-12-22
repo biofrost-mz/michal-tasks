@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from "vitest";
-import { renderMarkdown, sanitizeHtml, parseYMD } from "./utils.js";
+import { parseYMD } from "./utils.js";
+import { renderMarkdown, sanitizeHtml } from "./utils/richText.js";
 
 describe("renderMarkdown — odkazy a bezpečnost atributů", () => {
   it("neescapuje dvojitě & v URL (query stringy zůstanou platné)", () => {

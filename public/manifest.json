@@ -1,11 +1,11 @@
 {
   "name": "Zentero",
   "short_name": "Zentero",
-  "version": "2.17.0",
+  "version": "2.18.0",
   "description": "Vše na místě. V hlavě klid. Osobní plánovač úkolů, projektů a poznámek s AI asistencí.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#101614",
+  "background_color": "#141719",
   "theme_color": "#10271E",
   "orientation": "portrait-primary",
   "icons": [

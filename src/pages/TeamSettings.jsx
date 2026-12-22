@@ -178,7 +178,7 @@ function Content({ app }) {
   async function copy(value) {
     try {
       await navigator.clipboard.writeText(value);
-      notify("Zkopírováno.", "success");
+      notify("Zkopírováno", "success");
     } catch {
       notify("Kopírování se nezdařilo. Zkopíruj text ručně.", "error");
     }
@@ -230,8 +230,8 @@ function Content({ app }) {
   ];
   return (
     <div ref={container}>
-      <div className="tm-between tm-header">
-        <h2>Členové týmu</h2>
+      <div className="tm-between tm-header ws-head">
+        <h2>Členové</h2>
         {allowed && (
           <Button onClick={() => open("new")}>
             <UserRoundPlus />

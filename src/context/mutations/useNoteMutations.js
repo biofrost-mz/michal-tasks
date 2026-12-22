@@ -631,14 +631,15 @@ export function useNoteMutations({
     deletedNoteIdsRef.current.delete(id);
     const restored = { ...target, status: "draft", updatedAt: Date.now() };
 
-    runOptimisticMutation({
+    return runOptimisticMutation({
       apply: () => {
         setDeletedNotes((prev) => prev.filter((x) => x.id !== id));
         notesRef.current = [restored, ...notesRef.current];
         setNotes((prev) => [restored, ...prev]);
       },
-      persist: () =>
-        noteService.updateNoteDB(id, { status: "draft", updated_at: new Date().toISOString() }),
+      // Ve frontě poznámky: rychlé „Vrátit“ nesmí předběhnout přesun do koše.
+      persist: () => enqueueNoteWrite(id, () =>
+        noteService.updateNoteDB(id, { status: "draft", updated_at: new Date().toISOString() })),
       rollback: () => {
         setDeletedNotes((prev) => [...prev, target]);
         notesRef.current = notesRef.current.filter((x) => x.id !== id);
@@ -647,7 +648,7 @@ export function useNoteMutations({
       onError: reportError,
       errorMessage: "Poznámku se nepodařilo obnovit",
     });
-  }, [setDeletedNotes, setNotes, reportError, guardContentEdit]);
+  }, [setDeletedNotes, setNotes, reportError, guardContentEdit, enqueueNoteWrite]);
 
   const hardDeleteNote = useCallback((id) => {
     if (!guardContentEdit()) return;
@@ -664,7 +665,7 @@ export function useNoteMutations({
       persist: () => noteService.deleteNoteDB(id),
       rollback: () => { if (target) setDeletedNotes((prev) => [...prev, target]); },
       onError: reportError,
-      errorMessage: "Poznámku se nepodařilo permanentně smazat",
+      errorMessage: "Poznámku se nepodařilo trvale smazat",
     });
   }, [userId, activeWorkspaceId, setDeletedNotes, reportError, guardContentEdit]);
 

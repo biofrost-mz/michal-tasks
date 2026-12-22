@@ -555,7 +555,7 @@ function Content({ app }) {
       ) {
         if (local(next)) {
           close();
-          toast("Osobní volby uloženy.", "success");
+          toast("Uloženo", "success");
         }
         return;
       }

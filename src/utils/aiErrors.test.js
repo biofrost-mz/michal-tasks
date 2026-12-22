@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatAiToast, getAiErrorMessage, parseAiJsonResult } from "./aiErrors.js";
+import { aiToast, getAiErrorMessage, parseAiJsonResult } from "./aiErrors.js";
 
 describe("getAiErrorMessage", () => {
   it("recognizes overloaded Gemini model errors", () => {
@@ -7,7 +7,7 @@ describe("getAiErrorMessage", () => {
 
     expect(info.type).toBe("model_overloaded");
     expect(info.severity).toBe("warning");
-    expect(info.title).toBe("AI model je přetížený");
+    expect(info.title).toBe("AI je teď přetížená");
   });
 
   it("recognizes missing or invalid API key configuration", () => {
@@ -36,9 +36,14 @@ describe("getAiErrorMessage", () => {
 
     const unknown = getAiErrorMessage(null, {});
     expect(unknown.type).toBe("unknown");
-    expect(unknown.message).toBe("Neznámá chyba AI služby.");
+    expect(unknown.message).toBe("Zkus to za chvíli znovu.");
 
-    const longErr = getAiErrorMessage(new Error("z".repeat(250)));
+    // Anglický text uživateli nic neřekne; zůstane jen v raw pro log.
+    const english = getAiErrorMessage(new Error("socket hang up"));
+    expect(english.message).toBe("Zkus to za chvíli znovu.");
+    expect(english.raw).toBe("socket hang up");
+
+    const longErr = getAiErrorMessage(new Error("ž".repeat(250)));
     expect(longErr.type).toBe("unknown");
     expect(longErr.message.length).toBe(221);
     expect(longErr.message.endsWith("…")).toBe(true);
@@ -50,10 +55,24 @@ describe("getAiErrorMessage", () => {
     expect(getAiErrorMessage(new Error("Server configuration missing")).type).toBe("configuration");
   });
 
-  it("formatAiToast spojí title a message", () => {
-    const text = formatAiToast({ status: 401, message: "invalid token" });
-    expect(text).toContain("AI vyžaduje nové přihlášení:");
-    expect(text).toContain("relace pravděpodobně vypršela");
+  it("stav přečte i z odpovědi Edge funkce (context.status)", () => {
+    const http = (status) => ({ message: "Edge Function returned a non-2xx status code", context: { status } });
+    expect(getAiErrorMessage(http(401)).type).toBe("auth");
+    expect(getAiErrorMessage(http(429)).type).toBe("rate_limit");
+    expect(getAiErrorMessage(http(413)).type).toBe("too_long");
+    expect(getAiErrorMessage(http(500)).type).toBe("server");
+    expect(getAiErrorMessage({ message: "Failed to send a request to the Edge Function", context: {} }).type).toBe("network");
+  });
+
+  it("v hláškách není nic technického", () => {
+    for (const [status, message] of [[401, "x"], [404, "x"], [413, "x"], [429, "x"], [503, "x"], [500, "x"], [0, "invalid x-api-key"], [0, "parse"], [0, "Failed to fetch"], [0, "?"]]) {
+      const info = getAiErrorMessage({ status, message });
+      expect(`${info.title} ${info.message}`).not.toMatch(/supabase|edge|secret|fallback|json|api|log/i);
+    }
+  });
+
+  it("aiToast vrátí hlášku s nadpisem, vysvětlením a typem", () => {
+    expect(aiToast({ status: 429, message: "x" })).toEqual({ title: "AI má pro teď vyčerpaný limit", description: "Zkus to za hodinu.", type: "warning" });
   });
 });
 

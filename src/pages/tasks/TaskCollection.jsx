@@ -948,7 +948,7 @@ export default function TaskCollection() {
                       </button>
                     )}
 
-                    <div className="tc-fm-group-label">Vaše pohledy</div>
+                    <div className="tc-fm-group-label">Tvoje pohledy</div>
                     {prefs.saved?.length ? (
                       <div className="tc-fm-list">
                         {prefs.saved.map((v) => (

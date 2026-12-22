@@ -22,17 +22,7 @@ export default function TaskContextSheet({ task, onClose, onEdit }) {
   const [view, setView] = useState("main"); // "main" | "snooze" | "move"
   const currentProjectId = task.projectId ?? task.project ?? null;
 
-  const showUndoToast = (message, onUndo) => {
-    toast(
-      <>
-        <span>{message}</span>
-        <button className="toast-action" onClick={(e) => { e.stopPropagation(); onUndo?.(); }}>
-          Zpět
-        </button>
-      </>,
-      "success"
-    );
-  };
+  const showUndoToast = (title, run) => toast({ title, action: { label: "Vrátit", run } }, "success");
 
   if (view === "snooze") {
     return (

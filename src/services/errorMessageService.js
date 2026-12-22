@@ -18,6 +18,15 @@ const AUTH_PATTERNS = [
 const NETWORK_PATTERN = /failed to fetch|load failed|networkerror|network request failed|fetch failed/i;
 const NETWORK_MESSAGE = "Server teď není dostupný. Zkontroluj připojení.";
 
+/** Text s diakritikou je náš. Ostatní bývá anglická nebo technická hláška serveru. */
+export const isCzech = (text) => /[ěščřžýáíéúůťďňó]/i.test(text || "");
+
+const KNOWN = [
+  [/invite is invalid or expired/i, "Pozvánka už neplatí."],
+  [/insufficient permissions|only the workspace owner/i, "Na tohle nemáš v tomto prostoru oprávnění."],
+  [/payload too large/i, "Je toho najednou moc, zkus kratší text."],
+];
+
 function collectErrorText(error) {
   if (!error) return "";
   if (typeof error === "string") return error;
@@ -46,7 +55,7 @@ export function getFriendlyErrorMessage(error, fallback = "Operaci se nepodařil
 
   if (isNetworkError(error)) return NETWORK_MESSAGE;
   if (isPermissionError(error)) {
-    return "Na tuto akci nemáš v aktuálním workspace oprávnění.";
+    return "Na tohle nemáš v tomto prostoru oprávnění.";
   }
   if (AUTH_PATTERNS.some((pattern) => pattern.test(text)) || error?.status === 401) {
     return "Přihlášení vypršelo. Odhlas se a přihlas znovu.";
@@ -57,9 +66,10 @@ export function getFriendlyErrorMessage(error, fallback = "Operaci se nepodařil
   if (error?.code === "23503" || /foreign key/i.test(text)) {
     return "Navazující záznam už neexistuje nebo není dostupný.";
   }
-  if (typeof error?.message === "string" && error.message.trim()) return error.message;
-  if (typeof error === "string" && error.trim()) return error;
-  return fallback;
+  const known = KNOWN.find(([pattern]) => pattern.test(text));
+  if (known) return known[1];
+  const own = typeof error === "string" ? error : error?.message;
+  return isCzech(own) ? own : fallback;
 }
 
 export function appendFriendlyError(baseMessage, error) {

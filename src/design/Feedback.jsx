@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { CircleCheck, Info, TriangleAlert, CircleAlert, X } from "lucide-react";
-import { ToastCtx } from "../components/Toast.jsx";
+import { noToast, ToastCtx } from "../components/Toast.jsx";
 import { ConfirmCtx } from "../components/Confirm.jsx";
 import Button from "../components/ui/Button.jsx";
 import { Dialog, IconButton } from "./Controls.jsx";
@@ -108,7 +108,14 @@ function Toast({ item, remove, paused, manual }) {
 
 // Scope the queue to one workspace (key the provider by workspace ID on integration).
 // An action is supplied only when the caller can reverse the exact mutation safely.
-export function FeedbackProvider({ children, manual = false }) {
+// V aplikaci už hlášky a potvrzení obstarává vnější vrstva, ať vypadají všude stejně.
+export function FeedbackProvider(props) {
+  const toast = useContext(ToastCtx),
+    confirm = useContext(ConfirmCtx);
+  const shared = toast !== noToast && !!confirm;
+  return shared && !props.manual ? props.children : <OwnFeedback {...props} />;
+}
+function OwnFeedback({ children, manual = false }) {
   const [queue, setQueue] = useState([]);
   const [prompt, show] = useState(null);
   const pending = useRef(null),

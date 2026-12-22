@@ -48,7 +48,7 @@ function UserMenu({ open, close, trigger, navigate }) {
       </button>
       <button type="button" className="zs-menu-item danger" onClick={async () => {
         close();
-        if (await confirm("Odhlásit se?", { confirmLabel: "Odhlásit" })) await logout();
+        if (await confirm("Odhlásit se?", { confirmLabel: "Odhlásit", danger: false })) await logout();
       }}><LogOut size={16} /> Odhlásit se</button>
     </div>
   );

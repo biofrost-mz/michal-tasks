@@ -32,7 +32,7 @@ export function useTagMutations({
       persist: () => tagService.insertTag(tg, userId, activeWorkspaceId),
       rollback: () => setTags((p) => p.filter((x) => x.id !== tg.id)),
       onError: reportError,
-      errorMessage: "Tag se nepodařilo uložit",
+      errorMessage: "Štítek se nepodařilo uložit",
     });
     return tg;
   }, [userId, activeWorkspaceId, setTags, reportError, guardContentEdit]);
@@ -51,7 +51,7 @@ export function useTagMutations({
       persist: () => tagService.updateTagDB(id, payload, activeWorkspaceId),
       rollback: () => { if (prevTag) setTags((p) => p.map((x) => x.id === id ? prevTag : x)); },
       onError: reportError,
-      errorMessage: "Tag se nepodařilo aktualizovat",
+      errorMessage: "Štítek se nepodařilo upravit",
     });
   }, [tags, activeWorkspaceId, setTags, reportError, guardContentEdit]);
 
@@ -67,7 +67,7 @@ export function useTagMutations({
       persist: () => tagService.deleteTagDB(id, activeWorkspaceId),
       rollback: () => { setTags(prevTags); setTasks(prevTasks); },
       onError: reportError,
-      errorMessage: "Tag se nepodařilo smazat",
+      errorMessage: "Štítek se nepodařilo smazat",
     });
   }, [tags, tasks, activeWorkspaceId, setTags, setTasks, reportError, guardContentEdit]);
 

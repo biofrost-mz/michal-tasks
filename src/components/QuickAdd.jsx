@@ -14,7 +14,7 @@ import { invokeAiFunction } from '../services/aiService.js'
 import { startOfToday, uuid4 } from '../utils.js'
 import { formatDateKey } from '../locale.js'
 import { parseSmartTaskInput, naturalDateLabel } from '../utils/naturalDate.js'
-import { parseAiJsonResult } from '../utils/aiErrors.js'
+import { parseAiJsonResult, aiToast } from '../utils/aiErrors.js'
 
 export default function QuickAdd({ defaultProjectId = null, defaultDueDate = null }) {
   const { addTask, projects, tags, addProject, addTag, setTaskDetail, isMobile, tasks, updateTask, activeWorkspaceId, userId, workspaceMembers, uiSettings } = useApp();
@@ -298,7 +298,7 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
     if (!allowed(space, "draft", projectId)) return;
     const text = (source === "title" ? modalTitle : aiInputText).trim();
     if (!text) {
-      toast("Zadej text pro návrh úkolu", "error");
+      toast("Nejdřív něco napiš", "warning");
       return;
     }
 
@@ -327,22 +327,13 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
       if (isStale()) return;
 
       if (error || data?.error) {
-        const msg = data?.error || error?.message || String(error);
-        if (msg.includes("non-2xx")) {
-          toast("Chyba: AI služba není nasazená v Supabase (použij: supabase functions deploy ai-task-assist)", "error");
-        } else if (msg.includes("Unauthorized") || error?.status === 401) {
-          toast("Chyba přihlášení k AI službám.", "error");
-        } else if (error?.status === 429 || msg.includes("Rate limit")) {
-          toast("Příliš mnoho AI dotazů — zkus to za hodinu.", "error");
-        } else {
-          toast(`Chyba AI: ${msg || "neznámá chyba"}`, "error");
-        }
+        toast(aiToast(error, data));
         return;
       }
 
       const raw = data?.result ?? "";
       if (!raw) {
-        toast("AI neposkytlo žádný návrh.", "error");
+        toast("AI nic nenavrhla", "warning");
         return;
       }
 
@@ -351,7 +342,7 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
 
       const parsed = parseAiJsonResult(raw);
       if (!parsed || typeof parsed !== "object") {
-        toast("AI vrátilo neplatnou odpověď. Zkus to znovu.", "error");
+        toast(aiToast("json"));
         return;
       }
 
@@ -376,7 +367,7 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
       }
 
       if (suggestedTasksArray.length === 0) {
-        toast("AI nevrátilo žádné platné úkoly k vytvoření.", "error");
+        toast("AI v textu žádný úkol nenašla", "warning");
         return;
       }
 
@@ -441,7 +432,7 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
       if (mappedTasks.length === 1 && !only.duplicateOfTaskId) {
         const { patch, before } = fillFromDraft(formRef.current, only);
         if (!Object.keys(patch).length) {
-          toast("AI nemá co doplnit.", "warning");
+          toast("AI nemá co doplnit", "warning");
           return;
         }
         applyFields(patch);
@@ -455,7 +446,7 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
     } catch (err) {
       if (isStale()) return;
       console.error("AI draft generation failed:", err);
-      toast("Chyba při parsování návrhu z AI.", "error");
+      toast(aiToast(err));
     } finally {
       if (!isStale()) setAiLoading(false);
     }
@@ -465,7 +456,7 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
   const handleSaveMultipleAiTasks = async () => {
     const selectedTasks = (aiSuggestedTasks || []).filter(t => t.selected);
     if (selectedTasks.length === 0) {
-      toast("Vyber alespoň jeden úkol k uložení", "error");
+      toast("Vyber aspoň jeden úkol", "warning");
       return;
     }
 
@@ -606,14 +597,7 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
         },
       });
       if (error || data?.error) {
-        const msg = data?.error || error?.message || String(error);
-        if (msg.includes("non-2xx")) {
-          toast("Chyba: AI služba není nasazená v Supabase", "error");
-        } else if (error?.status === 429 || msg.includes("Rate limit")) {
-          toast("Příliš mnoho AI dotazů — zkus to za hodinu.", "error");
-        } else {
-          toast(`Chyba AI: ${msg || "neznámá chyba"}`, "error");
-        }
+        toast(aiToast(error, data));
         return;
       }
 
@@ -623,12 +607,12 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
         try {
           items = JSON.parse(cleaned);
         } catch {
-          toast("AI vrátilo neplatný seznam podúkolů.", "error");
+          toast(aiToast("json"));
           return;
         }
       }
       if (!Array.isArray(items) || items.length === 0) {
-        toast("AI nenavrhlo žádné podúkoly.", "warning");
+        toast("AI žádné podúkoly nenavrhla", "warning");
         return;
       }
 
@@ -647,7 +631,7 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
         return next;
       });
     } catch (err) {
-      toast(`Chyba AI: ${err?.message || "neznámá chyba"}`, "error");
+      toast(aiToast(err));
     } finally {
       setAiSubtasksLoading(false);
     }
@@ -668,7 +652,7 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
   const handleCreate = async (after = "") => {
     const title = (typed.title || modalTitle).trim();
     if (!title) {
-      toast("Název úkolu nesmí být prázdný", "error");
+      toast("Doplň název úkolu", "warning");
       return;
     }
 

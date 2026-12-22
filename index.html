@@ -9,8 +9,8 @@
     <link rel="icon" href="/favicon-16.png" sizes="16x16" type="image/png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
     <link rel="manifest" href="/manifest.json" crossorigin="use-credentials" />
-    <meta name="theme-color" content="#F4F7F5" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#101614" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#F8FAF9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#141719" media="(prefers-color-scheme: dark)" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <!-- "default" (ne black-translucent): iOS 26 jinak v nainstalované aplikaci kreslí rozmazaný pruh přes horních ~40 pt stránky. Změna se projeví až po novém přidání na plochu. -->
@@ -39,8 +39,8 @@
     <style>
       /* Startovací obrazovka (etapa 7) v novém stylu (docs/design-system/pravidla.md, src/design/tokens.css).
          Sdílí ji statický start i React (src/boot/BootScreen.jsx) a offline lišta. Hodnoty = --zt-* tokeny. */
-      html.dark { --boot-bg: #101614; --boot-panel: #1b2521; --boot-text: #eef6f2; --boot-muted: #b0bfb7; --boot-line: #35463d; --boot-action: #49e68a; --boot-on-action: #102019; --boot-warning: #ffbd54; }
-      html.light { --boot-bg: #f4f7f5; --boot-panel: #ffffff; --boot-text: #14241f; --boot-muted: #526760; --boot-line: #dce5df; --boot-action: #00783d; --boot-on-action: #ffffff; --boot-warning: #925309; }
+      html.dark { --boot-bg: #141719; --boot-panel: #1d2123; --boot-text: #eef2f0; --boot-muted: #aab5b1; --boot-line: #33383a; --boot-action: #49e68a; --boot-on-action: #102019; --boot-warning: #ffbd54; }
+      html.light { --boot-bg: #f8faf9; --boot-panel: #ffffff; --boot-text: #13221c; --boot-muted: #4e6058; --boot-line: #e3e8e5; --boot-action: #00783d; --boot-on-action: #ffffff; --boot-warning: #925309; }
       /* Akcent jako --zt-action v src/design/tokens.css (vlastní barva = smaragdová). */
       html.light[data-boot-accent="green"] { --boot-action: #00783d; } html.dark[data-boot-accent="green"] { --boot-action: #49e68a; }
       html.light[data-boot-accent="emerald"] { --boot-action: #007258; } html.dark[data-boot-accent="emerald"] { --boot-action: #40deb0; }
@@ -52,10 +52,10 @@
       html.light[data-boot-accent="slate"] { --boot-action: #455268; } html.dark[data-boot-accent="slate"] { --boot-action: #c5d0dc; }
       html.light[data-boot-accent="peach"] { --boot-action: #ac4229; } html.dark[data-boot-accent="peach"] { --boot-action: #ff9f87; }
       html.light[data-boot-accent="mono"] { --boot-action: #181a1e; } html.dark[data-boot-accent="mono"] { --boot-action: #f4f4f5; }
-      html, body { margin: 0; background: var(--boot-bg, #101614); }
+      html, body { margin: 0; background: var(--boot-bg, #141719); }
       .boot { position: fixed; inset: 0; z-index: 10000; display: flex; flex-direction: column; align-items: center; justify-content: center;
         padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); box-sizing: border-box;
-        background: var(--boot-bg, #101614); color: var(--boot-text, #eef6f2);
+        background: var(--boot-bg, #141719); color: var(--boot-text, #eef2f0);
         font-family: "Space Grotesk Variable", system-ui, -apple-system, "Segoe UI", sans-serif; transition: opacity 140ms ease-out; }
       .boot--hide { opacity: 0; pointer-events: none; }
       .boot-center { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 400px; transform: translateY(-4vh); }
@@ -66,28 +66,28 @@
       .boot-word { margin-top: 18px; font-size: 30px; font-weight: 600; letter-spacing: -.03em; line-height: 1; animation: boot-in 220ms 40ms ease-out both; }
       .boot--steady .boot-logo, .boot--steady .boot-word { animation: none; }
       .boot-status { min-height: 96px; margin-top: 24px; width: 100%; display: flex; flex-direction: column; align-items: center; text-align: center; }
-      .boot-bar { width: 128px; height: 4px; border-radius: 4px; background: var(--boot-line, #35463d); overflow: hidden; position: relative; }
+      .boot-bar { width: 128px; height: 4px; border-radius: 4px; background: var(--boot-line, #33383a); overflow: hidden; position: relative; }
       .boot-bar::after { content: ""; position: absolute; inset: 0; width: 40%; border-radius: 4px; background: var(--boot-action, #49e68a); animation: boot-slide 1.1s ease-in-out infinite; }
       .boot-label { margin-top: 12px; font-size: 15px; font-weight: 600; line-height: 1.45; }
-      .boot-text { margin: 4px auto 0; font-size: 14px; font-weight: 450; line-height: 1.5; color: var(--boot-muted, #b0bfb7); max-width: 340px; }
+      .boot-text { margin: 4px auto 0; font-size: 14px; font-weight: 450; line-height: 1.5; color: var(--boot-muted, #aab5b1); max-width: 340px; }
       .boot-fade { animation: boot-in 220ms ease-out both; }
-      .boot-card { width: 100%; box-sizing: border-box; padding: 20px; border-radius: 20px; background: var(--boot-panel, #1b2521); border: 1px solid var(--boot-line, #35463d); }
+      .boot-card { width: 100%; box-sizing: border-box; padding: 20px; border-radius: 20px; background: var(--boot-panel, #1d2123); border: 1px solid var(--boot-line, #33383a); }
       .boot-card h1 { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.3; }
-      .boot-detail { margin: 8px 0 0; font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--boot-muted, #b0bfb7); word-break: break-word; }
+      .boot-detail { margin: 8px 0 0; font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--boot-muted, #aab5b1); word-break: break-word; }
       .boot-actions { display: flex; gap: 8px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
       .boot-btn { min-height: 40px; padding: 0 16px; border-radius: 10px; font: 650 14px/1 "Space Grotesk Variable", system-ui, sans-serif; cursor: pointer;
-        border: 1px solid var(--boot-line, #35463d); background: transparent; color: var(--boot-text, #eef6f2); transition: filter 140ms, background 140ms; }
-      .boot-btn:hover { background: color-mix(in srgb, var(--boot-text, #eef6f2) 6%, transparent); }
+        border: 1px solid var(--boot-line, #33383a); background: transparent; color: var(--boot-text, #eef2f0); transition: filter 140ms, background 140ms; }
+      .boot-btn:hover { background: color-mix(in srgb, var(--boot-text, #eef2f0) 6%, transparent); }
       .boot-btn--primary { background: var(--boot-action, #49e68a); border-color: transparent; color: var(--boot-on-action, #102019); }
       .boot-btn--primary:hover { background: var(--boot-action, #49e68a); filter: brightness(1.06); }
       .boot-btn:focus-visible { outline: 2px solid var(--boot-action, #49e68a); outline-offset: 2px; }
       @media (pointer: coarse) { .boot-btn { min-height: 44px; } }
       @media (max-width: 600px) { .boot-card { padding: 16px; } }
-      .boot-foot { position: absolute; bottom: max(16px, env(safe-area-inset-bottom)); font-size: 12px; font-weight: 500; color: var(--boot-muted, #b0bfb7); font-variant-numeric: tabular-nums; }
+      .boot-foot { position: absolute; bottom: max(16px, env(safe-area-inset-bottom)); font-size: 12px; font-weight: 500; color: var(--boot-muted, #aab5b1); font-variant-numeric: tabular-nums; }
       /* Offline lišta: trvalý stav výpadku připojení (pravidla, kap. 3). */
       .offline-banner { position: fixed; top: 0; left: 0; right: 0; z-index: 99999; display: flex; align-items: center; justify-content: center; gap: 8px;
-        padding: calc(8px + env(safe-area-inset-top)) 16px 8px; background: var(--boot-panel, #1b2521); color: var(--boot-text, #eef6f2);
-        border-bottom: 1px solid var(--boot-line, #35463d); font: 600 13px/1.4 "Space Grotesk Variable", system-ui, sans-serif; text-align: center; }
+        padding: calc(8px + env(safe-area-inset-top)) 16px 8px; background: var(--boot-panel, #1d2123); color: var(--boot-text, #eef2f0);
+        border-bottom: 1px solid var(--boot-line, #33383a); font: 600 13px/1.4 "Space Grotesk Variable", system-ui, sans-serif; text-align: center; }
       .offline-banner svg { flex: none; color: var(--boot-warning, #ffbd54); }
       .offline-banner b { color: var(--boot-warning, #ffbd54); font-weight: 650; }
       @keyframes boot-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }

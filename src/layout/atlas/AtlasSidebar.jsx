@@ -1,3 +1,4 @@
+import { getFriendlyErrorMessage } from "../../services/errorMessageService.js";
 import React, { useMemo, useState } from "react";
 import { useApp } from "../../context/AppContext.jsx";
 import { useToast } from "../../components/Toast.jsx";
@@ -188,15 +189,15 @@ export default function AtlasSidebar({ collapsed, setCollapsed }) {
   }, []);
 
   const handleCreateWorkspace = async () => {
-    const name = window.prompt("Název nového workspace:");
+    const name = window.prompt("Název nového prostoru:");
     if (!name || !name.trim()) return;
     try {
       const ws = await createWorkspace(name.trim());
       await switchWorkspace(ws.id);
-      toast("Workspace vytvořen", "success");
+      toast("Prostor vytvořen", "success");
       setWsOpen(false);
     } catch (e) {
-      toast(e.message || "Nepodařilo se vytvořit workspace", "error");
+      toast(getFriendlyErrorMessage(e, "Prostor se nepodařilo vytvořit"), "error");
     }
   };
 

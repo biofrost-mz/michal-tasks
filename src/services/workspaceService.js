@@ -8,7 +8,7 @@ const INVITE_ROLES = new Set(["admin", "member", "viewer"]);
 
 function sanitizeWorkspaceName(name) {
   const trimmed = String(name ?? "").trim();
-  if (!trimmed) throw new Error("Název workspace nesmí být prázdný.");
+  if (!trimmed) throw new Error("Doplň název prostoru.");
   return trimmed;
 }
 
@@ -52,6 +52,7 @@ export async function fetchWorkspaces(userId) {
     name: m.workspaces.name,
     role: m.role,
     identity: m.workspaces.identity ?? null,
+    joinedAt: m.joined_at ? new Date(m.joined_at).getTime() : 0,
     createdAt: m.workspaces.created_at ? new Date(m.workspaces.created_at).getTime() : Date.now(),
   }));
 }
@@ -83,7 +84,7 @@ export async function fetchMembers(wsId) {
 }
 
 export async function renameWorkspace(workspaceId, name, currentUserRole = "viewer") {
-  if (!canEditWorkspace(currentUserRole)) throw new Error("Workspace může přejmenovat jen owner.");
+  if (!canEditWorkspace(currentUserRole)) throw new Error("Prostor může přejmenovat jen vlastník.");
   const trimmed = sanitizeWorkspaceName(name);
   const { error } = await supabase.from("workspaces").update({ name: trimmed }).eq("id", workspaceId);
   if (error) throw error;
@@ -96,8 +97,8 @@ function isMissingColumnError(error) {
 }
 
 export async function updateWorkspaceIdentity(workspaceId, identity, currentUserRole = "viewer") {
-  if (!canEditWorkspace(currentUserRole)) throw new Error("Identitu workspace může měnit jen owner.");
-  if (!identity || typeof identity !== "object") throw new Error("Neplatná identita workspace.");
+  if (!canEditWorkspace(currentUserRole)) throw new Error("Vzhled prostoru může měnit jen vlastník.");
+  if (!identity || typeof identity !== "object") throw new Error("Neplatný vzhled prostoru.");
   const payload = {
     theme: Number.isInteger(identity.theme) && identity.theme >= 0 && identity.theme < 6 ? identity.theme : 0,
     mark: Number.isInteger(identity.mark) && identity.mark >= 0 && identity.mark < 18 ? identity.mark : 0,
@@ -205,7 +206,7 @@ export async function generateWorkspaceInviteLink({
   const normalizedCurrentRole = normalizeWorkspaceRoleLocal(currentUserRole);
   if (!canInviteMembers(normalizedCurrentRole)) throw new Error("Nemáš oprávnění zvát členy.");
   if (inviteRole === "admin" && normalizedCurrentRole !== "owner") {
-    throw new Error("Admin pozvánky může vytvářet jen owner workspace.");
+    throw new Error("Správce může pozvat jen vlastník prostoru.");
   }
 
   const { data: rawToken, error: rpcError } = await supabase.rpc("create_workspace_invite", {
@@ -215,7 +216,7 @@ export async function generateWorkspaceInviteLink({
   if (!rpcError && rawToken) return `${origin}?invite=${rawToken}`;
 
   if (isRpcMissing(rpcError, "create_workspace_invite")) {
-    throw new Error("Vytváření pozvánek vyžaduje nasazenou RPC funkci create_workspace_invite.");
+    throw new Error("Pozvánky teď nejsou dostupné.");
   }
   throw rpcError;
 }
@@ -226,7 +227,7 @@ export async function acceptWorkspaceInvite(token) {
   });
   if (!rpcError && acceptedWsId) return acceptedWsId;
   if (isRpcMissing(rpcError, "accept_workspace_invite")) {
-    throw new Error("Přijímání pozvánek vyžaduje nasazenou RPC funkci accept_workspace_invite.");
+    throw new Error("Pozvánky teď nejsou dostupné.");
   }
   throw new Error(rpcError?.message || "Pozvánka není platná nebo vypršela");
 }

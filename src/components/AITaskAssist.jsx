@@ -7,7 +7,7 @@ import { useToast } from "./Toast.jsx";
 import { Notice } from "../design/Feedback.jsx";
 import Button from "./ui/Button.jsx";
 import { getAiErrorMessage, parseAiJsonResult } from "../utils/aiErrors.js";
-import { renderMarkdown, sanitizeHtml } from "../utils.js";
+import { renderMarkdown, sanitizeHtml } from "../utils/richText.js";
 import { invokeAiTaskAssist, invokeTaskOptimize } from "../services/aiService.js";
 import { ACTIONS, PRIORITY_LABELS, buildRequest, normalizeResult, planApply } from "../ai/taskAssist.js";
 import "../ai/taskAssist.css";
@@ -16,10 +16,11 @@ const ICONS = { optimize: Wand2, subtasks: ListChecks, tags: Tag, description: F
 const ICON = { size: 15, strokeWidth: 1.75, "aria-hidden": true };
 const TAG_COLORS = ["#6366f1", "#ec4899", "#3b82f6", "#22c55e", "#eab308", "#ef4444", "#8b5cf6", "#f97316"];
 
-export default function AITaskAssist({ task, onTitleChange }) {
+// flat = v okně „AI asistent“ jsou možnosti vidět rovnou, bez dalšího rozbalování.
+export default function AITaskAssist({ task, onTitleChange, flat = false }) {
   const { tags, projects, updateTask, activeWorkspaceId, addTag, canEditContent } = useApp();
   const toast = useToast();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(flat);
   const [loading, setLoading] = useState(null);
   const [proposal, setProposal] = useState(null); // { action, result, model, taskId }
   const [problem, setProblem] = useState(null);
@@ -90,11 +91,11 @@ export default function AITaskAssist({ task, onTitleChange }) {
   if (!canEditContent) return null;
   return (
     <section className="ta-root" aria-label="AI pomocník">
-      <button type="button" className="ta-toggle" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+      {!flat && <button type="button" className="ta-toggle" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
         <Sparkles {...ICON} />
         <span>AI pomocník</span>
         <ChevronDown {...ICON} className="ta-chevron" />
-      </button>
+      </button>}
       {open && (
         <div className="ta-body">
           <div className="ta-actions" role="group" aria-label="Co má AI navrhnout">

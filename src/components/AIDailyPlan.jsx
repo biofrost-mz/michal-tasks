@@ -2,7 +2,8 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useApp } from '../context/AppContext.jsx'
 import { useToast } from './Toast.jsx'
 import { invokeAiFunction } from '../services/aiService.js'
-import { renderMarkdown, sanitizeHtml, startOfToday } from '../utils.js'
+import { startOfToday } from '../utils.js'
+import { renderMarkdown, sanitizeHtml } from '../utils/richText.js'
 import { formatDateKey } from '../locale.js'
 import { getAiErrorMessage } from '../utils/aiErrors.js'
 import {
@@ -38,13 +39,7 @@ function savePlanToCache(userId, workspaceId, plan, generatedAt, activeModel) {
 }
 
 function getDailyPlanError(error, data = {}) {
-  const info = getAiErrorMessage(error, data);
-  return {
-    ...info,
-    message: info.type === "model_overloaded"
-      ? "AI model je momentálně přetížený. Zkus plán vygenerovat znovu za chvíli. Pokud máš cache, zůstane zobrazený poslední vygenerovaný plán."
-      : info.message,
-  };
+  return getAiErrorMessage(error, data);
 }
 
 /* ─────────────────────────────────────────────
@@ -296,12 +291,6 @@ export default function AIDailyPlan() {
             <div className="adp-error" data-severity={error.severity === "warning" ? "warning" : "error"} role="alert">
               <strong>{error.title || "Chyba AI"}</strong>
               <p>{error.message}</p>
-              {error.raw && (
-                <details>
-                  <summary>Technický detail</summary>
-                  <pre>{error.raw}</pre>
-                </details>
-              )}
             </div>
           )}
 

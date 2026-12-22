@@ -353,7 +353,7 @@ describe("useTaskMutations", () => {
       expect(res.ok).toBe(false);
       expect(latest.tasks[0].priority).toBe("low");
       expect(reportErrorSpy).toHaveBeenCalledWith(
-        expect.stringContaining("Úkol se nepodařilo aktualizovat"),
+        expect.stringContaining("Úkol se nepodařilo upravit"),
         expect.any(Error),
       );
     });
@@ -455,7 +455,7 @@ describe("useTaskMutations", () => {
       expect(mocks.syncTaskTags).toHaveBeenCalledWith("task-1", ["old"], ["new"], "user-1");
       expect(latest.tasks[0].tagIds).toEqual(["new"]);
       expect(reportErrorSpy).toHaveBeenCalledWith(
-        expect.stringContaining("Tagy se nepodařilo synchronizovat"),
+        expect.stringContaining("Štítky se nepodařilo uložit"),
         expect.any(Error),
       );
     });
@@ -535,6 +535,20 @@ describe("useTaskMutations", () => {
       expect(latest.tasks).toHaveLength(1);
       expect(latest.deletedTasks).toHaveLength(0);
 
+      // Stejná akce je v hlášce; podruhé už nic neudělá (jinak by byl úkol v seznamu dvakrát)
+      const shown = toastSpy.mock.calls.find(([m]) => m?.title === "Úkol je v koši")[0];
+      expect(shown.action.label).toBe("Vrátit");
+      await act(async () => { await shown.action.run(); });
+      expect(latest.tasks).toHaveLength(1);
+
+      // Hromadné mazání hlášky nezahltí, ale vrátit jde taky
+      toastSpy.mockClear();
+      let silent;
+      await act(async () => { silent = await latest.deleteTask("task-1", { silent: true }); });
+      expect(toastSpy).not.toHaveBeenCalled();
+      await act(async () => { await silent.undo(); });
+      expect(latest.tasks).toHaveLength(1);
+
       // Rollback při chybě DB
       mocks.updateTaskDB.mockRejectedValueOnce(new Error("delete denied"));
       let failRes;
@@ -607,7 +621,7 @@ describe("useTaskMutations", () => {
       });
       expect(latest.deletedTasks.some((x) => x.id === "t-hard-2")).toBe(true);
       expect(reportErrorSpy).toHaveBeenCalledWith(
-        expect.stringContaining("Úkol se nepodařilo permanentně smazat"),
+        expect.stringContaining("Úkol se nepodařilo trvale smazat"),
         expect.any(Error),
       );
     });

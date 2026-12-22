@@ -1,10 +1,8 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import {
   Bell,
   AlarmClock,
   Sunrise,
-  CalendarClock,
-  Globe2,
   Smartphone,
   Mail,
   ShieldCheck,
@@ -12,7 +10,6 @@ import {
   EyeOff,
   RotateCcw,
   CheckCheck,
-  ArrowUp,
   ShieldAlert,
 } from "lucide-react";
 import { DesignRoot } from "../design/DesignRoot.jsx";
@@ -20,7 +17,7 @@ import { Panel, Button } from "../components/ui/index.js";
 import { Switch, Dialog } from "../design/Controls.jsx";
 import { Notice } from "../design/Feedback.jsx";
 import { useDelivery } from "../hooks/useDelivery.js";
-import { DeliveryPreview, Hour } from "./DeliveryPreview.jsx";
+import { DeliveryPreview } from "./DeliveryPreview.jsx";
 import "./settingsLayout.css";
 import "./delivery.css";
 import PageLoading from "../components/states/PageLoading.jsx";
@@ -28,39 +25,39 @@ import PageLoading from "../components/states/PageLoading.jsx";
 const phases = {
   checking: [
     "Ověřuji zařízení",
-    "Kontroluji oprávnění a odběr pro tento účet.",
+    "Chvilku to trvá.",
   ],
   configuration: [
     "Chybí nastavení push",
-    "Pro tuto instalaci není nastaven veřejný klíč push.",
+    "Oznámení na serveru nejsou nastavená. E-mail funguje dál.",
   ],
   unregistered: [
     "Aplikace není připojená",
-    "Tento prohlížeč nemá aktivní službu pro push. Ve vývojovém režimu ji aplikace neregistruje. V nainstalované aplikaci zkus obnovit stránku.",
+    "Zavři aplikaci, otevři ji znovu a zkus to ještě jednou.",
   ],
   unsupported: [
     "Push není dostupný",
-    "Tento prohlížeč nepodporuje push. Na iPhonu otevři Zentero z plochy. E-mail můžeš používat samostatně.",
+    "Na iPhonu otevři Zentero z ikony na ploše. E-mail funguje i bez toho.",
   ],
   denied: [
     "Prohlížeč blokuje push",
-    "V nastavení webu povol oznámení pro Zentero a vrať se sem. Aplikace sama oprávnění změnit nemůže.",
+    "Povol oznámení pro Zentero v nastavení telefonu nebo prohlížeče a vrať se sem.",
   ],
   error: [
     "Odběr nelze ověřit",
-    "Zkontroluj připojení a zkus stav ověřit znovu.",
+    "Zkontroluj připojení a zkus to znovu.",
   ],
   on: [
     "Odběr je aktivní",
-    "Tento prohlížeč přijímá push pro aktuální prostor. Vypnutím odběru nezměníš předvolby účtu.",
+    "Oznámení z tohoto prostoru chodí na tohle zařízení.",
   ],
   other: [
     "Připojeno k jinému prostoru",
-    "Toto zařízení může v účtu přijímat push pro jeden prostor. Přepnutím přestane odebírat upozornění z předchozího prostoru.",
+    "Zařízení dostává oznámení vždy z jednoho prostoru. Přepnutím přestanou chodit z toho předchozího.",
   ],
   off: [
     "Odběr je vypnutý",
-    "Zapnutím připojíš tento prohlížeč k aktuálnímu prostoru. Pokud se zobrazí žádost o oprávnění, povol oznámení.",
+    "Zapni přepínač a povol oznámení, až se na ně zařízení zeptá.",
   ],
 };
 const rows = [
@@ -106,9 +103,9 @@ function Device({ push, workspace, demo }) {
         ? push.unsubscribe()
         : push.subscribe());
       if (result === "dismissed")
-        warn("Oprávnění nebylo uděleno. Odběr zůstává vypnutý.");
+        warn("Oznámení zůstala nepovolená");
     } catch {
-      warn("Změnu odběru se nepodařilo dokončit. Ověř stav zařízení.");
+      warn("Odběr se nepodařilo změnit");
     }
   }
   return (
@@ -207,20 +204,18 @@ function Content({ userId, service, push, workspace }) {
   const [reset, show] = useState(false);
   const [type, setType] = useState("daily_digest");
   const [channel, setChannel] = useState("push");
-  const anchor = useRef(null);
   if (state.failed)
     return (
       <Notice
         type="error"
-        title="Předvolby se nepodařilo načíst."
+        title="Upozornění se nepodařilo načíst"
         action={<Button onClick={state.retry}>Zkusit znovu</Button>}
       />
     );
   if (!prefs) return <PageLoading label="Načítám předvolby…" />;
-  const hasDigest = prefs.email_daily_digest || prefs.push_daily_digest;
   return (
     <>
-      <div className="dn-between dn-header">
+      <div className="dn-between dn-header ws-head">
         <h2>Upozornění</h2>
         <Button
           variant="ghost"
@@ -234,7 +229,7 @@ function Content({ userId, service, push, workspace }) {
       </div>
       <div className="dn-layout">
         <DeliveryPreview
-          {...{ anchor, prefs, type, setType, channel, setChannel }}
+          {...{ prefs, type, setType, channel, setChannel }}
           hidden={hidden !== false}
           device={push.subscribed}
         />
@@ -277,39 +272,11 @@ function Content({ userId, service, push, workspace }) {
                 </div>
               ))}
             </div>
-            <small>
-              Platí pro celý účet. Push přijde jen na zařízení s aktivním
-              odběrem.
-            </small>
-          </Panel>
-          <Panel>
-            <div className="dn-between">
-              <Label icon={CalendarClock} tone="info" title="Čas souhrnu">
-                <small>
-                  <Globe2 />
-                  Praha
-                </small>
-              </Label>
-              <Hour
-                label="Preferovaný čas souhrnu"
-                disabled={saving || !hasDigest}
-                hour={prefs.digest_hour}
-                change={(v) => {
-                  setType("daily_digest");
-                  change({ digest_hour: v });
-                }}
-              />
-            </div>
-            <small>
-              {hasDigest
-                ? "Preferovanou hodinu uložíme do účtu. Čas odeslání zatím určuje server."
-                : "Souhrn je vypnutý v obou kanálech."}
-            </small>
           </Panel>
           <Panel>
             <div className="dn-between">
               <Label icon={EyeOff} tone="neutral" title="Skrýt obsah push">
-                <small>Ve všech oznámeních Zentera v tomto prohlížeči</small>
+                <small>Na zamčené obrazovce bez názvů</small>
               </Label>
               <Switch
                 aria-label="Skrýt obsah push"
@@ -324,7 +291,7 @@ function Content({ userId, service, push, workspace }) {
             {state.privacyError && (
               <Notice
                 type="warning"
-                title="Nastavení soukromí není v tomto prohlížeči dostupné."
+                title="Tenhle prohlížeč skrytí obsahu neumí"
               />
             )}
           </Panel>
@@ -335,7 +302,7 @@ function Content({ userId, service, push, workspace }) {
               ? "Ukládám…"
               : service
                 ? "Testovací režim · pouze v prohlížeči"
-                : "Změny se ukládají automaticky"}
+                : "Ukládá se samo"}
             {state.undo && (
               <Button
                 size="sm"
@@ -347,17 +314,6 @@ function Content({ userId, service, push, workspace }) {
               </Button>
             )}
           </div>
-          <Button
-            className="dn-jump"
-            variant="secondary"
-            onClick={() => {
-              anchor.current.focus({ preventScroll: true });
-              anchor.current.scrollIntoView({ block: "start" });
-            }}
-          >
-            Zpět na náhled
-            <ArrowUp />
-          </Button>
         </div>
       </div>
       {reset && (
@@ -381,8 +337,7 @@ function Content({ userId, service, push, workspace }) {
             </>
           }
         >
-          Zapnou se oba typy upozornění pro push i e-mail a preferovaný čas se
-          vrátí na 08:00. Odběr zařízení a skrytí obsahu se nezmění.
+          Připomínky i denní souhrn se zapnou v pushi i e-mailu.
         </Dialog>
       )}
     </>

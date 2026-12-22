@@ -104,9 +104,6 @@ try {
     const root = page.locator(".dn-root");
     const dig = toggle("Denní souhrn · E-mail");
     const privacy = toggle("Skrýt obsah push");
-    const hourly = page.getByRole("combobox", {
-      name: "Preferovaný čas souhrnu",
-    });
     const tab = async () => {
       await button("Upozornění", page.locator(".ws-settings-tabs")).click();
       await root.waitFor();
@@ -146,12 +143,9 @@ try {
       await page.evaluate(() => Object.keys(window.patch).sort()),
       ["email_daily_digest", "updated_at", "user_id"],
     );
-    const jump = button("Zpět na náhled");
-    if (await jump.isVisible()) await jump.click();
+    // Na telefonu jsou přepínače před ukázkou, ukázka nesmí být nad nimi.
+    if (width < 768) assert(await root.locator(".dn-matrix").evaluate((el) => el.getBoundingClientRect().top < document.querySelector(".dn-preview").getBoundingClientRect().top));
     await snap("mail");
-    await hourly.click();
-    await page.getByRole("option", { name: "06:00" }).click();
-    await page.waitForFunction(() => window.patch?.digest_hour === 6);
     await privacy.click();
     await root.getByText("Nové upozornění").waitFor();
     await page.reload();
@@ -159,15 +153,11 @@ try {
     await ready();
     assert.equal(await dig.getAttribute("aria-checked"), "false");
     assert.equal(await privacy.getAttribute("aria-checked"), "true");
-    assert.match(await hourly.innerText(), /06:00/);
-    await button("Vyzkoušet rozvrh").click();
-    await button("Pracovní dny").click();
-    await toggle("Čas klidu pro push").click();
-    await root.locator(".dn-summary").getByText("07:00 · Praha").waitFor();
-    await snap("schedule");
+    // Hodinu souhrnu server zatím neumí, proto ji nastavení nenabízí.
+    assert.equal(await root.getByRole("combobox").count(), 0);
     await radio("E-mail");
-    await root.locator(".dn-summary").getByText("06:00 · Praha").waitFor();
-    await button("Zavřít simulaci").click();
+    await root.locator(".dn-mail").waitFor();
+    await snap("preview");
     await button("Výchozí").click();
     await button("Obnovit").click();
     await button("Vrátit obnovu").waitFor();

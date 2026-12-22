@@ -252,6 +252,7 @@ it("keeps theme names distinct after trimming and Unicode normalization", () => 
   expect(validateName("  žlutá ".normalize("NFD"), existing)).toBeTruthy();
   expect(validateName("  ", existing)).toBeTruthy();
   expect(validateName(" Forest ", existing)).toBeTruthy();
+  expect(validateName("les", existing)).toBeTruthy();
   expect(validateName("Žlutá", existing, "1")).toBe("");
 });
 it("adapts custom colors for both light and dark surfaces", () => {

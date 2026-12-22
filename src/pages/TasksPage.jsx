@@ -1,3 +1,5 @@
+import { useToast } from "../components/Toast.jsx";
+import { tasksCount } from "./plan/model.js";
 import TaskCollection from "./tasks/TaskCollection.jsx";
 import CardTags from "../components/atlas/CardTags.jsx";
 import React, { useMemo, useState, useCallback, useEffect, useRef } from "react";
@@ -443,10 +445,16 @@ function LegacyTasksPage() {
     clearSelected();
   }, [selected, updateTask, clearSelected]);
 
-  const bulkDelete = useCallback(() => {
-    selected.forEach((id) => deleteTask(id));
+  const toast = useToast();
+  const bulkDelete = useCallback(async () => {
+    const ids = [...selected];
     clearSelected();
-  }, [selected, deleteTask, clearSelected]);
+    const done = (await Promise.all(ids.map((id) => deleteTask(id, { silent: true })))).filter((r) => r?.ok);
+    if (done.length) toast({ title: `V koši: ${tasksCount(done.length)}`, action: { label: "Vrátit", run: async () => {
+      const back = await Promise.all(done.map((r) => r.undo?.()));
+      return { ok: back.every((r) => r?.ok) };
+    } } }, "success");
+  }, [selected, deleteTask, clearSelected, toast]);
 
   const [bulkPrioOpen, setBulkPrioOpen] = useState(false);
   const [bulkProjOpen, setBulkProjOpen] = useState(false);
@@ -1340,7 +1348,7 @@ function LegacyTasksPage() {
                   style={{ fontSize: 12 }}
                 >Projekt ▾</button>
                 <button className="btn danger" onClick={async () => {
-                  if (await confirm(`Smazat ${selected.size} úkolů?`)) bulkDelete();
+                  if (await confirm(`Přesunout do koše ${tasksCount(selected.size)}?`, { confirmLabel: "Do koše" })) bulkDelete();
                 }} style={{ fontSize: 12 }}>Smazat</button>
               </>
             )}
@@ -1373,7 +1381,7 @@ function LegacyTasksPage() {
               { label: desktopCtx.task.starred ? "Odebrat z TOP" : "Přidat do TOP", icon: "star", action: () => { updateTask(desktopCtx.task.id, { starred: !desktopCtx.task.starred }); setDesktopCtx(null); } },
               { label: "Duplikovat", icon: "copy", action: () => { const copy = addTask({ title: `Kopie: ${desktopCtx.task.title}`, status: "todo", priority: desktopCtx.task.priority, projectId: desktopCtx.task.projectId, tagIds: desktopCtx.task.tagIds || [] }); if (copy?.id) setTaskDetail(copy.id); setDesktopCtx(null); } },
               { divider: true },
-              { label: "Smazat", icon: "trash-2", danger: true, action: async () => { if (await confirm("Smazat úkol?")) { deleteTask(desktopCtx.task.id); } setDesktopCtx(null); } },
+              { label: "Smazat", icon: "trash-2", danger: true, action: async () => { if (await confirm("Přesunout úkol do koše?", { confirmLabel: "Do koše" })) { deleteTask(desktopCtx.task.id); } setDesktopCtx(null); } },
             ].map((item, i) => item.divider ? (
               <div key={i} style={{ height: 1, background: "var(--border-soft)", margin: "4px 0" }} />
             ) : (

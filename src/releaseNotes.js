@@ -3,6 +3,20 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "2.18.0",
+    date: "2026-12-22",
+    title: "Rychlejší start a jednotné hlášky",
+    items: [
+      "Zentero se otevře hned s posledními daty a čerstvá si doplní samo.",
+      "Bez internetu uvidíš poslední načtený stav i s časem. Po odhlášení se ze zařízení smaže.",
+      "Po smazání nebo dokončení můžeš v hlášce rovnou klepnout na Vrátit.",
+      "Hlášky mají jeden vzhled, jdou zavřít a chyby jsou srozumitelně česky.",
+      "Nastavení je přehlednější: stejné záhlaví všude, na telefonu přepínače nahoře.",
+      "V Nastavení › Aplikace zvolíš, kterou stránkou má Zentero začít, a zkontroluješ aktualizaci.",
+      "AI asistent v detailu úkolu ukáže možnosti rovnou, bez dalšího rozbalování.",
+    ],
+  },
+  {
     version: "2.17.0",
     date: "2026-12-22",
     title: "Nový editor poznámek",

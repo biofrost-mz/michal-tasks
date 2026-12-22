@@ -27,6 +27,16 @@ export const themes = {
   Peach: ["light", "peach", "outfit", "matte", "waves", "warm"],
   Mono: ["system", "mono", "inter", "plain", "none", "ink"],
 };
+// Klíče zůstávají kvůli uloženým nastavením, v aplikaci se ukazují tyhle názvy.
+export const themeNames = {
+  Forest: "Les",
+  Solar: "Slunce",
+  Ocean: "Oceán",
+  Midnight: "Půlnoc",
+  Paper: "Papír",
+  Peach: "Broskev",
+  Mono: "Černobílý",
+};
 export function preset(name) {
   const [themeMode, accent, font, material, pattern, background] = themes[name];
   return {
@@ -164,6 +174,7 @@ export function validateName(name, library, id) {
   if (normalized.length > 48) return "Použij nejvýše 48 znaků.";
   const names = [
     ...Object.keys(themes),
+    ...Object.values(themeNames),
     ...library.filter((t) => t.id !== id).map((t) => t.name),
   ];
   return names.some(

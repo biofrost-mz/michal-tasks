@@ -96,13 +96,13 @@ describe("workspaceService collaboration writes", () => {
   });
 
   it("nepovolí přejmenování workspace adminovi ani členovi", async () => {
-    await expect(renameWorkspace("ws-1", "Tým", "admin")).rejects.toThrow("Workspace může přejmenovat jen owner.");
-    await expect(renameWorkspace("ws-1", "Tým", "member")).rejects.toThrow("Workspace může přejmenovat jen owner.");
+    await expect(renameWorkspace("ws-1", "Tým", "admin")).rejects.toThrow("Prostor může přejmenovat jen vlastník.");
+    await expect(renameWorkspace("ws-1", "Tým", "member")).rejects.toThrow("Prostor může přejmenovat jen vlastník.");
     expect(mocks.from).not.toHaveBeenCalled();
   });
 
   it("nepovolí prázdný název workspace", async () => {
-    await expect(renameWorkspace("ws-1", "   ", "owner")).rejects.toThrow("Název workspace nesmí být prázdný.");
+    await expect(renameWorkspace("ws-1", "   ", "owner")).rejects.toThrow("Doplň název prostoru.");
     expect(mocks.from).not.toHaveBeenCalled();
   });
 
@@ -184,7 +184,7 @@ describe("workspaceService invites", () => {
       currentUserRole: "admin",
       userId: "user-1",
       origin: "https://tasks.example.test",
-    })).rejects.toThrow("Admin pozvánky může vytvářet jen owner workspace.");
+    })).rejects.toThrow("Správce může pozvat jen vlastník prostoru.");
     expect(mocks.rpc).not.toHaveBeenCalled();
   });
 
@@ -200,7 +200,7 @@ describe("workspaceService invites", () => {
       currentUserRole: "owner",
       userId: "user-1",
       origin: "https://tasks.example.test",
-    })).rejects.toThrow("Vytváření pozvánek vyžaduje nasazenou RPC funkci create_workspace_invite.");
+    })).rejects.toThrow("Pozvánky teď nejsou dostupné.");
 
     expect(mocks.from).not.toHaveBeenCalledWith("workspace_invites");
   });
@@ -214,7 +214,7 @@ describe("workspaceService invites", () => {
       error: { code: "42883", message: "could not find accept_workspace_invite" },
     });
     await expect(acceptWorkspaceInvite("token-2")).rejects.toThrow(
-      "Přijímání pozvánek vyžaduje nasazenou RPC funkci accept_workspace_invite."
+      "Pozvánky teď nejsou dostupné."
     );
   });
 });
@@ -428,7 +428,7 @@ describe("workspaceService queries, members, validation & lifecycle", () => {
   it("updateWorkspaceIdentity kontroluje roli owner, sanitizuje hodnoty a přežije chybějící sloupec", async () => {
     await expect(
       updateWorkspaceIdentity("ws-1", { theme: 1, mark: 7, pattern: 0, hex: "#00783d", description: "A" }, "member"),
-    ).rejects.toThrow(/owner/i);
+    ).rejects.toThrow(/vlastník/i);
 
     mocks.query.eq.mockResolvedValueOnce({ error: null });
     await expect(

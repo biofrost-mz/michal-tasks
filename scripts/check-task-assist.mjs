@@ -52,18 +52,24 @@ try {
     await page.locator(".boot").waitFor({ state: "detached" });
     const openDetail = async (title) => {
       await page.locator(".tc-entry", { hasText: title }).first().getByText(title, { exact: true }).click();
-      await page.locator(".td-back").waitFor();
+      await page.getByRole("button", { name: "Zavřít detail úkolu" }).waitFor();
     };
     const ai = page.getByRole("region", { name: "AI pomocník" });
+    const openAi = async () => { await page.getByRole("button", { name: "AI asistent", exact: true }).first().click(); await ai.waitFor(); };
+    const closeDetail = async () => {
+      await page.getByRole("dialog", { name: "AI asistent" }).getByRole("button", { name: "Zavřít", exact: true }).click();
+      await ai.waitFor({ state: "detached" });
+      await page.getByRole("button", { name: "Zavřít detail úkolu" }).click();
+    };
     if (width === 320) {
       await openDetail("Zkontrolovat faktury");
-      assert.equal(await ai.count(), 0, "pozorovatel nemá AI pomocníka");
+      assert.equal(await page.getByRole("button", { name: "AI asistent" }).count(), 0, "pozorovatel nemá AI pomocníka");
       ok("320 (pozorovatel): AI pomocník se nezobrazí");
       await context.close();
       continue;
     }
     await openDetail("Zkontrolovat faktury");
-    await ai.getByRole("button", { name: "AI pomocník" }).click();
+    await openAi();
     assert.equal(await ai.getByText(/[✨🤖◌]/u).count(), 0, "bez emoji");
     await ai.getByRole("button", { name: "Vylepšit úkol" }).click();
     await ai.getByText("Zkontrolovat a zaplatit faktury").waitFor();
@@ -93,10 +99,10 @@ try {
     ok(`${width}: chyba AI se ukáže jako upozornění v sekci`);
 
     // Popis k úkolu, který už popis má
-    await page.locator(".td-back").click();
-    await page.locator(".td-back").waitFor({ state: "detached" });
+    await closeDetail();
+    await page.getByRole("button", { name: "Zavřít detail úkolu" }).waitFor({ state: "detached" });
     await openDetail("Odeslat nabídku");
-    await ai.getByRole("button", { name: "AI pomocník" }).click();
+    await openAi();
     await ai.getByRole("button", { name: "Popis" }).click();
     await ai.getByRole("button", { name: "Přidat k popisu" }).waitFor();
     await ai.getByRole("button", { name: "Nahradit popis" }).waitFor();
@@ -110,10 +116,10 @@ try {
     // Přepnutí úkolu během čekání na AI: návrh se k jinému úkolu nepřenese
     await page.evaluate(() => { window.slowAi = 1200; window.writes.length = 0; });
     await ai.getByRole("button", { name: "Podúkoly" }).click();
-    await page.locator(".td-back").click();
+    await closeDetail();
     await openDetail("Zkontrolovat a zaplatit faktury");
     await page.waitForTimeout(1600);
-    if (await ai.getByRole("button", { name: "AI pomocník" }).getAttribute("aria-expanded") === "false") await ai.getByRole("button", { name: "AI pomocník" }).click();
+    await openAi();
     assert.equal(await ai.locator(".ta-proposal").count(), 0, "návrh z jiného úkolu se nezobrazí");
     assert.equal(await page.evaluate(() => window.writes.length), 0, "nic se nezapsalo");
     await page.evaluate(() => { window.slowAi = 0; });

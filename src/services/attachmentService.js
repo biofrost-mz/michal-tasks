@@ -29,7 +29,7 @@ export function validateAttachmentFile(file) {
   const mime = typeof file.type === "string" ? file.type.split(";")[0].trim().toLowerCase() : "";
 
   if (BLOCKED_EXTENSIONS.has(ext) || (mime && BLOCKED_MIME_TYPES.has(mime))) {
-    throw new Error("Tento typ souboru není z bezpečnostních důvodů povolen.");
+    throw new Error("Tenhle typ souboru z bezpečnostních důvodů nejde nahrát.");
   }
 
   return { ext };

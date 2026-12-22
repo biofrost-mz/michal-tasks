@@ -7,17 +7,10 @@ import { ToastProvider, useToast } from "./components/Toast.jsx";
 import { ConfirmProvider } from "./components/Confirm.jsx";
 import ErrorBoundary, { PageErrorBoundary } from "./components/ErrorBoundary.jsx";
 import AuthGate from "./components/AuthGate.jsx";
-import MobileNav from "./layout/MobileNav.jsx";
-import AtlasSidebar from "./layout/atlas/AtlasSidebar.jsx";
-import AtlasTopBar from "./layout/atlas/AtlasTopBar.jsx";
-import TaskDrawer from "./components/TaskDrawer.jsx";
-import CommandPalette from "./components/CommandPalette.jsx";
-import ShortcutHelper from "./components/ShortcutHelper.jsx";
 import BootScreen from "./boot/BootScreen.jsx";
 import { useForegroundRefresh } from "./hooks/useForegroundRefresh.js";
 import UnsavedTasksBar from "./components/UnsavedTasksBar.jsx";
 import AppUpdatePrompt from "./boot/AppUpdatePrompt.jsx";
-import WhatsNew from "./boot/WhatsNew.jsx";
 import { shouldShowWizard } from "./onboarding/onboarding.js";
 import { WifiOff } from "lucide-react";
 import { useOnline } from "./boot/useOnline.js";
@@ -30,7 +23,6 @@ import ShellTopBar from "./shell/TopBar.jsx";
 import ShellMobileTop from "./shell/MobileTop.jsx";
 import ShellMobileDock from "./shell/MobileDock.jsx";
 import { useShellNavigate } from "./shell/useShellNavigate.js";
-import SearchPalette from "./shell/SearchPalette.jsx";
 import { NAV_SECONDARY, NAV_SECTIONS, goTarget } from "./navigation/model.js";
 import "./shell/shell.css";
 import PageLoading from "./components/states/PageLoading.jsx";
@@ -51,6 +43,17 @@ const AdminUsersPage = lazy(() => import("./pages/AdminUsersPage.jsx"));
 const OnboardingWizard = lazy(() => import("./components/OnboardingWizard.jsx"));
 const WeeklyCleanup = lazy(() => import("./components/WeeklyCleanup.jsx"));
 const AIInboxTriage = lazy(() => import("./components/AIInboxTriage.jsx"));
+// Zřídka viděné nebo až po startu potřebné části se stahují mimo hlavní balíček.
+const loadTaskDrawer = () => import("./components/TaskDrawer.jsx");
+const TaskDrawer = lazy(loadTaskDrawer);
+const loadSearch = () => import("./shell/SearchPalette.jsx");
+const SearchPalette = lazy(loadSearch);
+const CommandPalette = lazy(() => import("./components/CommandPalette.jsx"));
+const ShortcutHelper = lazy(() => import("./components/ShortcutHelper.jsx"));
+const WhatsNew = lazy(() => import("./boot/WhatsNew.jsx"));
+const MobileNav = lazy(() => import("./layout/MobileNav.jsx"));
+const AtlasSidebar = lazy(() => import("./layout/atlas/AtlasSidebar.jsx"));
+const AtlasTopBar = lazy(() => import("./layout/atlas/AtlasTopBar.jsx"));
 const NotificationsPage = lazy(() => import("./shell/NotificationsPage.jsx"));
 
 // Offline lišta (etapa 7): říká, z kdy jsou zobrazená data, a neslibuje uložení.
@@ -59,7 +62,9 @@ function OfflineBanner({ visible }) {
   const online = useOnline();
   const { dataLoadedAt } = useApp();
   if (online || !visible) return null;
-  const time = dataLoadedAt ? new Date(dataLoadedAt).toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" }) : null;
+  const at = dataLoadedAt ? new Date(dataLoadedAt) : null;
+  const clock = at?.toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" });
+  const time = at && (at.toDateString() === new Date().toDateString() ? clock : `${at.toLocaleDateString("cs-CZ", { day: "numeric", month: "numeric" })} ${clock}`);
   return (
     <div role="status" className="offline-banner">
       <WifiOff size={16} strokeWidth={1.75} aria-hidden="true" />
@@ -298,6 +303,12 @@ function AppShell() {
 
 
   // Bez načteného prostoru (nepovedený start) se po připojení spustí plné načtení.
+  // Detail úkolu a hledání se připraví hned po startu, aby se otevíraly bez čekání.
+  useEffect(() => {
+    if (!splashDone) return undefined;
+    const timer = setTimeout(() => { loadTaskDrawer().catch(() => {}); loadSearch().catch(() => {}); }, 300);
+    return () => clearTimeout(timer);
+  }, [splashDone]);
   useForegroundRefresh(loaded, activeWorkspaceId ? refreshSilently : refetchAll);
 
   const { pullY, refreshing } = usePullToRefresh(isMobile && loaded, refetchAll);
@@ -642,9 +653,9 @@ function AppShell() {
         {!isMobile && <div className="shell-grain" aria-hidden="true" />}
         {!isMobile && (navPilot
           ? <ShellSidebar collapsed={collapsed} setCollapsed={setCollapsed} navigate={shellNavigate} />
-          : <AtlasSidebar collapsed={collapsed} setCollapsed={setCollapsed} />)}
+          : <Suspense fallback={null}><AtlasSidebar collapsed={collapsed} setCollapsed={setCollapsed} /></Suspense>)}
         <div className={isMobile ? "mobile-main-container" : "main-column"} style={isMobile ? { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", overflow: "hidden", height: "100%" } : undefined}>
-          {!isMobile && (navPilot ? <ShellTopBar navigate={shellNavigate} /> : <AtlasTopBar />)}
+          {!isMobile && (navPilot ? <ShellTopBar navigate={shellNavigate} /> : <Suspense fallback={null}><AtlasTopBar /></Suspense>)}
           {isMobile && navPilot && <ShellMobileTop navigate={shellNavigate} />}
           {isMobile && !navPilot && (() => {
             const now = new Date();
@@ -714,7 +725,7 @@ function AppShell() {
                   }}
                 >
                   <span aria-hidden="true">👁️</span>
-                  <span>Máš roli <strong>viewer</strong> — obsah tohoto workspace je jen ke čtení.</span>
+                  <span>Máš roli <strong>viewer</strong> — obsah tohoto prostoru je jen ke čtení.</span>
                 </div>
               )}
               <PageTransition pageKey={page}>
@@ -754,7 +765,7 @@ function AppShell() {
                       }}
                     >
                       <span aria-hidden="true">👁️</span>
-                      <span>Máš roli <strong>viewer</strong> — obsah tohoto workspace je jen ke čtení.</span>
+                      <span>Máš roli <strong>viewer</strong> — obsah tohoto prostoru je jen ke čtení.</span>
                     </div>
                   )}
                   <PageTransition pageKey={page}>
@@ -783,19 +794,21 @@ function AppShell() {
 
           {taskDetail && (
             <ErrorBoundary inline label="Task drawer">
-              <TaskDrawer />
+              <Suspense fallback={null}><TaskDrawer /></Suspense>
             </ErrorBoundary>
           )}
 
           {cmdOpen && (
             <ErrorBoundary inline label="Command palette">
-              {navPilot ? <SearchPalette onClose={() => setCmdOpen(false)} /> : <CommandPalette onClose={() => setCmdOpen(false)} />}
+              <Suspense fallback={null}>
+                {navPilot ? <SearchPalette onClose={() => setCmdOpen(false)} /> : <CommandPalette onClose={() => setCmdOpen(false)} />}
+              </Suspense>
             </ErrorBoundary>
           )}
 
           {shortcutsOpen && (
             <ErrorBoundary inline label="Shortcut helper">
-              <ShortcutHelper onClose={() => setShortcutsOpen(false)} />
+              <Suspense fallback={null}><ShortcutHelper onClose={() => setShortcutsOpen(false)} /></Suspense>
             </ErrorBoundary>
           )}
 
@@ -814,7 +827,7 @@ function AppShell() {
         {isMobile && splashDone && !navPilot && !hideMobileFab && canEditContent && <MobileFAB />}
         {isMobile && splashDone && (navPilot
           ? <ShellMobileDock navigate={shellNavigate} />
-          : <MobileNav toggleDk={() => setDk(!dk)} />)}
+          : <Suspense fallback={null}><MobileNav toggleDk={() => setDk(!dk)} /></Suspense>)}
       </div>
     </>
   );
@@ -830,7 +843,7 @@ export default function MichalTasks() {
               <ErrorBoundary>
                 <AppShell />
               </ErrorBoundary>
-              <WhatsNew />
+              <Suspense fallback={null}><WhatsNew /></Suspense>
             </AuthGate>
             <AppUpdatePrompt />
           </ConfirmProvider>

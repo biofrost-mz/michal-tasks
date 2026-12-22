@@ -327,7 +327,7 @@ export default function SearchPalette({ onClose }) {
       if (item.kind === "task") setTaskDetail(item.id);
       else if (item.kind === "project") openProject(item.id);
       else if (item.kind === "note") openNote(item.id);
-      toast(`Otevřeno v prostoru ${spaceName(item.workspaceId)}.`, "success");
+      toast(`Otevřeno v prostoru ${spaceName(item.workspaceId)}`, "success");
       return;
     }
     rememberReturn({ userId, workspaceId: activeWorkspaceId, page, id: page === "project-detail" ? selProject : null, label: PAGE_LABELS[page] });

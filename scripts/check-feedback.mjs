@@ -46,15 +46,15 @@ try {
     assert.equal(look.accent, v.accent === "sky" ? "blue" : v.accent);
     assert.equal(look.radius, "16px");
     assert.ok(look.svg, "ikona Lucide místo znaku");
-    assert.equal(look.bg, v.theme === "dark" ? "rgb(27, 37, 33)" : "rgb(255, 255, 255)");
+    assert.equal(look.bg, v.theme === "dark" ? "rgb(29, 33, 35)" : "rgb(255, 255, 255)");
     await page.waitForTimeout(300);
     await page.screenshot({ path: `${dir}/${v.name}-oznameni.png` });
     ok(`${v.name}: oznámení v novém stylu podle motivu a akcentu, chyba jako alert`);
-    await items.first().waitFor({ state: "detached", timeout: 8000 });
-    await items.first().waitFor({ state: "detached", timeout: 8000 });
+    await items.first().waitFor({ state: "detached", timeout: 14000 });
+    await items.first().waitFor({ state: "detached", timeout: 14000 });
 
     await btn("confirm-delete").click();
-    const dialog = page.getByRole("dialog", { name: "Potvrdit akci" });
+    const dialog = page.getByRole("dialog", { name: "Smazat projekt Web Forma?" });
     await dialog.waitFor();
     await dialog.getByText("Smazat projekt Web Forma?", { exact: false }).waitFor();
     const danger = await dialog.getByRole("button", { name: "Smazat" }).evaluate((el) => el.className);
@@ -101,7 +101,7 @@ try {
     await full.getByRole("heading", { name: "Chyba v sekci „Aplikace“" }).waitFor();
     await full.getByRole("button", { name: "Načíst stránku znovu" }).waitFor();
     const bg = await page.locator(".fb-full").evaluate((el) => getComputedStyle(el).backgroundColor);
-    assert.equal(bg, v.theme === "dark" ? "rgb(16, 22, 20)" : "rgb(244, 247, 245)");
+    assert.equal(bg, v.theme === "dark" ? "rgb(20, 23, 25)" : "rgb(248, 250, 249)");
     await page.waitForTimeout(300);
     await page.screenshot({ path: `${dir}/${v.name}-chyba-aplikace.png` });
     ok(`${v.name}: chyba aplikace na celou obrazovku v novém stylu podle motivu`);
