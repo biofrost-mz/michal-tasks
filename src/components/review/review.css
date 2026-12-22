@@ -195,6 +195,12 @@
     font-size: var(--zf-5);
     letter-spacing: -0.7px;
   }
+  @media (max-width: 767px) {
+    .arc b {
+      font-size: var(--zf-1);
+      letter-spacing: -0.6px;
+    }
+  }
   .arc:before {
     content: "";
     position: absolute;
@@ -243,7 +249,7 @@
   .revBar button:hover,
   .revBar button[aria-pressed="true"] {
     background: none;
-    color: var(--accent);
+    color: color-mix(in srgb, var(--accent) 82%, var(--zt-text));
   }
   .revBar button[aria-pressed="true"] {
     border-bottom-color: currentColor;
