@@ -298,6 +298,13 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - Vizuální sjednocení seznamu a modálů s původním náhledem. Rychlé přidání zpřístupňuje všechny podporované vlastnosti položky a náhled chytrého zápisu.
 - Dvoufázový převod na úkol má nově výběr projektu, řešitele, stavu a odhadu. Opakování po částečném selhání nadále dokončí archivaci bez duplicitního úkolu.
 
+### Verze 2.16.0 · Rychlý seznam a Poznámky
+
+- **Rychlý seznam:** nové záhlaví s vystupujícím polem pro zápis, skupiny podle termínu (`groupByDue`), souhrn rozpoznaných hodnot (`captureSummary`) a plocha posunutí, která lícuje s kartou. Dokončí se až po 72 px.
+- **Knihovna poznámek:** karty s barevným záhlavím, stavem, projektem a postupem checklistu; záložky Vše, Připnuté, K revizi, Archiv.
+- **Detail poznámky:** stejný okraj jako ostatní stránky, od 1100 px panel vlastností `NoteSide.jsx`, užší displej má vlastnosti pod názvem. Ukládání, koncepty a řešení střetu verzí beze změny.
+- Bez změny databáze a Edge funkcí. Editor a práce s HTML následují ve verzi 2.17.0. Gesta na fyzickém iPhonu zatím neověřena.
+
 ### Verze 2.15.0 · Jednotné stránky
 
 - **Okna Přehledu a týdenní revize** běží na společném `Dialog`. Vlastní vrstvy, hlavičky a patičky ve stylech stránek jsou odstraněné. Tlačítka formuláře dává do pevné patičky okna `WindowActions`.

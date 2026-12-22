@@ -3,6 +3,18 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "2.16.0",
+    date: "2026-12-22",
+    title: "Rychlý seznam a Poznámky",
+    items: [
+      "Rychlý seznam má nové záhlaví a pod ním výrazné pole pro zápis. Termín, priorita a štítky se rozsvítí, jakmile je z textu poznáme.",
+      "Položky jsou rozdělené na Po termínu, Dnes, Naplánované a Bez termínu.",
+      "Barevná plocha při posunutí lícuje s kartou a položka se dokončí až po delším tažení, ne omylem.",
+      "Karty poznámek mají barevné záhlaví, stav, projekt i postup checklistu. Připnuté, K revizi a Archiv jsou na záložkách.",
+      "Detail poznámky je zarovnaný jako ostatní stránky. Na počítači jsou vlastnosti a souvislosti v panelu vpravo, na telefonu pod názvem.",
+    ],
+  },
+  {
     version: "2.15.0",
     date: "2026-12-22",
     title: "Jednotné stránky",

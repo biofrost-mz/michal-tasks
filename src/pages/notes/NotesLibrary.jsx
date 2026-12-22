@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import {
-  Archive, CalendarClock, Check, Download, Folder, Grid2X2, LayoutTemplate,
+  Archive, Check, Download, Folder, Grid2X2, LayoutTemplate,
   List, ListChecks, MoreHorizontal, NotebookPen, Pin, Plus, Search, Settings2,
 } from "lucide-react";
 import { Button } from "../../components/ui/index.js";
@@ -9,7 +9,7 @@ import { NOTE_STATUSES } from "../../constants.js";
 import { getNoteProjectIds } from "../../services/noteRelationsService.js";
 import { relTime } from "../../utils.js";
 import { Cover, NoteMark, noteCover } from "./Cover.jsx";
-import { exportNoteMarkdown, foldNote, noteDay, plainNote } from "./model.js";
+import { exportNoteMarkdown, foldNote, noteDay, noteShortDate, plainNote } from "./model.js";
 import OverviewDialog from "./OverviewDialog.jsx";
 import FiltersDialog from "./FiltersDialog.jsx";
 import "./notes.css";
@@ -45,7 +45,7 @@ export default function NotesLibrary({
   const [overviewOpen, setOverviewOpen] = useState(false);
   const [overviewTab, setOverviewTab] = useState("steps");
 
-  const filterCount = [project, status, tag, period].filter((v) => v !== "all").length + (filter === "pinned" ? 1 : 0);
+  const filterCount = [project, status, tag, period].filter((v) => v !== "all").length;
 
   const tagOptions = useMemo(() => {
     const byKey = new Map();
@@ -107,33 +107,36 @@ export default function NotesLibrary({
   const remaining = filter === "active" ? rows.filter((n) => !n.pinned) : rows;
   const projectName = (n) => projects.find((p) => p.id === n.primaryProjectId)?.name;
 
-  const card = (n, featured = false) => {
+  const card = (n) => {
     const cover = noteCover(n, prefs);
     const info = NOTE_STATUSES[n.status] || NOTE_STATUSES.draft;
     const checks = getChecklist?.(n) || [];
     const completed = checks.filter(item => item.checked).length;
     return (
-      <article className={`nl-card ${featured ? "nl-featured" : ""}`} key={n.id}>
-        {featured && <Cover color={cover.color} />}
+      <article className={`nl-card${n.pinned ? " is-pinned" : ""}`} key={n.id}>
         <button type="button" role="button" className="nl-open" onClick={() => onOpen(n.id)}>
           <div className="nl-card-title">
+            <Cover color={cover.color} />
             <NoteMark note={n} cover={cover} />
             <strong title={n.title}>{n.title || "Bez názvu"}</strong>
           </div>
-          {!featured && (checks.length >= 2 ? <div className="nl-card-checks">{checks.slice(0, 2).map(item => <div key={item.index} className={item.checked ? "is-done" : ""}><i>{item.checked && <Check size={10}/>}</i><span>{item.text}</span></div>)}</div> : <p>{plainNote(n.content) || "Prázdná poznámka"}</p>)}
-          <div className="nl-card-meta">
-            <span className="nl-status"><i style={{ background: info.color }} />{info.label}</span>
-            {projectName(n) ? <span><Folder size={13} /><span>{projectName(n)}</span></span> : <span>{"Bez projektu"}</span>}
-            {checks.length >= 2 ? <small className="nl-card-progress"><i><b style={{width: `${completed / checks.length * 100}%`}}/></i>{completed}/{checks.length}</small> : <small>{prefs.review?.[n.id] ? `Revize ${prefs.review[n.id]}` : n.updatedAt ? relTime(n.updatedAt) : ""}</small>}
-          </div>
-          {!featured && n.tags?.length > 0 && (
-            <div className="nl-tags">
-              {n.tags.slice(0, 3).map((t) => <span key={t} title={t} style={{"--note-tag": tagOptions.find(tag => foldNote(tag.name) === foldNote(t))?.color || "var(--zt-muted)"}}>{t}</span>)}
-              {n.tags.length > 3 && <span>+{n.tags.length - 3}</span>}
+          <div className="nl-card-body">
+            {checks.length >= 2 ? <div className="nl-card-checks">{checks.slice(0, 3).map(item => <div key={item.index} className={item.checked ? "is-done" : ""}><i>{item.checked && <Check size={11} strokeWidth={3}/>}</i><span>{item.text}</span></div>)}</div> : <p>{plainNote(n.content) || "Prázdná poznámka"}</p>}
+            {n.tags?.length > 0 && (
+              <div className="nl-tags">
+                {n.tags.slice(0, 3).map((t) => <span key={t} title={t} style={{"--note-tag": tagOptions.find(tag => foldNote(tag.name) === foldNote(t))?.color || "var(--zt-muted)"}}>{t}</span>)}
+                {n.tags.length > 3 && <span>+{n.tags.length - 3}</span>}
+              </div>
+            )}
+            <div className="nl-card-meta">
+              <span className="nl-status" style={{ "--note-status": info.color }}>{info.label}</span>
+              {projectName(n) && <span className="nl-card-project"><Folder size={13} /><span>{projectName(n)}</span></span>}
+              {checks.length >= 2 && <span className="nl-card-progress"><ListChecks size={14} aria-hidden="true" />{completed}/{checks.length}</span>}
+              <small>{prefs.review?.[n.id] ? `Revize ${noteShortDate(prefs.review[n.id])}` : n.updatedAt ? relTime(n.updatedAt) : ""}</small>
             </div>
-          )}
+          </div>
         </button>
-        {canEdit && featured && <IconButton className="nl-pin-icon" label={`Odepnout · ${n.title || "Bez názvu"}`} icon={Pin} onClick={() => onAction("pin", n)}/>}
+        {canEdit && n.pinned && <IconButton className="nl-pin-icon" label={`Odepnout · ${n.title || "Bez názvu"}`} icon={Pin} onClick={() => onAction("pin", n)}/>}
         {canEdit && (
           <IconButton
             className="nl-menu-icon"
@@ -167,12 +170,6 @@ export default function NotesLibrary({
             <span>Přehled</span>
             {reviewCount > 0 && <b className="nl-due-badge">{reviewCount}</b>}
           </Button>
-          <IconButton
-            label="Archiv"
-            icon={Archive}
-            aria-pressed={filter === "archive"}
-            onClick={() => setFilter(filter === "archive" ? "active" : "archive")}
-          />
           {canEdit && (
             <Button className="nl-templates" variant="secondary" onClick={onCreate} aria-label="Šablony" title="Šablony">
               <LayoutTemplate size={16} /><span>Šablony</span>
@@ -231,28 +228,20 @@ export default function NotesLibrary({
         </div>
       </div>
 
-      {filter !== "active" && (
-        <div className="nl-section-title">
-          <h2>{filter === "archive" ? "Archiv" : filter === "pinned" ? "Připnuté" : "K revizi"}</h2>
-          <Button variant="secondary" onClick={() => setFilter("active")}>Všechny poznámky</Button>
-        </div>
-      )}
+      <div className="nl-tabs" role="group" aria-label="Zobrazení poznámek">
+        {[["active", "Vše", active.length], ["pinned", "Připnuté", active.filter((n) => n.pinned).length], ["review", "K revizi", active.filter((n) => prefs.review?.[n.id]).length], ["archive", "Archiv", notes.length - active.length]].map(([key, label, count]) => (
+          <button type="button" key={key} aria-pressed={filter === key} onClick={() => setFilter(key)}>{label} <small>{count}</small></button>
+        ))}
+      </div>
 
       {pinned.length > 0 && (
         <>
           <h2 className="nl-section-title"><Pin size={16} /> Připnuté <small>{pinned.length}</small></h2>
-          <div className="nl-pinned">{pinned.map((n) => card(n, true))}</div>
+          <div className={prefs.layout === "list" ? "nl-grid nl-list" : "nl-pinned"}>{pinned.map((n) => card(n))}</div>
         </>
       )}
 
-      {filter === "active" && (
-        <div className="nl-section-title">
-          <h2>{pinned.length ? "Další poznámky" : "Všechny poznámky"}</h2>
-          <button type="button" className="nl-link" onClick={() => { setOverviewTab("reviews"); setOverviewOpen(true); }}>
-            <CalendarClock size={15} /> K revizi {reviewCount || ""}
-          </button>
-        </div>
-      )}
+      {pinned.length > 0 && remaining.length > 0 && <h2 className="nl-section-title">Další poznámky</h2>}
 
       {remaining.length > 0 && (
         <div className={`nl-grid ${prefs.layout === "list" ? "nl-list" : ""}`}>

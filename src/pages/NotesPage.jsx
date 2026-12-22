@@ -12,14 +12,15 @@ import { isNoteUnlinked } from '../services/noteRelationsService.js'
 import { DesignRoot } from '../design/DesignRoot.jsx'
 import { Dialog, Field } from '../design/Controls.jsx'
 import { Button } from '../components/ui/index.js'
-import { ArrowLeft, CalendarClock, Link2, Palette, History, LayoutTemplate, Sparkles, Maximize2, Minimize2, MoreHorizontal, Folder, Tag, Settings2, ChevronDown } from 'lucide-react'
+import { ArrowLeft, CalendarClock, Link2, Palette, History, Sparkles, Maximize2, Minimize2, MoreHorizontal, Folder, Tag, ChevronDown } from 'lucide-react'
 import NotesLibrary from './notes/NotesLibrary.jsx'
 import TemplateDialog, { FormattingToolbar } from './notes/TemplateDialog.jsx'
 import ConflictDialog from './notes/ConflictDialog.jsx'
 import { startFromDraft } from './notes/draftBase.js'
+import NoteSide from './notes/NoteSide.jsx'
 import NoteDialogs from './notes/NoteDialogs.jsx'
 import { Cover, NoteMark, noteCover } from './notes/Cover.jsx'
-import { notesPilot, notesKey, readNotePrefs, relatedNotes, cleanTemplateHtml, noteWordCount, checklistItems, toggleChecklistItem } from './notes/model.js'
+import { notesPilot, notesKey, readNotePrefs, relatedNotes, cleanTemplateHtml, exportNoteMarkdown, noteWordCount, noteShortDate, wordsLabel, checklistItems, toggleChecklistItem } from './notes/model.js'
 import './notes/notes.css'
 import DOMPurify from 'dompurify'
 
@@ -517,7 +518,7 @@ function linkedItemsForNote(note, projects, tasks) {
 }
 
 /* ─── NoteEditor ────────────────────────────── */
-function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDelete, onTogglePin, projects, tasks, addTask, onBack, cover, titlePosition, noteTools, relatedPanel, onLook, onHistory, onMenu }) {
+function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDelete, onTogglePin, projects, tasks, addTask, onBack, cover, titlePosition, noteTools, noteSide, relatedPanel, onLook, onHistory, onMenu }) {
   const { tags: globalTags, userId, activeWorkspaceId, canEditContent, setTaskDetail, openProject, resolveNoteConflict } = useApp();
   const [focusMode, setFocusMode] = useState(false);
   const blockEditorRef = useRef(null);
@@ -885,7 +886,7 @@ function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDe
           )}
         </div>
         <div style={{ display:"flex", alignItems:"center", gap:6, flexShrink:0 }}>
-          {saveState === "saving" && (
+          {saveState === "saving" && (isMobile || !notesPilot) && (
             <span style={{ fontSize:11, color:"var(--text-3)", display:"flex", alignItems:"center", gap:4 }}>
               <span style={{ animation:"spin .7s linear infinite", display:"inline-block" }}>◌</span> Ukládám…
             </span>
@@ -899,7 +900,7 @@ function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDe
               Uložit
             </button>
           )}
-          {saveState === "saved" && (
+          {saveState === "saved" && (isMobile || !notesPilot) && (
             <span style={{ fontSize:11, color:"#22c55e", display:"flex", alignItems:"center", gap:4 }}>
               <Icon name="check" size={11} color="#22c55e" strokeWidth={2.5} /> Uloženo
             </span>
@@ -966,6 +967,7 @@ function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDe
       {/* Scrollable editor area */}
       <div className={notesPilot ? "nl-editor-scroll" : undefined} style={{ flex:1, overflow:"auto", position:"relative" }}>
         {/* Page content */}
+        <div className={notesPilot ? "nl-editor-grid" : undefined}>
         <div className={notesPilot ? "nl-editor" : undefined} style={{ width:"min(1040px, calc(100% - 72px))", margin:"0 auto", padding:"24px 0 100px" }}>
           <div className={notesPilot ? `nl-editor-heading${titlePosition === "below" ? " nl-title-below" : ""}` : undefined}>
           {notesPilot && <Cover color={cover?.color||0}/>}
@@ -1043,7 +1045,10 @@ function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDe
           </div>}
 
           {notesPilot && !focusMode && noteTools?.(["idle","saved"].includes(saveState) && !dirtyRef.current)}
-          {notesPilot && canEditContent && !focusMode && <FormattingToolbar editorRef={blockEditorRef}/>}
+          {notesPilot && canEditContent && !focusMode && <div className="nl-format-bar">
+            <FormattingToolbar editorRef={blockEditorRef}/>
+            <button type="button" className="nl-foot-ai" aria-expanded={aiOpen} onClick={() => setAiOpen(true)}><Sparkles size={15}/> Asistent</button>
+          </div>}
           <div className="note-blocknote">
             <Suspense fallback={
               <div style={{ minHeight: 260, display: "grid", placeItems: "center", color: "var(--text-3)", fontSize: 13, fontWeight: 700 }}>
@@ -1086,9 +1091,10 @@ function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDe
           {notesPilot && relatedPanel}
 
         </div>
-
+        {notesPilot && !focusMode && !isMobile && noteSide?.(["idle","saved"].includes(saveState) && !dirtyRef.current)}
+        </div>
       </div>
-      {notesPilot && !focusMode && <div className="nl-editor-foot"><span>{noteWordCount(note.content)} slov</span><div><button type="button" className="nl-foot-link" onClick={onHistory}><History size={15}/> Historie</button><button type="button" className="nl-foot-ai" disabled={!canEditContent} aria-expanded={aiOpen} onClick={() => setAiOpen(v => !v)}><Sparkles size={15}/> Asistent</button></div></div>}
+      {notesPilot && !focusMode && <div className="nl-editor-foot"><span>{wordsLabel(noteWordCount(note.content))}</span><div><button type="button" className="nl-foot-link" onClick={onHistory}><History size={15}/> Historie</button><button type="button" className="nl-foot-ai" disabled={!canEditContent} aria-expanded={aiOpen} onClick={() => setAiOpen(v => !v)}><Sparkles size={15}/> Asistent</button></div></div>}
     </div>
   );
 }
@@ -2030,6 +2036,8 @@ function NotesWorkspace() {
     tasks,
     addTask,
     openNoteId,
+    setTaskDetail,
+    openProject,
     setOpenNoteId,
     isMobile,
     loaded,
@@ -2121,7 +2129,7 @@ function NotesWorkspace() {
         setMobileView("detail");
         setShowProps(false);
       }
-      else setShowProps(true);
+      else if (!notesPilot) setShowProps(true);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openNoteId]);
@@ -2182,7 +2190,7 @@ function NotesWorkspace() {
     if(action==="delete")handleDelete(n.id);
   };
   const related=relatedNotes(selNote,notes,prefs.links[selId]||[]);
-  const noteTools=(saved)=>selNote&&(
+  const noteTools=()=>selNote&&(
     <>
       <div className="nl-editor-pill-row">
         <button type="button" className="nl-meta-pill" onClick={()=>setNoteDialog("properties")}>
@@ -2190,21 +2198,36 @@ function NotesWorkspace() {
           {(NOTE_STATUSES[selNote.status]||NOTE_STATUSES.draft).label}
         </button>
         <button type="button" className="nl-meta-pill" onClick={()=>setNoteDialog("properties")}><Folder size={14}/>{projects.find(p=>p.id===selNote.primaryProjectId)?.name || "Bez projektu"}<ChevronDown size={12}/></button>
-        <button type="button" className="nl-meta-pill" onClick={()=>setNoteDialog("properties")}>
-          <Settings2 size={14}/> Vlastnosti
-        </button>
         {(selNote.tags||[]).slice(0,3).map(t=>(
           <button type="button" key={t} className="nl-meta-tag" style={{"--note-tag":getTagColor(t,globalTags)||"var(--zt-muted)"}} onClick={()=>setNoteDialog("properties")}><Tag size={12}/>{t}</button>
         ))}
+        {!(selNote.tags||[]).length && <button type="button" className="nl-meta-pill" onClick={()=>setNoteDialog("properties")}><Tag size={14}/> Štítky</button>}
         {(selNote.tags||[]).length > 3 && <button type="button" className="nl-meta-pill" onClick={()=>setNoteDialog("properties")}>+{selNote.tags.length-3}</button>}
       </div>
       <div className="nl-editor-tools nl-editor-quiet-tools">
-        <button type="button" onClick={()=>setNoteDialog("review")}><CalendarClock size={14}/>{prefs.review[selId]?`Revize ${prefs.review[selId]}`:"Vrátit se"}</button>
+        <button type="button" onClick={()=>setNoteDialog("review")}><CalendarClock size={14}/>{prefs.review[selId]?`Revize ${noteShortDate(prefs.review[selId])}`:"Vrátit se"}</button>
         <button type="button" onClick={()=>setNoteDialog("links")}><Link2 size={14}/> Souvislosti</button>
         <button type="button" onClick={()=>setNoteDialog("cover")}><Palette size={14}/> Vzhled</button>
-        {canEditContent&&<button type="button" disabled={!saved} onClick={()=>noteAction("template",selNote)}><LayoutTemplate size={14}/> Šablona</button>}
       </div>
     </>
+  );
+  const noteSide=(saved)=>selNote&&(
+    <NoteSide
+      note={selNote}
+      cover={noteCover(selNote,prefs)}
+      project={projects.find(p=>p.id===selNote.primaryProjectId)?.name}
+      review={prefs.review[selId]}
+      linked={linkedItemsForNote(selNote,projects,tasks)}
+      related={related}
+      words={noteWordCount(selNote.content)}
+      canEdit={canEditContent}
+      saved={saved}
+      onDialog={setNoteDialog}
+      onOpenItem={item=>item.type==="task"?setTaskDetail(item.id):openProject(item.id)}
+      onOpenNote={openNote}
+      onTemplate={()=>noteAction("template",selNote)}
+      onExport={()=>exportNoteMarkdown(selNote)}
+    />
   );
   const relatedPanel=selNote&&(
     <>
@@ -2346,6 +2369,7 @@ function NotesWorkspace() {
                   onHistory={()=>setNoteDialog("versions")}
                   onMenu={()=>setNoteDialog("menu")}
                   noteTools={noteTools}
+                  noteSide={noteSide}
                   relatedPanel={relatedPanel}
                   dk={dk}
                   isMobile={false}

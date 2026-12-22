@@ -1,5 +1,5 @@
 import React, { useState, useRef, useCallback, useEffect, useLayoutEffect } from 'react'
-import { ArrowUp, Plus, CalendarDays, Clock, Flag, Tag, AlignLeft, Search, Settings2, MoreHorizontal, Star, Pencil, ArrowUpRight, Trash2, Check, History } from 'lucide-react'
+import { AlarmClock, CalendarRange, Inbox, Menu, Sun, Plus, CalendarDays, Clock, Flag, Tag, AlignLeft, Search, Settings2, MoreHorizontal, Star, Pencil, ArrowUpRight, Trash2, Check, History } from 'lucide-react'
 import { DesignRoot } from '../design/DesignRoot.jsx'
 import { Dialog, Field, IconButton, Select } from '../design/Controls.jsx'
 import { ActionList, ChoiceList, ChoiceTiles, PickerRow } from '../design/Choices.jsx'
@@ -10,7 +10,7 @@ import { Button } from '../components/ui/index.js'
 import { Silk } from './TeamArt.jsx'
 import QuickPanel from './quick/QuickPanel.jsx'
 import QuickPromoteDialog from './quick/QuickPromoteDialog.jsx'
-import { quickPilot, fold, localDay, labelDate, parseCapture, uniqueTags, shortcut, preferenceKey, readPreferences } from './quick/model.js'
+import { quickPilot, fold, localDay, labelDate, parseCapture, groupByDue, captureSummary, uniqueTags, shortcut, preferenceKey, readPreferences } from './quick/model.js'
 import './quick/quick.css'
 import { SkeletonLine } from '../components/Skeleton.jsx'
 import { useApp } from '../context/AppContext.jsx'
@@ -31,7 +31,9 @@ const PRIORITY_CONFIG = {
 };
 
 const MAX_SWIPE = 132;
-const COMPLETE_THRESHOLD = 35;
+// Dokončení až po zřetelném tažení: plocha se vybarví přesně tehdy, kdy puštění něco udělá.
+const COMPLETE_THRESHOLD = quickPilot ? 72 : 35;
+const GROUP_ICONS = { late: AlarmClock, today: Sun, later: CalendarRange, none: Inbox };
 
 function openNativeDatePicker(input) {
   try {
@@ -99,7 +101,8 @@ function QuickTodoCard({ todo, onArchive, onDelete, onPromote, isPromoting = fal
   const onPointerDown = (e) => {
     if (exiting || !canEdit) return;
     if (e.button !== undefined && e.button !== 0) return;
-    if (e.target.closest?.("button, input, textarea, select, a")) return;
+    // Tažení smí začít i na kolečku dokončení, ostatní ovládání ho nespouští.
+    if (e.target.closest?.("button:not(.qq-state), input, textarea, select, a")) return;
     if (quickPilot && e.pointerType !== "mouse" && (e.clientX <= 30 || e.clientX >= window.innerWidth - 30)) return;
     startXRef.current = e.clientX;
     startYRef.current = e.clientY;
@@ -157,7 +160,7 @@ function QuickTodoCard({ todo, onArchive, onDelete, onPromote, isPromoting = fal
     
     if (swipeAxisRef.current === "x" && finalX <= -COMPLETE_THRESHOLD) {
       triggerArchive();
-    } else if (quickPilot && swipeAxisRef.current === "x" && finalX >= 65 && rightSwipe !== "off") {
+    } else if (quickPilot && swipeAxisRef.current === "x" && finalX >= COMPLETE_THRESHOLD && rightSwipe !== "off") {
       setOffsetX(0); offsetXRef.current = 0;
       if (rightSwipe === "menu") setMenu(true);
       else updateQuickTodo(todo.id, { dueDate: localDay(1) });
@@ -195,7 +198,7 @@ function QuickTodoCard({ todo, onArchive, onDelete, onPromote, isPromoting = fal
 
   const swipeFraction = Math.min(Math.abs(offsetX + hintOffset) / COMPLETE_THRESHOLD, 1);
   const bgOpacity = swipeFraction;
-  const pastThreshold = (offsetX + hintOffset) < -COMPLETE_THRESHOLD;
+  const pastThreshold = quickPilot ? Math.abs(offsetX + hintOffset) >= COMPLETE_THRESHOLD : (offsetX + hintOffset) < -COMPLETE_THRESHOLD;
 
   // Map quickTodo to a visual status — active items are "todo"
   const statusClass = "todo";
@@ -466,6 +469,7 @@ function QuickTodoCard({ todo, onArchive, onDelete, onPromote, isPromoting = fal
       className={`quick-todo-swipe-shell${quickPilot && offsetX > 0 ? " qq-right" : ""}${swiping ? " is-swiping" : ""}${pastThreshold ? " is-complete-ready" : ""}${exiting ? " is-exiting" : ""}`}
       style={{
         "--drag-x": exiting ? "-115%" : `${offsetX + hintOffset}px`,
+        "--drag-open": exiting ? "100%" : `${Math.max(0, Math.abs(offsetX + hintOffset) - 8)}px`,
         "--swipe-progress": bgOpacity,
         "--swipe-scale": pastThreshold ? 1.04 : 0.7 + swipeFraction * 0.22,
       }}
@@ -473,7 +477,7 @@ function QuickTodoCard({ todo, onArchive, onDelete, onPromote, isPromoting = fal
       <div className="quick-todo-swipe-bg" aria-hidden="true">
         <div className="quick-todo-swipe-action">
           <div className="quick-todo-swipe-icon">
-            <Icon name="check" size={14} color="#ecfdf5" strokeWidth={3} />
+            {quickPilot ? (offsetX > 0 ? (rightSwipe === "menu" ? <Menu size={20}/> : <CalendarDays size={20}/>) : <Check size={20} strokeWidth={2.6}/>) : <Icon name="check" size={14} color="#ecfdf5" strokeWidth={3} />}
           </div>
           <span>{offsetX > 0 ? (rightSwipe === "menu" ? "Nabídka" : "Zítra") : "Hotovo"}</span>
         </div>
@@ -493,9 +497,10 @@ function QuickTodoCard({ todo, onArchive, onDelete, onPromote, isPromoting = fal
           setIsEditing(true);
         }}
       >
-        <button type="button" className="tcard-state qq-state" aria-label="Označit jako hotové" disabled={!canEdit}
+        <button type="button" className="tcard-state qq-state" data-prio={todo.priority || undefined} aria-label="Označit jako hotové" disabled={!canEdit}
           onClick={(e) => {
             e.stopPropagation();
+            if (hasSwipedRef.current) return;
             triggerConfettiBurst(e);
             triggerArchive();
           }}
@@ -758,6 +763,10 @@ function QuickTodosWorkspace() {
     return list;
   }, [rawActive, sortBy, filterPrio, filterTag, search, tab]);
 
+  // Při řazení podle priority má přednost zvolené pořadí, jinak se seznam dělí podle termínu.
+  const dueGroups = quickPilot && sortBy !== "priority" ? groupByDue(active) : [];
+  const groups = dueGroups.length > 1 || (dueGroups.length === 1 && dueGroups[0].key !== "none") ? dueGroups : [{ key: "all", label: "", items: active }];
+
   useEffect(() => { if (!isMobile && !quickPilot) inputRef.current?.focus(); }, [isMobile]);
 
   useEffect(() => {
@@ -810,6 +819,8 @@ function QuickTodosWorkspace() {
       return true;
     } finally { submitLock.current=false; if (scopeTokenRef.current === scope) setSaving(false); }
   };
+  const summary = captureSummary(parsed, extras);
+  const dueToday = rawActive.filter(q => q.dueDate && q.dueDate <= localDay()).length;
   const handleAdd = () => submitItems(quickPilot ? parsed : [{...extras,text:input.trim()}].filter(i=>i.text),true);
 
   const handlePromoteToTask = useCallback(async (todo, taskOptions = null) => {
@@ -891,17 +902,41 @@ function QuickTodosWorkspace() {
   const panelBorder = "var(--border-soft)";
   return (
     <div className={`content ${quickPilot ? "qq-root" : ""}`}>
-      <div className="ph">
+      {!quickPilot && <div className="ph">
         <div>
-          {!quickPilot && <div className="ph-eyebrow">Nakup · udělej · vyřiď</div>}
-          <h1 className="ph-title">Rychlý seznam</h1>
-          {!quickPilot && <div className="ph-sub"><span>{filterPrio ? `${active.length} z ${rawActive.length}` : rawActive.length} položek</span><span className="dot" /><span>nejjednodušší capture</span></div>}
+          <div className="ph-eyebrow">Nakup · udělej · vyřiď</div>
+          <h1 className="qq-title">Rychlý seznam</h1>
+          <div className="ph-sub"><span>{filterPrio ? `${active.length} z ${rawActive.length}` : rawActive.length} položek</span><span className="dot" /><span>nejjednodušší capture</span></div>
         </div>
-        {quickPilot && <div className="qq-progress"><span style={{"--percent": `${quickTodos.length ? archived.length / quickTodos.length * 100 : 0}%`}}/><div><strong>{archived.length} z {quickTodos.length}</strong><small>v archivu</small></div></div>}
-      </div>
+      </div>}
 
       {/* QuickAdd — Atlas design */}
-      {quickPilot ? <div className="qq-hero"><Silk/><div className="qq-capture"><IconButton label="Rychlé přidání" icon={Plus} disabled={!canEditContent || saving} onClick={()=>setPanel("new")}/><textarea rows={input.includes("\n") ? 3 : 1} aria-label="Co potřebuješ udělat?" ref={inputRef} value={input} disabled={!canEditContent || saving} onChange={e=>setInput(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();handleAdd();}}} placeholder={canEditContent ? "Co potřebuješ udělat?" : "Jen ke čtení"}/><IconButton label="Přidat položky" icon={ArrowUp} disabled={!input.trim()||saving||!canEditContent} onClick={handleAdd}/></div>{canEditContent && <div className="qq-hero-tools">{[[CalendarDays,"Termín"],[Flag,"Priorita"],[Tag,"Štítky"],[AlignLeft,"Popis"]].map(([_Glyph,label])=><button key={label} type="button" disabled={saving} onClick={()=>setDetailField(label)}><_Glyph size={15}/><span>{label === "Termín" && dueDate ? labelDate(dueDate) : label === "Priorita" && priority ? PRIORITY_CONFIG[priority]?.label : label === "Štítky" && tagsRaw ? `Štítky · ${uniqueTags(tagsRaw.split(",")).length}` : label}</span></button>)}</div>}</div> : <div className="quickadd">
+      {quickPilot ? <>
+        <header className="qq-hero">
+          <Silk/>
+          <div>
+            <h1 className="qq-title">Rychlý seznam</h1>
+            <p>{rawActive.length} {rawActive.length === 1 ? "aktivní" : "aktivních"} · {dueToday} na dnes</p>
+          </div>
+          <div className="qq-progress"><span style={{"--percent": `${quickTodos.length ? archived.length / quickTodos.length * 100 : 0}%`}}/><div><strong>{archived.length} z {quickTodos.length}</strong><small>v archivu</small></div></div>
+        </header>
+        <div className="qq-capture">
+          <div className="qq-capture-row">
+            <textarea rows={input.includes("\n") ? 3 : 1} aria-label="Co potřebuješ udělat?" ref={inputRef} value={input} disabled={!canEditContent || saving} onChange={e=>setInput(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();handleAdd();}}} placeholder={canEditContent ? "Co potřebuješ udělat?" : "Jen ke čtení"}/>
+            {canEditContent && <button type="button" className="qq-add" aria-label="Přidat položky" disabled={saving} onClick={() => input.trim() ? handleAdd() : inputRef.current?.focus()}><Plus size={20}/><span>Přidat</span></button>}
+          </div>
+          {canEditContent && <div className="qq-capture-tools">
+            {[
+              [CalendarDays, "Termín", summary.dueDate && labelDate(summary.dueDate)],
+              [Flag, "Priorita", summary.priority && PRIORITY_CONFIG[summary.priority]?.label],
+              [Tag, "Štítky", summary.tags.length > 0 && (summary.tags.length === 1 ? summary.tags[0] : `Štítky · ${summary.tags.length}`)],
+              [AlignLeft, "Popis", description.trim() && "Popis"],
+            ].map(([_Glyph, label, value]) => (
+              <button key={label} type="button" disabled={saving} className={value ? "is-set" : undefined} aria-label={value && value !== label ? `${label}: ${value}` : label} onClick={() => setDetailField(label)}><_Glyph size={15}/><span>{value || label}</span></button>
+            ))}
+          </div>}
+        </div>
+      </> : <div className="quickadd">
         <span className="quickadd-plus">+</span>
         <input
           ref={inputRef}
@@ -1035,7 +1070,7 @@ function QuickTodosWorkspace() {
       )}
       {quickPilot && input.trim() && (smartParsed.length>1 || smartParsed[0]?.text!==input.trim()) && <div className="qq-preview"><span>{parsed.length} {parsed.length===1 ? "položka" : "položek"} · {parsed.map(i=>i.text).join(" / ")}</span><button type="button" onClick={()=>setSmart(!smart)}>{smart ? "Použít původní text" : "Chytré zadání"}</button></div>}
       {saveError && <p className="qq-danger" role="alert">{saveError}</p>}
-      {quickPilot && <div className="qq-toolbar"><div className="qq-tabs" role="group" aria-label="Zobrazení rychlého seznamu">{[["active","Aktivní",rawActive.length],["today","Dnes",rawActive.filter(q=>q.dueDate&&q.dueDate<=localDay()).length],["archive","Archiv",archived.length]].map(([key,label,count])=><button key={key} aria-pressed={tab===key} onClick={()=>setTab(key)}>{label} <small>{count}</small></button>)}</div><IconButton label="Hledat" icon={Search} aria-pressed={searchOpen} onClick={()=>{setSearchOpen(!searchOpen);if(searchOpen)setSearch("");}}/><IconButton label="Filtry a řazení" icon={Settings2} aria-pressed={filterOpen} onClick={()=>setFilterOpen(!filterOpen)}/></div>}
+      {quickPilot && <div className="qq-toolbar"><div className="qq-tabs" role="group" aria-label="Zobrazení rychlého seznamu">{[["active","Aktivní",rawActive.length],["today","Dnes",dueToday],["archive","Archiv",archived.length]].map(([key,label,count])=><button key={key} aria-pressed={tab===key} onClick={()=>setTab(key)}>{label} <small>{count}</small></button>)}</div><IconButton label="Hledat" icon={Search} aria-pressed={searchOpen} onClick={()=>{setSearchOpen(!searchOpen);if(searchOpen)setSearch("");}}/><IconButton label="Filtry a řazení" icon={Settings2} aria-pressed={filterOpen} onClick={()=>setFilterOpen(!filterOpen)}/></div>}
       {quickPilot && searchOpen && <input className="detail-input qq-search" aria-label="Hledat v seznamu" placeholder="Hledat…" value={search} onChange={e=>setSearch(e.target.value)}/>}
       {quickPilot && filterOpen && (
         <Dialog
@@ -1153,7 +1188,7 @@ function QuickTodosWorkspace() {
       {(!quickPilot || tab !== "archive") && isMobile && showSwipeHint && active.length > 0 && (
         <div style={{
           display: "flex", alignItems: "center", gap: 8,
-          padding: "8px 12px", borderRadius: 8, marginBottom: 8,
+          padding: "8px 12px", borderRadius: quickPilot ? "var(--zr-2)" : 8, marginBottom: quickPilot ? 14 : 8,
           background: quickPilot ? "var(--accent-soft)" : "rgba(34,197,94,0.12)", border: quickPilot ? "1px solid var(--border)" : "1px solid rgba(34,197,94,0.3)",
           fontSize: 12, color: quickPilot ? "var(--accent)" : "#22c55e", fontWeight: 600,
           animation: quickPilot ? "none" : "fadeIn .3s ease-out",
@@ -1176,35 +1211,38 @@ function QuickTodosWorkspace() {
           })}
         </div>
       ) : (
-        <div className="tcards">
-          {active.map((todo, idx) => (
-            <div
-              key={todo.id}
-              className={`list-item-enter${todo.id === newestTodoId ? " task-slide-in" : ""}`}
-              style={{
-                "--item-index": Math.min(idx, 7),
-                ...(todo.id === newestTodoId ? { animationDelay: "0ms" } : {}),
-              }}
-            >
-              <QuickTodoCard
-                todo={todo}
-                onArchive={archiveQuickTodo}
-                onDelete={deleteQuickTodo}
-                onPromote={canEditContent ? item => quickPilot && !partialIds.has(item.id) ? setPromoteDraft(item) : handlePromoteToTask(item) : null}
-                isPromoting={promotingIds.has(todo.id)}
-                isPartialPromote={partialIds.has(todo.id)}
-                isMobile={isMobile}
-                canEdit={canEditContent}
-                hintOffset={idx === 0 && showSwipeHint ? hintOffset : 0}
-                rightSwipe={prefs.rightSwipe}
-                onFavorite={favoriteItem}
-                favorite={prefs.favorites.some(f=>fold(f.text)===fold(todo.text))}
-                tagOptions={allQuickTags}
-                onCreateTag={createWorkspaceTagIfMissing}
-              />
-            </div>
-          ))}
-        </div>
+        groups.map((group, groupIndex) => <section key={group.key} className="qq-group" aria-label={group.label || undefined}>
+          {group.label && <h2 className={`qq-group-title is-${group.key}`}>{React.createElement(GROUP_ICONS[group.key], { size: 15 })} {group.label} <small>{group.items.length}</small></h2>}
+          <div className="tcards">
+            {group.items.map((todo, i) => { const idx = groupIndex ? i + 1 : i; return (
+              <div
+                key={todo.id}
+                className={`list-item-enter${todo.id === newestTodoId ? " task-slide-in" : ""}`}
+                style={{
+                  "--item-index": Math.min(idx, 7),
+                  ...(todo.id === newestTodoId ? { animationDelay: "0ms" } : {}),
+                }}
+              >
+                <QuickTodoCard
+                  todo={todo}
+                  onArchive={archiveQuickTodo}
+                  onDelete={deleteQuickTodo}
+                  onPromote={canEditContent ? item => quickPilot && !partialIds.has(item.id) ? setPromoteDraft(item) : handlePromoteToTask(item) : null}
+                  isPromoting={promotingIds.has(todo.id)}
+                  isPartialPromote={partialIds.has(todo.id)}
+                  isMobile={isMobile}
+                  canEdit={canEditContent}
+                  hintOffset={idx === 0 && showSwipeHint ? hintOffset : 0}
+                  rightSwipe={prefs.rightSwipe}
+                  onFavorite={favoriteItem}
+                  favorite={prefs.favorites.some(f=>fold(f.text)===fold(todo.text))}
+                  tagOptions={allQuickTags}
+                  onCreateTag={createWorkspaceTagIfMissing}
+                />
+              </div>
+            ); })}
+          </div>
+        </section>)
       ))}
 
       {/* Archived section */}
@@ -1240,7 +1278,7 @@ function QuickTodosWorkspace() {
           </div>
 
           {(quickPilot || archiveOpen) && (
-            <div className="tcards">
+            <div className="tcards qq-archive-list">
               {archived.filter(q=>!quickPilot || fold([q.text,q.description,...(q.tags||[])].join(" ")).includes(fold(search))).map((todo) => (
                 <ArchivedRow key={todo.id} todo={todo} onRestore={restoreQuickTodo} onDelete={deleteQuickTodo} canEdit={canEditContent} />
               ))}

@@ -66,7 +66,7 @@ const OKNA = {
   "filtry-poznamky": ["notes", async page => { await page.getByRole("button", { name: /^Filtr/ }).first().click(); }],
   "rychly-seznam-filtry": ["quick-todos", async page => { await page.getByRole("button", { name: /^Filtr/ }).first().click(); }],
   "rychly-seznam-uprava": ["quick-todos", async page => { await page.getByRole("button", { name: /^Možnosti · / }).first().click(); await v(page, "Upravit položku").click(); }],
-  "rychle-pridani": ["quick-todos", async page => { await page.getByRole("button", { name: /^(Oblíbené|Sady|Historie|Rychlé přidání)/ }).first().click(); }],
+  "rychle-pridani": ["quick-todos", async page => { await page.getByRole("button", { name: /^Zkratky, historie/ }).first().click(); }],
   "rychly-seznam-prevod": ["quick-todos", async page => { await page.getByRole("button", { name: /^Možnosti · / }).first().click(); await v(page, "Převést na úkol").click(); await v(page, "Vytvořit úkol").waitFor(); }],
   "rychly-seznam-prevod-dalsi": ["quick-todos", async page => { await page.getByRole("button", { name: /^Možnosti · / }).first().click(); await v(page, "Převést na úkol").click(); await v(page, "Další možnosti").click(); }],
   "prehled-prizpusobit": ["dashboard", zPrehledu("Přizpůsobit přehled")],

@@ -100,3 +100,5 @@ export function noteWordCount(html) {
   if (!txt) return 0;
   return txt.split(/\s+/).filter(Boolean).length;
 }
+export const noteShortDate = value => value ? `${Number(value.slice(8, 10))}. ${Number(value.slice(5, 7))}.` : "";
+export const wordsLabel = count => `${count} ${count === 1 ? "slovo" : count > 1 && count < 5 ? "slova" : "slov"}`;

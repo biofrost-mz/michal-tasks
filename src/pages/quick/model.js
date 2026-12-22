@@ -46,3 +46,10 @@ export function readPreferences(key) {
     return { favorites: Array.isArray(value?.favorites) ? value.favorites.filter(item => typeof item?.text === "string") : [], packs: Array.isArray(value?.packs) ? value.packs.filter(pack => typeof pack?.name === "string" && Array.isArray(pack.items)) : [], rightSwipe: ["menu","tomorrow"].includes(value?.rightSwipe) ? value.rightSwipe : "off" };
   } catch { return initialPreferences; }
 }
+const DUE_GROUPS = [["late", "Po termínu"], ["today", "Dnes"], ["later", "Naplánované"], ["none", "Bez termínu"]];
+export function groupByDue(items, today = localDay()) {
+  const of = ({ dueDate }) => !dueDate ? "none" : dueDate < today ? "late" : dueDate === today ? "today" : "later";
+  return DUE_GROUPS.map(([key, label]) => ({ key, label, items: items.filter(item => of(item) === key) })).filter(group => group.items.length);
+}
+// Co se s položkou uloží: u jednoho řádku i to, co se rozpoznalo z textu.
+export const captureSummary = (parsed, extras) => parsed.length === 1 ? parsed[0] : extras;
