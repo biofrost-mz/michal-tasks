@@ -483,7 +483,7 @@
     accent-color: var(--legible);
   }
   & .tg-preview > div {
-    background: light-dark(#f8faf9, #101715);
+    background: light-dark(#f8faf9, #141719);
     border: 1px solid var(--zt-line);
     display: grid;
     place-items: center;

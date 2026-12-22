@@ -1,7 +1,7 @@
 import { createContext, useState, useSyncExternalStore } from "react";
 import { themeAttributes } from "./theme.js";
 import "./fonts.css";
-import { actionColor } from "./themeOptions.js";
+import { accentVars } from "./themeOptions.js";
 import "./surfaces.css";
 import "./tokens.css";
 import "./controls.css";
@@ -20,7 +20,7 @@ export function DesignRoot({ settings, children, className }) {
   const dark = useSyncExternalStore(subscribe, isDark, () => false);
   const [host, setHost] = useState(null);
   const attrs = themeAttributes(settings, dark);
-  const accent = actionColor(
+  const vars = accentVars(
     settings?.accent,
     settings?.customHex,
     attrs["data-mode"] === "dark",
@@ -32,7 +32,8 @@ export function DesignRoot({ settings, children, className }) {
       data-ui-pattern={settings?.pattern}
       data-ui-background={settings?.background}
       style={{
-        "--zt-action": accent,
+        ...vars,
+        "--zt-action": vars["--accent"],
         "--ui-intensity": (settings?.intensity ?? 50) / 100,
         "--ui-size": (settings?.size ?? 100) / 100,
       }}

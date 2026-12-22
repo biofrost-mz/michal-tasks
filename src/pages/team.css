@@ -260,7 +260,7 @@
   & .tm-banner {
     position: relative;
     aspect-ratio: 3.26;
-    background: #09634e;
+    background: var(--hero-solid);
     isolation: isolate;
   }
   & .tm-silk {

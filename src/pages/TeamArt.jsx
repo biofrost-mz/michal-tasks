@@ -10,14 +10,14 @@ export function Silk({ seed = 0 }) {
     >
       <defs>
         <linearGradient id={id + "s"} x1="0" x2="1" y2=".88">
-          <stop stopColor="#0d534d" />
-          <stop offset=".46" stopColor="#169669" />
-          <stop offset="1" stopColor="#bcf5b1" />
+          <stop stopColor="var(--hero-solid)" />
+          <stop offset=".46" stopColor="color-mix(in srgb, var(--accent-deep) 80%, var(--accent-bright))" />
+          <stop offset="1" stopColor="color-mix(in srgb, var(--accent-bright) 62%, var(--accent-deep))" />
         </linearGradient>
         <linearGradient id={id + "a"} x1="0" x2=".82" y2=".32">
-          <stop stopColor="#acfad1" />
-          <stop offset=".62" stopColor="#2db987" />
-          <stop offset="1" stopColor="#005447" />
+          <stop stopColor="color-mix(in srgb, var(--accent-bright) 70%, var(--accent-deep))" />
+          <stop offset=".62" stopColor="color-mix(in srgb, var(--accent-deep) 62%, var(--accent-bright))" />
+          <stop offset="1" stopColor="var(--hero-solid)" />
         </linearGradient>
       </defs>
       <rect width="466" height="148" fill={"url(#" + id + "s)"} />

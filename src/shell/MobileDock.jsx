@@ -1,17 +1,30 @@
 import React, { useRef, useState } from "react";
-import { Check, Ellipsis, LogOut, Moon, Plus, Search, Sun, X } from "lucide-react";
+import { Check, LogOut, Moon, Search, Sun, X } from "lucide-react";
 import { useApp } from "../context/AppContext.jsx";
 import { useConfirm } from "../components/Confirm.jsx";
 import { navCounts, visibleTargets } from "../navigation/model.js";
-import { NavIcon, ROLE_LABEL, SpaceTile, useDismiss } from "./parts.jsx";
+import { NavGlyph, ROLE_LABEL, SpaceTile, useDismiss } from "./parts.jsx";
 import { openNewTask } from "./Sidebar.jsx";
+import { useKeyboardOpen } from "./useKeyboardOpen.js";
 
 const BAR = ["dashboard", "tasks", "timeline"];
+/** Sloupec ukazatele; prostřední (2) patří tlačítku Přidat. */
+const SLOT = { dashboard: 0, tasks: 1, timeline: 3, more: 4 };
+
+function DockIcon({ name, count }) {
+  return (
+    <span className="zs-dock-icon">
+      <NavGlyph name={name} className="line" />
+      <NavGlyph name={name} solid className="solid" />
+      {count ? <span className="zs-badge" aria-hidden="true">{count > 99 ? "99+" : count}</span> : null}
+    </span>
+  );
+}
 
 /**
  * Mobilní lišta (< 768 px). Zachovává obal `mobile-nav-bar` / `mobile-nav-surface`
  * a proměnné --nav-* (PWA: 100dvh, neprůhledné kořenové pozadí, nulový overdraw).
- * Plovoucí glass lišta používá bezpečný okraj mimo samotný řádek.
+ * Lišta splývá s pozadím aplikace; aktivní sekci z adresy ukazuje jeden posuvný ukazatel.
  */
 export default function MobileDock({ navigate }) {
   const {
@@ -23,19 +36,19 @@ export default function MobileDock({ navigate }) {
   const sheetRef = useRef(null);
   const moreRef = useRef(null);
   useDismiss(sheetRef, more, () => setMore(false), moreRef);
+  const keyboard = useKeyboardOpen();
   const counts = navCounts({ tasks, quickTodos });
   const { primary, secondary } = visibleTargets({ isSystemAdmin });
   const current = page === "project-detail" ? "projects" : page;
   const rest = [...primary.filter((t) => !BAR.includes(t.id)), ...secondary];
   const inMore = rest.some((t) => t.id === current);
+  const slot = inMore ? SLOT.more : SLOT[current];
   const go = (id) => { setMore(false); navigate(id); };
   const item = (t) => (
     <button key={t.id} type="button" className="zs-dock-item" aria-current={current === t.id ? "page" : undefined}
       aria-label={t.short} aria-description={t.count && counts[t.count] ? `${counts[t.count]} otevřených` : undefined} title={t.label}
       onClick={() => go(t.id)}>
-      <span className="zs-dock-icon"><NavIcon name={t.icon} size={19} />
-        {t.count && counts[t.count] ? <span className="zs-badge" aria-hidden="true">{counts[t.count] > 99 ? "99+" : counts[t.count]}</span> : null}
-      </span>
+      <DockIcon name={t.icon} count={t.count ? counts[t.count] : 0} />
     </button>
   );
   const bar = BAR.map((id) => primary.find((t) => t.id === id));
@@ -55,7 +68,7 @@ export default function MobileDock({ navigate }) {
             <div className="zs-sheet-grid">
               {rest.map((t) => (
                 <button key={t.id} type="button" aria-current={current === t.id ? "page" : undefined} onClick={() => go(t.id)}>
-                  <NavIcon name={t.icon} size={20} />
+                  <NavGlyph name={t.icon} solid={current === t.id} />
                   <span>{t.label}</span>
                   {t.count && counts[t.count] ? <small>{counts[t.count]}</small> : null}
                 </button>
@@ -89,22 +102,23 @@ export default function MobileDock({ navigate }) {
         </div>
       )}
 
-      <nav className="mobile-nav-bar zs-dock" aria-label="Rychlá navigace">
+      <nav className={`mobile-nav-bar zs-dock${more ? " is-more" : ""}${keyboard ? " is-typing" : ""}`} aria-label="Rychlá navigace">
         <div className="mobile-nav-surface zs-dock-surface">
           <div className="zs-dock-row">
+            <span className="zs-dock-track" aria-hidden="true" hidden={slot === undefined} style={{ "--zs-slot": slot ?? 0 }}>
+              <span className="zs-dock-indicator" />
+            </span>
             {item(bar[0])}
             {item(bar[1])}
             {canEditContent ? (
               <button type="button" className="zs-dock-plus" aria-label="Přidat úkol" onClick={() => openNewTask(setPage, page)}>
-                <Plus size={20} aria-hidden="true" />
+                <span className="zs-dock-plus-disc"><NavGlyph name="plus" /></span>
               </button>
             ) : <span className="zs-dock-spacer" aria-hidden="true" />}
             {item(bar[2])}
             <button ref={moreRef} type="button" className="zs-dock-item" aria-expanded={more} aria-haspopup="dialog" aria-label="Více" aria-description={counts.quick ? `${counts.quick} otevřených v Rychlém seznamu` : undefined} title="Více"
               aria-current={inMore ? "page" : undefined} onClick={() => setMore((v) => !v)}>
-              <span className="zs-dock-icon"><Ellipsis size={19} />
-                {counts.quick ? <span className="zs-badge" aria-hidden="true">{counts.quick > 99 ? "99+" : counts.quick}</span> : null}
-              </span>
+              <DockIcon name="ellipsis" count={counts.quick} />
             </button>
           </div>
         </div>

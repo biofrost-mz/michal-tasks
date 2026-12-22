@@ -19,8 +19,8 @@
   overflow: hidden;
   border-radius: 22px;
   min-height: 166px;
-  background: #043d36;
-  color: #edfff8;
+  background: var(--hero-solid);
+  color: var(--hero-soft);
   display: flex;
   align-items: center;
   padding: 26px 30px;
@@ -56,11 +56,11 @@
   align-items: center;
   gap: 8px;
   font-weight: 650;
-  color: #d4f7e7;
+  color: var(--hero-soft);
 }
 .tr-hero p {
   margin: 0;
-  color: #d0f9e5;
+  color: var(--hero-soft);
   font-weight: 600;
 }
 .tr-tabs {
@@ -320,7 +320,7 @@ body:has(.tr-root .zt-dialog) :is(.mobile-nav-bar, .fab, .shortcuts-fab) {
 }
 
 .tr-root .tr-hero small {
-  color: #eefcf6;
+  color: var(--hero-soft);
 }
 .tr-hero .tm-silk {
   opacity: 0.33;

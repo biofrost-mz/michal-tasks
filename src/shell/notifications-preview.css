@@ -1,13 +1,13 @@
 /* Upozornění + Zvoneček popover + Detail panel (1:1 port z zentero-navigace/preview.html) */
 
 .zn-vars {
-  --zn-surface: var(--zt-panel, light-dark(#ffffff, #17211E));
-  --zn-quiet: var(--zt-quiet, light-dark(#ebf0ed, #1C2824));
+  --zn-surface: var(--zt-panel, light-dark(#ffffff, #1d2123));
+  --zn-quiet: var(--zt-quiet, light-dark(#ebf0ed, #272c2e));
   --zn-line: var(--zt-line, light-dark(rgba(16, 24, 20, 0.1), #303646));
   --zn-line-strong: var(--zt-line-strong, light-dark(rgba(16, 24, 20, 0.18), rgba(255, 255, 255, 0.18)));
   --zn-text: var(--zt-text, light-dark(#14241f, #f1f4f9));
   --zn-muted: var(--zt-muted, light-dark(#526760, #9ca7ba));
-  --zn-accent: var(--zt-action, light-dark(#0c7c46, #49e68a));
+  --zn-accent: var(--zt-action, var(--accent));
   --zn-gold: light-dark(#b45309, #fcd34d);
   --zn-red: light-dark(#b91c1c, #fca5a5);
   --zn-blue: light-dark(#1d4ed8, #93c5fd);
@@ -341,7 +341,7 @@
   gap: 16px;
   padding: 24px 28px;
   border-radius: 24px;
-  background: #023e34;
+  background: var(--hero-solid);
   color: #fff;
 }
 .zn-hero > .art,
@@ -359,7 +359,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(109deg, rgba(2, 52, 45, 0.92), rgba(0, 56, 49, 0.35) 65%, rgba(0, 31, 38, 0.35));
+  background: linear-gradient(109deg, color-mix(in srgb, var(--hero-solid) 92%, transparent), color-mix(in srgb, var(--hero-solid) 35%, transparent) 65%);
 }
 .zn-hero-title {
   display: flex;
@@ -433,7 +433,7 @@
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: #edfff8;
+  color: var(--hero-soft);
   font: inherit;
   font-size: 13px;
   font-weight: 500;
@@ -469,15 +469,15 @@
   padding: 0 18px;
   border: 0;
   border-radius: 12px;
-  background: #effff6;
-  color: #014834;
+  background: color-mix(in srgb, var(--hero-button) 25%, white);
+  color: var(--hero-button-ink);
   font: inherit;
   font-size: 13.5px;
   font-weight: 700;
   cursor: pointer;
 }
 .zn-walk-btn:hover:not(:disabled) {
-  background: #c9ffdf;
+  background: var(--hero-button);
 }
 .zn-walk-btn:disabled {
   opacity: 0.45;
@@ -826,7 +826,7 @@
   color: var(--zn-text);
 }
 .zn-side-btn[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--zn-accent) 12%, var(--zn-quiet));
+  background: color-mix(in srgb, var(--zn-accent) 9%, var(--zn-surface));
   color: var(--zn-accent);
 }
 .zn-side-btn span.zn-side-label {
@@ -1006,7 +1006,7 @@
   padding: 0 18px;
   border: 0;
   border-radius: 13px;
-  background: var(--zt-action, light-dark(#0b6e42, #49e68a));
+  background: var(--zt-action, var(--accent));
   color: var(--zt-on-action, light-dark(#ffffff, #101715));
   font: inherit;
   font-size: 14px;
@@ -1222,10 +1222,31 @@
     position: static;
   }
 }
+@media (max-width: 767px) {
+  .zn-page {
+    padding: 12px var(--page-pad-x, 12px) 36px;
+  }
+}
 @media (max-width: 600px) {
   .zn-hero {
-    padding: 18px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 16px;
     border-radius: 18px;
+  }
+  /* Na telefonu stačí ikona, název pro čtečku zůstává. */
+  .zn-hero-btn > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .zn-hero-btn {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    justify-content: center;
   }
   .zn-hero h1 {
     font-size: 24px;

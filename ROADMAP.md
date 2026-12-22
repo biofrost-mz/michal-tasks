@@ -298,6 +298,14 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - Vizuální sjednocení seznamu a modálů s původním náhledem. Rychlé přidání zpřístupňuje všechny podporované vlastnosti položky a náhled chytrého zápisu.
 - Dvoufázový převod na úkol má nově výběr projektu, řešitele, stavu a odhadu. Opakování po částečném selhání nadále dokončí archivaci bez duplicitního úkolu.
 
+### Verze 2.13.0 · Jednotný vzhled a nová spodní lišta
+
+- Společný okraj karet na telefonu 12 px (`--page-pad-x`) podle Přehledu na všech stránkách.
+- Jediný zdroj zvolené barvy v `src/design/themeOptions.js` (`accentVars`); starší `--accent*` i nové `--zt-action` mají stejnou hodnotu, hlavní plochy používají `--hero-*`. Barvy stavů, priorit, projektů, poznámek a zvolené obálky se nemění.
+- Jeden grafitový podklad tmavého režimu; `data-theme` na `<html>` zapíná tmavé styly i mimo `DesignRoot` (hledání).
+- Mobilní lišta jako skleněný pás bez kapsle, materiál a číslovky (`navBadges`) podle Vzhled › Spodní lišta s náhledem `DockSample.jsx` (`src/shell/MobileDock.jsx`): řádek 44 px + `max(16px, safe-area)`, jeden posuvný ukazatel, vlastní piktogramy v `src/shell/navGlyphs.js`, skrytí při klávesnici (`useKeyboardOpen.js`). Kontrola `npm run test:lista`. Počítač má dál původní ikony.
+- Bez změny databáze a Edge funkcí. Ověření: `npm run test:vzhled` (okraje při 320/390/430 px, barvy a okna v obou režimech) a `src/design/palette.test.js`.
+
 ### Verze 2.12.0 · Nic se neztratí
 
 - **Neodeslané úkoly:** nový úkol z rychlého přidání i další opakování se před odesláním uloží do zařízení (`src/utils/unsavedTasks.js`), po potvrzení serverem se smaže. Lišta `UnsavedTasksBar` nabízí odeslání a zahození, po každém načtení dat se odeslání zkusí samo. Opakovaný pokus používá stejné ID, úkol se nezdvojí.

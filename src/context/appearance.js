@@ -2,6 +2,7 @@ import {
   surfaceDefaults,
   normalizeSurfaces,
   visualSettings,
+  accentPalette,
 } from "../design/themeOptions.js";
 import { fonts } from "../design/theme.js";
 import { readSettings, writeSettings } from "./settingsStorage.js";
@@ -19,109 +20,18 @@ const DEFAULT_UI_SETTINGS = {
   defaultPage: "dashboard",
 };
 
+const accentTheme = (key, label) => ({
+  label,
+  dark: accentPalette(key, undefined, true),
+  light: accentPalette(key, undefined, false),
+});
 export const ACCENT_THEMES = {
-  amber: {
-    label: "Amber",
-    dark: {
-      accent: "#e3a850",
-      accent2: "#d4923a",
-      rgb: "227, 168, 80",
-      soft: "rgba(227, 168, 80, 0.10)",
-      glow: "rgba(227, 168, 80, 0.25)",
-    },
-    light: {
-      accent: "#c58a36",
-      accent2: "#b07a2d",
-      rgb: "197, 138, 54",
-      soft: "rgba(197, 138, 54, 0.08)",
-      glow: "rgba(197, 138, 54, 0.20)",
-    },
-  },
-  emerald: {
-    label: "Emerald",
-    dark: {
-      accent: "#34d399",
-      accent2: "#10b981",
-      rgb: "52, 211, 153",
-      soft: "rgba(52, 211, 153, 0.11)",
-      glow: "rgba(52, 211, 153, 0.24)",
-    },
-    light: {
-      accent: "#059669",
-      accent2: "#047857",
-      rgb: "5, 150, 105",
-      soft: "rgba(5, 150, 105, 0.09)",
-      glow: "rgba(5, 150, 105, 0.18)",
-    },
-  },
-  sky: {
-    label: "Sky",
-    dark: {
-      accent: "#38bdf8",
-      accent2: "#0ea5e9",
-      rgb: "56, 189, 248",
-      soft: "rgba(56, 189, 248, 0.12)",
-      glow: "rgba(56, 189, 248, 0.24)",
-    },
-    light: {
-      accent: "#0284c7",
-      accent2: "#0369a1",
-      rgb: "2, 132, 199",
-      soft: "rgba(2, 132, 199, 0.09)",
-      glow: "rgba(2, 132, 199, 0.18)",
-    },
-  },
-  rose: {
-    label: "Rose",
-    dark: {
-      accent: "#fb7185",
-      accent2: "#f43f5e",
-      rgb: "251, 113, 133",
-      soft: "rgba(251, 113, 133, 0.11)",
-      glow: "rgba(251, 113, 133, 0.23)",
-    },
-    light: {
-      accent: "#e11d48",
-      accent2: "#be123c",
-      rgb: "225, 29, 72",
-      soft: "rgba(225, 29, 72, 0.08)",
-      glow: "rgba(225, 29, 72, 0.16)",
-    },
-  },
-  violet: {
-    label: "Violet",
-    dark: {
-      accent: "#a78bfa",
-      accent2: "#8b5cf6",
-      rgb: "167, 139, 250",
-      soft: "rgba(167, 139, 250, 0.11)",
-      glow: "rgba(167, 139, 250, 0.22)",
-    },
-    light: {
-      accent: "#7c3aed",
-      accent2: "#6d28d9",
-      rgb: "124, 58, 237",
-      soft: "rgba(124, 58, 237, 0.08)",
-      glow: "rgba(124, 58, 237, 0.16)",
-    },
-  },
-  slate: {
-    label: "Slate",
-    dark: {
-      accent: "#cbd5e1",
-      accent2: "#94a3b8",
-      rgb: "203, 213, 225",
-      soft: "rgba(203, 213, 225, 0.10)",
-      glow: "rgba(203, 213, 225, 0.16)",
-    },
-    light: {
-      accent: "#475569",
-      accent2: "#334155",
-      rgb: "71, 85, 105",
-      soft: "rgba(71, 85, 105, 0.08)",
-      glow: "rgba(71, 85, 105, 0.12)",
-    },
-  },
+  amber: accentTheme("amber", "Amber"),
+  emerald: accentTheme("emerald", "Emerald"),
+  sky: accentTheme("sky", "Sky"),
+  rose: accentTheme("rose", "Rose"),
+  violet: accentTheme("violet", "Violet"),
+  slate: accentTheme("slate", "Slate"),
 };
 
 const VALID_PAGES = new Set([
@@ -175,6 +85,7 @@ export const forest = {
   font: "space",
   reducedMotion: false,
   reducedTransparency: false,
+  navBadges: true,
 };
 const fallback = {
   green: "emerald",
@@ -239,6 +150,7 @@ export function resolveSettings(raw, userId, pilot) {
     ...surfaceDefaults,
     font: "original",
     reducedTransparency: false,
+    navBadges: true,
     themes: [],
     pilotActive: Boolean(pilot && userId),
   };
@@ -250,6 +162,7 @@ export function resolveSettings(raw, userId, pilot) {
   settings.themes = readLibrary(extra.themes);
   if (Object.hasOwn(fonts, extra.font)) settings.font = extra.font;
   if (extra.reducedTransparency === true) settings.reducedTransparency = true;
+  if (extra.navBadges === false) settings.navBadges = false;
   if (
     Object.hasOwn(fallback, extra.accent) &&
     fallback[extra.accent] === legacy.accent
@@ -275,6 +188,7 @@ function mergeSettings(raw, userId, pilot, patch, current) {
     (changes.accent ||
       changes.font ||
       "reducedTransparency" in changes ||
+      "navBadges" in changes ||
       changes.themes ||
       Object.keys(surfaceDefaults).some((k) => k in changes))
   ) {
@@ -293,6 +207,7 @@ function mergeSettings(raw, userId, pilot, patch, current) {
     }
     if ("reducedTransparency" in changes)
       extra.reducedTransparency = changes.reducedTransparency;
+    if ("navBadges" in changes) extra.navBadges = changes.navBadges;
     if (Object.keys(extra).length || next[EXT]?.[userId])
       next[EXT] = { ...next[EXT], [userId]: extra };
   }

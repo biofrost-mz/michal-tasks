@@ -5,26 +5,26 @@
 :root {
   /* dark — slightly warmer than pure black */
   --bg: #0a0c12;
-  --bg-2: #0e1118;
-  --surface: #141822;
-  --surface-2: #1a1f2c;
-  --surface-3: #232838;
-  --surface-h: #2a3142;
-  --border: #262c3c;
-  --border-strong: #364056;
-  --border-soft: #1d2230;
+  --bg-2: #181b1d;
+  --surface: #1d2123;
+  --surface-2: #23282a;
+  --surface-3: #2c3234;
+  --surface-h: #32383a;
+  --border: #2e3436;
+  --border-strong: #464e51;
+  --border-soft: #272c2e;
 
   /* text */
-  --text: #ededf2;
-  --text-2: #b3b5be;
-  --text-3: #767987;
+  --text: #eef2f0;
+  --text-2: #aab5b1;
+  --text-3: #8b9792;
   --text-4: #4e5161;
 
   /* brand — amber/honey (no violet) */
-  --accent: #e3a850;
-  --accent-2: #d4923a;
-  --accent-soft: rgba(227, 168, 80, 0.10);
-  --accent-glow: rgba(227, 168, 80, 0.25);
+  --accent: #f9b555;
+  --accent-2: #db9f4b;
+  --accent-soft: rgba(249, 181, 85, 0.10);
+  --accent-glow: rgba(249, 181, 85, 0.25);
 
   /* status colors — saturated (A) */
   --red: #ef4444;
@@ -47,7 +47,7 @@
   /* dynamic overlays */
   --tb-bg: rgba(10, 12, 18, 0.85);
   --we-bg: rgba(0, 0, 0, 0.2);
-  --accent-rgb: 227, 168, 80;
+  --accent-rgb: 249, 181, 85;
   --card-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
 
   --font-ui: "Satoshi", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -65,27 +65,27 @@
 
 :root.light {
   /* light — warm off-white zinc/slate tones, highly professional */
-  --bg: #f5f6fa;
+  --bg: #f8faf9;
   --bg-2: #ffffff;
   --surface: #ffffff;
-  --surface-2: #eceef4;
-  --surface-3: #e2e4ec;
-  --surface-h: #f0f2f8;
-  --border: #e1e3ed;
-  --border-strong: #8f95b2;
-  --border-soft: #eceef4;
+  --surface-2: #ebf0ed;
+  --surface-3: #e0e7e3;
+  --surface-h: #f0f4f2;
+  --border: #dde4e0;
+  --border-strong: #8a9a92;
+  --border-soft: #e6ece9;
 
   /* text */
-  --text: #1a1e2e;
-  --text-2: #4a5168;
-  --text-3: #7e859b;
+  --text: #13221c;
+  --text-2: #4e6058;
+  --text-3: #54655d;
   --text-4: #a2a8be;
 
   /* brand — warm amber gold adjusted for contrast */
-  --accent: #c58a36;
-  --accent-2: #b07a2d;
-  --accent-soft: rgba(197, 138, 54, 0.12);
-  --accent-glow: rgba(197, 138, 54, 0.20);
+  --accent: #92560b;
+  --accent-2: #804c0a;
+  --accent-soft: rgba(146, 86, 11, 0.12);
+  --accent-glow: rgba(146, 86, 11, 0.20);
 
   /* status colors — high-contrast safe tones for light background */
   --red: #d32f2f;
@@ -108,7 +108,7 @@
   /* dynamic overlays */
   --tb-bg: rgba(245, 246, 250, 0.85);
   --we-bg: rgba(0, 0, 0, 0.03);
-  --accent-rgb: 197, 138, 54;
+  --accent-rgb: 146, 86, 11;
   --card-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
 }
 
@@ -1998,7 +1998,7 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
     max-width: 100%;
     min-width: 0;
     margin: 0;
-    padding: 12px 10px;
+    padding: 12px var(--page-pad-x, 12px);
     overflow-x: hidden;
   }
   .content > * {
@@ -2006,8 +2006,8 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
     min-width: 0;
   }
   .dashboard-content {
-    padding-left: 10px;
-    padding-right: 10px;
+    padding-left: var(--page-pad-x, 12px);
+    padding-right: var(--page-pad-x, 12px);
   }
   .work {
     grid-template-columns: minmax(0, 1fr);

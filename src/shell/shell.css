@@ -180,7 +180,7 @@
   border-radius: var(--zt-button-radius, 12px); border: 1px solid var(--zt-line, var(--border)); background: var(--zt-panel, var(--surface));
   color: var(--zt-text, var(--text)); font: inherit; font-weight: 700; cursor: pointer;
 }
-.zs-btn.primary { background: var(--zt-action, var(--accent)); border-color: transparent; color: var(--zt-on-action, #fff); }
+.zs-btn.primary { background: var(--zt-action, var(--accent)); border-color: transparent; color: var(--zt-on-action, var(--on-accent, #fff)); }
 .zs-btn:disabled { opacity: .55; cursor: not-allowed; }
 .zs-icon-btn, .zs-round {
   display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; flex: none;
@@ -253,7 +253,7 @@
 }
 .zs-avatar {
   display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: none; cursor: pointer; overflow: hidden; padding: 0;
-  background: color-mix(in srgb, var(--zt-action, var(--accent)) 22%, var(--zt-panel, var(--surface)));
+  background: color-mix(in srgb, var(--zt-action, var(--accent)) 14%, var(--zt-panel, var(--surface)));
   color: var(--zt-action, var(--accent)); font: 800 14px var(--zt-font, inherit);
 }
 .zs-avatar.has-face svg {
@@ -301,6 +301,7 @@
 }
 .zs-menu-item:hover { background: var(--zt-quiet, var(--input)); }
 .zs-menu-item.danger { color: var(--zt-danger, #d92d20); }
+:root[data-theme="dark"] .zs-menu-item.danger { color: var(--zt-danger, #ff91a1); }
 .zs-user-head { display: grid; gap: 2px; padding: 8px 10px 10px; border-bottom: 1px solid var(--zt-line, var(--border)); margin-bottom: 6px; }
 .zs-user-head small { color: var(--zt-muted, var(--text-3)); overflow: hidden; text-overflow: ellipsis; }
 @keyframes zs-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
@@ -313,76 +314,101 @@
 .zs-mtop-space { flex: 1; min-width: 0; }
 .zs-mtop .zs-space-btn { max-width: 100%; }
 .zs-mtop .zs-pop { position: fixed; top: calc(60px + env(safe-area-inset-top, 0px)); left: 12px; right: 12px; width: auto; }
-/* Varianta A: ikonová plovoucí 46px lišta. PWA safe-area je vně povrchu. */
-.zs-dock {
-  position: fixed; left: 0; right: 0; bottom: calc(-1 * var(--nav-system-overdraw, 0px)); z-index: 2147483647;
-  pointer-events: none;
+/* Mobilní lišta: skleněný pás přes celou šířku v barvě stránky. Průsvitnost
+   řídí Vzhled › Spodní lišta (Liquid Glass, Matný, Plný) a Omezit průhlednost.
+   Výšku řádku a bezpečnou oblast drží --nav-* v App.jsx. */
+.zs-dock { position: fixed; left: 0; right: 0; bottom: calc(-1 * var(--nav-system-overdraw, 0px)); z-index: 2147483647; }
+.zs-dock, .zs-dock-sample {
+  --zs-dock-bg: var(--zt-canvas, var(--bg));
+  --zs-dock-cover: 44%;
+  --zs-dock-blur: blur(14px) saturate(200%);
+}
+.zs-dock.is-more { --zs-dock-bg: var(--zt-panel, var(--surface)); }
+.zs-dock.is-typing { visibility: hidden; }
+/* Ztlumení světlého obsahu pod sklem drží v tmavém režimu ikony čitelné. */
+/* .zs-dock-sample je náhled ve Vzhledu; řídí se rozpracovanou volbou, ne uloženou. */
+:root.dark .zs-dock,
+[data-zt][data-mode="dark"] .zs-dock-sample { --zs-dock-cover: 38%; --zs-dock-blur: blur(14px) saturate(200%) brightness(75%); }
+[data-zt][data-mode="light"] .zs-dock-sample { --zs-dock-cover: 44%; --zs-dock-blur: blur(14px) saturate(200%); }
+:root[data-ui-material="matte"] .zs-dock,
+[data-zt] .zs-dock-sample.zs-dock-sample[data-material="matte"] { --zs-dock-cover: 76%; --zs-dock-blur: blur(28px) saturate(120%); }
+:root[data-ui-material="plain"] .zs-dock,
+[data-zt] .zs-dock-sample.zs-dock-sample[data-material="plain"],
+:root[data-transparency="reduced"] .zs-dock { --zs-dock-cover: 100%; --zs-dock-blur: none; }
+@media (prefers-reduced-transparency: reduce) {
+  :root .zs-dock.zs-dock, :root .zs-dock-sample.zs-dock-sample.zs-dock-sample[data-material] { --zs-dock-cover: 100%; --zs-dock-blur: none; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root .zs-dock.zs-dock, :root .zs-dock-sample.zs-dock-sample.zs-dock-sample[data-material] { --zs-dock-cover: 100%; }
 }
 .zs-dock-surface {
-  position: absolute; left: var(--nav-side-gap, 15px); right: var(--nav-side-gap, 15px); bottom: var(--nav-bottom-gap, 15px);
-  height: var(--nav-tabs-height, 46px); max-width: 440px; margin-inline: auto; box-sizing: border-box;
-  display: flex; flex-direction: column; overflow: visible; pointer-events: auto;
-  padding: 0 6px; border-radius: var(--nav-radius, 23px);
-  background: var(--nav-bg, var(--surface));
-  border: 1px solid var(--border);
-  box-shadow: 0 3px 12px #0002;
-}
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .zs-dock-surface {
-    background: linear-gradient(180deg, light-dark(#ffffffa6,#ffffff23) 0%, light-dark(#ffffff24,#ffffff03) 46%, light-dark(#e4eee84a,#10191244) 100%), light-dark(#f4faf35c,#24352b58);
-    border-color: light-dark(#ffffffc4,#d6f7e13d);
-    box-shadow: inset 0 1px 1px light-dark(#ffffffee,#ffffff42), inset 0 -1px 1px light-dark(#a9bdaf4d,#76a88b24), 0 3px 12px light-dark(#133c2418,#0004), 0 0 0 1px light-dark(#334c3812,#0003);
-    backdrop-filter: blur(16px) saturate(175%);
-    -webkit-backdrop-filter: blur(16px) saturate(175%);
-  }
-}
-/* Nastavení přístupnosti má přednost před průsvitností. */
-:root[data-transparency="reduced"] .zs-dock-surface,
-:root[data-ui-material="plain"] .zs-dock-surface {
-  background: var(--nav-bg, var(--surface)); backdrop-filter: none; -webkit-backdrop-filter: none;
-  border-color: var(--border); box-shadow: 0 3px 12px #0002;
+  position: absolute; inset: auto 0 0; box-sizing: border-box;
+  height: var(--bottom-nav-height, 60px); padding: 3px clamp(12px, 6.2vw, 24px) 0; /* 3 px: ikony opticky níž, výška lišty stejná */
+  background: color-mix(in srgb, var(--zs-dock-bg) var(--zs-dock-cover), transparent);
+  -webkit-backdrop-filter: var(--zs-dock-blur); backdrop-filter: var(--zs-dock-blur);
+  box-shadow: 0 -.5px 0 light-dark(#10271e1f, #0006), inset 0 1px 0 light-dark(#ffffffb3, #ffffff1c);
 }
 @media (prefers-reduced-transparency: reduce) {
-  .zs-dock-surface { background: var(--nav-bg, var(--surface)); backdrop-filter: none; -webkit-backdrop-filter: none; border-color: var(--border); }
   .zs-rail button:not(.zs-btn):not(.zs-icon-btn)[aria-current="page"] { background: var(--nav-active-bg); box-shadow: var(--nav-active-shadow); }
 }
 :root[data-transparency="reduced"] .zs-rail button:not(.zs-btn):not(.zs-icon-btn)[aria-current="page"],
 :root[data-ui-material="plain"] .zs-rail button:not(.zs-btn):not(.zs-icon-btn)[aria-current="page"] {
   background: var(--nav-active-bg); box-shadow: var(--nav-active-shadow);
 }
-.zs-dock-row { display: flex; align-items: center; height: 44px; flex: 0 0 44px; width: 100%; }
-.zs-dock-item {
-  flex: 1; height: 44px; min-width: 44px; display: grid; place-items: center;
-  position: relative; padding: 0; border: 0; border-radius: 14px; background: transparent;
-  color: var(--zt-muted, var(--text-2)); cursor: pointer;
+.zs-dock-row {
+  position: relative; isolation: isolate; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+  height: var(--nav-tabs-height, 44px); max-width: 440px; margin-inline: auto;
 }
+/* Jeden ukazatel pro celou lištu; mimo tok, takže nemění rozložení. */
+.zs-dock-track {
+  position: absolute; z-index: -1; inset: 4px auto 4px 0; width: 20%; display: grid; place-items: center; pointer-events: none;
+  transform: translateX(calc(var(--zs-slot) * 100%)); transition: transform 260ms cubic-bezier(.22, 1, .36, 1);
+}
+.zs-dock-track[hidden] { display: none; }
+.zs-dock-indicator {
+  width: min(62px, 100%); height: 36px; border-radius: 999px;
+  background: color-mix(in srgb, color-mix(in srgb, var(--zt-action, var(--accent)) 15%, var(--zs-dock-bg)) 82%, transparent);
+}
+.zs-dock-item, .zs-dock-plus {
+  display: grid; place-items: center; min-width: 0; height: 44px; padding: 0; border: 0; background: transparent;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+/* Tmavší než běžný tlumený text, aby ikony držely i nad obsahem pod sklem. */
+.zs-dock-item { color: var(--zt-text, var(--text)); transition: color 180ms; }
 .zs-dock-item[aria-current="page"] { color: var(--zt-action, var(--accent)); }
-.zs-dock-icon { position: relative; display: grid; place-items: center; width: 28px; height: 25px; }
-.zs-dock-icon > svg { width: 20px; height: 20px; }
-.zs-dock-item[aria-current="page"] .zs-dock-icon { transform: translateY(-2px); }
-.zs-dock-item[aria-current="page"] .zs-dock-icon > svg { stroke-width: 2.1; }
-.zs-dock-item[aria-current="page"]::after {
-  content: ""; position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%);
-  width: 4px; height: 4px; border-radius: 50%; background: currentColor;
-}
-/* Počet zůstává čitelný i nad průsvitným povrchem. */
+.zs-dock :is(.zs-dock-item, .zs-dock-plus):focus-visible { outline-offset: -2px; border-radius: 16px; }
+.zs-dock-icon { position: relative; width: 22px; height: 22px; }
+.zs-dock-icon > svg { position: absolute; inset: 0; transition: opacity 180ms; }
+.zs-dock-item:not([aria-current="page"]) .solid, .zs-dock-item[aria-current="page"] .line { opacity: 0; }
+.zs-dock-icon, .zs-dock-plus-disc { transition: transform 180ms cubic-bezier(.22, 1, .36, 1); }
+.zs-dock button:active :is(.zs-dock-icon, .zs-dock-plus-disc) { transform: scale(.94); }
 .zs-badge {
-  position: absolute; top: -1px; left: 21px; min-width: 13px; height: 13px; padding: 0 3px; border-radius: 8px;
-  display: grid; place-items: center; font-size: 8px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
-  background: var(--surface); color: var(--text-2); border: 1px solid var(--border); white-space: nowrap;
+  position: absolute; top: -7px; left: 18px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px;
+  display: grid; place-items: center; font-size: 10px; font-weight: 650; line-height: 1; font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, var(--zt-text, var(--text)) 9%, var(--zs-dock-bg, var(--surface))); color: var(--zt-text, var(--text)); white-space: nowrap;
 }
-.zs-dock-item[aria-current="page"] .zs-badge { color: var(--zt-action, var(--accent)); }
-/* Sytý kruh o průměru 36 px uvnitř plnohodnotné 44px dotykové plochy. */
-.zs-dock-plus {
-  flex: none; display: grid; place-items: center; width: 44px; height: 44px;
-  position: relative; isolation: isolate; border-radius: 50%; border: 0; background: transparent;
-  color: var(--zt-on-action, light-dark(#fff,#060a09)); cursor: pointer;
+.zs-dock .zs-badge { transition: color 180ms, background-color 180ms; }
+.zs-dock-item[aria-current="page"] .zs-badge { background: var(--zt-panel, var(--surface)); color: var(--zt-action, var(--accent)); }
+:root[data-nav-badges="off"] .zs-dock .zs-badge { display: none; }
+.zs-dock-plus { color: var(--zt-on-action, var(--on-accent, #fff)); }
+.zs-dock-plus-disc {
+  display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--zt-action, var(--accent));
 }
-.zs-dock-plus::before {
-  content: ""; position: absolute; inset: 4px; border-radius: 50%;
-  background: var(--zt-action, var(--accent)); z-index: -1;
+@media (prefers-reduced-motion: reduce) {
+  .zs-dock-track, .zs-dock-item, .zs-dock-icon, .zs-dock-icon > svg, .zs-dock-plus-disc, .zs-dock .zs-badge { transition: none; }
 }
-.zs-dock-spacer { flex: none; width: 44px; }
+/* Náhled lišty nad ukázkovým obsahem. */
+.zs-dock-sample {
+  position: relative; height: 92px; overflow: hidden; border-radius: 16px; border: 1px solid var(--zt-line); pointer-events: none;
+  --bottom-nav-height: 50px;
+  background:
+    linear-gradient(115deg, transparent 58%, color-mix(in srgb, var(--accent-bright) 55%, transparent) 59% 64%, transparent 65%) 0 0 / 62% 100% no-repeat,
+    linear-gradient(var(--hero-solid), var(--hero-solid)) 0 0 / 62% 100% no-repeat,
+    linear-gradient(90deg, #e9a23b 0 34%, #7d5bd6 34% 68%, #d9486b 68%) 100% 0 / 34% 100% no-repeat,
+    var(--zt-canvas);
+  background-clip: padding-box;
+}
+[data-zt] .zs-dock-sample.zs-dock-sample svg { width: 22px; height: 22px; color: inherit; }
 .zs-sheet-backdrop {
   position: fixed; inset: 0; z-index: 2147483646; background: rgba(5, 12, 10, .45);
   display: flex; align-items: flex-end;
@@ -462,11 +488,11 @@
 }
 :is([data-theme="dark"], [data-zt][data-mode="dark"]) .zs-palette {
   border-color: rgba(255, 255, 255, 0.16);
-  background: linear-gradient(155deg, rgba(16, 27, 23, 0.66), rgba(7, 13, 11, 0.60));
+  background: linear-gradient(155deg, rgba(24, 28, 30, 0.66), rgba(12, 14, 15, 0.60));
   color: #EFF5F2;
   box-shadow:
     0 36px 90px -14px rgba(0, 0, 0, 0.78),
-    0 0 0 1px rgba(73, 230, 138, 0.12),
+    0 0 0 1px color-mix(in srgb, var(--zt-action, var(--accent)) 12%, transparent),
     inset 0 1px 1px rgba(255, 255, 255, 0.22);
 }
 .zs-palette.mobile { max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px)); }
@@ -482,13 +508,13 @@
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), transparent);
 }
 .zs-search-lead {
-  color: #00783D;
+  color: var(--zt-action, var(--accent));
   flex: none;
   width: 21px;
   height: 21px;
 }
 :is([data-theme="dark"], [data-zt][data-mode="dark"]) .zs-search-lead {
-  color: #49E68A;
+  color: var(--zt-action, var(--accent));
 }
 .zs-palette-input input {
   flex: 1;
@@ -565,9 +591,9 @@
   color: #10271E;
 }
 .zs-palette .zs-icon-btn.is-saved {
-  color: #00783D;
-  border-color: rgba(0, 120, 61, 0.34);
-  background: rgba(0, 120, 61, 0.10);
+  color: var(--zt-action, var(--accent));
+  border-color: color-mix(in srgb, var(--zt-action, var(--accent)) 34%, transparent);
+  background: color-mix(in srgb, var(--zt-action, var(--accent)) 10%, transparent);
 }
 :is([data-theme="dark"], [data-zt][data-mode="dark"]) .zs-palette .zs-icon-btn {
   border-color: rgba(255, 255, 255, 0.12);
@@ -579,9 +605,9 @@
   color: #fff;
 }
 :is([data-theme="dark"], [data-zt][data-mode="dark"]) .zs-palette .zs-icon-btn.is-saved {
-  color: #49E68A;
-  border-color: rgba(73, 230, 138, 0.42);
-  background: rgba(73, 230, 138, 0.16);
+  color: var(--zt-action, var(--accent));
+  border-color: color-mix(in srgb, var(--zt-action, var(--accent)) 42%, transparent);
+  background: color-mix(in srgb, var(--zt-action, var(--accent)) 16%, transparent);
 }
 
 /* Icon-only "Všechny prostory" toggle with status dot */
@@ -600,23 +626,23 @@
   transition: opacity 0.15s ease, box-shadow 0.15s ease;
 }
 .zs-palette .zs-spaces-toggle.is-active {
-  color: #00783D;
-  border-color: rgba(0, 120, 61, 0.38);
-  background: rgba(0, 120, 61, 0.14);
+  color: var(--zt-action, var(--accent));
+  border-color: color-mix(in srgb, var(--zt-action, var(--accent)) 38%, transparent);
+  background: color-mix(in srgb, var(--zt-action, var(--accent)) 14%, transparent);
 }
 .zs-palette .zs-spaces-toggle.is-active .zs-spaces-dot {
   opacity: 1;
-  background: #00783D;
-  box-shadow: 0 0 6px rgba(0, 120, 61, 0.6);
+  background: var(--zt-action, var(--accent));
+  box-shadow: 0 0 6px color-mix(in srgb, var(--zt-action, var(--accent)) 60%, transparent);
 }
 :is([data-theme="dark"], [data-zt][data-mode="dark"]) .zs-palette .zs-spaces-toggle.is-active {
-  color: #49E68A;
-  border-color: rgba(73, 230, 138, 0.45);
-  background: rgba(73, 230, 138, 0.16);
+  color: var(--zt-action, var(--accent));
+  border-color: color-mix(in srgb, var(--zt-action, var(--accent)) 45%, transparent);
+  background: color-mix(in srgb, var(--zt-action, var(--accent)) 16%, transparent);
 }
 :is([data-theme="dark"], [data-zt][data-mode="dark"]) .zs-palette .zs-spaces-toggle.is-active .zs-spaces-dot {
-  background: #49E68A;
-  box-shadow: 0 0 8px rgba(73, 230, 138, 0.8);
+  background: var(--zt-action, var(--accent));
+  box-shadow: 0 0 8px color-mix(in srgb, var(--zt-action, var(--accent)) 80%, transparent);
 }
 
 /* Scope chips — wraps cleanly, icons + text + live counts, no mask-image clipping */
@@ -652,7 +678,7 @@
 .zs-chips button:hover { color: #10271E; background: rgba(255, 255, 255, 0.82); }
 .zs-chips button.is-empty { opacity: 0.42; }
 .zs-chips button[aria-pressed="true"] {
-  background: #10271E;
+  background: var(--accent-deep, #10271E);
   color: #FFFFFF;
   border-color: transparent;
   box-shadow: 0 3px 10px -3px rgba(16, 39, 30, 0.35);
@@ -667,10 +693,10 @@
   background: rgba(255, 255, 255, 0.13);
 }
 :is([data-theme="dark"], [data-zt][data-mode="dark"]) .zs-chips button[aria-pressed="true"] {
-  background: #49E68A;
+  background: var(--zt-action, var(--accent));
   color: #061710;
   border-color: transparent;
-  box-shadow: 0 3px 12px -3px rgba(73, 230, 138, 0.45);
+  box-shadow: 0 3px 12px -3px color-mix(in srgb, var(--zt-action, var(--accent)) 45%, transparent);
 }
 .zs-chip-cnt {
   font-size: 10.5px;
@@ -709,7 +735,7 @@
   margin-left: auto;
   border: none;
   background: none;
-  color: #00783D;
+  color: var(--zt-action, var(--accent));
   font: inherit;
   font-size: 11px;
   font-weight: 700;
@@ -719,7 +745,7 @@
 }
 .zs-palette-group-head button:hover { text-decoration: underline; }
 :is([data-theme="dark"], [data-zt][data-mode="dark"]) .zs-palette-group-head button {
-  color: #49E68A;
+  color: var(--zt-action, var(--accent));
 }
 
 .zs-palette-row {
@@ -735,12 +761,12 @@
 }
 .zs-palette-row[aria-selected="true"] {
   background: rgba(255, 255, 255, 0.78);
-  border-color: rgba(0, 120, 61, 0.22);
+  border-color: color-mix(in srgb, var(--zt-action, var(--accent)) 22%, transparent);
   box-shadow: 0 4px 14px -6px rgba(16, 39, 30, 0.12);
 }
 :is([data-theme="dark"], [data-zt][data-mode="dark"]) .zs-palette-row[aria-selected="true"] {
-  background: rgba(73, 230, 138, 0.13);
-  border-color: rgba(73, 230, 138, 0.30);
+  background: color-mix(in srgb, var(--zt-action, var(--accent)) 13%, transparent);
+  border-color: color-mix(in srgb, var(--zt-action, var(--accent)) 30%, transparent);
 }
 .zs-palette-row.is-done .zs-row-text b {
   opacity: 0.56;
@@ -772,7 +798,7 @@
   width: 24px;
   height: 24px;
   border-radius: 999px;
-  background: #00783D;
+  background: var(--zt-action, var(--accent));
   color: #FFFFFF;
   font-size: 10.5px;
   font-weight: 700;
@@ -781,7 +807,7 @@
   justify-content: center;
 }
 :is([data-theme="dark"], [data-zt][data-mode="dark"]) .zs-person-badge {
-  background: #49E68A;
+  background: var(--zt-action, var(--accent));
   color: #061710;
 }
 
@@ -809,12 +835,12 @@
   font-weight: 700;
   padding: 1px 7px;
   border-radius: 999px;
-  background: rgba(0, 120, 61, 0.12);
-  color: #00783D;
+  background: color-mix(in srgb, var(--zt-action, var(--accent)) 12%, transparent);
+  color: var(--zt-action, var(--accent));
 }
 :is([data-theme="dark"], [data-zt][data-mode="dark"]) .zs-space-pill {
-  background: rgba(73, 230, 138, 0.18);
-  color: #49E68A;
+  background: color-mix(in srgb, var(--zt-action, var(--accent)) 18%, transparent);
+  color: var(--zt-action, var(--accent));
 }
 .zs-due-pill {
   font-size: 10.5px;
@@ -830,19 +856,19 @@
 :is([data-theme="dark"], [data-zt][data-mode="dark"]) .zs-due-normal { background: rgba(255, 255, 255, 0.10); color: #BDD0C6; }
 
 .zs-row-text mark {
-  background: rgba(0, 120, 61, 0.16);
-  color: #005B2E;
+  background: color-mix(in srgb, var(--zt-action, var(--accent)) 16%, transparent);
+  color: color-mix(in srgb, var(--zt-action, var(--accent)) 82%, black);
   border-radius: 3px;
   padding: 0 1px;
   font-weight: 700;
 }
 :is([data-theme="dark"], [data-zt][data-mode="dark"]) .zs-row-text mark {
-  background: rgba(73, 230, 138, 0.22);
-  color: #8AF5B6;
+  background: color-mix(in srgb, var(--zt-action, var(--accent)) 22%, transparent);
+  color: color-mix(in srgb, var(--zt-action, var(--accent)) 70%, white);
   padding: 0 1px;
 }
-.zs-enter { flex: none; color: #00783D; opacity: 0.9; }
-:is([data-theme="dark"], [data-zt][data-mode="dark"]) .zs-enter { color: #49E68A; }
+.zs-enter { flex: none; color: var(--zt-action, var(--accent)); opacity: 0.9; }
+:is([data-theme="dark"], [data-zt][data-mode="dark"]) .zs-enter { color: var(--zt-action, var(--accent)); }
 
 .zs-palette-empty {
   display: flex;
@@ -879,7 +905,7 @@
   cursor: pointer;
 }
 .zs-empty-btn.is-primary {
-  background: #10271E;
+  background: var(--accent-deep, #10271E);
   color: #FFFFFF;
   border-color: transparent;
 }
@@ -889,7 +915,7 @@
   color: #EFF5F2;
 }
 :is([data-theme="dark"], [data-zt][data-mode="dark"]) .zs-empty-btn.is-primary {
-  background: #49E68A;
+  background: var(--zt-action, var(--accent));
   color: #061710;
   border-color: transparent;
 }

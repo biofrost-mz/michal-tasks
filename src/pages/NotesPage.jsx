@@ -43,8 +43,8 @@ function injectNoteCSS(dk) {
   const text2 = dk ? "#9ca7ba" : "#6b7280";
   const text3 = dk ? "#6e7a90" : "#9ca3af";
   const bdr   = dk ? "#303646" : "#e5e7ec";
-  const codeBg= dk ? "#1C2824" : "#f1f5f9";
-  const bqBg  = dk ? "#17211E" : "#f8fafc";
+  const codeBg= dk ? "#272c2e" : "#f1f5f9";
+  const bqBg  = dk ? "#1d2123" : "#f8fafc";
   const accent= "var(--zt-action, " + (dk ? "#49e68a" : "#00783d") + ")";
   el.textContent = `
 .note-ce { color: ${text}; font-size: 16px; line-height: 1.75; outline: none; min-height: 460px; }
@@ -843,7 +843,7 @@ function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDe
                 </div>
               )}
               <div style={{ display:"flex", gap:6, marginTop:8 }}>
-                <button onClick={applyAI} style={{ padding:"5px 14px", borderRadius:6, border:"none", background:"var(--accent)", color:"#fff", fontSize:12, fontWeight:600, cursor:"pointer" }}>
+                <button onClick={applyAI} style={{ padding:"5px 14px", borderRadius:6, border:"none", background:"var(--accent)", color:"var(--on-accent)", fontSize:12, fontWeight:600, cursor:"pointer" }}>
                   {aiAction==="note_extract_tasks" ? "Přidat jako úkoly" : "Přidat do poznámky"}
                 </button>
                 <button onClick={()=>{setAiResult(null);setAiAction(null);}} style={{ padding:"5px 12px", borderRadius:6, border:"1px solid var(--border)", background:"transparent", color:"var(--text-2)", fontSize:12, cursor:"pointer" }}>Zahodit</button>

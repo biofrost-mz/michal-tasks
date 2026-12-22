@@ -58,7 +58,7 @@ export function WorkspaceSwitcher() {
           fontWeight: 600,
         }}
       >
-        <div style={{ width: 24, height: 24, borderRadius: 6, background: "var(--accent)", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontSize: 12, fontWeight: 800, flexShrink: 0 }}>
+        <div style={{ width: 24, height: 24, borderRadius: 6, background: "var(--accent)", display: "flex", alignItems: "center", justifyContent: "center", color:"var(--on-accent)", fontSize: 12, fontWeight: 800, flexShrink: 0 }}>
           {active?.name?.[0]?.toUpperCase() ?? "?"}
         </div>
         <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", textAlign: "left" }}>
@@ -84,7 +84,7 @@ export function WorkspaceSwitcher() {
                   cursor: "pointer", fontSize: 13, fontWeight: ws.id === activeWorkspaceId ? 600 : 400,
                 }}
               >
-                <div style={{ width: 20, height: 20, borderRadius: 5, background: ws.id === activeWorkspaceId ? "var(--accent)" : "var(--border)", display: "flex", alignItems: "center", justifyContent: "center", color: ws.id === activeWorkspaceId ? "#fff" : "var(--text-2)", fontSize: 12, fontWeight: 800, flexShrink: 0 }}>
+                <div style={{ width: 20, height: 20, borderRadius: 5, background: ws.id === activeWorkspaceId ? "var(--accent)" : "var(--border)", display: "flex", alignItems: "center", justifyContent: "center", color: ws.id === activeWorkspaceId ? "var(--on-accent)" : "var(--text-2)", fontSize: 12, fontWeight: 800, flexShrink: 0 }}>
                   {ws.name[0].toUpperCase()}
                 </div>
                 <span style={{ flex: 1, textAlign: "left" }}>{ws.name}</span>
@@ -103,7 +103,7 @@ export function WorkspaceSwitcher() {
                   placeholder="Název workspace…"
                   style={{ flex: 1, padding: "5px 8px", borderRadius: 6, border: "1px solid var(--border)", background: "var(--input)", color: "var(--text)", fontSize: 12 }}
                 />
-                <button onClick={handleCreate} style={{ padding: "5px 10px", borderRadius: 6, border: "none", background: "var(--accent)", color: "#fff", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>OK</button>
+                <button onClick={handleCreate} style={{ padding: "5px 10px", borderRadius: 6, border: "none", background: "var(--accent)", color:"var(--on-accent)", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>OK</button>
               </div>
             ) : (
               <button onClick={() => setCreating(true)} style={{ display: "flex", alignItems: "center", gap: 7, width: "100%", padding: "7px 8px", borderRadius: 7, border: "none", background: "transparent", color: "var(--text-2)", cursor: "pointer", fontSize: 12 }}>
@@ -146,14 +146,14 @@ export function WorkspaceSwitcher() {
                 <div style={{ fontSize: 12, color: "var(--text-2)", marginBottom: 6 }}>Zkopíruj a pošli odkaz:</div>
                 <div style={{ display: "flex", gap: 6 }}>
                   <input name="invite-link" readOnly value={inviteLink} style={{ flex: 1, padding: "7px 10px", borderRadius: 7, border: "1px solid var(--border)", background: "var(--input)", color: "var(--text)", fontSize: 12 }} onClick={(e) => e.target.select()} />
-                  <button onClick={() => { navigator.clipboard.writeText(inviteLink); toast("Zkopírováno", "success"); }} style={{ padding: "7px 12px", borderRadius: 7, border: "none", background: "var(--accent)", color: "#fff", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>
+                  <button onClick={() => { navigator.clipboard.writeText(inviteLink); toast("Zkopírováno", "success"); }} style={{ padding: "7px 12px", borderRadius: 7, border: "none", background: "var(--accent)", color:"var(--on-accent)", fontSize: 12, fontWeight: 600, cursor: "pointer" }}>
                     Kopírovat
                   </button>
                 </div>
                 <div style={{ fontSize: 12, color: "var(--text-3)", marginTop: 6 }}>Platnost 7 dní</div>
               </>
             ) : (
-              <button onClick={handleGenerateLink} style={{ width: "100%", padding: "9px", borderRadius: 8, border: "none", background: "var(--accent)", color: "#fff", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
+              <button onClick={handleGenerateLink} style={{ width: "100%", padding: "9px", borderRadius: 8, border: "none", background: "var(--accent)", color:"var(--on-accent)", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
                 Vygenerovat odkaz
               </button>
             )}

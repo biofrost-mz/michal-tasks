@@ -58,7 +58,7 @@
 }
 @media (max-width: 767px) {
   :root {
-    --page-pad-x: 14px;
+    --page-pad-x: 12px; /* jednotný okraj karet na telefonu */
     --page-pad-top: 16px;
   }
 }
@@ -111,36 +111,34 @@
   --z-toast:    500;
 }
 
-/* ── Barvy — dark mód (Deep Obsidian Forest) ─────────────────── */
+/* ── Barvy — dark mód (grafit, neutrální ke zvolené barvě) ─────────────────── */
 .dark,
 [data-theme="dark"] {
   /* Connected App Shell tokens */
   --shell-bg: #060A09;
-  --workspace-bg: #101715;
-  --card-bg: #17211E;
-  --card-hover: #1C2824;
+  --workspace-bg: #141719;
+  --card-bg: #1d2123;
+  --card-hover: #272c2e;
   --card-border: rgba(255, 255, 255, 0.085);
   --card-shadow: 0 4px 14px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  --workspace-border: rgba(73, 230, 138, 0.12);
+  --workspace-border: color-mix(in srgb, var(--accent) 12%, transparent);
   --workspace-shadow: 0 16px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 
-  --ink: #EFF5F2;
-  --ink-secondary: #A7B8B0;
-  --ink-muted: #6F8279;
+  --ink: #eef2f0;
+  --ink-secondary: #aab5b1;
+  --ink-muted: #8b9792;
   --hairline: rgba(255, 255, 255, 0.08);
 
   /* Brand & Accents */
   --emerald-deep: #10271E;
-  --emerald: #00783D;
-  --emerald-bright: #49E68A;
   --ochre-top: #D2984A;
   --ochre-bottom: #BA7F34;
 
   /* Shell Atmosphere */
   --ambient-opacity: 0.8;
   --grain-opacity: 0.045;
-  --ambient-1: rgba(0, 145, 74, 0.34);
-  --ambient-2: rgba(73, 230, 138, 0.16);
+  --ambient-1: color-mix(in srgb, var(--accent-deep, #00783d) 34%, transparent);
+  --ambient-2: color-mix(in srgb, var(--accent) 16%, transparent);
 
   /* Interactive Surfaces */
   --nav-active-bg: rgba(255, 255, 255, 0.085);
@@ -151,17 +149,17 @@
   --search-border: rgba(255, 255, 255, 0.1);
 
   /* Pozadí */
-  --bg:       #101715;
-  --bg-2:     #101715;
-  --card:     #17211E;
-  --card-h:   #1C2824;
+  --bg:       #141719;
+  --bg-2:     #141719;
+  --card:     #1d2123;
+  --card-h:   #272c2e;
   --input:    rgba(255, 255, 255, 0.055);
-  --kanban:   #0c1210;
+  --kanban:   #0f1113;
 
   /* Text */
-  --text-1:   #EFF5F2;
-  --text-2:   #A7B8B0;
-  --text-3:   #6F8279;
+  --text-1:   #eef2f0;
+  --text-2:   #aab5b1;
+  --text-3:   #8b9792;
 
   /* Hranice */
   --border:   rgba(255, 255, 255, 0.085);
@@ -173,14 +171,14 @@
   --shadow-lg: 0 12px 32px rgba(0,0,0,0.5), 0 4px 12px rgba(0,0,0,0.35);
 
   /* Toast */
-  --toast-bg: #17211E;
+  --toast-bg: #1d2123;
 
   /* Accent fallback (přepíše AppContext) */
-  --accent:      #e3a850;
-  --accent-2:    #d4923a;
-  --accent-rgb:  227, 168, 80;
-  --accent-soft: rgba(227, 168, 80, 0.10);
-  --accent-glow: rgba(227, 168, 80, 0.25);
+  --accent:      #f9b555;
+  --accent-2:    #db9f4b;
+  --accent-rgb:  249, 181, 85;
+  --accent-soft: rgba(249, 181, 85, 0.10);
+  --accent-glow: rgba(249, 181, 85, 0.25);
 }
 
 /* ── Barvy — light mód (Alabaster & Sage) ────────────────────── */
@@ -197,21 +195,19 @@
 
   --ink: #13221C;
   --ink-secondary: #4E6058;
-  --ink-muted: #7C8D85;
+  --ink-muted: #54655d;
   --hairline: rgba(16, 39, 30, 0.075);
 
   /* Brand & Accents */
   --emerald-deep: #10271E;
-  --emerald: #00783D;
-  --emerald-bright: #49E68A;
   --ochre-top: #D2984A;
   --ochre-bottom: #BA7F34;
 
   /* Shell Atmosphere */
   --ambient-opacity: 0.8;
   --grain-opacity: 0.035;
-  --ambient-1: rgba(0, 120, 61, 0.16);
-  --ambient-2: rgba(73, 230, 138, 0.12);
+  --ambient-1: color-mix(in srgb, var(--accent) 16%, transparent);
+  --ambient-2: color-mix(in srgb, var(--accent-bright, #49e68a) 12%, transparent);
 
   /* Interactive Surfaces */
   --nav-active-bg: #FFFFFF;
@@ -232,7 +228,7 @@
   /* Text */
   --text-1:   #13221C;
   --text-2:   #4E6058;
-  --text-3:   #7C8D85;
+  --text-3:   #54655d;
 
   /* Hranice */
   --border:   rgba(16, 39, 30, 0.09);
@@ -247,9 +243,9 @@
   --toast-bg: #13221C;
 
   /* Accent fallback */
-  --accent:      #c58a36;
-  --accent-2:    #b07a2d;
-  --accent-rgb:  197, 138, 54;
-  --accent-soft: rgba(197, 138, 54, 0.08);
-  --accent-glow: rgba(197, 138, 54, 0.20);
+  --accent:      #92560b;
+  --accent-2:    #804c0a;
+  --accent-rgb:  146, 86, 11;
+  --accent-soft: rgba(146, 86, 11, 0.08);
+  --accent-glow: rgba(146, 86, 11, 0.20);
 }

@@ -197,21 +197,20 @@ try {
       assert.equal(await dock.getByRole("button", { name: "Více" }).getAttribute("aria-current"), "page");
       ok(`${width}: mobilní lišta a nabídka Více přepínají stránky`);
       const dockBox = await page.locator(".mobile-nav-surface").boundingBox();
-      assert.equal(dockBox.height, 46, "plovoucí lišta má schválenou výšku");
-      assert.equal(dockBox.x, Math.max(15, (width - 440) / 2), "lišta má boční odsazení a na širším displeji se centruje");
-      assert.equal(dockBox.y + dockBox.height, 900 - 15, "lišta je celá uvnitř okna");
+      assert.equal(dockBox.height, 60, "řádek 44 px a spodní odsazení aspoň 16 px");
+      assert.deepEqual([dockBox.x, dockBox.width, dockBox.y + dockBox.height], [0, width, 900], "podklad lišty sahá ke krajům a na dno");
       assert.equal(await page.locator(".zs-dock").evaluate((e) => getComputedStyle(e).position), "fixed");
       const touchTargets = await dock.locator("button").evaluateAll(buttons => buttons.map(button => {
         const { width, height } = button.getBoundingClientRect();
         return { width, height, label: button.getAttribute("aria-label") };
       }));
       assert.ok(touchTargets.every(({width, height, label}) => width >= 44 && height >= 44 && label), "ikony mají přístupný popis a dotykovou plochu alespoň 44 px");
-      const glass = await page.locator(".zs-dock-surface").evaluate(el => ({blur:getComputedStyle(el).backdropFilter, material:document.documentElement.dataset.uiMaterial, reduced:document.documentElement.dataset.transparency, media:matchMedia("(prefers-reduced-transparency: reduce)").matches,supports:CSS.supports("backdrop-filter","blur(1px)")}));
-      assert.match(glass.blur, /blur\(16px\)/, `glass podklad rozostřuje obsah ${JSON.stringify(glass)}`);
+      const povrch = await page.locator(".zs-dock-surface").evaluate(el => { const c = getComputedStyle(el); return [/blur/.test(c.backdropFilter), c.borderTopLeftRadius, c.borderTopWidth]; });
+      assert.deepEqual(povrch, [true, "0px", "0px"], "lišta je skleněný pás bez kapsle");
       await snap("compact-dock");
-      ok(`${width}: ikonová lišta má 46 px, boční odstup a 44px ovládání`);
-      // Nová plovoucí varianta: bezpečný okraj je vně lišty. Kořen PWA a
-      // fallback --nav-bg zůstávají neprůhledné, s nulovým overdraw.
+      ok(`${width}: lišta splývá s pozadím a má 44px ovládání`);
+      // Bezpečný okraj je uvnitř neprůhledného podkladu lišty; kořen PWA
+      // zůstává neprůhledný, s nulovým overdraw.
       const pwa = await page.evaluate(() => {
         const html = document.documentElement;
         html.classList.add("pwa-standalone");
@@ -236,7 +235,7 @@ try {
         html.style.removeProperty("--safe-area-inset-bottom");
         return result;
       });
-      assert.deepEqual(pwa, { overdraw: "0px", bottom: "0px", gap: 20, height: 46, opaqueRoot: true, reducedBlur: "none", opaqueReduced: true }, JSON.stringify(pwa));
+      assert.deepEqual(pwa, { overdraw: "0px", bottom: "0px", gap: 0, height: 78, opaqueRoot: true, reducedBlur: "none", opaqueReduced: true }, JSON.stringify(pwa));
       ok(`${width}: PWA zachovává bezpečný okraj, neprůhledný kořen a omezení průsvitnosti`);
       await dock.getByRole("button", { name: "Přidat úkol" }).click();
       const addTask = page.getByRole("dialog", { name: "Nový úkol" });

@@ -6,7 +6,7 @@
   width: min(440px, calc(100vw - 24px)); pointer-events: none;
 }
 @media (max-width: 767px) {
-  .fb-root .fb-toasts { bottom: calc(var(--bottom-nav-height, 64px) + 16px + env(safe-area-inset-bottom)); }
+  .fb-root .fb-toasts { bottom: calc(var(--bottom-nav-height, 64px) + 16px); } /* výška lišty už bezpečnou oblast obsahuje */
 }
 .fb-root .fb-toast { pointer-events: auto; animation: fb-in var(--zt-enter, 220ms) ease-out both; }
 .fb-root .fb-toast .zt-notice {

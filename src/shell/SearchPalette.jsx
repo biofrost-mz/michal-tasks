@@ -104,7 +104,7 @@ function renderItemLeading(item) {
         <span
           className="zs-tag-swatch-dot"
           style={{
-            background: item.color || "var(--zt-action, #00783D)",
+            background: item.color || "var(--zt-action, var(--accent))",
             boxShadow: item.color ? `0 0 8px ${item.color}66` : undefined,
           }}
           aria-hidden="true"
@@ -215,7 +215,7 @@ export default function SearchPalette({ onClose }) {
         title: "Nový úkol",
         meta: "Rychle přidat do aktivního prostoru",
         icon: Plus,
-        accent: "#00783D",
+        accent: "var(--zt-action, var(--accent))",
         run: () => openNewTask(setPage, page),
       },
       canEditContent && {

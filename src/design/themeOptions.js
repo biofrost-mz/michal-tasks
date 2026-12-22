@@ -40,7 +40,7 @@ export function preset(name) {
   };
 }
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-function luminance(hex) {
+export function luminance(hex) {
   const [r, g, b] = rgb(hex)
     .map((v) => v / 255)
     .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
@@ -72,15 +72,57 @@ export const surfaceDefaults = {
 };
 export const isHex = (value) =>
   typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
-export const customAccents = {
+// Jediný zdroj zvolené barvy pro celou aplikaci: [světlý režim, tmavý režim].
+// Stejné hodnoty používá úvodní obrazovka v index.html (hlídá palette.test.js).
+const accentColors = {
+  green: ["#00783d", "#49e68a"],
+  yellow: ["#795800", "#ffdb37"],
+  sky: ["#03649c", "#52caff"],
+  blue: ["#03649c", "#52caff"],
+  violet: ["#6536c9", "#c9a1ff"],
+  amber: ["#92560b", "#f9b555"],
+  emerald: ["#007258", "#40deb0"],
+  rose: ["#b71448", "#ff8fad"],
+  slate: ["#455268", "#c5d0dc"],
   peach: ["#ac4229", "#ff9f87"],
   mono: ["#181a1e", "#f4f4f5"],
 };
 export function actionColor(accent, hex, dark) {
   if (accent === "custom" && isHex(hex)) return readable(hex, dark);
-  return Object.hasOwn(customAccents, accent)
-    ? customAccents[accent][Number(dark)]
+  return Object.hasOwn(accentColors, accent)
+    ? accentColors[accent][Number(dark)]
     : undefined;
+}
+const toHex = (values) =>
+  "#" + values.map((n) => Math.round(n).toString(16).padStart(2, "0")).join("");
+export function accentPalette(accent, hex, dark) {
+  const known = actionColor(accent, hex, dark) ? accent : "green";
+  const color = actionColor(known, hex, dark);
+  const triplet = rgb(color).join(", ");
+  return {
+    accent: color,
+    accent2: toHex(rgb(color).map((n) => n * 0.88)),
+    rgb: triplet,
+    soft: `rgba(${triplet}, ${dark ? 0.12 : 0.09})`,
+    glow: `rgba(${triplet}, ${dark ? 0.24 : 0.18})`,
+    on: dark ? "#060a09" : "#ffffff",
+    // Hlavní plochy jsou v obou režimech tmavé: sytý podklad a světlá kresba.
+    deep: actionColor(known, hex, false),
+    bright: actionColor(known, hex, true),
+  };
+}
+export function accentVars(accent, hex, dark) {
+  const p = accentPalette(accent, hex, dark);
+  return {
+    "--accent": p.accent,
+    "--accent-2": p.accent2,
+    "--accent-rgb": p.rgb,
+    "--accent-soft": p.soft,
+    "--accent-glow": p.glow,
+    "--on-accent": p.on,
+    "--accent-deep": p.deep,
+    "--accent-bright": p.bright,
+  };
 }
 function bounded(value, min, max, fallback) {
   return Number.isInteger(value) && value >= min && value <= max

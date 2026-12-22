@@ -474,7 +474,7 @@ function Weekly({ app }) {
       {!sheet && error && <p role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
       <div className="revHero">
-        <Art i={0} />
+        <Art i={0} themed />
         <div className="revIntro">
           <span>
             <CalendarCheck2 />{" "}

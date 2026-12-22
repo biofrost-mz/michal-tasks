@@ -13,9 +13,8 @@ import {
   readProfile,
   resolveSettings,
   persistSettings,
-  ACCENT_THEMES,
 } from "./appearance.js";
-import { paletteFor } from "../theme.js";
+import { accentVars } from "../design/themeOptions.js";
 
 const darkQuery = "(prefers-color-scheme: dark)";
 function subscribe(listener) {
@@ -32,27 +31,24 @@ function applySettings(settings, dk) {
   const root = document.documentElement;
   root.classList.toggle("dark", dk);
   root.classList.toggle("light", !dk);
+  root.dataset.theme = dk ? "dark" : "light";
 
   // Accent tokeny (přepíší fallback v tokens.css)
-  const palette =
-    ACCENT_THEMES[settings.accent]?.[dk ? "dark" : "light"] ??
-    paletteFor(dk, settings.accent, settings.customHex);
-  root.style.setProperty("--accent", palette.accent);
-  root.style.setProperty("--accent-2", palette.accent2);
-  root.style.setProperty("--accent-rgb", palette.rgb);
-  root.style.setProperty("--accent-soft", palette.soft);
-  root.style.setProperty("--accent-glow", palette.glow);
+  const vars = accentVars(settings.accent, settings.customHex, dk);
+  for (const [name, value] of Object.entries(vars)) root.style.setProperty(name, value);
 
   // Color tokeny — nastavíme inline aby přebily tokens.css pro daný mód
   // (tokens.css řeší .dark/.light, tady jen accent-dependent border-h)
   root.style.setProperty(
     "--border-h",
-    `color-mix(in srgb, ${palette.accent} ${dk ? 28 : 35}%, transparent)`,
+    `color-mix(in srgb, ${vars["--accent"]} ${dk ? 28 : 35}%, transparent)`,
   );
   root.dataset.density = settings.density;
   root.dataset.motion = settings.reducedMotion ? "reduced" : "full";
   if (settings.reducedTransparency) root.dataset.transparency = "reduced";
   else delete root.dataset.transparency;
+  if (settings.navBadges === false) root.dataset.navBadges = "off";
+  else delete root.dataset.navBadges;
   if (settings.pilotActive) {
     root.dataset.uiMaterial = settings.material;
     root.dataset.uiBackground = settings.background;
