@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { uuid4 } from "../../utils.js";
 import { runOptimisticMutation } from "../../utils/optimistic.js";
 import {
@@ -11,7 +11,9 @@ import {
 } from "../../utils/taskMutationTracker.js";
 import * as taskService from "../../services/taskService.js";
 import { getNextRecurrenceDueDate, shouldCreateRecurringTask } from "../../services/recurrenceService.js";
+import { isNetworkError } from "../../services/errorMessageService.js";
 import { STATUSES } from "../../constants.js";
+import { listUnsavedTasks, putUnsavedTask, removeUnsavedTask } from "../../utils/unsavedTasks.js";
 
 function localDateKey(d) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -65,6 +67,96 @@ export function useTaskMutations({
   pushUndo,
   guardContentEdit = () => true,
 }) {
+  // Neodeslané úkoly: záznam v zařízení vzniká před odesláním, takže přežije i zavření
+  // aplikace. Uživateli se ukáže, až když odeslání selže nebo zůstane z minula.
+  const [unsavedTasks, setUnsavedTasks] = useState([]);
+  const sendingRef = useRef(new Set());
+  const unsavedScopeRef = useRef("");
+  const retryingRef = useRef(null);
+  unsavedScopeRef.current = `${userId}:${activeWorkspaceId}`;
+  useEffect(() => {
+    setUnsavedTasks(userId && activeWorkspaceId
+      ? listUnsavedTasks(userId, activeWorkspaceId).filter((t) => !sendingRef.current.has(t.id))
+      : []);
+  }, [userId, activeWorkspaceId]);
+
+  const persistNewTask = useCallback(async (task, recover) => {
+    const scope = `${userId}:${activeWorkspaceId}`;
+    if (recover) {
+      sendingRef.current.add(task.id);
+      putUnsavedTask(userId, activeWorkspaceId, task);
+    }
+    try {
+      try {
+        await taskService.insertTask(task, userId, activeWorkspaceId);
+      } catch (error) {
+        // Server úkol má a ztratila se jen odpověď na dřívější pokus.
+        if (!recover || error?.code !== "23505") throw error;
+      }
+      let tagsPersisted = true;
+      if (task.tagIds?.length) {
+        try {
+          tagsPersisted = (await taskService.insertTaskTags(task.id, task.tagIds, userId)) !== false;
+        } catch (tagErr) {
+          tagsPersisted = false;
+          console.warn("insertTaskTags failed after task insert:", tagErr);
+        }
+      }
+      if (recover) {
+        removeUnsavedTask(userId, activeWorkspaceId, task.id);
+        if (unsavedScopeRef.current === scope) setUnsavedTasks((p) => p.filter((t) => t.id !== task.id));
+      }
+      return { id: task.id, taskPersisted: true, tagsPersisted };
+    } catch (error) {
+      if (recover && unsavedScopeRef.current === scope) {
+        setUnsavedTasks((p) => [...p.filter((t) => t.id !== task.id), task]);
+      }
+      throw error;
+    } finally {
+      sendingRef.current.delete(task.id);
+    }
+  }, [userId, activeWorkspaceId]);
+
+  const discardUnsavedTask = useCallback((id) => {
+    removeUnsavedTask(userId, activeWorkspaceId, id);
+    setUnsavedTasks((p) => p.filter((t) => t.id !== id));
+  }, [userId, activeWorkspaceId]);
+
+  const retryUnsavedTasks = useCallback(({ silent = false } = {}) => {
+    if (retryingRef.current) return retryingRef.current;
+    if (!userId || !activeWorkspaceId) return Promise.resolve({ ok: false });
+    // Úložiště je zdroj pravdy (po startu ho stav ještě nemusí mít), stav doplní úkoly,
+    // které se do plného úložiště nevešly.
+    const stored = listUnsavedTasks(userId, activeWorkspaceId);
+    const waiting = [...stored, ...unsavedTasks.filter((t) => !stored.some((s) => s.id === t.id))]
+      .filter((t) => !sendingRef.current.has(t.id));
+    if (!waiting.length || !guardContentEdit()) return Promise.resolve({ ok: false });
+    const epoch = mutationContextEpochRef.current;
+    const run = (async () => {
+      let saved = 0;
+      let failed = 0;
+      for (const task of waiting) {
+        const result = await runOptimisticMutation({
+          persist: () => persistNewTask(task, true),
+          onError: (msg, err) => { if (!silent && epoch === mutationContextEpochRef.current) reportError(msg, err); },
+          errorMessage: "Úkol se nepodařilo odeslat",
+        });
+        if (epoch !== mutationContextEpochRef.current) return { ok: false };
+        if (!result.ok) {
+          failed += 1;
+          if (isNetworkError(result.error)) break;
+          continue;
+        }
+        saved += 1;
+        setTasks((p) => (p.some((t) => t.id === task.id) ? p : [...p, task]));
+      }
+      if (saved) toast(saved === 1 ? "Neodeslaný úkol je uložený" : "Neodeslané úkoly jsou uložené", "success");
+      return { ok: !failed, saved };
+    })().finally(() => { retryingRef.current = null; });
+    retryingRef.current = run;
+    return run;
+  }, [userId, activeWorkspaceId, unsavedTasks, guardContentEdit, mutationContextEpochRef, persistNewTask, reportError, setTasks, toast]);
+
   // Přeuspořádání úkolů — přijme nové pole úkolů v požadovaném pořadí
   const reorderTasks = useCallback(async (orderedTasks) => {
     if (!guardContentEdit() || (userId && (!activeWorkspaceId ||
@@ -114,42 +206,46 @@ export function useTaskMutations({
       collaborators: Array.isArray(task?.collaborators) ? task.collaborators : [],
       workspaceId: activeWorkspaceId ?? null,
     };
-    if (tsk.title && !options.silent) toast("Úkol vytvořen", "success");
+    const announce = () => { if (tsk.title && !options.silent) toast("Úkol vytvořen", "success"); };
     if (!userId) {
+      announce();
       setTasks((p) => [...p, tsk]);
       tsk.persistPromise = Promise.resolve({ ok: true, id: tsk.id });
       return tsk;
     }
     const persistPromise = runOptimisticMutation({
       apply: () => setTasks((p) => [...p, tsk]),
-      persist: async () => {
-        await taskService.insertTask(tsk, userId, activeWorkspaceId);
-        let tagsPersisted = true;
-        if (tsk.tagIds?.length) {
-          try {
-            tagsPersisted = (await taskService.insertTaskTags(tsk.id, tsk.tagIds, userId)) !== false;
-          } catch (tagErr) {
-            tagsPersisted = false;
-            console.warn("insertTaskTags failed after task insert:", tagErr);
-          }
-        }
-        return { id: tsk.id, taskPersisted: true, tagsPersisted };
-      },
+      persist: () => persistNewTask(tsk, Boolean(options.recover && activeWorkspaceId)),
       rollback: () => setTasks((p) => p.filter((t) => t.id !== tsk.id)),
-      onError: reportError,
-      errorMessage: "Úkol se nepodařilo uložit",
+      onError: (msg, err) => {
+        // Výpadek sítě oznamuje lišta neodeslaných úkolů, dvojí hláška by ji překryla.
+        const waiting = options.recover && isNetworkError(err)
+          && listUnsavedTasks(userId, activeWorkspaceId).some((t) => t.id === tsk.id);
+        if (!waiting) reportError(msg, err);
+      },
+      errorMessage: options.recover ? "Úkol se nepodařilo odeslat, zůstal v tomto zařízení" : "Úkol se nepodařilo uložit",
     });
+    persistPromise.then((result) => { if (result.ok) announce(); });
     tsk.persistPromise = persistPromise;
     if (tsk.title && !options.skipUndo) {
-      pushUndo(`"${tsk.title.slice(0, 40)}"`, () => runOptimisticMutation({
-        apply: () => setTasks((p) => p.filter((t) => t.id !== tsk.id)),
-        persist: () => taskService.updateTaskDB(tsk.id, { status: "deleted", updated_at: new Date().toISOString() }),
-        rollback: () => setTasks((p) => [...p, tsk]),
-        onError: reportError,
-      }));
+      pushUndo(`"${tsk.title.slice(0, 40)}"`, async () => {
+        setTasks((p) => p.filter((t) => t.id !== tsk.id));
+        await persistPromise;
+        // Úkol na serveru ještě není: stačí ho přestat odesílat.
+        if (options.recover && listUnsavedTasks(userId, activeWorkspaceId).some((t) => t.id === tsk.id)) {
+          discardUnsavedTask(tsk.id);
+          return { ok: true };
+        }
+        return runOptimisticMutation({
+          apply: () => setTasks((p) => p.filter((t) => t.id !== tsk.id)),
+          persist: () => taskService.updateTaskDB(tsk.id, { status: "deleted", updated_at: new Date().toISOString() }),
+          rollback: () => setTasks((p) => [...p, tsk]),
+          onError: reportError,
+        });
+      });
     }
     return tsk;
-  }, [userId, activeWorkspaceId, setTasks, reportError, toast, pushUndo, guardContentEdit]);
+  }, [userId, activeWorkspaceId, setTasks, reportError, toast, pushUndo, guardContentEdit, persistNewTask, discardUnsavedTask]);
 
   /**
    * Optimisticky aktualizuje úkol v UI a změnu uloží do Supabase.
@@ -376,14 +472,12 @@ export function useTaskMutations({
             };
             runOptimisticMutation({
               apply: () => setTasks((p) => [...p, newTask]),
-              persist: async () => {
-                await taskService.insertTask(newTask, userId, activeWorkspaceId);
-                if (newTask.tagIds?.length) {
-                  await taskService.insertTaskTags(newTask.id, newTask.tagIds, userId);
-                }
-              },
+              persist: () => persistNewTask(newTask, Boolean(userId && activeWorkspaceId)),
               rollback: () => setTasks((p) => p.filter((t) => t.id !== newTask.id)),
-              // bez onError — selhání rekurentní kopie je tiché jako v původním kódu
+              onError: (msg, err) => {
+                if (mutationContextEpochRef.current === contextEpoch) reportError(msg, err);
+              },
+              errorMessage: "Další opakování úkolu se nepodařilo vytvořit, zůstalo v tomto zařízení",
             });
           }
         }
@@ -414,6 +508,7 @@ export function useTaskMutations({
       taskMutationTrackerRef,
       taskWriteQueueRef,
       mutationContextEpochRef,
+      persistNewTask,
     ],
   );
 
@@ -524,5 +619,8 @@ export function useTaskMutations({
     deleteTask,
     restoreTask,
     hardDeleteTask,
+    unsavedTasks,
+    retryUnsavedTasks,
+    discardUnsavedTask,
   };
 }

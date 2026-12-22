@@ -21,7 +21,14 @@ export function normalizeNote(n) {
     workspaceId: n.workspace_id ?? null,
     createdAt: n.created_at ? new Date(n.created_at).getTime() : Date.now(),
     updatedAt: n.updated_at ? new Date(n.updated_at).getTime() : Date.now(),
+    server: toServerText(n),
   };
+}
+
+// Text a verze poznámky tak, jak je zná server. `revision` je přesná hodnota
+// updated_at (Date by ztratil mikrosekundy a porovnání by nikdy nesedělo).
+function toServerText(row) {
+  return { revision: row.updated_at ?? null, title: row.title || "", content: row.content || "" };
 }
 
 export function toNoteUpdatePayload(payload = {}) {
@@ -88,7 +95,7 @@ export async function insertNote(note, userId, workspaceId) {
   const { data, error } = await supabase
     .from("notes")
     .insert(buildNoteInsertPayload(note, userId, workspaceId))
-    .select("id");
+    .select("id, updated_at");
   if (error) throw error;
   if (!Array.isArray(data) || data.length === 0) {
     const err = new Error(`Poznámku (${note.id}) se nepodařilo vložit do databáze.`);
@@ -107,7 +114,7 @@ export async function upsertNoteDB(note, userId, workspaceId) {
   const { data, error } = await supabase
     .from("notes")
     .upsert(buildNoteInsertPayload(note, userId, workspaceId), { onConflict: "id" })
-    .select("id");
+    .select("id, updated_at");
   if (error) throw error;
   if (!Array.isArray(data) || data.length === 0) {
     const err = new Error(`Poznámku (${note.id}) se nepodařilo uložit do databáze.`);
@@ -133,6 +140,69 @@ export async function updateNoteDB(id, payload) {
     throw err;
   }
   return data[0];
+}
+
+const NOTE_TEXT_FIELDS = ["title", "content"];
+const SERVER_TEXT_COLUMNS = "id, updated_at, title, content";
+// Verze, která nikdy nesedí: před zápisem se musí načíst a porovnat aktuální text.
+const STALE_PREFIX = "stale:";
+
+/**
+ * Uloží poznámku, jen pokud tím nepřepíše novější text z jiného zařízení.
+ * `base` je text a verze, ze kterých úprava vyšla. Změny různých polí se sloučí;
+ * když se na obou místech změnilo totéž pole, vyhodí NOTE_CONFLICT s textem ze serveru.
+ * Vrací `server` (stav po uložení) a `base` pro navazující uložení ze stejného editoru.
+ */
+export async function saveNoteDB(id, payload, base) {
+  if (!base?.revision) {
+    const row = await updateNoteDB(id, payload);
+    const server = row.updated_at ? toServerText(row) : null;
+    return { server, base: server };
+  }
+
+  const patch = toNoteUpdatePayload(payload);
+  const nextText = { title: base.title, content: base.content };
+  NOTE_TEXT_FIELDS.forEach((field) => {
+    if (!hasOwn(patch, field)) return;
+    if (patch[field] === base[field]) delete patch[field];
+    else nextText[field] = patch[field];
+  });
+
+  let revision = base.revision;
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    if (!revision.startsWith(STALE_PREFIX)) {
+      const { data, error } = await supabase
+        .from("notes")
+        .update(patch)
+        .eq("id", id)
+        .eq("updated_at", revision)
+        .select(SERVER_TEXT_COLUMNS);
+      if (error) throw error;
+      if (data?.length) {
+        const server = toServerText(data[0]);
+        const same = NOTE_TEXT_FIELDS.every((field) => server[field] === nextText[field]);
+        return { server, base: { ...nextText, revision: same ? server.revision : STALE_PREFIX + server.revision } };
+      }
+    }
+
+    const { data: row, error } = await supabase.from("notes").select(SERVER_TEXT_COLUMNS).eq("id", id).maybeSingle();
+    if (error) throw error;
+    if (!row) break;
+    const server = toServerText(row);
+    const conflict = NOTE_TEXT_FIELDS.some((field) =>
+      hasOwn(patch, field) && server[field] !== base[field] && server[field] !== patch[field]);
+    if (conflict) {
+      const err = new Error("Poznámka se mezitím změnila na jiném zařízení.");
+      err.code = "NOTE_CONFLICT";
+      err.server = server;
+      throw err;
+    }
+    revision = server.revision;
+  }
+
+  const err = new Error(`Poznámka (${id}) nebyla v databázi aktualizována (řádek nebyl nalezen nebo chybí oprávnění).`);
+  err.code = "NOTE_NOT_UPDATED";
+  throw err;
 }
 
 export async function deleteNoteDB(id) {

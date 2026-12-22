@@ -23,6 +23,28 @@ const WRITABLE_NOTE_FIELDS = [
   "tags",
 ];
 
+const CONFLICT_MESSAGE = "Tuto poznámku mezitím upravilo jiné zařízení. Tvoje verze zůstala v tomto zařízení.";
+
+function draftOf(note, updatedAt, baseRevision) {
+  return {
+    title: note.title,
+    content: note.content,
+    status: note.status,
+    icon: note.icon,
+    tags: note.tags,
+    primaryProjectId: note.primaryProjectId,
+    primaryTaskId: note.primaryTaskId,
+    extraProjectIds: note.extraProjectIds,
+    extraTaskIds: note.extraTaskIds,
+    updatedAt,
+    baseRevision,
+  };
+}
+
+function serverTextOf(row, note) {
+  return row?.updated_at ? { revision: row.updated_at, title: note.title || "", content: note.content || "" } : null;
+}
+
 function sanitizeNotePatch(u) {
   if (!u || typeof u !== "object" || Array.isArray(u)) return {};
   const clean = {};
@@ -76,6 +98,29 @@ export function useNoteMutations({
   const deletedNoteIdsRef = useRef(null);
   if (!deletedNoteIdsRef.current) deletedNoteIdsRef.current = new Set();
 
+  // Vlastní zápisy na sebe navazují: verze, ze které úprava vyšla → stav po našem uložení.
+  // Díky tomu se rychlá uložení z jednoho editoru neberou jako změna z jiného zařízení.
+  const successorRef = useRef(null);
+  if (!successorRef.current) successorRef.current = new Map();
+
+  const resolveBase = useCallback((id, base) => {
+    const seen = new Set();
+    let result = base ?? null;
+    let key = `${id}:${result?.revision ?? ""}`;
+    while (successorRef.current.has(key) && !seen.has(key)) {
+      seen.add(key);
+      result = successorRef.current.get(key);
+      key = `${id}:${result.revision}`;
+    }
+    return result;
+  }, []);
+
+  const linkBase = useCallback((id, from, next) => {
+    if (next?.revision && next.revision !== from?.revision) {
+      successorRef.current.set(`${id}:${from?.revision ?? ""}`, next);
+    }
+  }, []);
+
   const contextEpochRef = useRef(0);
   const prevScopeRef = useRef({ userId, activeWorkspaceId });
 
@@ -90,6 +135,7 @@ export function useNoteMutations({
       contentDirtyVerRef.current.clear();
       contentSavedVerRef.current.clear();
       deletedNoteIdsRef.current.clear();
+      successorRef.current.clear();
       prevScopeRef.current = { userId, activeWorkspaceId };
     }
   }, [userId, activeWorkspaceId]);
@@ -171,18 +217,7 @@ export function useNoteMutations({
     const targetWsId = activeWorkspaceId;
     const contextEpoch = contextEpochRef.current;
 
-    const initialDraftSaved = saveNoteDraft(targetUserId, targetWsId, note.id, {
-      title: note.title,
-      content: note.content,
-      status: note.status,
-      icon: note.icon,
-      tags: note.tags,
-      primaryProjectId: note.primaryProjectId,
-      primaryTaskId: note.primaryTaskId,
-      extraProjectIds: note.extraProjectIds,
-      extraTaskIds: note.extraTaskIds,
-      updatedAt: now,
-    });
+    const initialDraftSaved = saveNoteDraft(targetUserId, targetWsId, note.id, draftOf(note, now));
     if (!initialDraftSaved) {
       note.localDraftSaved = false;
       patchLocalNote(note.id, { localDraftSaved: false });
@@ -199,7 +234,9 @@ export function useNoteMutations({
       const flushedTitleVer = titleDirtyVerRef.current.get(note.id) ?? 1;
       const flushedContentVer = contentDirtyVerRef.current.get(note.id) ?? 1;
       try {
-        await noteService.insertNote(latestNote, targetUserId, targetWsId);
+        const row = await noteService.insertNote(latestNote, targetUserId, targetWsId);
+        const base = serverTextOf(row, latestNote);
+        linkBase(note.id, null, base);
         persistedMapRef.current.set(note.id, true);
         if (deletedNoteIdsRef.current.has(note.id)) {
           return { ok: true, id: note.id, deletedInFlight: true };
@@ -223,6 +260,7 @@ export function useNoteMutations({
         if (contextEpochRef.current === contextEpoch) {
           patchLocalNote(note.id, {
             persisted: true,
+            ...(base ? { server: base } : {}),
             hasUnsavedContent: stillHasUnsavedContent,
             localDraftSaved: true,
             saveError: null,
@@ -237,18 +275,7 @@ export function useNoteMutations({
         const friendly = appendFriendlyError("Poznámku se nepodařilo uložit", error);
         persistedMapRef.current.set(note.id, false);
         const latest = notesRef.current.find((n) => n.id === note.id) ?? latestNote;
-        const draftSaved = saveNoteDraft(targetUserId, targetWsId, note.id, {
-          title: latest.title,
-          content: latest.content,
-          status: latest.status,
-          icon: latest.icon,
-          tags: latest.tags,
-          primaryProjectId: latest.primaryProjectId,
-          primaryTaskId: latest.primaryTaskId,
-          extraProjectIds: latest.extraProjectIds,
-          extraTaskIds: latest.extraTaskIds,
-          updatedAt: Date.now(),
-        });
+        const draftSaved = saveNoteDraft(targetUserId, targetWsId, note.id, draftOf(latest, Date.now()));
         if (contextEpochRef.current === contextEpoch) {
           patchLocalNote(note.id, {
             persisted: false,
@@ -264,9 +291,10 @@ export function useNoteMutations({
 
     note.persistPromise = persistPromise;
     return note;
-  }, [userId, activeWorkspaceId, setNotes, reportError, guardContentEdit, enqueueNoteWrite, patchLocalNote]);
+  }, [userId, activeWorkspaceId, setNotes, reportError, guardContentEdit, enqueueNoteWrite, patchLocalNote, linkBase]);
 
-  const updateNote = useCallback((id, u) => {
+  // `options.base` je text a verze, ze kterých editor vyšel; jinak poslední známý stav serveru.
+  const updateNote = useCallback((id, u, options = {}) => {
     if (!guardContentEdit()) return Promise.resolve({ ok: false, reason: "forbidden" });
     const current = notesRef.current.find((n) => n.id === id) ?? null;
     if (!current || deletedNoteIdsRef.current.has(id)) return Promise.resolve({ ok: false, reason: "not_found" });
@@ -274,6 +302,7 @@ export function useNoteMutations({
     const cleanU = sanitizeNotePatch(u);
     if (Object.keys(cleanU).length === 0) return Promise.resolve({ ok: false, reason: "noop" });
 
+    const base = options.base ?? current.server ?? null;
     const now = Date.now();
     const hasTitle = hasOwn(cleanU, "title");
     const hasContent = hasOwn(cleanU, "content");
@@ -326,21 +355,16 @@ export function useNoteMutations({
 
     let draftSaved = merged.localDraftSaved !== false;
     if (hasContentFields) {
-      draftSaved = saveNoteDraft(targetUserId, targetWsId, id, {
-        title: merged.title,
-        content: merged.content,
-        status: merged.status,
-        icon: merged.icon,
-        tags: merged.tags,
-        primaryProjectId: merged.primaryProjectId,
-        primaryTaskId: merged.primaryTaskId,
-        extraProjectIds: merged.extraProjectIds,
-        extraTaskIds: merged.extraTaskIds,
-        updatedAt: now,
-      });
+      draftSaved = saveNoteDraft(targetUserId, targetWsId, id, draftOf(merged, now, resolveBase(id, base)?.revision));
       if (!draftSaved) {
         patchLocalNote(id, { localDraftSaved: false });
       }
+    }
+
+    // Do rozhodnutí o střetu se text ukládá jen do zařízení.
+    if (hasContentFields && current.conflict) {
+      patchLocalNote(id, { saveError: CONFLICT_MESSAGE });
+      return Promise.resolve({ ok: false, reason: "conflict", message: CONFLICT_MESSAGE, localDraftSaved: draftSaved });
     }
 
     const payload = { updated_at: new Date(now).toISOString() };
@@ -378,12 +402,17 @@ export function useNoteMutations({
         : (hasContent ? nextContentDirtyVer : null);
 
       try {
+        const from = resolveBase(id, base);
+        let saved;
         if (!isPersisted) {
-          await noteService.upsertNoteDB(latest, targetUserId, targetWsId);
+          const row = await noteService.upsertNoteDB(latest, targetUserId, targetWsId);
           persistedMapRef.current.set(id, true);
+          const server = serverTextOf(row, latest);
+          saved = { server, base: server };
         } else {
-          await noteService.updateNoteDB(id, payload);
+          saved = await noteService.saveNoteDB(id, payload, from);
         }
+        linkBase(id, from, saved.base);
 
         if (deletedNoteIdsRef.current.has(id)) {
           return { ok: true, deletedInFlight: true };
@@ -405,39 +434,35 @@ export function useNoteMutations({
           (contentDirtyVerRef.current.get(id) ?? 0) > (contentSavedVerRef.current.get(id) ?? 0);
         const stillHasUnsavedContent = stillHasUnsavedTitle || stillHasUnsavedBody;
 
+        const latestAfterSave = notesRef.current.find((n) => n.id === id);
         if (!stillHasUnsavedContent) {
           clearNoteDraft(targetUserId, targetWsId, id);
+        } else if (latestAfterSave && saved.base) {
+          saveNoteDraft(targetUserId, targetWsId, id, draftOf(latestAfterSave, Date.now(), saved.base.revision));
         }
 
-        const latestAfterSave = notesRef.current.find((n) => n.id === id);
         if (contextEpochRef.current === contextEpoch) {
           patchLocalNote(id, {
             persisted: true,
+            // Bez rozepsaného textu převezmeme i to, co mezitím změnilo jiné zařízení.
+            ...(saved.server && !stillHasUnsavedContent
+              ? { title: saved.server.title, content: saved.server.content, server: saved.server }
+              : {}),
             hasUnsavedContent: stillHasUnsavedContent,
             localDraftSaved: stillHasUnsavedContent ? draftSaved : true,
             saveError: stillHasUnsavedContent ? (latestAfterSave?.saveError || "Část poznámky stále čeká na uložení") : null,
             ...(stillHasUnsavedContent ? {} : { lastSavedAt: savedAt }),
           });
         }
-        return { ok: true, savedAt, contentDirty: stillHasUnsavedContent };
+        return { ok: true, savedAt, base: saved.base, contentDirty: stillHasUnsavedContent };
       } catch (error) {
         if (deletedNoteIdsRef.current.has(id)) {
           return { ok: false, reason: "deleted", error };
         }
-        const friendly = appendFriendlyError("Poznámku se nepodařilo uložit", error);
+        const isConflict = error?.code === "NOTE_CONFLICT";
+        const friendly = isConflict ? CONFLICT_MESSAGE : appendFriendlyError("Poznámku se nepodařilo uložit", error);
         const latestOnError = notesRef.current.find((n) => n.id === id) ?? latest;
-        const fallbackDraftSaved = saveNoteDraft(targetUserId, targetWsId, id, {
-          title: latestOnError.title,
-          content: latestOnError.content,
-          status: latestOnError.status,
-          icon: latestOnError.icon,
-          tags: latestOnError.tags,
-          primaryProjectId: latestOnError.primaryProjectId,
-          primaryTaskId: latestOnError.primaryTaskId,
-          extraProjectIds: latestOnError.extraProjectIds,
-          extraTaskIds: latestOnError.extraTaskIds,
-          updatedAt: Date.now(),
-        });
+        const fallbackDraftSaved = saveNoteDraft(targetUserId, targetWsId, id, draftOf(latestOnError, Date.now(), resolveBase(id, base)?.revision));
         const dirtyAfterErr =
           (titleDirtyVerRef.current.get(id) ?? 0) > (titleSavedVerRef.current.get(id) ?? 0)
           || (contentDirtyVerRef.current.get(id) ?? 0) > (contentSavedVerRef.current.get(id) ?? 0);
@@ -447,13 +472,16 @@ export function useNoteMutations({
             hasUnsavedContent: dirtyAfterErr || hasContentFields,
             localDraftSaved: fallbackDraftSaved,
             saveError: friendly,
+            ...(isConflict ? { conflict: error.server } : {}),
           });
-          reportError?.(friendly, error);
+          // Uložení, která už čekala ve frontě, stejný střet nehlásí znovu.
+          if (!isConflict) reportError?.(friendly, error);
+          else if (!latestOnError.conflict) reportError?.(friendly);
         }
-        return { ok: false, error, message: friendly, localDraftSaved: fallbackDraftSaved };
+        return { ok: false, ...(isConflict ? { reason: "conflict" } : {}), error, message: friendly, localDraftSaved: fallbackDraftSaved };
       }
     });
-  }, [userId, activeWorkspaceId, setNotes, reportError, guardContentEdit, enqueueNoteWrite, patchLocalNote]);
+  }, [userId, activeWorkspaceId, setNotes, reportError, guardContentEdit, enqueueNoteWrite, patchLocalNote, resolveBase, linkBase]);
 
   const restoreOrphanNoteDraft = useCallback((draft) => {
     if (!guardContentEdit()) return null;
@@ -502,6 +530,44 @@ export function useNoteMutations({
     if (!current) return Promise.resolve({ ok: false, reason: "not_found" });
     return updateNote(id, { title: current.title, content: current.content });
   }, [updateNote]);
+
+  // Rozhodnutí o střetu dvou zařízení. `mine` je aktuální text z editoru.
+  const resolveNoteConflict = useCallback(async (id, choice, mine) => {
+    if (!guardContentEdit()) return { ok: false, reason: "forbidden" };
+    const current = notesRef.current.find((n) => n.id === id);
+    const theirs = current?.conflict;
+    if (!theirs) return { ok: false, reason: "not_found" };
+
+    if (choice === "mine") {
+      patchLocalNote(id, { conflict: null });
+      return updateNote(id, { title: mine.title, content: mine.content }, { base: theirs });
+    }
+
+    let copy = null;
+    if (choice === "both") {
+      copy = addNote({
+        ...current,
+        id: undefined,
+        title: `${mine.title || "Bez názvu"} (moje verze)`,
+        content: mine.content,
+      });
+      if (!copy) return { ok: false, reason: "forbidden" };
+    }
+    titleSavedVerRef.current.set(id, titleDirtyVerRef.current.get(id) ?? 0);
+    contentSavedVerRef.current.set(id, contentDirtyVerRef.current.get(id) ?? 0);
+    clearNoteDraft(userId, activeWorkspaceId, id);
+    patchLocalNote(id, {
+      title: theirs.title,
+      content: theirs.content,
+      server: theirs,
+      conflict: null,
+      hasUnsavedContent: false,
+      saveError: null,
+    });
+    // Neuložená kopie má vlastní koncept i hlášku, novější verze už je na serveru.
+    if (copy) await copy.persistPromise;
+    return { ok: true, copyId: copy?.id ?? null };
+  }, [userId, activeWorkspaceId, guardContentEdit, patchLocalNote, updateNote, addNote]);
 
   const deleteNote = useCallback((id) => {
     if (!guardContentEdit()) return Promise.resolve({ ok: false, reason: "forbidden" });
@@ -616,5 +682,5 @@ export function useNoteMutations({
     }
   }, [userId, activeWorkspaceId]);
 
-  return { addNote, updateNote, retryNoteSave, restoreOrphanNoteDraft, deleteNote, restoreNote, hardDeleteNote, acceptTrashNote };
+  return { addNote, updateNote, retryNoteSave, resolveNoteConflict, restoreOrphanNoteDraft, deleteNote, restoreNote, hardDeleteNote, acceptTrashNote };
 }

@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   appendFriendlyError,
   getFriendlyErrorMessage,
+  isNetworkError,
   isPermissionError,
+  reportMessage,
 } from "./errorMessageService.js";
 
 describe("errorMessageService", () => {
@@ -30,5 +32,27 @@ describe("errorMessageService", () => {
     expect(appendFriendlyError("Úkol se nepodařilo uložit", { code: "42501", message: "permission denied" })).toBe(
       "Úkol se nepodařilo uložit: Na tuto akci nemáš v aktuálním workspace oprávnění."
     );
+  });
+
+  it.each(["TypeError: Failed to fetch", "TypeError: Load failed", "NetworkError when attempting to fetch resource."])(
+    "výpadek sítě hlásí česky a řekne, co se neuložilo (%s)",
+    (message) => {
+      const error = { message, code: "" };
+      expect(isNetworkError(error)).toBe(true);
+      expect(reportMessage("Úkol se nepodařilo uložit", error)).toBe(
+        "Úkol se nepodařilo uložit: Server teď není dostupný. Zkontroluj připojení."
+      );
+    },
+  );
+
+  it("nezdvojí vysvětlení, které už hláška obsahuje", () => {
+    const error = { message: "TypeError: Failed to fetch" };
+    const once = appendFriendlyError("Úkol se nepodařilo uložit", error);
+    expect(reportMessage(once, error)).toBe(once);
+  });
+
+  it("ostatní chyby hlásí jako dosud", () => {
+    expect(reportMessage("Nejde to", { code: "42501" })).toBe("Na tuto akci nemáš v aktuálním workspace oprávnění.");
+    expect(reportMessage("Jen text")).toBe("Jen text");
   });
 });

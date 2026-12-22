@@ -6,6 +6,7 @@ import {
   applyRealtimeTaskUpdate,
   resetTaskMutationTracker,
 } from "../../utils/taskMutationTracker.js";
+import { activityMark, isQuietSince, keepUnsavedNotes, reuseUnchanged } from "../../utils/dataActivity.js";
 import * as taskService from "../../services/taskService.js";
 import * as noteService from "../../services/noteService.js";
 import * as projectService from "../../services/projectService.js";
@@ -138,6 +139,90 @@ export function useWorkspaceBootstrap({
   const [refreshCount, setRefreshCount] = useState(0);
   const refetchAll = useCallback(() => setRefreshCount((c) => c + 1), []);
 
+  // Jediné místo, kde se stažená data prostoru promítnou do stavu. Ve stejném prostoru
+  // se zachovají rozběhnuté změny úkolů a poznámky s neuloženým textem.
+  const applyData = useCallback((data, { sameContext }) => {
+    const merge = (next) => (prev) => (sameContext ? reuseUnchanged(prev, next) : next);
+    const loadedProjects = data.projects || [];
+    const loadedTasks = data.tasks || [];
+    const loadedNotes = data.notes || [];
+
+    setProjects(merge(loadedProjects.filter((p) => p.status !== "deleted")));
+    setDeletedProjects(merge(loadedProjects.filter((p) => p.status === "deleted")));
+
+    let activeTasks = loadedTasks.filter((t) => t.status !== "deleted");
+    if (sameContext) {
+      activeTasks = reuseUnchanged(
+        tasksRef.current,
+        activeTasks.map((t) => applyRealtimeTaskUpdate(taskMutationTrackerRef.current, t)),
+      );
+    } else {
+      resetTaskMutationTracker(taskMutationTrackerRef.current);
+    }
+    tasksRef.current = activeTasks;
+    setTasks(activeTasks);
+    setDeletedTasks(merge(loadedTasks.filter((t) => t.status === "deleted")));
+    setTags(merge(data.tags || []));
+
+    if (data.notesError) {
+      setNotesLoadError(data.notesError?.message || "Poznámky se nepodařilo načíst z databáze");
+      if (!sameContext) {
+        setNotes([]);
+        setDeletedNotes([]);
+      }
+      reportError("Poznámky se nepodařilo načíst z databáze", data.notesError);
+    } else {
+      const activeNotes = loadedNotes.filter((n) => n.status !== "deleted");
+      setNotesLoadError(null);
+      setNotes((prev) => (sameContext ? reuseUnchanged(prev, keepUnsavedNotes(prev, activeNotes)) : activeNotes));
+      setDeletedNotes(merge(loadedNotes.filter((n) => n.status === "deleted")));
+    }
+
+    setAttachments(merge(data.attachments ?? []));
+    setQuickTodos(merge(data.quickTodos ?? []));
+  }, [reportError, tasksRef, taskMutationTrackerRef, setProjects, setDeletedProjects, setTasks, setDeletedTasks,
+    setTags, setNotes, setDeletedNotes, setAttachments, setQuickTodos]);
+
+  // Obnova na pozadí po návratu do aplikace: bez načítací obrazovky a bez hlášek.
+  // Vrací true, když se na obrazovku dostala čerstvá data.
+  const refreshingRef = useRef(null);
+  const refreshSilently = useCallback(({ retryDelay = 1500 } = {}) => {
+    if (refreshingRef.current) return refreshingRef.current;
+    const { userId: loadedUser, workspaceId } = loadedContextRef.current;
+    if (!userId || loadedUser !== userId || !workspaceId) return Promise.resolve(false);
+    const token = wsLoadTokenRef.current;
+    const isStale = () => token !== wsLoadTokenRef.current
+      || loadedContextRef.current.userId !== userId
+      || loadedContextRef.current.workspaceId !== workspaceId;
+    const run = (async () => {
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        if (attempt) await new Promise((resolve) => setTimeout(resolve, retryDelay));
+        if (isStale()) return false;
+        const mark = activityMark();
+        if (!isQuietSince(mark)) continue;
+        try {
+          const [members, data] = await Promise.all([
+            workspaceService.fetchMembers(workspaceId),
+            dbFetchAll(userId, workspaceId),
+          ]);
+          if (isStale()) return false;
+          if (!isQuietSince(mark)) continue;
+          if (data.notesError) return false;
+          setWorkspaceMembers(members);
+          applyData(data, { sameContext: true });
+          setDataLoadedAt(Date.now());
+          return true;
+        } catch (e) {
+          console.warn("silent refresh:", e?.message || e);
+          return false;
+        }
+      }
+      return false;
+    })().finally(() => { refreshingRef.current = null; });
+    refreshingRef.current = run;
+    return run;
+  }, [userId, loadedContextRef, applyData, setWorkspaceMembers]);
+
   // Auth session (Supabase)
   useEffect(() => {
     supabase.auth.getSession().then(({ data, error }) => {
@@ -263,45 +348,7 @@ export function useWorkspaceBootstrap({
         if (wsId !== personalWsId) localStorage.setItem("lastWorkspaceId", wsId);
         setWorkspaceMembers(normalized);
         setLoadError(null);
-        const loadedProjects = data.projects || [];
-        const loadedTasks = data.tasks || [];
-        const loadedNotes = data.notes || [];
-
-        setProjects(loadedProjects.filter((p) => p.status !== "deleted"));
-        setDeletedProjects(loadedProjects.filter((p) => p.status === "deleted"));
-
-        const activeLoadedTasks = loadedTasks.filter((t) => t.status !== "deleted");
-        if (isSameContext) {
-          const reconciledTasks = activeLoadedTasks.map((t) =>
-            applyRealtimeTaskUpdate(taskMutationTrackerRef.current, t)
-          );
-          tasksRef.current = reconciledTasks;
-          setTasks(reconciledTasks);
-        } else {
-          tasksRef.current = activeLoadedTasks;
-          setTasks(activeLoadedTasks);
-          resetTaskMutationTracker(taskMutationTrackerRef.current);
-        }
-        setDeletedTasks(loadedTasks.filter((t) => t.status === "deleted"));
-
-        setTags(data.tags || []);
-
-        if (data.notesError) {
-          const notesErrMsg = data.notesError?.message || "Poznámky se nepodařilo načíst z databáze";
-          setNotesLoadError(notesErrMsg);
-          if (!isSameContext) {
-            setNotes([]);
-            setDeletedNotes([]);
-          }
-          reportError("Poznámky se nepodařilo načíst z databáze", data.notesError);
-        } else {
-          setNotesLoadError(null);
-          setNotes(loadedNotes.filter((n) => n.status !== "deleted"));
-          setDeletedNotes(loadedNotes.filter((n) => n.status === "deleted"));
-        }
-
-        setAttachments(data.attachments ?? []);
-        setQuickTodos(data.quickTodos ?? []);
+        applyData(data, { sameContext: isSameContext });
         setDataLoadedAt(Date.now());
       } catch (e) {
         if (isStale()) return;
@@ -325,17 +372,7 @@ export function useWorkspaceBootstrap({
     invalidateTaskMutationContext,
     reportError,
     loadedContextRef,
-    tasksRef,
-    taskMutationTrackerRef,
-    setProjects,
-    setDeletedProjects,
-    setTasks,
-    setDeletedTasks,
-    setTags,
-    setNotes,
-    setDeletedNotes,
-    setAttachments,
-    setQuickTodos,
+    applyData,
     setWorkspaces,
     setActiveWorkspaceIdRaw,
     setWorkspaceMembers,
@@ -375,35 +412,7 @@ export function useWorkspaceBootstrap({
       setActiveWorkspaceIdRaw(wsId);
       setWorkspaceMembers(members);
 
-      const loadedProjects = data.projects || [];
-      const loadedTasks = data.tasks || [];
-      const loadedNotes = data.notes || [];
-
-      setProjects(loadedProjects.filter((p) => p.status !== "deleted"));
-      setDeletedProjects(loadedProjects.filter((p) => p.status === "deleted"));
-
-      const activeLoadedTasks = loadedTasks.filter((t) => t.status !== "deleted");
-      tasksRef.current = activeLoadedTasks;
-      setTasks(activeLoadedTasks);
-      setDeletedTasks(loadedTasks.filter((t) => t.status === "deleted"));
-      resetTaskMutationTracker(taskMutationTrackerRef.current);
-
-      setTags(data.tags || []);
-
-      if (data.notesError) {
-        const notesErrMsg = data.notesError?.message || "Poznámky se nepodařilo načíst z databáze";
-        setNotesLoadError(notesErrMsg);
-        setNotes([]);
-        setDeletedNotes([]);
-        reportError("Poznámky se nepodařilo načíst z databáze", data.notesError);
-      } else {
-        setNotesLoadError(null);
-        setNotes(loadedNotes.filter((n) => n.status !== "deleted"));
-        setDeletedNotes(loadedNotes.filter((n) => n.status === "deleted"));
-      }
-
-      setAttachments(data.attachments ?? []);
-      setQuickTodos(data.quickTodos ?? []);
+      applyData(data, { sameContext: false });
       setDataLoadedAt(Date.now());
     } catch (e) {
       if (isStale()) return;
@@ -420,17 +429,7 @@ export function useWorkspaceBootstrap({
     invalidateTaskMutationContext,
     reportError,
     loadedContextRef,
-    tasksRef,
-    taskMutationTrackerRef,
-    setProjects,
-    setDeletedProjects,
-    setTasks,
-    setDeletedTasks,
-    setTags,
-    setNotes,
-    setDeletedNotes,
-    setAttachments,
-    setQuickTodos,
+    applyData,
     setActiveWorkspaceIdRaw,
     setWorkspaceMembers,
   ]);
@@ -480,6 +479,7 @@ export function useWorkspaceBootstrap({
     notesLoadError,
     setNotesLoadError,
     refetchAll,
+    refreshSilently,
     switchWorkspace,
     completeOnboarding,
     logout,
