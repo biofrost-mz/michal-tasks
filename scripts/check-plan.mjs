@@ -4,6 +4,9 @@ import { chromium } from "playwright";
 import { createServer } from "vite";
 
 import { fixture } from "./task-fixture.mjs";
+import appPackage from "../package.json" with { type: "json" };
+const APP_VERSION = appPackage.version;
+const stress = process.env.PLAN_STRESS === "1";
 const extra = `
 window.inserts=[]
 const day=i=>{const d=new Date();d.setDate(d.getDate()+i);return d.toLocaleDateString('sv-SE')}
@@ -12,6 +15,17 @@ space.projects=["Studio Forma","Edice Sever","Kavárna Vlnka","Zentero"].map((na
 const titles=["Mobilní verze","Návrh obálky","Focení menu","Testování","Revize návrhu","Kontrola sazby","Výběr fotek","Kalendář","Předání webu","Odeslat do tisku","Nové menu","Úprava ikon","Doplnit reference","Podklady k tisku","Ověřit notifikace","Schválit ceník"]
 space.tasks=titles.map((title,i)=>({...space.tasks[0],title,id:"t"+i,project_id:"p"+(i%4+1),due_date:i===15?"2020-01-01":i===12?day(5):null,estimate_minutes:i===14?null:[120,90,180,60,90,60,60,60,60,60,90,60,45,60,0,45][i],status:i===0?"doing":i===3?"done":i===4?"waiting":"todo"}))
 const dates=Object.fromEntries([0,0,1,0,1,4,4,1,5,6,6,5].map((n,i)=>["t"+i,{date:day(n)}]))
+if (${stress}) {
+  const names=["Osobní","Web Nimbus","Marketing Q1","Fotografie","CRM","Retail studio","Vizuální identita","Spolupráce","Interní projekty","Videoprodukce","Obsah a blog","Domov"];
+  const colors=["#cc477b","#157d83","#b07b08","#a45a79","#526aca","#5c8e32","#a655d7","#3a9172","#527695","#a66c23","#4e8094","#73913c"];
+  names.forEach((name,i)=>space.projects.push({...space.projects[0],name,id:"p"+(i+5),description:"[color:"+colors[i]+"]"}));
+  const actions=["Připravit návrh","Doplnit reference","Prověřit mobilní verzi","Domluvit schůzku","Zkontrolovat podklady","Ověřit přístupnost","Zpracovat připomínky","Předat klientovi","Připravit rozpočet","Zkontrolovat výstup","Doplnit dokumentaci","Poslat ke schválení","Vyhodnotit výsledky","Navrhnout další kroky"];
+  for(let i=16;i<72;i++){
+    const p=space.projects[(i-4)%16];
+    space.tasks.push({...space.tasks[0],id:"t"+i,title:actions[(i-16)%actions.length]+" · "+p.name,project_id:p.id,estimate_minutes:i%2?null:30+(i%4)*15,due_date:i%5===0?day(-1):i%3===0?day(i%11):null,status:i%9===0?"waiting":i%7===0?"doing":"todo",priority:i%4===0?"high":"medium"});
+    if(i<20) dates["t"+i]={date:day(2+i%3)};
+  }
+}
 const initial={dates,capacity:360,exceptions:Object.fromEntries([0,1,4,5,6].map(i=>[day(i),{minutes:i===0?240:360}]))}
 const original=supabase.from
 supabase.from=(table)=>{
@@ -58,10 +72,11 @@ try {
       hasTouch: width < 768,
       serviceWorkers: "block",
     });
-    await context.addInitScript(() => {
+    await context.addInitScript((version) => {
       localStorage.setItem("lastWorkspaceId", "ws-a");
       localStorage.setItem("mt3:onboarding_done", "1");
-    });
+      localStorage.setItem("zentero:seen-version", version);
+    }, APP_VERSION);
     await context.route("**/*", (route) => {
       const url = new URL(route.request().url());
       if (url.origin !== origin) return route.abort();
@@ -101,47 +116,87 @@ try {
     const modal = root.getByRole("dialog");
     const saved = () =>
       page.evaluate(() => JSON.parse(localStorage.getItem("plan-ws-a"))?.plan);
-    await snap("plan");
+    await snap(stress ? "stress-plan" : "plan");
+    const isMobile = width < 768;
+    const showSummary = async () => {
+      if (
+        isMobile &&
+        (await root
+          .locator(".pv-week-summary")
+          .getAttribute("aria-expanded")) === "false"
+      )
+        await root.locator(".pv-week-summary").click();
+    };
+    const showBacklog = async () => {
+      if (isMobile)
+        await root
+          .locator(".pv-switch")
+          .getByRole("button", { name: /Bez plánu/ })
+          .click();
+    };
+    const showSchedule = async () => {
+      if (isMobile) await click("Rozvrh");
+    };
+    if (stress) {
+      await showBacklog();
+      assert.equal(await root.locator(".pv-backlog-row").count(), 56);
+      await snap("stress-backlog");
+      if (width !== 320) {
+        await root.getByRole("checkbox").first().click();
+        await snap("stress-selection");
+        await root
+          .locator(".pv-batch")
+          .getByRole("button", { name: "Plánovat" })
+          .click();
+        await snap("stress-batch");
+        await modal.getByRole("button", { name: "Přidat · 1" }).click();
+        await modal.waitFor({ state: "detached" });
+        assert.equal(Object.keys((await saved()).dates).length, 17);
+      }
+      assert.deepEqual(errors, []);
+      console.log(width, "stress OK");
+      await context.close();
+      continue;
+    }
     if (width === 320) {
       assert.equal(
-        await root.getByRole("button", { name: "Nový úkol" }).count(),
+        await root
+          .getByRole("button", { name: "Nový úkol", exact: true })
+          .count(),
         0,
       );
       assert.equal(
-        await root.getByRole("button", { name: "Rozvrhnout" }).count(),
+        await root.getByRole("button", { name: "Přidat ze zásobníku" }).count(),
         0,
       );
-      await click("Časová osa");
+      await showBacklog();
+      assert.equal(await root.getByRole("checkbox").count(), 0);
       await snap("readonly");
     } else {
-      if (width === 390) {
-        const session = await context.newCDPSession(page);
-        const grip = await root
-          .locator('[data-task-id="t1"] .handle')
-          .boundingBox();
-        const target = await root
-          .locator(".agenda section")
-          .nth(1)
-          .boundingBox();
-        const touch = (type, x, y) =>
-          session.send("Input.dispatchTouchEvent", {
-            type,
-            touchPoints: type === "touchEnd" ? [] : [{ x, y }],
-          });
-        await touch(
-          "touchStart",
-          grip.x + grip.width / 2,
-          grip.y + grip.height / 2,
-        );
-        await touch("touchMove", target.x + 120, target.y + 48);
-        await root.locator(".ghost").waitFor();
-        await touch("touchEnd");
-        // Day two has only 30 minutes left. A 90-minute move needs confirmation.
-        await modal.getByText(/nemáš dost volné kapacity/).waitFor();
+      if (isMobile) {
+        await root.locator(".pv-completed").click();
+        await root.locator('.agenda [data-task-id="t3"]').waitFor();
+        await root.locator(".pv-completed").click();
+        await click("Přidat ze zásobníku");
+        await modal.getByRole("button", { name: "Všechny úkoly" }).click();
+        await modal
+          .getByLabel("Hledat úkol pro tento den")
+          .fill("Doplnit reference");
+        await modal.getByRole("button", { name: /Doplnit reference/ }).click();
+        await modal.getByText(/Překročení kapacity/).waitFor();
+        await snap("fill");
+        await modal.getByRole("button", { name: "Přidat · 1" }).click();
+        await modal.waitFor({ state: "detached" });
+        assert((await saved()).dates.t12);
+        await click("Vrátit rozvržení");
+        assert(!(await saved()).dates.t12);
+        await click("Přesunout Návrh obálky");
+        await modal.locator(".pv-options.days button").nth(1).click();
+        await modal.getByText(/Překročení kapacity/).waitFor();
         await page.keyboard.press("Escape");
         await modal.waitFor({ state: "detached" });
-        assert.equal(await saved(), undefined);
       }
+      await showSummary();
       await click("Vyrovnat plán");
       await snap("balance");
       await click("Použít přesuny · 1");
@@ -155,15 +210,18 @@ try {
         (await saved()).dates.t1.date,
         (await saved()).dates.t0.date,
       );
-      await click("Rozvrhnout");
+      await showBacklog();
+      await click("Navrhnout rozvrh");
       await snap("suggest");
-      await modal.getByText(/Použít návrh/).click();
+      await modal.getByRole("button", { name: /Použít návrh/ }).click();
       await modal.waitFor({ state: "detached" });
       assert((await saved()).dates.t12);
       assert(!(await saved()).dates.t14);
       assert(!(await saved()).dates.t15);
       await click("Vrátit rozvržení");
-      await click("Vytížení dní");
+      await showSchedule();
+      await showSummary();
+      await root.locator(".pv-metric").first().click();
       await modal.locator(".usage").first().click();
       await snap("day");
       await click("8 h");
@@ -179,25 +237,61 @@ try {
       assert.equal(inserted.workspace_id, "ws-a");
       assert.equal(inserted.due_date, null);
       assert((await saved()).dates[inserted.id]);
-      await click(width === 390 ? "Časová osa" : "Agenda");
+      if (!isMobile) await click("Agenda");
       await snap("second");
+      await showSummary();
       await click("30 dní");
       await click("Vpřed");
       await click("Dnes");
       await click("7 dní");
+      await showBacklog();
+      const search = root.getByLabel("Hledat v zásobníku");
+      await search.fill("notifikace");
+      await root
+        .getByRole("checkbox", { name: "Vybrat Ověřit notifikace" })
+        .click();
+      await root
+        .locator(".pv-batch")
+        .getByRole("button", { name: "Odhad" })
+        .click();
+      await modal.getByRole("button", { name: "45 min", exact: true }).click();
+      await click("Uložit");
+      await modal.waitFor({ state: "detached" });
+      assert(
+        await page.evaluate(() =>
+          window.writes.some(
+            (w) =>
+              w.table === "tasks" &&
+              w.filters.id === "t14" &&
+              w.patch.estimate_minutes === 45,
+          ),
+        ),
+      );
+      await click("Zrušit výběr");
+      await search.fill("");
+      await showSchedule();
       if (width === 1440) {
-        await click("Časová osa");
+        await click("Projekty");
         await root
-          .locator('.block[data-task-id="t12"]')
+          .locator('.pv-backlog-row[data-task-id="t12"]')
           .dragTo(root.locator('.cell[data-p="0"]').first());
         await page.waitForFunction(
           () => JSON.parse(localStorage.getItem("plan-ws-a")).plan.dates.t12,
         );
-        assert.equal(await page.evaluate(() => window.writes.length), 0);
+        assert.equal(
+          await page.evaluate(
+            () =>
+              window.writes.filter((w) => w.patch?.due_date !== undefined)
+                .length,
+          ),
+          0,
+        );
         await page.reload();
-        await root.locator('.cell[data-p="0"] [data-task-id="t12"]').waitFor();
+        await root.locator(".pv-day-column [data-task-id=t12]").waitFor();
         await page.evaluate(() => (window.reject = true));
-        await root.locator('.cell [data-task-id="t12"]').click();
+        await root
+          .locator(".pv-day-column [data-task-id=t12] .pv-title")
+          .click();
         await click("Bez plánu");
         await click("Uložit");
         await modal.getByRole("alert").waitFor();
@@ -224,7 +318,7 @@ try {
           await click("Navrhnout rozvrh");
           await modal.waitFor();
           await page.keyboard.press("Escape");
-          await click("Vytížení dní");
+          await root.locator(".pv-metric").first().click();
           await modal.locator(".usage").first().click();
           await click("8 h");
           await click("Uložit den");

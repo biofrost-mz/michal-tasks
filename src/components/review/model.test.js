@@ -28,6 +28,16 @@ it("excludes fresh, completed and foreign tasks even at the 14-day boundary", ()
   };
   expect(reviewRows(app, {}, now + 1, "2026-12-17")).toHaveLength(1);
 });
+it("uses the working days chosen in the plan", () => {
+  const { load } = forecast(
+    [],
+    { dates: {}, exceptions: {}, weekdays: [6] },
+    "2026-12-17",
+    6,
+  );
+  expect(load("2026-12-19").cap).toBe(360);
+  expect(load("2026-12-21").cap).toBe(0);
+});
 it("counts planned work only once, respects reservations and holidays", () => {
   const schedule = {
     dates: { a: { date: "2026-12-21" } },

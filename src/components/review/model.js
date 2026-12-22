@@ -68,7 +68,7 @@ export function forecast(tasks, schedule, today, limit) {
   function load(d, exclude) {
     const off = holiday(d) && schedule.exceptions[d]?.minutes == null;
     const booked = items.filter((t) => t.when === d && t.id !== exclude);
-    const cap = off ? 0 : available(d, limit * 60, schedule.exceptions);
+    const cap = off ? 0 : available(d, limit * 60, schedule.exceptions, schedule.weekdays);
     return {
       d,
       booked,
