@@ -1,14 +1,11 @@
-import { createPortal } from "react-dom";
 import { Batch } from "./assistant";
 import { ProjectList, Notes, NoteEditor, NewProject } from "./library";
 import { Activity, Filters, Sorting } from "./panels";
-import { Flag } from "lucide-react";
 import {
   scheduled,
   schedule,
   DayPicker,
   LayoutChoice,
-  ModalIcon,
   Slot,
 } from "./today";
 import { CalendarCheck2 } from "lucide-react";
@@ -22,13 +19,19 @@ import AIDailyPlan from "../../components/AIDailyPlan.jsx";
 import { fetchWeather, getCachedWeather } from "../../data/weather.js";
 import "./dashboard.css";
 import "./dashboard-ux.css";
-import * as D from "@radix-ui/react-dialog";
+import { Dialog, WindowActions } from "../../design/Controls.jsx";
+import { ActionList, ChoiceList } from "../../design/Choices.jsx";
+import Button from "../../components/ui/Button.jsx";
+import {
+  DueChoice,
+  priorityOptions,
+  statusOptions,
+} from "../../components/pickers/pickers.jsx";
 import {
   ArrowUpRight,
   Check,
   ChevronUp,
   ChevronDown,
-  ChevronLeft,
   Search,
   SlidersHorizontal,
   X,
@@ -493,7 +496,7 @@ export default function Dashboard({ app }) {
               <button onClick={() => open("První kroky")}>První kroky</button>
             )}
           </footer>
-          <D.Root
+          <Dialog
             open={
               !!name &&
               (!["Stav", "Priorita", "Možnosti", "Upravit úkol"].includes(
@@ -501,35 +504,16 @@ export default function Dashboard({ app }) {
               ) ||
                 !!current)
             }
-            onOpenChange={(v) => !v && !busy && close()}
+            title={name}
+            onBack={stack.length > 1 ? back : undefined}
+            onClose={() => !busy && close()}
           >
-            {name &&
-              createPortal(
-                <DesignRoot settings={app.uiSettings} className="zd">
-                  <D.Overlay className="zd-overlay" />
-                  <D.Content
-                    className={data.classic ? "" : "freshSheet"}
-                    onEscapeKeyDown={(e) => {
-                      if (document.querySelector("[role=listbox]"))
-                        e.preventDefault();
-                    }}
-                    data-panel={name}
-                    aria-busy={busy}
-                    key={stack.length}
-                    aria-describedby={undefined}
-                  >
-                    <div className="bar head">
-                      {stack.length > 1 && (
-                        <button aria-label="Zpět" onClick={back}>
-                          <ChevronLeft />
-                        </button>
-                      )}
-                      {stack.length === 1 && <ModalIcon name={name} />}
-                      <D.Title>{name}</D.Title>
-                      <D.Close aria-label="Zavřít">
-                        <X />
-                      </D.Close>
-                    </div>
+            <div
+              className={data.classic ? "zd-window" : "zd-window freshSheet"}
+              data-panel={name}
+              aria-busy={busy}
+              key={stack.length}
+            >
                     {error && (
                       <div className="zd-alert" role="alert">
                         {error}
@@ -579,9 +563,7 @@ export default function Dashboard({ app }) {
                       />
                     )}
                     {name === "Plán dne" && (
-                      <div className="zd-dialog-body zd-plan-body">
-                        <Recommendations plan ctx={ctx} />
-                      </div>
+                      <Recommendations plan ctx={ctx} />
                     )}
                     {name === "Projekty" && <ProjectList all {...ctx} />}
                     {name === "Poznámky" && <Notes all {...ctx} />}
@@ -664,137 +646,110 @@ export default function Dashboard({ app }) {
                           <small>{duration(t.min)}</small>
                         </button>
                       ))}
-                    {(name === "Stav" || name === "Priorita") &&
-                      Object.entries(name === "Stav" ? labels : priorities).map(
-                        ([v, s]) => (
-                          <button
-                            className="option"
-                            key={v}
-                            onClick={() =>
-                              update(
-                                current,
-                                name === "Stav"
-                                  ? { status: v }
-                                  : { priority: v },
-                              )
-                            }
-                          >
-                            {name === "Stav" ? (
-                              <Dot status={v} />
-                            ) : (
-                              <Flag
-                                className={"priority " + v}
-                                fill="currentColor"
-                              />
-                            )}
-                            {s}
-                            {current[
-                              name === "Stav" ? "status" : "priority"
-                            ] === v && <Check />}
-                          </button>
-                        ),
-                      )}
+                    {name === "Stav" && (
+                      <ChoiceList
+                        label="Stav"
+                        options={statusOptions}
+                        value={current.status}
+                        onChange={(status) => update(current, { status })}
+                      />
+                    )}
+                    {name === "Priorita" && (
+                      <ChoiceList
+                        label="Priorita"
+                        options={priorityOptions}
+                        value={
+                          current.priority === "none" ? "" : current.priority
+                        }
+                        onChange={(v) =>
+                          update(current, { priority: v || "none" })
+                        }
+                      />
+                    )}
                     {name === "Možnosti" && (
                       <>
                         <p className="contextTitle">{current.title}</p>
-                        {current.status !== "done" && (
-                          <button
-                            className="option"
-                            disabled={current.locked || !data.planReady}
-                            onClick={() =>
-                              commit(
-                                tasks.map((t) =>
-                                  t.id === current.id
-                                    ? { ...t, ...schedule(!scheduled(current)) }
-                                    : t,
+                        <ActionList
+                          actions={[
+                            current.status !== "done" && {
+                              label: current.locked
+                                ? "Den zamčený v Plánu"
+                                : scheduled(current)
+                                  ? "Odebrat z mého dne"
+                                  : "Přidat do mého dne",
+                              icon: CalendarCheck2,
+                              disabled: current.locked || !data.planReady,
+                              onClick: () =>
+                                commit(
+                                  tasks.map((t) =>
+                                    t.id === current.id
+                                      ? {
+                                          ...t,
+                                          ...schedule(!scheduled(current)),
+                                        }
+                                      : t,
+                                  ),
                                 ),
-                              )
-                            }
-                          >
-                            <CalendarCheck2 />
-                            {current.locked
-                              ? "Den zamčený v Plánu"
-                              : scheduled(current)
-                                ? "Odebrat z mého dne"
-                                : "Přidat do mého dne"}
-                          </button>
-                        )}
-                        <button
-                          className="option"
-                          onClick={() => open("Upravit úkol", arg)}
-                        >
-                          <Pencil />
-                          Upravit nebo přesunout
-                        </button>
-                        <button
-                          className="option"
-                          onClick={() =>
-                            update(current, {
-                              status:
-                                current.status === "done" ? "todo" : "done",
-                            })
-                          }
-                        >
-                          <Check />
-                          {current.status === "done"
-                            ? "Znovu otevřít"
-                            : "Dokončit"}
-                        </button>
-                        <button
-                          className="option"
-                          onClick={() =>
-                            update(current, { starred: !current.starred })
-                          }
-                        >
-                          <Star />
-                          {current.starred ? "Odebrat z Top" : "Přidat do Top"}
-                        </button>
-                        {current.status !== "done" && (
-                          <button
-                            className="option"
-                            onClick={() => {
-                              patch({ focus: arg, timer: null });
-                              close();
-                            }}
-                          >
-                            <Timer />
-                            Nastavit jako hlavní
-                          </button>
-                        )}
-                        <div className="seg">
-                          {["Dnes", "Zítra", "Za týden"].map((s, i) => (
-                            <button
-                              key={s}
-                              onClick={() =>
-                                update(current, { due: day([0, 1, 7][i]) })
-                              }
-                            >
-                              {s}
-                            </button>
-                          ))}
-                        </div>
-                        <button
-                          className="option red"
-                          onClick={() => remove(arg)}
-                        >
-                          <Trash2 />
-                          Smazat úkol
-                        </button>
+                            },
+                            {
+                              label: "Upravit nebo přesunout",
+                              icon: Pencil,
+                              onClick: () => open("Upravit úkol", arg),
+                            },
+                            {
+                              label:
+                                current.status === "done"
+                                  ? "Znovu otevřít"
+                                  : "Dokončit",
+                              icon: Check,
+                              onClick: () =>
+                                update(current, {
+                                  status:
+                                    current.status === "done"
+                                      ? "todo"
+                                      : "done",
+                                }),
+                            },
+                            {
+                              label: current.starred
+                                ? "Odebrat z Top"
+                                : "Přidat do Top",
+                              icon: Star,
+                              onClick: () =>
+                                update(current, { starred: !current.starred }),
+                            },
+                            current.status !== "done" && {
+                              label: "Nastavit jako hlavní",
+                              icon: Timer,
+                              onClick: () => {
+                                patch({ focus: arg, timer: null });
+                                close();
+                              },
+                            },
+                            {
+                              label: "Smazat úkol",
+                              icon: Trash2,
+                              danger: true,
+                              onClick: () => remove(arg),
+                            },
+                          ]}
+                        />
+                        <span className="zt-group-label">Přesunout termín</span>
+                        <DueChoice
+                          value={current.due}
+                          onChange={(due) => update(current, { due })}
+                        />
                       </>
                     )}
                     {name === "Upravit úkol" && (
-                      <div className="zd-dialog-body">
-                        <Editor
-                          update={patch}
-                          back={back}
-                          data={data}
-                          save={save}
-                          t={current || arg}
-                        />
-                      </div>
+                      <Editor
+                        update={patch}
+                        data={data}
+                        save={save}
+                        t={current || arg}
+                      />
                     )}
                     {name === "Rozdělit zadání" && (
-                      <div className="zd-dialog-body zd-batch-body">
                         <Batch
                           {...ctx}
                           text={arg}
@@ -805,7 +760,6 @@ export default function Dashboard({ app }) {
                             }
                           }}
                         />
-                      </div>
                     )}
                     {name === "Řazení a skupiny" && (
                       <Sorting {...{ data, patch, back }} />
@@ -884,9 +838,9 @@ export default function Dashboard({ app }) {
                             </div>
                           ))}
                         </div>
-                        <button className="primary" onClick={close}>
-                          Hotovo
-                        </button>
+                        <WindowActions>
+                          <Button onClick={close}>Hotovo</Button>
+                        </WindowActions>
                       </>
                     )}
                     {name === "První kroky" && (
@@ -935,11 +889,8 @@ export default function Dashboard({ app }) {
                         ))}
                       </>
                     )}
-                  </D.Content>
-                </DesignRoot>,
-                document.body,
-              )}
-          </D.Root>
+            </div>
+          </Dialog>
         </div>
       </DesignRoot>
     </>

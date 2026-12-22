@@ -11,23 +11,6 @@
   --field: var(--zt-quiet);
   --subtle: var(--zt-quiet);
 }
-.zd[data-mode="dark"]
-  :is(
-    [role="dialog"] input:not([type="checkbox"], [type="range"]),
-    [role="dialog"] textarea,
-    .dropdown .dropdown-trigger,
-    .formEnd button:first-child
-  ) {
-  background: var(--field);
-  border-color: var(--line);
-}
-.zd[data-mode="dark"] [role="dialog"] .head .modalicon {
-  background: var(--field);
-}
-.zd[data-mode="dark"] [role="dialog"] .edit .draftTitle input {
-  background: transparent;
-  padding-inline: 0;
-}
 .zd[data-mode="dark"] .daily {
   background: var(--surface);
 }
@@ -41,32 +24,11 @@
   border: 0;
   padding-inline: 0;
 }
-.zd .heroSettings,
-.zd .localSearch {
+.zd .heroSettings {
   display: none;
 }
 .zd .banner h1 {
   text-wrap: balance;
-}
-.zd .datePresets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: -4px;
-}
-.zd .datePresets button {
-  min-height: 36px;
-  padding: 0 10px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--subtle);
-  color: var(--muted);
-  font-size: 12px;
-}
-.zd .datePresets button[aria-pressed="true"] {
-  border-color: var(--accent);
-  background: var(--surface);
-  color: var(--accent);
 }
 .zd .daySmart {
   display: flex;
@@ -74,7 +36,7 @@
   gap: 10px;
   padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 13px;
+  border-radius: var(--zr-2);
   background: var(--subtle);
 }
 .zd .daySmart > div {
@@ -86,10 +48,10 @@
   display: block;
 }
 .zd .daySmart b {
-  font-size: 13px;
+  font-size: var(--zf-2);
 }
 .zd .daySmart small {
-  font-size: 12px;
+  font-size: var(--zf-2);
   margin-top: 3px;
   line-height: 1.4;
 }
@@ -111,7 +73,7 @@
   color: var(--accent);
   min-height: 38px;
   padding-inline: 6px;
-  font-size: 12px;
+  font-size: var(--zf-2);
 }
 .zd .pickerTabs {
   display: flex;
@@ -119,13 +81,13 @@
   overflow: auto;
   scrollbar-width: none;
   padding: 3px;
-  border-radius: 11px;
+  border-radius: var(--zr-2);
   background: var(--subtle);
 }
 .zd .pickerTabs button {
   white-space: nowrap;
   min-height: 34px;
-  font-size: 12px;
+  font-size: var(--zf-2);
   padding-inline: 9px;
 }
 .zd .pickerTabs button[aria-pressed="true"] {
@@ -139,7 +101,7 @@
   max-height: none;
   overflow: visible;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--zr-3);
   margin: 0;
   padding: 0;
 }
@@ -156,22 +118,19 @@
   background: transparent;
 }
 .zd [data-panel="Můj den"] .dayChoices button:first-child {
-  border-radius: 13px 13px 0 0;
+  border-radius: var(--zr-2) var(--zr-2) 0 0;
 }
 .zd [data-panel="Můj den"] .dayChoices button:last-child {
-  border-radius: 0 0 13px 13px;
+  border-radius: 0 0 var(--zr-2) var(--zr-2);
   border-bottom: 0;
 }
 .zd [data-panel="Můj den"] .dayChoices button:only-child {
-  border-radius: 13px;
+  border-radius: var(--zr-2);
 }
 .zd [data-panel="Můj den"] .dayChoices button[aria-pressed="true"] {
   background: color-mix(in srgb, var(--accent) 7%, var(--surface));
 }
-.zd[data-mode="dark"]
-  [data-panel="Můj den"]
-  .dayChoices
-  button[aria-pressed="true"] {
+.zd[data-mode="dark"] [data-panel="Můj den"] .dayChoices button[aria-pressed="true"] {
   background: var(--field);
 }
 .zd .dayChoices button .pickSquare {
@@ -196,7 +155,7 @@
   display: flex;
   align-items: flex-start;
   gap: 6px;
-  font-size: 14px;
+  font-size: var(--zf-3);
   line-height: 1.35;
 }
 .zd .dayChoices button .pickCopy b i[data-status] {
@@ -208,44 +167,14 @@
 }
 .zd .dayChoices button .pickCopy small {
   display: block;
-  font-size: 12px;
+  font-size: var(--zf-2);
   line-height: 1.45;
   margin-top: 4px;
 }
 .zd .dayChoices button .pickTime {
-  font-size: 11px;
+  font-size: var(--zf-1);
   text-align: right;
   white-space: normal;
-}
-.zd [data-panel="Můj den"] .daySave {
-  position: sticky;
-  bottom: -1px;
-  z-index: 4;
-  display: grid;
-  gap: 7px;
-  padding-top: 10px;
-  background: var(--surface);
-  border-top: 1px solid var(--line);
-  box-shadow: 0 24px 0 3px var(--surface);
-}
-.zd .daySave small {
-  font-size: 11.5px;
-  text-align: center;
-}
-.zd [data-panel="Můj den"] .daySave .stick {
-  position: static;
-  box-shadow: none;
-  min-height: 42px;
-}
-.zd [role="dialog"] {
-  scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
-  overscroll-behavior: contain;
-}
-.zd [role="dialog"] .head {
-  position: sticky;
-  top: 0;
-  z-index: 5;
 }
 @media (max-width: 767px) {
   .zd .zd-tools {
@@ -262,29 +191,29 @@
     border: 1px solid #ffffff3b;
     color: white;
     background: #08222166;
-    border-radius: 11px;
+    border-radius: var(--zr-2);
     backdrop-filter: blur(12px);
   }
   .zd .heropair .banner .glass {
     inset: 12px 53px auto auto;
     min-height: 34px;
     padding: 6px 9px;
-    border-radius: 11px;
+    border-radius: var(--zr-2);
   }
   .zd .heropair .banner .glass b {
-    font-size: 16px;
+    font-size: var(--zf-4);
   }
   .zd .heropair .banner .date {
-    font-size: 11px;
+    font-size: var(--zf-1);
     padding-right: 112px;
     line-height: 1.2;
   }
   .zd .heropair .banner h1 {
     max-width: 100%;
-    font-size: 26px;
+    font-size: var(--zf-7);
   }
   .zd .heropair .banner .sky {
-    font-size: 12px;
+    font-size: var(--zf-2);
   }
   .zd .controls {
     gap: 5px;
@@ -292,12 +221,9 @@
     align-items: center;
   }
   .zd .controls h2 {
-    font-size: 21px;
+    font-size: var(--zf-6);
     margin-right: auto;
     white-space: nowrap;
-  }
-  .zd .controls .localSearch {
-    display: flex;
   }
   .zd .controls button {
     width: 38px;
@@ -310,12 +236,8 @@
   .zd .controls button span {
     display: none;
   }
-  .zd .tabscroll {
-    mask-image: none;
-    scroll-padding-inline: 6px;
-  }
   .zd .row .taskTitle b {
-    font-size: 16px;
+    font-size: var(--zf-4);
     line-height: 1.35;
     white-space: normal;
     overflow-wrap: anywhere;
@@ -357,15 +279,15 @@
     gap: 3px;
   }
   .zd .daily .dayBody > span b {
-    font-size: 16px;
+    font-size: var(--zf-4);
   }
   .zd .daily .dayBody > span small {
-    font-size: 12px;
+    font-size: var(--zf-2);
   }
   .zd .fresh .daily .load {
     display: flex;
     min-height: 20px;
-    font-size: 11px;
+    font-size: var(--zf-1);
     gap: 4px;
     flex-wrap: wrap;
     margin: 0;
@@ -385,16 +307,8 @@
   .zd .fresh .daily .dayFoot button {
     min-height: 34px;
   }
-  .zd [role="dialog"] .head button {
-    width: 40px;
-    min-height: 40px;
-    flex: none;
-  }
-  .zd [role="dialog"] .formEnd button {
-    min-height: 40px;
-  }
   .zd .daySmart small {
-    font-size: 11px;
+    font-size: var(--zf-1);
   }
   .zd [data-panel="Můj den"] .dayChoices button {
     grid-template-columns: 20px minmax(0, 1fr) 52px;
@@ -404,25 +318,19 @@
 }
 @media (max-width: 355px) {
   .zd .controls h2 {
-    font-size: 19px;
+    font-size: var(--zf-5);
   }
   .zd .heropair .banner h1 {
-    font-size: 24px;
+    font-size: var(--zf-6);
   }
   .zd .dayPickerActions button {
-    font-size: 11px;
+    font-size: var(--zf-1);
   }
 }
 .zd[data-mode="dark"] [data-panel="Můj den"] .daycard {
   background: var(--field);
 }
-.zd[data-mode="dark"]
-  :is(
-    .controls button,
-    .tabs > button,
-    .tabscroll button[aria-pressed="true"],
-    .ai .plan
-  ) {
+.zd[data-mode="dark"] :is(.controls button, .tabs > button, .tabscroll button[aria-pressed="true"], .ai .plan) {
   background: var(--soft);
   border-color: var(--line);
 }

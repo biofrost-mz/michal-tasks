@@ -82,7 +82,7 @@ try {
         window.dispatchEvent(new CustomEvent("openWeeklyCleanup")),
       );
     await open();
-    const root = page.locator(".zr");
+    const root = page.locator(".zr[data-zt-windows]");
     await root.waitFor();
     if (width === 375) {
       await root.getByText(/právem upravovat/).waitFor();
@@ -128,7 +128,7 @@ try {
       await click("Dokončit");
       await root.getByText("Revize dokončena").waitFor();
       if (width === 1440 && !legacy) {
-        await click("Zavřít revizi");
+        await click("Zavřít");
         await root.waitFor({ state: "detached" });
         await open();
         await root.getByText("Revize dokončena").waitFor();
@@ -155,7 +155,7 @@ try {
         await click("Dokončit");
         await root.getByRole("alert").waitFor();
         assert.equal(await root.locator(".stale").count(), 2);
-        await click("Zavřít revizi");
+        await click("Zavřít");
         await page.evaluate(() => (window.reject = false));
         await page.locator(".zs-space-btn").click();
         await page

@@ -10,7 +10,7 @@ const snimky = process.env.ZT_SHOTS;
 if (snimky) await mkdir(snimky, { recursive: true });
 const server = await createServer({
   server: { host: "127.0.0.1", port: 0, open: false },
-  cacheDir: "node_modules/.vite-okna",
+  cacheDir: "node_modules/.vite-okna" + (process.env.ZT_CACHE || ""),
   logLevel: "error",
   plugins: [{ name: "okna-fixture", enforce: "pre", load: id => id.split("?")[0].endsWith("/src/supabase.js") ? fixture : undefined }],
 });
@@ -46,6 +46,8 @@ const v = (page, name, exact = false) => okno(page).getByRole("button", { name, 
 const novyUkol = async page => { await page.locator(".quickadd-container").first().waitFor({ state: "attached" }); await page.evaluate(() => window.dispatchEvent(new CustomEvent("openQuickAddModal", { detail: { title: "Natřít plot u chaty" } }))); await okno(page).waitFor(); };
 const detail = async page => { await page.getByText("Odeslat nabídku", { exact: true }).first().click(); await page.locator(".td-design").first().waitFor(); };
 const zDetailu = (radek) => async page => { await detail(page); await page.locator(".td-design").getByRole("button", { name: radek }).first().click(); await okno(page).waitFor(); };
+const zPrehledu = (name, exact = typeof name === "string") => async page => { const b = page.locator(".zd-page").getByRole("button", { name, exact }).filter({ visible: true }).first(); await b.waitFor({ timeout: 20000 }); await b.click(); await okno(page).waitFor(); };
+const revize = async page => { await page.locator(".zd-page").waitFor({ timeout: 20000 }); await page.evaluate(() => window.dispatchEvent(new CustomEvent("openWeeklyCleanup"))); await okno(page).waitFor(); await okno(page).locator(".weekly").waitFor(); };
 const OKNA = {
   "novy-ukol": ["tasks", novyUkol],
   "novy-ukol-ai": ["tasks", async page => { await novyUkol(page); await v(page, "Doplnit pomocí AI").click(); await v(page, "Zrušit návrh").waitFor(); }],
@@ -65,6 +67,23 @@ const OKNA = {
   "rychly-seznam-filtry": ["quick-todos", async page => { await page.getByRole("button", { name: /^Filtr/ }).first().click(); }],
   "rychly-seznam-uprava": ["quick-todos", async page => { await page.getByRole("button", { name: /^Možnosti · / }).first().click(); await v(page, "Upravit položku").click(); }],
   "rychle-pridani": ["quick-todos", async page => { await page.getByRole("button", { name: /^(Oblíbené|Sady|Historie|Rychlé přidání)/ }).first().click(); }],
+  "rychly-seznam-prevod": ["quick-todos", async page => { await page.getByRole("button", { name: /^Možnosti · / }).first().click(); await v(page, "Převést na úkol").click(); await v(page, "Vytvořit úkol").waitFor(); }],
+  "rychly-seznam-prevod-dalsi": ["quick-todos", async page => { await page.getByRole("button", { name: /^Možnosti · / }).first().click(); await v(page, "Převést na úkol").click(); await v(page, "Další možnosti").click(); }],
+  "prehled-prizpusobit": ["dashboard", zPrehledu("Přizpůsobit přehled")],
+  "prehled-filtry": ["dashboard", zPrehledu("Všechny filtry")],
+  "prehled-razeni": ["dashboard", zPrehledu("Řazení a skupiny")],
+  "prehled-hledat": ["dashboard", zPrehledu(/^Hledat v přehledu/)],
+  "prehled-plan-dne": ["dashboard", zPrehledu("Naplánovat den")],
+  "prehled-muj-den": ["dashboard", zPrehledu("Upravit", true)],
+  "prehled-rozdelit": ["dashboard", zPrehledu("Přidat více úkolů")],
+  "prehled-rozdelit-navrh": ["dashboard", async page => { await zPrehledu("Přidat více úkolů")(page); await okno(page).getByLabel("Zadání", { exact: true }).fill("Koupit papír\nVytisknout náhledy zítra (45 min)"); await v(page, "Navrhnout úkoly").click(); await v(page, "Přidat vybrané").waitFor(); }],
+  "prehled-stav": ["dashboard", zPrehledu(/^Stav · /)],
+  "prehled-moznosti": ["dashboard", zPrehledu(/^Více · /)],
+  "prehled-upravit": ["dashboard", async page => { await zPrehledu(/^Více · /)(page); await v(page, "Upravit nebo přesunout").click(); await v(page, "Uložit úkol").waitFor(); }],
+  "prehled-prvni-kroky": ["dashboard", zPrehledu("První kroky")],
+  "prehled-novy-projekt": ["dashboard", async page => { await zPrehledu("První kroky")(page); await v(page, "Nový projekt").click(); await v(page, "Vytvořit projekt").waitFor(); }],
+  "revize": ["dashboard", revize],
+  "revize-souhrn": ["dashboard", async page => { await revize(page); await okno(page).getByRole("button", { name: /Plán|souhrn/i }).first().click(); await v(page, "Kopírovat souhrn").waitFor(); }],
   "rychly-seznam-polozka": ["quick-todos", async page => { await page.getByRole("button", { name: /^Možnosti · / }).first().click(); }],
 };
 
@@ -208,6 +227,53 @@ zkontroluj("chování výběr je stránka téhož okna a šipka vrací zpět", a
   await page.locator(".zt-dialog").waitFor({ state: "detached" });
   const ulozeno = await page.evaluate(() => window.__db.tasks.find(t => t.title === "Natřít plot u chaty"));
   assert.equal(ulozeno?.priority, "high");
+  await page.context().close();
+});
+
+// Skutečné doteky přes CDP: kratší kroky po 16 ms jako prst.
+const tahni = async (page, x, y, dy, { kroku = 12, pauza = 16 } = {}) => {
+  const cdp = await page.context().newCDPSession(page), bod = yy => [{ x, y: yy }];
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: bod(y) });
+  for (let i = 1; i <= kroku; i++) { await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: bod(y + dy * i / kroku) }); await page.waitForTimeout(pauza); }
+  await page.waitForTimeout(120); // prst se zastaví, takže nejde o švihnutí
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await page.waitForTimeout(400);
+};
+const hlavicka = async page => { const b = await okno(page).locator(".zt-heading").filter({ visible: true }).boundingBox(); return [b.x + b.width / 2, b.y + 26]; };
+zkontroluj("chování tažení za hlavičku okno zavře, krátké ho vrátí", async () => {
+  const page = await otevri("tasks");
+  await zDetailu(/^Priorita/)(page);
+  await tahni(page, ...await hlavicka(page), 45);
+  assert.equal(await page.locator(".zt-dialog").count(), 1, "krátké tažení nezavře");
+  assert.equal(await okno(page).evaluate(e => e.style.transform), "", "okno se vrátilo");
+  await tahni(page, ...await hlavicka(page), 230);
+  assert.equal(await page.locator(".zt-dialog").count(), 0, "dlouhé tažení zavře");
+  assert.deepEqual(page.chyby, []);
+  await page.context().close();
+});
+zkontroluj("chování posouvání obsahu má přednost před zavřením", async () => {
+  const page = await otevri("dashboard", { height: 640 });
+  await zPrehledu("Přizpůsobit přehled")(page);
+  const telo = okno(page).locator(".zt-body").filter({ visible: true }), b = await telo.boundingBox();
+  await telo.evaluate(e => { e.scrollTop = 260; });
+  await tahni(page, b.x + b.width / 2, b.y + 60, 200);
+  assert.equal(await page.locator(".zt-dialog").count(), 1, "odposunutý obsah se posouvá, okno zůstane");
+  assert.ok(await telo.evaluate(e => e.scrollTop) < 200, "obsah se posunul");
+  await telo.evaluate(e => { e.scrollTop = 0; });
+  await tahni(page, b.x + b.width / 2, b.y + 60, -150);
+  assert.ok(await telo.evaluate(e => e.scrollTop) > 50, "nahoru se obsah posouvá normálně");
+  await telo.evaluate(e => { e.scrollTop = 0; });
+  await tahni(page, b.x + b.width / 2, b.y + 20, 300);
+  assert.equal(await page.locator(".zt-dialog").count(), 0, "z horní hrany obsahu se okno zavře");
+  await page.context().close();
+});
+zkontroluj("chování rozepsaný úkol se tažením neztratí", async () => {
+  const page = await otevri("tasks");
+  await novyUkol(page);
+  await tahni(page, ...await hlavicka(page), 260);
+  await v(page, "Pokračovat").waitFor();
+  assert.equal(await okno(page).evaluate(e => e.style.transform), "");
+  assert.equal(await okno(page).getByLabel("Název úkolu").inputValue(), "Natřít plot u chaty");
   await page.context().close();
 });
 

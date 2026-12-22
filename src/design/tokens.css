@@ -49,10 +49,10 @@
   --zt-pad: 20px;
   --zt-control: 40px;
   --zt-target: 44px;
-  --zt-button-radius: 10px;
-  --zt-field-radius: 12px;
-  --zt-card-radius: 20px;
-  --zt-modal-radius: 24px;
+  --zt-button-radius: var(--zr-2);
+  --zt-field-radius: var(--zr-2);
+  --zt-card-radius: var(--zr-3);
+  --zt-modal-radius: var(--zr-4);
   --zt-fast: 140ms;
   --zt-enter: 220ms;
   --page-pad-x: 32px;

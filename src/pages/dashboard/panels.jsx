@@ -1,10 +1,13 @@
+import { WindowActions } from "../../design/Controls.jsx";
+import { ChoiceTiles } from "../../design/Choices.jsx";
+import Button from "../../components/ui/Button.jsx";
+import { statusOptions } from "../../components/pickers/pickers.jsx";
 import { useState } from "react";
 import {
   AlarmClock,
   CalendarCheck2,
   CalendarDays,
   Star,
-  Check,
   Flame,
   ListChecks,
   CheckCheck,
@@ -27,43 +30,35 @@ const filterIcons = {
   "Za 7 dní": ChartColumn,
   "Dnes hotovo": CheckCheck,
 };
+const stateOptions = Object.fromEntries(
+  statusOptions.map((o) => [labels[o.value], o]),
+);
 export function Filters({ view, choose, lists }) {
-  return (
-    <div className="filterLists">
-      {[
-        ["Rychlý výběr", ["Aktivní", "Dnes", "Po termínu", "Top"]],
-        ["Podle stavu", Object.values(labels)],
-        ["Dokončeno", ["Dnes hotovo", "Za 7 dní"]],
-      ].map(([heading, fields]) => (
-        <section key={heading}>
-          <h3>{heading}</h3>
-          <div>
-            {fields.map((label) => {
-              const state = Object.keys(labels).find(
-                  (k) => labels[k] === label,
-                ),
-                _Icon = filterIcons[label];
-              return (
-                <button
-                  aria-pressed={view === label}
-                  onClick={() => choose(label)}
-                  key={label}
-                >
-                  {_Icon ? (
-                    <_Icon />
-                  ) : (
-                    <i data-status={state}>{state === "done" && <Check />}</i>
-                  )}
-                  {label}
-                  <small>{lists[label].length}</small>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      ))}
-    </div>
-  );
+  return [
+    ["Rychlý výběr", ["Aktivní", "Dnes", "Po termínu", "Top"]],
+    ["Podle stavu", Object.values(labels)],
+    ["Dokončeno", ["Dnes hotovo", "Za 7 dní"]],
+  ].map(([heading, fields]) => (
+    <section className="zd-group" key={heading}>
+      <h3 className="zt-group-label">{heading}</h3>
+      <ChoiceTiles
+        label={heading}
+        value={view}
+        onChange={choose}
+        options={fields.map((label) => {
+          const _Icon = filterIcons[label];
+          const state = stateOptions[label];
+          return {
+            value: label,
+            label,
+            icon: _Icon ? <_Icon /> : state?.icon,
+            color: _Icon ? undefined : state?.color,
+            hint: lists[label].length,
+          };
+        })}
+      />
+    </section>
+  ));
 }
 const sortIcons = {
   Stav: ChartPie,
@@ -80,34 +75,28 @@ export function Sorting({ data, patch, back }) {
         ["group", "Seskupit podle", ["Stav", "Projekt", "Priorita", "Termín"]],
         ["sort", "Řadit podle", ["Výchozí", "Termín", "Priorita", "Název"]],
       ].map(([k, label, options]) => (
-        <section className="sorting" key={k}>
-          <h3>{label}</h3>
-          <div>
-            {options.map((s) => {
+        <section className="zd-group" key={k}>
+          <h3 className="zt-group-label">{label}</h3>
+          <ChoiceTiles
+            label={label}
+            value={data[k]}
+            onChange={(v) => patch({ [k]: v })}
+            options={options.map((s) => {
               const _Icon = sortIcons[s];
-              return (
-                <button
-                  key={s}
-                  onClick={() => patch({ [k]: s })}
-                  aria-pressed={data[k] === s}
-                >
-                  <_Icon />
-                  {s}
-                  <i>{data[k] === s && <Check />}</i>
-                </button>
-              );
+              return { value: s, label: s, icon: <_Icon /> };
             })}
-          </div>
+          />
         </section>
       ))}
-      <div className="formEnd">
-        <button onClick={() => patch({ group: "Stav", sort: "Výchozí" })}>
+      <WindowActions>
+        <Button
+          variant="secondary"
+          onClick={() => patch({ group: "Stav", sort: "Výchozí" })}
+        >
           Obnovit výchozí
-        </button>
-        <button className="primary" onClick={back}>
-          Hotovo
-        </button>
-      </div>
+        </Button>
+        <Button onClick={back}>Hotovo</Button>
+      </WindowActions>
     </>
   );
 }

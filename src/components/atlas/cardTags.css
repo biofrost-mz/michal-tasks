@@ -27,7 +27,7 @@
 .zt-card-tag-more {
   display: inline-block;
   max-width: 100%;
-  font-size: 12px;
+  font-size: var(--zf-2);
 }
 .zt-card-tag-more summary {
   cursor: pointer;

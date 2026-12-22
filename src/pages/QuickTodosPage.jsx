@@ -1250,7 +1250,7 @@ function QuickTodosWorkspace() {
       )}
       {quickPilot && tab === "archive" && !archived.length && <EmptyState type="todos" title="Archiv je prázdný" description="Dokončené položky najdeš tady."/>}
       {quickPilot && canEditContent && <button className="qq-shortcuts-btn" onClick={()=>setPanel("favorites")}><History size={16}/> Zkratky, historie a vlastní sady</button>}
-      {quickPilot && promoteDraft && canEditContent && <QuickPromoteDialog key={promoteDraft.id} todo={promoteDraft} projects={projects.filter(p=>!p.archived && (!p.status || p.status==="active"))} members={workspaceMembers} busy={promotingIds.has(promoteDraft.id)} onClose={()=>setPromoteDraft(null)} onPromote={handlePromoteToTask}/>}
+      {quickPilot && promoteDraft && canEditContent && <QuickPromoteDialog key={promoteDraft.id} todo={promoteDraft} tags={tags} userId={userId} projects={projects.filter(p=>!p.archived && (!p.status || p.status==="active"))} members={workspaceMembers} busy={promotingIds.has(promoteDraft.id)} onClose={()=>setPromoteDraft(null)} onPromote={handlePromoteToTask}/>}
       {quickPilot && panel && canEditContent && (
         <QuickPanel
           value={panel}

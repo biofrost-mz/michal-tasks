@@ -126,7 +126,7 @@ try {
       const checkFrame = async (label) => {
         const frame = page.getByRole("dialog",{name:label,exact:true});
         await frame.waitFor();
-        const dimensions = await frame.evaluate(dialog=>({width:dialog.clientWidth,scrollWidth:dialog.scrollWidth,overflow:getComputedStyle(dialog).overflowX,head:dialog.querySelector(".head").getBoundingClientRect().toJSON(),frame:dialog.getBoundingClientRect().toJSON(),bodyWidth:dialog.querySelector(".zd-dialog-body").clientWidth,bodyScrollWidth:dialog.querySelector(".zd-dialog-body").scrollWidth}));
+        const dimensions = await frame.evaluate(dialog=>({width:dialog.clientWidth,scrollWidth:dialog.scrollWidth,overflow:getComputedStyle(dialog).overflowX,head:dialog.querySelector(".zt-heading").getBoundingClientRect().toJSON(),frame:dialog.getBoundingClientRect().toJSON(),bodyWidth:dialog.querySelector(".zt-body").clientWidth,bodyScrollWidth:dialog.querySelector(".zt-body").scrollWidth}));
         assert(dimensions.scrollWidth<=dimensions.width+1,`${label} horizontal frame overflow`);
         assert(dimensions.bodyScrollWidth<=dimensions.bodyWidth+1,`${label} horizontal body overflow`);
         assert(dimensions.head.left>=dimensions.frame.left-1 && dimensions.head.right<=dimensions.frame.right+1,`${label} header inside frame`);

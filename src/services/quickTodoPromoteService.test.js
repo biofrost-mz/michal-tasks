@@ -99,6 +99,16 @@ describe("quickTodoPromoteService (Sprint 02B.2 / Z05)", () => {
     expect(archiveQuickTodo).toHaveBeenCalledTimes(1);
   });
 
+  it("při převodu předá i připomínku, opakování, čekání a změněné štítky", async () => {
+    const addTask = vi.fn(() => ({ id: "task-created", persistPromise: Promise.resolve({ ok: true }) }));
+    await promoteQuickTodoToTask({
+      todo: sampleTodo,
+      taskOptions: { status: "waiting", waitingFor: "Eva", remindAt: "2027-01-05T08:00:00.000Z", recurrence: "weekly", tagIds: ["tag-it"] },
+      tags, userId: "user-1", activeWorkspaceId: "ws-1", canEditContent: true, addTask, archiveQuickTodo: vi.fn(async () => ({ ok: true })),
+    });
+    expect(addTask.mock.calls[0][0]).toMatchObject({ status: "waiting", waitingFor: "Eva", remindAt: "2027-01-05T08:00:00.000Z", recurrence: "weekly", tagIds: ["tag-it"] });
+  });
+
   it("selhání vytvoření úkolu nearchivuje původní QuickTodo a zachová ho", async () => {
     const addTask = vi.fn(() => ({
       id: "task-failed",

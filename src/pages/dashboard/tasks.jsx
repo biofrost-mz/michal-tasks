@@ -1,18 +1,16 @@
 import { initialPicks } from "./model.js";
 import { Chip, allTags } from "./tags";
-import * as D from "@radix-ui/react-dialog";
-import { NewProject } from "./library";
-import { X, FolderPlus } from "lucide-react";
-import { ProjectSelect, ProjectGlyph } from "./library";
-import { Dropdown } from "./dropdown";
+import { ProjectGlyph } from "./library";
 import { ArrowUpRight, AlarmClock } from "lucide-react";
 import { scheduled, schedule } from "./today";
-import { useState, useRef, useContext } from "react";
-import { PortalHost } from "../../design/DesignRoot.jsx";
-import { Tag as TagIcon } from "lucide-react";
-import { Dialog } from "../../design/Controls.jsx";
-import { DueChoice } from "../../components/pickers/pickers.jsx";
-import TagsPickerSheet from "../../components/task-drawer/TagsPickerSheet.jsx";
+import { useId, useRef, useState } from "react";
+import { Field, IconButton, WindowActions } from "../../design/Controls.jsx";
+import Button from "../../components/ui/Button.jsx";
+import {
+  StepsField,
+  TaskFields,
+  TitleField,
+} from "../../components/tasks/TaskFields.jsx";
 import {
   Check,
   Star,
@@ -228,280 +226,101 @@ export function Quick({ ctx, quick }) {
     </form>
   );
 }
-export function Editor({ data, save, t, back, update }) {
-  const portalHost = useContext(PortalHost);
-  const [creating, show] = useState(false);
-  const [calOpen, setCalOpen] = useState(false);
-  const [tagsOpen, setTagsOpen] = useState(false);
+const editorFields = { projectId: "p", dueDate: "due", estimateMinutes: "min" };
+export function Editor({ data, save, t, update }) {
+  const formId = useId();
   const [initial] = useState(t);
   const [draft, set] = useState(t),
     [step, text] = useState("");
-  const patch = (part) => set({ ...draft, ...part });
-  function append() {
-    if (step.trim()) {
-      patch({ steps: [...draft.steps, { title: step.trim(), done: false }] });
-      text("");
-    }
-  }
-  const availableTags = allTags(data).map((item) => ({
-    id: item.name,
-    name: item.name,
-    color: item.color || "#00783D",
-  }));
+  const patch = (part) => set((old) => ({ ...old, ...part }));
+  const append = () => {
+    if (!step.trim()) return;
+    patch({ steps: [...draft.steps, { title: step.trim(), done: false }] });
+    text("");
+  };
+  // Přehled pracuje s názvy štítků, archivované nabízíme jen u úkolu, který je už má.
+  const tags = allTags(data)
+    .filter((tag) => !tag.archived || draft.tags.includes(tag.name))
+    .map((tag) => ({ ...tag, id: tag.name }));
+  const change = (key, value) => {
+    if (key === "priority") patch({ priority: value || "none" });
+    else if (key === "tagIds") patch({ tags: value });
+    else patch({ [editorFields[key] || key]: value || (key === "projectId" || key === "estimateMinutes" ? 0 : "") });
+  };
   return (
     <>
-      <D.Root open={creating} onOpenChange={show}>
-        <D.Portal container={portalHost}>
-          <D.Overlay className="zd-overlay subOverlay" />
-          <D.Content className="nestedProject" aria-describedby={undefined}>
-            <div className="bar head">
-              <span className="modalicon">
-                <FolderPlus />
-              </span>
-              <D.Title>Nový projekt</D.Title>
-              <D.Close aria-label="Zavřít">
-                <X />
-              </D.Close>
-            </div>
-            <NewProject
-              data={data}
-              patch={update}
-              back={() => show(false)}
-              onCreate={(p) => patch({ p })}
-            />
-          </D.Content>
-        </D.Portal>
-      </D.Root>
-
-      <Dialog open={calOpen} title="Termín" onClose={() => setCalOpen(false)}>
-        <DueChoice
-          value={draft.due}
-          onChange={(due) => {
-            patch({ due, remindAt: null, remind: "" });
-            setCalOpen(false);
-          }}
-        />
-      </Dialog>
-      <Dialog
-        open={tagsOpen}
-        title="Štítky"
-        subtitle={draft.title?.trim()}
-        onClose={() => setTagsOpen(false)}
-      >
-        <TagsPickerSheet
-          tags={availableTags}
-          selectedIds={draft.tags}
-          canEditContent={true}
-          onToggleTag={(tagName) => {
-            patch({
-              tags: draft.tags.includes(tagName)
-                ? draft.tags.filter((x) => x !== tagName)
-                : [...draft.tags, tagName],
-            });
-          }}
-          onCreateTag={(tagName, color) => {
-            const trimmed = tagName.trim();
-            if (!trimmed) return;
-            if (!data.tags?.some((tg) => tg.name?.toLowerCase() === trimmed.toLowerCase())) {
-              update?.({
-                tags: [...(data.tags || []), { name: trimmed, color: color || "#00783D" }],
-              });
-            }
-            if (!draft.tags.includes(trimmed)) {
-              patch({ tags: [...draft.tags, trimmed] });
-            }
-          }}
-          onDone={() => setTagsOpen(false)}
-        />
-      </Dialog>
-
       <form
-        className="edit taskEditor edModernForm"
+        id={formId}
+        className="nt-form"
         onSubmit={(e) => {
           e.preventDefault();
-          if (draft.title.trim())
-            save(
-              {
-                ...draft,
-                title: draft.title.trim(),
-                steps: step.trim()
-                  ? [...draft.steps, { title: step.trim(), done: false }]
-                  : draft.steps,
-              },
-              initial,
-            );
+          if (!draft.title.trim()) return;
+          save(
+            {
+              ...draft,
+              title: draft.title.trim(),
+              steps: step.trim()
+                ? [...draft.steps, { title: step.trim(), done: false }]
+                : draft.steps,
+            },
+            initial,
+          );
         }}
       >
-        {/* Elevated composer card (title + description) */}
-        <div className="edComposer">
-          <div className="edTitleLine">
-            <Dot status={draft.status} />
-            <input
-              aria-label="Název úkolu"
-              required
-              placeholder="Co je potřeba udělat?"
-              value={draft.title}
-              onChange={(e) => patch({ title: e.target.value })}
-            />
-          </div>
-          <textarea
-            rows="2"
-            aria-label={draft.status === "waiting" ? "Na koho nebo na co čekám" : "Popis"}
-            placeholder={
-              draft.status === "waiting"
-                ? "Na koho nebo na co čekám…"
-                : "Přidej popis nebo kontext… (volitelné)"
-            }
-            value={draft.desc || ""}
-            onChange={(e) => patch({ desc: e.target.value })}
-          />
-        </div>
-
-        <div className="pair edGrid">
-          <ProjectSelect
-            create={() => show(true)}
-            projects={data.projects.filter(
-              (p) => p.status === "active" || p.id === draft.p,
-            )}
-            value={draft.p}
-            change={(p) => patch({ p })}
-          />
-          <Dropdown
-            label="Priorita"
-            value={draft.priority}
-            change={(priority) => patch({ priority })}
-            items={Object.entries(priorities)}
-            icons={Object.keys(priorities).map((k) => () => (
-              <Flag
-                className={"priority " + k}
-                fill={k === "none" ? "none" : "currentColor"}
-              />
-            ))}
-          />
-          <Dropdown
-            label="Stav"
-            value={draft.status}
-            change={(status) => patch({ status })}
-            items={Object.entries(labels)}
-            icons={Object.keys(labels).map((status) => () => (
-              <Dot status={status} />
-            ))}
-          />
-          <div className="edField">
-            <span className="edFieldLabel">Termín</span>
-            <button
-              type="button"
-              className="edDateTrigger"
-              onClick={() => setCalOpen(true)}
-            >
-              <CalendarDays size={15} />
-              <span>{draft.due ? when(draft.due) : "Vybrat termín"}</span>
-              <ChevronDown size={14} />
-            </button>
-          </div>
-          <label className="edField">
-            <span className="edFieldLabel">Odhad (min)</span>
-            <input
-              type="number"
-              min="1"
-              max="1440"
-              required
-              value={draft.min}
-              onChange={(e) => patch({ min: e.target.value })}
-            />
-          </label>
-        </div>
-
-        <div className="edField">
-          <span className="edFieldLabel">Štítky</span>
-          <button
-            type="button"
-            className="edTagsTrigger"
-            onClick={() => setTagsOpen(true)}
-          >
-            <span className="edTagsPills">
-              {draft.tags.length ? (
-                draft.tags.map((name) => {
-                  const found = availableTags.find((tg) => tg.name === name);
-                  return (
-                    <span key={name} className="edTagPill">
-                      <span
-                        className="edTagDot"
-                        style={{ background: found?.color || "#00783D" }}
-                        aria-hidden="true"
-                      />
-                      {name}
-                    </span>
-                  );
-                })
-              ) : (
-                <span className="edTagsEmpty">
-                  <TagIcon size={14} /> Vybrat štítky…
-                </span>
-              )}
-            </span>
-            <span className="edTagsAction">Upravit</span>
-          </button>
-        </div>
-
-        <details className="extraFields">
-          <summary>
-            <ListChecks />
-            Podúkoly
-            <small>
-              {draft.steps.filter((s) => s.done).length} / {draft.steps.length}
-            </small>
-            <ChevronDown />
-          </summary>
-          {draft.steps.map((s, i) => (
-            <button
-              type="button"
-              className={"step " + (s.done ? "checked" : "")}
-              key={i}
-              onClick={() =>
-                patch({
-                  steps: draft.steps.map((v) =>
-                    v === s ? { ...s, done: !s.done } : v,
-                  ),
-                })
-              }
-            >
-              <i>{s.done && <Check />}</i>
-              {s.title}
-            </button>
-          ))}
-          <div className="bar">
-            <input
-              placeholder="Nový podúkol"
-              value={step}
-              onChange={(e) => text(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  append();
-                }
-              }}
-            />
-            <button type="button" aria-label="Přidat podúkol" onClick={append}>
-              <Plus />
-            </button>
-          </div>
-        </details>
-        {draft.remind && <small>Připomínka · {draft.remind}</small>}
-        <div className="formEnd">
-          <button type="button" onClick={back}>
-            Zrušit
-          </button>
-          {t.id && (
-            <button type="button" onClick={() => data.detail(t.id)}>
-              Celý detail
-            </button>
-          )}
-          <button className="primary" disabled={!draft.title.trim()}>
-            {t.id != null ? "Uložit úkol" : "Přidat úkol"}
-          </button>
-        </div>
+        <TitleField value={draft.title} onChange={(title) => patch({ title })} />
       </form>
+      <TaskFields
+        value={{
+          projectId: draft.p || null,
+          dueDate: draft.due,
+          priority: draft.priority === "none" ? null : draft.priority,
+          tagIds: draft.tags,
+          status: draft.status,
+          waitingFor: draft.waitingFor,
+          estimateMinutes: draft.min || null,
+        }}
+        onChange={change}
+        extra={["status", "estimateMinutes"]}
+        projects={data.projects}
+        tags={tags}
+        onCreateProject={async (name, color) => {
+          const created = await update({ newProject: { name, color, status: "active" } });
+          if (created) patch({ p: created.id });
+          return created;
+        }}
+        onCreateTag={async (name, color) => {
+          const created = await update({ newTag: { name: name.trim(), color, icon: "tag" } });
+          if (created) set((old) => ({ ...old, tags: [...old.tags, created.name] }));
+          return created;
+        }}
+      />
+      <Field label="Popis">
+        <textarea
+          className="nt-input"
+          rows={(draft.desc || "").split("\n").length > 4 ? 6 : 3}
+          placeholder="Podrobnosti k úkolu"
+          value={draft.desc || ""}
+          onChange={(e) => patch({ desc: e.target.value })}
+        />
+      </Field>
+      <StepsField
+        steps={draft.steps}
+        text={step}
+        onText={text}
+        onAdd={append}
+        onToggle={(s) => patch({ steps: draft.steps.map((v) => (v === s ? { ...s, done: !s.done } : v)) })}
+        onRemove={(s) => patch({ steps: draft.steps.filter((v) => v !== s) })}
+      />
+      <WindowActions>
+        {t.id && (
+          <Button variant="secondary" onClick={() => data.detail(t.id)}>
+            Celý detail
+          </Button>
+        )}
+        <Button type="submit" form={formId} disabled={!draft.title.trim()}>
+          {t.id != null ? "Uložit úkol" : "Přidat úkol"}
+        </Button>
+      </WindowActions>
     </>
   );
 }
@@ -707,17 +526,19 @@ export function Recommendations({ ctx, plan = false }) {
 
       {!suggestions.length && <p>Žádné otevřené úkoly.</p>}
       {plan && suggestions.length > 0 && (
-        <div className="planBottom dp-foot">
-          <div className="planActions dp-foot-tools">
-            <button disabled={!top.length} onClick={() => apply(top)}>
-              <Star />
-              <span>Top · {top.length}</span>
-            </button>
-            <button
-              className="dp-copy-btn"
+        <WindowActions>
+          <div className="planActions">
+            <Button
+              variant="secondary"
               disabled={!top.length}
-              title={copied || "Kopírovat plán"}
-              aria-label={copied || "Kopírovat plán"}
+              onClick={() => apply(top)}
+            >
+              <Star size={16} aria-hidden="true" /> Top · {top.length}
+            </Button>
+            <IconButton
+              label={copied || "Kopírovat plán"}
+              icon={Copy}
+              disabled={!top.length}
               onClick={async () => {
                 try {
                   await navigator.clipboard.writeText(
@@ -738,12 +559,9 @@ export function Recommendations({ ctx, plan = false }) {
                   set("Kopírování není dostupné");
                 }
               }}
-            >
-              <Copy />
-            </button>
+            />
           </div>
-          <button
-            className="primary dp-primary"
+          <Button
             disabled={!!additions.length && !data.planReady}
             onClick={() =>
               additions.length ? addToToday() : ctx.choose("Dnes")
@@ -752,8 +570,8 @@ export function Recommendations({ ctx, plan = false }) {
             {additions.length
               ? "Přidat na dnešek · " + additions.length
               : "Zobrazit dnešní"}
-          </button>
-        </div>
+          </Button>
+        </WindowActions>
       )}
     </>
   );

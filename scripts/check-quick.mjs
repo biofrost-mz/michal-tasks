@@ -97,12 +97,14 @@ try {
   await page.getByRole("dialog",{name:"Možnosti položky"}).getByRole("button",{name:"Převést na úkol"}).click();
   const promote=page.getByRole("dialog",{name:"Převést na úkol"});
   await promote.getByLabel("Název úkolu").waitFor();
-  await promote.getByLabel("Odhad (min)").fill("45");
-  await promote.getByRole("combobox",{name:"Projekt"}).click();
+  await promote.getByRole("button",{name:"Projekt",exact:true}).click();
   await page.getByRole("option",{name:"Studio Forma"}).click();
-  await promote.getByRole("combobox",{name:"Stav"}).click();
+  await promote.getByRole("button",{name:"Další možnosti"}).click();
+  await promote.getByRole("button",{name:"Odhad",exact:true}).click();
+  await page.getByRole("option",{name:"45 min"}).click();
+  await promote.getByRole("button",{name:"Stav",exact:true}).click();
   await page.getByRole("option",{name:"Rozpracováno"}).click();
-  await promote.getByRole("combobox",{name:"Řešitel"}).click();
+  await promote.getByRole("button",{name:"Řešitel",exact:true}).click();
   await page.getByRole("option",{name:"Eva Malá"}).click();
   await page.locator(".toast-item").first().waitFor({state:"detached"});
   await page.screenshot({path:`${dir}/promote-${width}.png`});

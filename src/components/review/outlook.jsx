@@ -1,6 +1,5 @@
 import { holiday } from "../../context/workCalendar.js";
 import { useState } from "react";
-import * as D from "@radix-ui/react-dialog";
 import {
   CalendarOff,
   AlarmClock,
@@ -8,10 +7,11 @@ import {
   ChevronRight,
   Copy,
   Check,
-  X,
   CalendarRange,
   TriangleAlert,
 } from "lucide-react";
+import { Dialog } from "../../design/Controls.jsx";
+import Button from "../ui/Button.jsx";
 
 export const segments = [
   { name: "Po termínu", icon: AlarmClock, match: (t) => t.due < 0 },
@@ -218,27 +218,26 @@ export function Report({
     }
   };
   return (
-    <D.Root
+    <Dialog
       open={open}
-      onOpenChange={(v) => {
-        if (!v) {
-          show("");
-          close();
-        }
+      title="Plán a souhrn"
+      icon={CalendarRange}
+      onClose={() => {
+        show("");
+        close();
       }}
+      footer={
+        <Button onClick={copy}>
+          {copied ? (
+            <Check size={16} aria-hidden="true" />
+          ) : (
+            <Copy size={16} aria-hidden="true" />
+          )}
+          {copied ? "Zkopírováno" : "Kopírovat souhrn"}
+        </Button>
+      }
     >
-      <>
-        <D.Overlay className="zr-overlay" />
-        <D.Content className="reviewSheet report" aria-describedby={undefined}>
-          <div className="sheetBar">
-            <D.Title>
-              <CalendarRange /> Plán a souhrn
-            </D.Title>
-            <D.Close aria-label="Zavřít">
-              <X />
-            </D.Close>
-          </div>
-          <div className="reportBody">
+          <div className="reportBody report">
             <div className="weekHead">
               <b>Příští týden</b>
               <small>
@@ -362,12 +361,6 @@ export function Report({
               />
             )}
           </div>
-          <button className="primary copyReport" onClick={copy}>
-            {copied ? <Check /> : <Copy />}
-            {copied ? "Zkopírováno" : "Kopírovat souhrn"}
-          </button>
-        </D.Content>
-      </>
-    </D.Root>
+    </Dialog>
   );
 }

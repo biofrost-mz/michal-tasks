@@ -27,7 +27,7 @@
   justify-content: center;
   min-height: 40px;
   padding: 0 12px;
-  border-radius: 12px;
+  border-radius: var(--zr-2);
   font-weight: 600;
   transition: background 0.16s;
 }
@@ -44,7 +44,7 @@
   flex: none;
 }
 .zp-ui strong {
-  font-size: 19px;
+  font-size: var(--zf-5);
   letter-spacing: -0.8px;
 }
 .zp-ui small,
@@ -57,7 +57,7 @@
   background: var(--surface);
   border: 1px solid var(--line);
   height: 42px;
-  border-radius: 24px;
+  border-radius: var(--zr-4);
   padding: 0 15px;
 }
 .zp-ui .round {
@@ -77,22 +77,22 @@
   margin: 0 auto 0 0;
 }
 .zp-ui h2 {
-  font-size: 20px;
+  font-size: var(--zf-6);
   letter-spacing: -0.8px;
   margin: 0;
 }
 .zp-ui .seg {
   padding: 4px;
   gap: 2px;
-  border-radius: 15px;
+  border-radius: var(--zr-3);
   background: light-dark(#e2e9e5, #28342e);
 }
 .zp-ui .seg button:where(:not(.zt-trigger)) {
   flex: 1;
   min-height: 35px;
-  font-size: 13px;
+  font-size: var(--zf-2);
   padding: 0 13px;
-  border-radius: 11px;
+  border-radius: var(--zr-2);
 }
 .zp-ui .seg button:where(:not(.zt-trigger))[aria-pressed="true"] {
   color: var(--fg);
@@ -144,13 +144,13 @@
 .zp-ui .inbox .bar button:where(:not(.zt-trigger)) {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--zr-3);
 }
 .zp-ui .arrows button:where(:not(.zt-trigger)) {
   padding: 0 9px;
 }
 .zp-ui .capacity {
-  font-size: 13px;
+  font-size: var(--zf-2);
   min-height: 42px;
 }
 .zp-ui .ring {
@@ -173,7 +173,7 @@
 }
 .zp-ui em {
   background: #ff485415;
-  border-radius: 7px;
+  border-radius: var(--zr-1);
   padding: 3px 6px;
   font-style: normal;
 }
@@ -182,7 +182,7 @@
 .zp-ui .inbox {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 21px;
+  border-radius: var(--zr-3);
   overflow: auto;
   box-shadow: 0 3px 10px #0e381407;
 }
@@ -220,7 +220,7 @@
 .zp-ui .badge {
   width: 33px;
   height: 33px;
-  border-radius: 11px;
+  border-radius: var(--zr-2);
   justify-content: center;
   flex: none;
   color: color-mix(in srgb, var(--h) 82%, var(--fg));
@@ -244,8 +244,8 @@
 }
 .zp-ui .day span b {
   margin-left: auto;
-  font-size: 16px;
-  border-radius: 10px;
+  font-size: var(--zf-4);
+  border-radius: var(--zr-2);
   height: 30px;
   min-width: 30px;
   display: grid;
@@ -262,7 +262,7 @@
   background: color-mix(in srgb, var(--accent) 5%, var(--surface));
 }
 .zp-ui .meter {
-  font-size: 11px;
+  font-size: var(--zf-1);
   color: var(--muted);
   font-weight: 500;
   text-transform: none;
@@ -330,7 +330,7 @@
 .zp-ui .block span {
   align-items: flex-start;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--zf-2);
   letter-spacing: -0.25px;
 }
 .zp-ui .block b {
@@ -385,9 +385,9 @@
 }
 .zp-ui .bar h2 small {
   background: var(--soft);
-  border-radius: 7px;
+  border-radius: var(--zr-1);
   padding: 3px 7px;
-  font-size: 13px;
+  font-size: var(--zf-2);
 }
 .zp-ui .inbox .bar button:where(:not(.zt-trigger)):first-of-type {
   background: color-mix(in srgb, var(--accent) 9%, var(--surface));
@@ -405,10 +405,10 @@
   width: 100%;
 }
 .zp-ui .wide span {
-  font-size: 14px;
+  font-size: var(--zf-3);
 }
 .zp-ui .wide small {
-  font-size: 12px;
+  font-size: var(--zf-2);
 }
 .zp-ui .target {
   outline: 2px solid var(--accent);
@@ -460,10 +460,10 @@
   background: var(--soft);
   border: 1px solid var(--line);
   padding: 10px;
-  border-radius: 12px;
+  border-radius: var(--zr-2);
   width: 100%;
   min-width: 0;
-  font-size: 16px;
+  font-size: var(--zf-4);
   accent-color: var(--accent);
 }
 .zp-ui .pair {
@@ -486,7 +486,7 @@
 }
 .zp-ui p {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--zf-2);
 }
 @container (max-width: 980px) {
   .zp-ui .tray {
@@ -506,7 +506,7 @@
     gap: 8px;
   }
   .zp-ui h1 {
-    font-size: 31px;
+    font-size: var(--zf-7);
   }
   .zp-ui .create {
     font-size: 0;
@@ -515,12 +515,12 @@
     padding: 0;
   }
   .zp-ui .seg button:where(:not(.zt-trigger)) {
-    font-size: 12px;
+    font-size: var(--zf-2);
     padding: 0 8px;
     gap: 5px;
   }
   .zp-ui .toolbar h2 {
-    font-size: 16px;
+    font-size: var(--zf-4);
     letter-spacing: -0.5px;
   }
   .zp-ui .arrows button:where(:not(.zt-trigger)) {
@@ -532,7 +532,7 @@
   .zp-ui .capacity {
     margin-left: 0;
     padding: 0 7px;
-    font-size: 12px;
+    font-size: var(--zf-2);
     gap: 4px;
   }
   .zp-ui .ring {
@@ -544,7 +544,7 @@
   }
   .zp-ui .project,
   .zp-ui .corner {
-    font-size: 12px;
+    font-size: var(--zf-2);
     padding: 7px;
   }
   .zp-ui .badge {
@@ -557,10 +557,10 @@
     padding: 12px;
   }
   .zp-ui .inbox h2 {
-    font-size: 16px;
+    font-size: var(--zf-4);
   }
   .zp-ui .inbox .bar button:where(:not(.zt-trigger)) {
-    font-size: 12px;
+    font-size: var(--zf-2);
     padding: 0 7px;
   }
 }
@@ -574,7 +574,7 @@
     padding: 0 5px;
   }
   .zp-ui .toolbar h2 {
-    font-size: 14px;
+    font-size: var(--zf-3);
   }
   .zp-ui .toolbar {
     gap: 6px;
@@ -638,7 +638,7 @@
     padding: 0 6px;
   }
   .zp-ui .toolbar h2 {
-    font-size: 13px;
+    font-size: var(--zf-2);
   }
 }
 
@@ -656,7 +656,7 @@
 .zp-ui .warning,
 .zp-ui .day-summary,
 .zp-ui .ok {
-  border-radius: 16px;
+  border-radius: var(--zr-3);
   background: color-mix(in srgb, #ffa52b 9%, var(--surface));
   padding: 8px 12px 8px 17px;
   border: 1px solid #ee9d2a44;
@@ -672,7 +672,7 @@
   margin-left: auto;
   background: var(--surface);
   border: 1px solid var(--line);
-  font-size: 13px;
+  font-size: var(--zf-2);
   white-space: nowrap;
   min-height: 36px;
 }
@@ -686,7 +686,7 @@
   flex-wrap: wrap;
 }
 .zp-ui .day-summary strong {
-  font-size: 16px;
+  font-size: var(--zf-4);
   letter-spacing: -0.3px;
 }
 .zp-ui .daylink {
@@ -717,20 +717,20 @@
 }
 .zp-ui .proposal span:last-child {
   margin-left: auto;
-  font-size: 13px;
+  font-size: var(--zf-2);
   white-space: nowrap;
 }
 .zp-ui .tick {
   border: 1px solid var(--line);
   background: var(--surface);
-  border-radius: 7px;
+  border-radius: var(--zr-1);
   min-width: 21px;
   height: 21px;
   justify-content: center;
 }
 @container (max-width: 600px) {
   .zp-ui .warning {
-    font-size: 12px;
+    font-size: var(--zf-2);
     padding: 7px 10px;
   }
   .zp-ui .warning > svg {
@@ -738,7 +738,7 @@
   }
   .zp-ui .warning button:where(:not(.zt-trigger)) {
     padding: 0 7px;
-    font-size: 12px;
+    font-size: var(--zf-2);
   }
   .zp-ui .proposal {
     flex-wrap: wrap;
@@ -750,11 +750,11 @@
     gap: 4px;
   }
   .zp-ui .daytitle .daylink {
-    font-size: 13px;
+    font-size: var(--zf-2);
   }
   .zp-ui .usage {
     padding-inline: 0;
-    font-size: 12px;
+    font-size: var(--zf-2);
   }
   .zp-ui .usage .meter {
     margin-left: 2px;
@@ -769,7 +769,7 @@
 }
 .zp-ui .comparison div {
   background: var(--soft);
-  border-radius: 11px;
+  border-radius: var(--zr-2);
   padding: 10px 12px;
   color: var(--muted);
 }
@@ -808,7 +808,7 @@
   --accent: var(--zt-action);
   --bg: var(--zt-canvas);
   --red: var(--zt-danger);
-  font: 500 14px/1.4 var(--zt-font);
+  font: 500 var(--zf-3)/1.4 var(--zt-font);
   color: var(--fg);
 }
 .zp-ui [hidden] {
@@ -844,7 +844,7 @@
   flex-wrap: wrap;
 }
 .zp-ui .block {
-  border-radius: 12px;
+  border-radius: var(--zr-2);
 }
 .zp-ui .block .td-status-glyph {
   width: 17px;
@@ -879,7 +879,7 @@
   text-align: left;
 }
 .zp-ui .usage b {
-  font-size: 13px;
+  font-size: var(--zf-2);
 }
 .zp-ui .zp-toast {
   position: fixed;
@@ -890,13 +890,13 @@
   left: 50%;
   transform: translateX(-50%);
   z-index: 15;
-  border-radius: 16px;
+  border-radius: var(--zr-3);
   box-shadow: 0 6px 26px #0002;
   background: var(--fg);
   color: var(--surface);
   padding: 6px 8px 6px 14px;
   white-space: nowrap;
-  font-size: 13px;
+  font-size: var(--zf-2);
 }
 .zp-ui .zp-toast button {
   background: #8883;
@@ -907,7 +907,7 @@
   justify-content: start;
   padding: 7px 10px;
   background: var(--soft);
-  font-size: 13px;
+  font-size: var(--zf-2);
 }
 .zp-ui .deadlines span {
   white-space: nowrap;
@@ -930,7 +930,7 @@
     display: none;
   }
   .zp-ui .heading h1 {
-    font-size: 25px;
+    font-size: var(--zf-7);
     letter-spacing: -0.9px;
   }
   .zp-ui .heading .seg button {
@@ -947,7 +947,7 @@
     gap: 5px;
   }
   .zp-ui .toolbar h2 {
-    font-size: 14px;
+    font-size: var(--zf-3);
   }
   .zp-ui .toolbar .arrows button {
     padding: 0 4px;
@@ -980,7 +980,7 @@
 @container (max-width:375px) {
   .zp-ui .heading .seg button {
     padding: 0 5px;
-    font-size: 11px;
+    font-size: var(--zf-1);
   }
   .zp-ui .toolbar .capacity em {
     display: none;
@@ -989,7 +989,7 @@
     gap: 0;
   }
   .zp-ui .heading h1 {
-    font-size: 22px;
+    font-size: var(--zf-6);
   }
   .zp-ui .toolbar .seg button {
     padding: 0 5px;
@@ -998,7 +998,7 @@
     width: 15px;
   }
   .zp-ui .inbox h2 {
-    font-size: 14px;
+    font-size: var(--zf-3);
   }
   .zp-ui .inbox {
     padding: 9px;

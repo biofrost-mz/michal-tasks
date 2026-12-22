@@ -3,6 +3,17 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "2.15.0",
+    date: "2026-12-22",
+    title: "Jednotné stránky",
+    items: [
+      "Okno na telefonu zavřeš tažením dolů. Posouvání obsahu má přednost a rozepsaný úkol se neztratí.",
+      "Okna Přehledu a týdenní revize mají stejný tvar, záhlaví, tlačítka i materiál jako zbytek aplikace.",
+      "Upravit úkol a Převést na úkol mají stejnou mřížku jako Nový úkol. Při převodu z Rychlého seznamu jde nastavit i připomínka, opakování, štítky a na koho čekáš.",
+      "Písmo a zaoblení jsou na všech stránkách ze stejné krátké řady, drobné popisky jsou o trochu větší.",
+    ],
+  },
+  {
     version: "2.14.0",
     date: "2026-12-22",
     title: "Jednotná okna",

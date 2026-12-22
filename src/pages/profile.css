@@ -11,7 +11,7 @@
   }
   & h2,
   & h3 {
-    font: 700 27px/1.12 var(--zt-font);
+    font: 700 var(--zf-7)/1.12 var(--zt-font);
     letter-spacing: -0.05em;
   }
   & strong,
@@ -23,7 +23,7 @@
     color: var(--zt-muted);
   }
   & small {
-    font-size: 12px;
+    font-size: var(--zf-2);
   }
   & svg.lucide {
     width: 17px;
@@ -50,7 +50,7 @@
     align-items: start;
     background: var(--zt-canvas);
     border: 1px solid var(--zt-line);
-    border-radius: 24px;
+    border-radius: var(--zr-4);
     padding: clamp(14px, 2.4cqi, 23px);
   }
   & .pf-layout > * {
@@ -116,7 +116,7 @@
     padding: 9px 11px;
     border: 1px solid var(--zt-line);
     background: var(--zt-panel);
-    border-radius: 17px;
+    border-radius: var(--zr-3);
     box-shadow: 0 6px 26px #051e181a;
   }
   & .pf-actions .pf-quick {
@@ -177,7 +177,7 @@
     border: none;
     padding: 0;
     position: relative;
-    font-size: 13px;
+    font-size: var(--zf-2);
     font-weight: 600;
     min-width: 0;
   }
@@ -208,7 +208,7 @@
   & .pf-themes button {
     width: 100%;
     aspect-ratio: 1.34;
-    border-radius: 11px;
+    border-radius: var(--zr-2);
     overflow: hidden;
   }
   & .art {
@@ -242,7 +242,7 @@
     width: 100%;
     gap: 11px;
     color: var(--zt-text);
-    font-size: 14px;
+    font-size: var(--zf-3);
   }
   & .pf-row + .pf-row,
   & .pf-availability .pf-row {
@@ -254,7 +254,7 @@
   & .pf-row span:first-child {
     width: 36px;
     height: 36px;
-    border-radius: 12px;
+    border-radius: var(--zr-2);
     display: grid;
     place-items: center;
     flex: none;
@@ -283,7 +283,7 @@
   & .pf-statuses button {
     min-height: 44px;
     background: var(--zt-quiet);
-    border-radius: 11px;
+    border-radius: var(--zr-2);
     color: var(--zt-muted);
     border: 1px solid transparent;
   }
@@ -305,7 +305,7 @@
     align-items: center;
     gap: 8px;
     padding: 6px 10px;
-    font-size: 13px;
+    font-size: var(--zf-2);
     --tone: var(--zt-action);
   }
   & [data-status="1"] {
@@ -355,7 +355,7 @@
   }
   & .pf-banner b {
     white-space: nowrap;
-    font-size: 12px;
+    font-size: var(--zf-2);
     gap: 5px;
   }
   & .pf-bio,
@@ -373,9 +373,9 @@
   & .pf-role {
     color: var(--zt-warning);
     background: color-mix(in srgb, currentColor 10%, transparent);
-    font-size: 12px;
+    font-size: var(--zf-2);
     padding: 5px 9px;
-    border-radius: 9px;
+    border-radius: var(--zr-1);
     text-transform: capitalize;
     gap: 5px;
   }
@@ -385,7 +385,7 @@
   }
   & .pf-card .pf-status {
     margin-top: 14px;
-    border-radius: 9px;
+    border-radius: var(--zr-1);
     background: color-mix(in srgb, var(--tone) 10%, transparent);
     color: var(--tone);
     font-weight: 600;
@@ -396,7 +396,7 @@
     padding-top: 15px;
     display: grid;
     gap: 10px;
-    font-size: 13px;
+    font-size: var(--zf-2);
   }
   & .pf-contact svg,
   & .pf-task svg.lucide {
@@ -458,7 +458,7 @@ body:has(.pf-root :is(.zt-dialog, .zt-options)) .mobile-nav-bar {
     }
     & h2,
     & h3 {
-      font-size: 24px;
+      font-size: var(--zf-6);
     }
     & .pf-banner {
       height: clamp(110px, 29cqi, 155px);
@@ -469,7 +469,7 @@ body:has(.pf-root :is(.zt-dialog, .zt-options)) .mobile-nav-bar {
     & .pf-bio :is(.face, .pf-initials) {
       width: 72px !important;
       height: 72px !important;
-      font-size: 24px !important;
+      font-size: var(--zf-6) !important;
     }
     & .pf-card .pf-status {
       margin-top: 10px;
@@ -481,7 +481,7 @@ body:has(.pf-root :is(.zt-dialog, .zt-options)) .mobile-nav-bar {
       gap: 14px;
     }
     & .pf-status {
-      font-size: 12px;
+      font-size: var(--zf-2);
       gap: 6px;
       padding: 5px 7px;
     }
@@ -513,7 +513,7 @@ body:has(.pf-root :is(.zt-dialog, .zt-options)) .mobile-nav-bar {
     & .pf-actions .btn {
       padding: 6px 9px;
       min-height: 43px;
-      font-size: 13px;
+      font-size: var(--zf-2);
     }
   }
 }

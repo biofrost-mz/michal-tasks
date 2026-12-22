@@ -1,35 +1,17 @@
+import { WindowActions } from "../../design/Controls.jsx";
+import Button from "../../components/ui/Button.jsx";
 import { useState } from "react";
 import {
   ArrowUpRight,
   CalendarCheck2,
-  Clock3,
-  Plus,
   ChevronRight,
   ChevronDown,
   AlarmClock,
   ChartColumn,
-  SlidersHorizontal as FiltersIcon,
-  FolderPlus,
-  FilePenLine,
   Check,
-  Sun,
-  Activity,
-  Search,
-  SlidersHorizontal,
   Sparkles,
-  Star,
-  Timer,
-  CalendarDays,
-  StickyNote,
-  ListChecks,
-  Layers,
-  Settings2,
-  Pencil,
-  Ellipsis,
-  Flag,
   LayoutDashboard,
   AlignJustify,
-  ArrowDownUp,
 } from "lucide-react";
 import {
   day,
@@ -360,10 +342,9 @@ export function DayPicker({ ctx }) {
         ))}
         {!matches.length && <p>Žádné úkoly.</p>}
       </div>
-      <div className="daySave">
-        <small>Termíny odevzdání zůstávají stejné.</small>
-        <button
-          className="primary stick"
+      <small>Termíny odevzdání zůstávají stejné.</small>
+      <WindowActions>
+        <Button
           onClick={() =>
             commit(
               data.tasks.map((t) =>
@@ -377,8 +358,8 @@ export function DayPicker({ ctx }) {
           }
         >
           Uložit výběr · {ids.length}
-        </button>
-      </div>
+        </Button>
+      </WindowActions>
     </>
   );
 }
@@ -396,41 +377,6 @@ export function LayoutChoice({ data, patch }) {
         </button>
       ))}
     </div>
-  );
-}
-export function ModalIcon({ name }) {
-  const Icon =
-    {
-      "Můj den": CalendarCheck2,
-      "Všechny filtry": FiltersIcon,
-      "Nová poznámka": FilePenLine,
-      "Dnešní den": Sun,
-      Aktivita: Activity,
-      Hledat: Search,
-      "Přizpůsobit přehled": SlidersHorizontal,
-      "Plán dne": Sparkles,
-      "Hlavní úkol": Star,
-      "Mám chvíli": Clock3,
-      Soustředění: Timer,
-      "Délka soustředění": Timer,
-      Projekty: Layers,
-      Projekt: Layers,
-      "Nový projekt": FolderPlus,
-      Poznámky: StickyNote,
-      Poznámka: StickyNote,
-      "Řazení a skupiny": ArrowDownUp,
-      "Nový úkol": Plus,
-      "Upravit úkol": Pencil,
-      Možnosti: Ellipsis,
-      Priorita: Flag,
-      Stav: ListChecks,
-      "Rozdělit zadání": Sparkles,
-      "První kroky": Settings2,
-    }[name] || CalendarDays;
-  return (
-    <span className="modalicon">
-      <Icon />
-    </span>
   );
 }
 export function Slot({ time, budget, count }) {

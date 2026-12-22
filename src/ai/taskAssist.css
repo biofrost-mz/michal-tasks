@@ -1,33 +1,33 @@
 /* AI pomocník v detailu úkolu (etapa 9). Tokeny --zt-* se záložními hodnotami pro starý detail. */
 .ta-root { display: grid; gap: 10px; }
 .ta-toggle { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 0; border: 0; background: none;
-  color: var(--zt-text, var(--text)); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; text-align: left; }
+  color: var(--zt-text, var(--text)); font: inherit; font-size: var(--zf-4); font-weight: 600; cursor: pointer; text-align: left; }
 .ta-toggle > svg:first-child { color: var(--zt-action, var(--accent)); }
 .ta-toggle span { flex: 1; }
 .ta-chevron { color: var(--zt-muted, var(--text-3)); transition: transform .15s; }
 .ta-toggle[aria-expanded="true"] .ta-chevron { transform: rotate(180deg); }
 .ta-body { display: grid; gap: 12px; }
 .ta-actions { display: flex; flex-wrap: wrap; gap: 6px; }
-.ta-status, .ta-model { margin: 0; font-size: 13px; color: var(--zt-muted, var(--text-3)); }
-.ta-model { font-size: 12px; text-align: right; }
-.ta-proposal { display: grid; gap: 10px; padding: 14px; border-radius: 14px; border: 1px solid var(--zt-line, var(--border-soft));
+.ta-status, .ta-model { margin: 0; font-size: var(--zf-2); color: var(--zt-muted, var(--text-3)); }
+.ta-model { font-size: var(--zf-2); text-align: right; }
+.ta-proposal { display: grid; gap: 10px; padding: 14px; border-radius: var(--zr-3); border: 1px solid var(--zt-line, var(--border-soft));
   background: var(--zt-quiet, var(--bg-2)); }
-.ta-h { margin: 0; font-size: 13px; font-weight: 600; color: var(--zt-muted, var(--text-3)); }
+.ta-h { margin: 0; font-size: var(--zf-2); font-weight: 600; color: var(--zt-muted, var(--text-3)); }
 .ta-list { display: grid; margin: 0; }
 .ta-row { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 10px; padding: 8px 0; border-top: 1px solid var(--zt-line, var(--border)); }
 .ta-row:first-child { border-top: 0; padding-top: 0; }
-.ta-row dt { font-size: 13px; color: var(--zt-muted, var(--text-3)); }
-.ta-row dd { margin: 0; min-width: 0; font-size: 14px; color: var(--zt-text, var(--text)); overflow-wrap: anywhere; }
-.ta-none { color: var(--zt-muted, var(--text-3)); font-size: 13px; }
+.ta-row dt { font-size: var(--zf-2); color: var(--zt-muted, var(--text-3)); }
+.ta-row dd { margin: 0; min-width: 0; font-size: var(--zf-3); color: var(--zt-text, var(--text)); overflow-wrap: anywhere; }
+.ta-none { color: var(--zt-muted, var(--text-3)); font-size: var(--zf-2); }
 .ta-chips { display: inline-flex; flex-wrap: wrap; gap: 6px; }
-.ta-chip { padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 550;
+.ta-chip { padding: 3px 9px; border-radius: var(--zr-full); font-size: var(--zf-2); font-weight: 550;
   background: color-mix(in srgb, var(--zt-action, var(--accent)) 12%, transparent); color: var(--zt-text, var(--text)); }
 .ta-chip[data-new] { background: transparent; border: 1px dashed color-mix(in srgb, var(--zt-muted, #888) 60%, transparent); }
-.ta-steps { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; }
-.ta-priority { margin: 0; font-size: 14px; }
+.ta-steps { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: var(--zf-3); }
+.ta-priority { margin: 0; font-size: var(--zf-3); }
 .ta-priority[data-priority="high"] strong { color: var(--zt-danger, var(--red)); }
 .ta-priority[data-priority="medium"] strong { color: var(--zt-warning, var(--orange)); }
-.ta-md { font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.ta-md { font-size: var(--zf-3); line-height: 1.5; overflow-wrap: anywhere; }
 .ta-md > :first-child { margin-top: 0; } .ta-md > :last-child { margin-bottom: 0; }
 .ta-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
 @media (max-width: 767px) { .ta-row { grid-template-columns: 1fr; gap: 2px; } }

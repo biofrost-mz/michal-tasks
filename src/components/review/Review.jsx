@@ -1,6 +1,5 @@
 import { duplicateSteps } from "./model.js";
 import { useState, useEffect } from "react";
-import * as D from "@radix-ui/react-dialog";
 import {
   Layers,
   CalendarCheck2,
@@ -21,6 +20,7 @@ import {
   Hourglass,
   History,
   X,
+  ListChecks,
   Plus,
   CalendarClock,
   CircleCheck,
@@ -29,6 +29,7 @@ import {
 import { Art, ProjectIcon } from "../../pages/projects/ProjectArt.jsx";
 import { theme } from "../../pages/projects/projectTheme.js";
 import { DesignRoot } from "../../design/DesignRoot.jsx";
+import { Dialog } from "../../design/Controls.jsx";
 import { useReview } from "./useReview.js";
 import "./review.css";
 import { Insights, PickDay, Report, segments, duration } from "./outlook";
@@ -72,29 +73,18 @@ function verdict(d) {
 }
 export default function Review({ app, onClose }) {
   return (
-    <D.Root
-      open
-      onOpenChange={(v) => {
-        if (!v) onClose();
-      }}
-    >
-      <D.Portal>
-        <D.Overlay className="zr-backdrop" />
-        <D.Content className="zr-window" aria-describedby={undefined}>
-          <DesignRoot settings={app.uiSettings} className="zr">
-            <div className="zr-head">
-              <D.Title>
-                <Layers />{" "}
-                <span>
-                  {app.workspaces.find((w) => w.id === app.activeWorkspaceId)
-                    ?.name || "Pracovní prostor"}
-                </span>
-                <span className="sr">Týdenní revize</span>
-              </D.Title>
-              <D.Close aria-label="Zavřít revizi">
-                <X />
-              </D.Close>
-            </div>
+    <DesignRoot settings={app.uiSettings} className="zr">
+      <Dialog
+        open
+        title="Revize"
+        icon={Layers}
+        subtitle={
+          app.workspaces.find((w) => w.id === app.activeWorkspaceId)?.name ||
+          "Pracovní prostor"
+        }
+        className="zr-window"
+        onClose={onClose}
+      >
             {!app.loaded ? (
               <PageLoading label="Načítám úkoly…" />
             ) : !app.canEditContent ? (
@@ -102,10 +92,8 @@ export default function Review({ app, onClose }) {
             ) : (
               <Weekly app={app} />
             )}
-          </DesignRoot>
-        </D.Content>
-      </D.Portal>
-    </D.Root>
+      </Dialog>
+    </DesignRoot>
   );
 }
 function Decision({
@@ -627,49 +615,40 @@ function Weekly({ app }) {
         </div>
         {detail && !sheet && <div className="sideDecision">{detail}</div>}
       </div>
-      <D.Root
+      <Dialog
         open={sheet && !!t}
-        onOpenChange={(v) => {
-          open(v);
-          if (!v) walk(false);
+        title={
+          walking
+            ? "K revizi · " + filtered.length
+            : history
+              ? "Historie"
+              : "Týdenní revize"
+        }
+        icon={history ? History : ListChecks}
+        onClose={() => {
+          open(false);
+          walk(false);
         }}
       >
-        <>
-          <D.Overlay className="zr-overlay" />
-          <D.Content className="reviewSheet" aria-describedby={undefined}>
-            <div className="sheetBar">
-              <D.Title>
-                {walking
-                  ? "K revizi · " + filtered.length
-                  : history
-                    ? "Historie"
-                    : "Týdenní revize"}
-              </D.Title>
-              <D.Close aria-label="Zavřít">
-                <X />
-              </D.Close>
-            </div>
-            {walking && (
-              <progress
-                className="walkProgress"
-                aria-label="Průběh revize"
-                value={
-                  all.filter(
-                    (x) => filter === null || segments[filter].match(x),
-                  ).length - filtered.length
-                }
-                max={
-                  all.filter(
-                    (x) => filter === null || segments[filter].match(x),
-                  ).length
-                }
-              />
-            )}
-            {error && <p role="alert">{error}</p>}
-            {detail}
-          </D.Content>
-        </>
-      </D.Root>
+        <div className="reviewSheet">
+          {walking && (
+            <progress
+              className="walkProgress"
+              aria-label="Průběh revize"
+              value={
+                all.filter((x) => filter === null || segments[filter].match(x))
+                  .length - filtered.length
+              }
+              max={
+                all.filter((x) => filter === null || segments[filter].match(x))
+                  .length
+              }
+            />
+          )}
+          {error && <p role="alert">{error}</p>}
+          {detail}
+        </div>
+      </Dialog>
     </fieldset>
   );
 }

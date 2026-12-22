@@ -8,7 +8,11 @@ import { Check, ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { PortalHost, WindowPages, useWindowHost } from "./DesignRoot.jsx";
 import { ChoiceList } from "./Choices.jsx";
 import { windowIcons } from "./windowIcons.js";
+import { useSheetDrag } from "./sheetDrag.js";
 import Button from "../components/ui/Button.jsx";
+
+// Patička právě zobrazené stránky okna, viz WindowActions.
+const WindowFoot = createContext(null);
 
 export function IconButton({ label, icon, ...props }) {
   const Icon = icon;
@@ -208,6 +212,14 @@ function MenuSelect({
   );
 }
 
+/**
+ * Tlačítka formuláře do pevné patičky okna. Když je potomek <form>, odeslání zařídí atribut form.
+ */
+export function WindowActions({ children }) {
+  const foot = useContext(WindowFoot);
+  return foot && createPortal(children, foot);
+}
+
 function WindowHeading({ title, titleId, subtitle, icon, onBack, heading }) {
   const Icon = icon || windowIcons[title];
   const Title = heading;
@@ -249,6 +261,7 @@ function WindowPage({ onClose, title, subtitle, description, icon, className = "
   const { add, slot } = pages;
   const shown = Boolean(slot) && pages.top === id;
   const focused = useRef(false);
+  const [foot, setFoot] = useState(null);
   useLayoutEffect(() => {
     const opener = document.activeElement;
     const remove = add({ id, close: () => latest.current() });
@@ -272,9 +285,9 @@ function WindowPage({ onClose, title, subtitle, description, icon, className = "
       <WindowHeading title={title} titleId={id} subtitle={subtitle} icon={icon} onBack={onClose} heading="h2" />
       <div className="zt-body">
         {description && <p>{description}</p>}
-        {children}
+        <WindowFoot.Provider value={foot}>{children}</WindowFoot.Provider>
       </div>
-      {footer && <div className="zt-actions">{footer}</div>}
+      {footer ? <div className="zt-actions">{footer}</div> : <div className="zt-actions" ref={setFoot} />}
     </section>,
     slot,
   );
@@ -319,9 +332,11 @@ function Window({
   const body = useRef(null);
   const scroll = useRef(0);
   const [content, setContent] = useState(null);
+  const [foot, setFoot] = useState(null);
   const [slot, setSlot] = useState(null);
   const [stack, setStack] = useState([]);
   useKeyboardInset(content);
+  useSheetDrag(content, useSyncExternalStore(watchPhone, isPhone, () => false), onClose);
   const add = useCallback((page) => {
     if (body.current && !body.current.closest("[hidden]")) scroll.current = body.current.scrollTop;
     setStack((list) => [...list, page]);
@@ -332,6 +347,9 @@ function Window({
   useLayoutEffect(() => {
     if (!covered && body.current) body.current.scrollTop = scroll.current;
   }, [covered]);
+  useLayoutEffect(() => {
+    if (body.current) body.current.scrollTop = 0;
+  }, [title]);
   const pages = useMemo(() => ({ slot, add, top: top?.id }), [slot, add, top?.id]);
   const back = top ? top.close : onBack;
   return (
@@ -383,9 +401,9 @@ function Window({
                   {description && (
                     <Modal.Description>{description}</Modal.Description>
                   )}
-                  {children}
+                  <WindowFoot.Provider value={foot}>{children}</WindowFoot.Provider>
                 </div>
-                {footer && <div className="zt-actions">{footer}</div>}
+                {footer ? <div className="zt-actions">{footer}</div> : <div className="zt-actions" ref={setFoot} />}
               </div>
             </WindowPages.Provider>
             <div className="zt-pages" ref={setSlot} />

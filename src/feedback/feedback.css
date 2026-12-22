@@ -10,10 +10,10 @@
 }
 .fb-root .fb-toast { pointer-events: auto; animation: fb-in var(--zt-enter, 220ms) ease-out both; }
 .fb-root .fb-toast .zt-notice {
-  background: var(--zt-panel); border-radius: 16px; box-shadow: 0 10px 40px rgba(8, 10, 18, 0.28); padding: 12px 14px;
+  background: var(--zt-panel); border-radius: var(--zr-3); box-shadow: 0 10px 40px rgba(8, 10, 18, 0.28); padding: 12px 14px;
 }
 .fb-root .fb-toast .zt-notice > svg { width: 20px; height: 20px; flex: none; color: var(--tone); stroke-width: 1.75; }
-.fb-root .fb-toast .zt-notice strong { font-weight: 600; font-size: 14px; line-height: 1.4; }
+.fb-root .fb-toast .zt-notice strong { font-weight: 600; font-size: var(--zf-3); line-height: 1.4; }
 /* Potvrzení je jediné okno, které smí ležet přes jiné. */
 .fb-root.fb-root .zt-overlay { z-index: 100000; }
 .fb-root.fb-root .zt-dialog.zt-dialog { z-index: 100001; }
@@ -26,38 +26,38 @@
 .fb-inline-error .zt-notice { align-items: flex-start; }
 .fb-inline-error .zt-notice > svg { width: 20px; height: 20px; flex: none; color: var(--tone); }
 .fb-inline-error .zt-notice strong { display: block; margin-bottom: 2px; }
-.fb-details { margin-top: 8px; font-size: 13px; }
+.fb-details { margin-top: 8px; font-size: var(--zf-2); }
 .fb-details summary { cursor: pointer; color: var(--zt-muted); width: max-content; }
-.fb-details code { display: block; margin-top: 6px; padding: 10px 12px; border-radius: 10px; background: var(--zt-quiet);
-  font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; word-break: break-word; color: var(--zt-text); }
+.fb-details code { display: block; margin-top: 6px; padding: 10px 12px; border-radius: var(--zr-2); background: var(--zt-quiet);
+  font: var(--zf-2)/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; word-break: break-word; color: var(--zt-text); }
 .fb-full-error .fb-full {
   position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; padding: 24px; overflow: auto;
   background: var(--zt-canvas); color: var(--zt-text);
 }
-.fb-full-card { width: min(460px, 100%); box-sizing: border-box; padding: 28px; border-radius: var(--zt-card-radius, 20px);
+.fb-full-card { width: min(460px, 100%); box-sizing: border-box; padding: 28px; border-radius: var(--zt-card-radius, var(--zr-3));
   background: var(--zt-panel); border: 1px solid var(--zt-line); display: grid; gap: 14px; }
-.fb-full-mark { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px;
+.fb-full-mark { display: grid; place-items: center; width: 52px; height: 52px; border-radius: var(--zr-3);
   background: color-mix(in srgb, var(--zt-danger) 14%, transparent); color: var(--zt-danger); }
-.fb-full-card h1 { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.25; }
-.fb-full-card p { margin: 0; color: var(--zt-muted); font-size: 15px; line-height: 1.5; }
+.fb-full-card h1 { margin: 0; font-size: var(--zf-6); font-weight: 700; line-height: 1.25; }
+.fb-full-card p { margin: 0; color: var(--zt-muted); font-size: var(--zf-4); line-height: 1.5; }
 .fb-full-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.fb-full-card .fb-full-hint { font-size: 13px; }
-.fb-full-card code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+.fb-full-card .fb-full-hint { font-size: var(--zf-2); }
+.fb-full-card code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--zf-2); }
 @media (max-width: 600px) { .fb-full-card { padding: 20px; } .fb-full-actions > * { flex: 1; } }
 
 /* Klávesové zkratky */
 @media (min-width: 768px) { .sh-root { --zw-width: min(600px, 94vw); } }
 .sh-body { display: grid; gap: 20px; }
-.sh-group h3 { margin: 0 0 6px; font-size: 13px; font-weight: 650; color: var(--zt-muted); }
+.sh-group h3 { margin: 0 0 6px; font-size: var(--zf-2); font-weight: 650; color: var(--zt-muted); }
 .sh-group dl { margin: 0; display: grid; }
 .sh-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; border-top: 1px solid var(--zt-line); }
 .sh-row:first-child { border-top: 0; }
-.sh-row dt { font-size: 14px; }
+.sh-row dt { font-size: var(--zf-3); }
 .sh-row dd { margin: 0; display: flex; align-items: center; gap: 4px; flex: none; }
 .sh-row kbd { min-width: 26px; height: 26px; padding: 0 7px; box-sizing: border-box; display: inline-grid; place-items: center;
-  border-radius: 7px; border: 1px solid var(--zt-line); border-bottom-width: 2px; background: var(--zt-quiet);
-  font: 600 12px/1 inherit; font-family: inherit; color: var(--zt-text); }
-.sh-sep { font-size: 12px; color: var(--zt-muted); padding: 0 2px; }
+  border-radius: var(--zr-1); border: 1px solid var(--zt-line); border-bottom-width: 2px; background: var(--zt-quiet);
+  font: 600 var(--zf-2)/1 inherit; font-family: inherit; color: var(--zt-text); }
+.sh-sep { font-size: var(--zf-2); color: var(--zt-muted); padding: 0 2px; }
 
 /* Na telefonu je dialog spodní okno: oznámení by zakryla jeho tlačítka, proto jdou nahoru. */
 @media (max-width: 767px) {

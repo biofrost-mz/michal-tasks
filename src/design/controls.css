@@ -5,7 +5,7 @@
   --mono: var(--zt-font);
   --font-mono: var(--zt-font);
   color: var(--zt-text);
-  font: 500 14px/1.5 var(--zt-font);
+  font: 500 var(--zf-3)/1.5 var(--zt-font);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 
@@ -27,7 +27,7 @@
     flex: none;
   }
   & .btn {
-    font: 650 14px/1.3 var(--zt-font);
+    font: 650 var(--zf-3)/1.3 var(--zt-font);
     min-height: var(--zt-control);
     height: auto;
     white-space: normal;
@@ -40,7 +40,7 @@
     transition: opacity var(--zt-fast);
   }
   & .btn--sm {
-    font-size: 13px;
+    font-size: var(--zf-2);
     padding: 5px 10px;
     min-height: 36px;
   }
@@ -123,12 +123,12 @@
   }
   & .panel__title {
     color: var(--zt-text);
-    font: 700 18px/1.3 var(--zt-font);
+    font: 700 var(--zf-5)/1.3 var(--zt-font);
     letter-spacing: -0.6px;
     margin: 0;
   }
   & .section-label {
-    font: 650 13px/1.4 var(--zt-font);
+    font: 650 var(--zf-2)/1.4 var(--zt-font);
     letter-spacing: normal;
     text-transform: none;
     color: var(--zt-muted);
@@ -156,12 +156,12 @@
     align-items: center;
     gap: 6px;
     color: var(--tone);
-    font-size: 12px;
+    font-size: var(--zf-2);
     font-weight: 650;
     background: color-mix(in srgb, var(--tone) 8%, var(--zt-panel));
     border: 1px solid color-mix(in srgb, var(--tone) 28%, transparent);
     padding: 4px 9px;
-    border-radius: 9px;
+    border-radius: var(--zr-1);
   }
   & .zt-field {
     display: grid;
@@ -170,11 +170,11 @@
     grid-template-columns: minmax(0, 1fr);
   }
   & .zt-field label {
-    font-size: 13px;
+    font-size: var(--zf-2);
     font-weight: 650;
   }
   & .zt-field small {
-    font-size: 13px;
+    font-size: var(--zf-2);
     color: var(--zt-muted);
   }
   & .zt-field [role="alert"] {
@@ -239,7 +239,7 @@
     backdrop-filter: blur(24px) saturate(180%);
     -webkit-backdrop-filter: blur(24px) saturate(180%);
     border: 1px solid var(--zt-line);
-    border-radius: 14px;
+    border-radius: var(--zr-3);
     padding: 5px;
     box-shadow: 0 12px 38px rgba(8, 10, 18, 0.22);
     overflow: hidden;
@@ -252,9 +252,9 @@
     min-height: 36px;
     padding: 7px 10px;
     cursor: pointer;
-    border-radius: 9px;
+    border-radius: var(--zr-1);
     outline: none !important;
-    font-size: 13.5px;
+    font-size: var(--zf-3);
     transition: background 0.12s ease;
   }
   & .zt-option-content {
@@ -278,7 +278,7 @@
   & .zt-option-dot {
     width: 8px;
     height: 8px;
-    border-radius: 999px;
+    border-radius: var(--zr-full);
     flex-shrink: 0;
   }
   & .zt-option-label {
@@ -326,7 +326,7 @@
     height: 26px;
     padding: 3px;
     background: var(--zt-muted);
-    border-radius: 22px;
+    border-radius: var(--zr-3);
   }
   & .zt-switch > span[aria-hidden="true"]:last-child:after {
     content: "";
@@ -363,7 +363,7 @@
     opacity: 0;
   }
   & .zt-segments span {
-    font-size: 13px;
+    font-size: var(--zf-2);
     text-align: center;
     display: grid;
     place-items: center;
@@ -372,7 +372,7 @@
     color: var(--zt-muted);
     font-weight: 650;
     padding: 4px;
-    border-radius: 9px;
+    border-radius: var(--zr-1);
   }
   & .zt-segments input:checked + span {
     background: var(--zt-panel);
@@ -392,8 +392,8 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    border-radius: 14px;
-    font-size: 14px;
+    border-radius: var(--zr-3);
+    font-size: var(--zf-3);
     padding: 13px;
     background: color-mix(in srgb, var(--tone) 7%, var(--zt-panel));
     border: 1px solid color-mix(in srgb, var(--tone) 24%, transparent);
@@ -415,7 +415,7 @@
     color: var(--tone);
   }
   & .zt-notice strong + div {
-    font-size: 13px;
+    font-size: var(--zf-2);
     margin-top: 3px;
     color: var(--zt-muted);
   }
@@ -434,7 +434,7 @@
   & .zt-toast .zt-notice {
     background: var(--zt-panel);
     box-shadow: 0 8px 42px rgba(8, 10, 18, 0.24);
-    border-radius: 18px;
+    border-radius: var(--zr-3);
   }
   & .zt-toast-actions {
     display: flex;
@@ -478,7 +478,7 @@
 @media (max-width: 767px) {
   [data-zt] .input-wrap .input-wrap__field,
   [data-zt] .zt-trigger {
-    font-size: 16px;
+    font-size: var(--zf-4);
   }
 }
 @media (max-width: 500px) {
