@@ -9,7 +9,9 @@ import { ArrowUpRight, AlarmClock } from "lucide-react";
 import { scheduled, schedule } from "./today";
 import { useState, useRef, useContext } from "react";
 import { PortalHost } from "../../design/DesignRoot.jsx";
-import { Tag as TagIcon, ChevronLeft, ChevronRight } from "lucide-react";
+import { Tag as TagIcon } from "lucide-react";
+import { Dialog } from "../../design/Controls.jsx";
+import { DueChoice } from "../../components/pickers/pickers.jsx";
 import TagsPickerSheet from "../../components/task-drawer/TagsPickerSheet.jsx";
 import {
   Check,
@@ -27,7 +29,7 @@ import {
   Sparkles,
   Copy,
 } from "lucide-react";
-import { parse, labels, priorities, duration, when, day } from "./model.js";
+import { parse, labels, priorities, duration, when } from "./model.js";
 import { buildTaskSuggestionReason } from "../../services/dashboardService";
 export function Dot({ status }) {
   return <i data-status={status}>{status === "done" && <Check />}</i>;
@@ -231,14 +233,6 @@ export function Editor({ data, save, t, back, update }) {
   const [creating, show] = useState(false);
   const [calOpen, setCalOpen] = useState(false);
   const [tagsOpen, setTagsOpen] = useState(false);
-  const [calView, setCalView] = useState(() => {
-    if (t.due && /^\d{4}-\d{2}-\d{2}$/.test(t.due)) {
-      const [y, m] = t.due.split("-").map(Number);
-      return { year: y, month: m - 1 };
-    }
-    const now = new Date();
-    return { year: now.getFullYear(), month: now.getMonth() };
-  });
   const [initial] = useState(t);
   const [draft, set] = useState(t),
     [step, text] = useState("");
@@ -254,26 +248,6 @@ export function Editor({ data, save, t, back, update }) {
     name: item.name,
     color: item.color || "#00783D",
   }));
-  const MONTHS_CZ = [
-    "Leden", "Únor", "Březen", "Duben", "Květen", "Červen",
-    "Červenec", "Srpen", "Září", "Říjen", "Listopad", "Prosinec",
-  ];
-  const calDays = (() => {
-    const first = new Date(calView.year, calView.month, 1);
-    const startOffset = (first.getDay() + 6) % 7;
-    const daysInMonth = new Date(calView.year, calView.month + 1, 0).getDate();
-    const prevLast = new Date(calView.year, calView.month, 0).getDate();
-    const cells = [];
-    for (let i = startOffset - 1; i >= 0; i -= 1) {
-      cells.push({ label: prevLast - i, dim: true, iso: null });
-    }
-    for (let d = 1; d <= daysInMonth; d += 1) {
-      const iso = `${calView.year}-${String(calView.month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-      cells.push({ label: d, dim: false, iso });
-    }
-    return cells;
-  })();
-  const todayIso = day();
   return (
     <>
       <D.Root open={creating} onOpenChange={show}>
@@ -299,141 +273,47 @@ export function Editor({ data, save, t, back, update }) {
         </D.Portal>
       </D.Root>
 
-      {/* Glass Calendar Modal inside Nový úkol */}
-      <D.Root open={calOpen} onOpenChange={setCalOpen}>
-        <D.Portal container={portalHost}>
-          <D.Overlay className="zd-overlay subOverlay" />
-          <D.Content className="edInnerGlass" aria-describedby={undefined}>
-            <div className="edInnerHead">
-              <D.Title>Vybrat termín</D.Title>
-              <D.Close className="edInnerClose" aria-label="Zavřít">
-                <X size={15} />
-              </D.Close>
-            </div>
-            <div className="edCalBody">
-              <div className="edCalPresets">
-                {[
-                  ["Dnes", day()],
-                  ["Zítra", day(1)],
-                  ["+7 dní", day(7)],
-                  ["Bez termínu", ""],
-                ].map(([label, date]) => (
-                  <button
-                    type="button"
-                    key={label}
-                    className={draft.due === date ? "is-active" : ""}
-                    onClick={() => {
-                      patch({ due: date, remindAt: null, remind: "" });
-                      setCalOpen(false);
-                    }}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <div className="edCalNav">
-                <button
-                  type="button"
-                  aria-label="Předchozí měsíc"
-                  onClick={() =>
-                    setCalView((v) =>
-                      v.month === 0 ? { year: v.year - 1, month: 11 } : { year: v.year, month: v.month - 1 },
-                    )
-                  }
-                >
-                  <ChevronLeft size={15} />
-                </button>
-                <b>{MONTHS_CZ[calView.month]} {calView.year}</b>
-                <button
-                  type="button"
-                  aria-label="Další měsíc"
-                  onClick={() =>
-                    setCalView((v) =>
-                      v.month === 11 ? { year: v.year + 1, month: 0 } : { year: v.year, month: v.month + 1 },
-                    )
-                  }
-                >
-                  <ChevronRight size={15} />
-                </button>
-              </div>
-              <div className="edCalGrid">
-                {["Po", "Út", "St", "Čt", "Pá", "So", "Ne"].map((w) => (
-                  <span key={w} className="edCalDow">{w}</span>
-                ))}
-                {calDays.map((c, idx) => (
-                  <button
-                    key={c.iso || `dim-${idx}`}
-                    type="button"
-                    disabled={c.dim}
-                    className={
-                      "edCalDay" +
-                      (c.dim ? " is-dim" : "") +
-                      (c.iso === todayIso ? " is-today" : "") +
-                      (c.iso && c.iso === draft.due ? " is-selected" : "")
-                    }
-                    onClick={() => {
-                      patch({ due: c.iso, remindAt: null, remind: "" });
-                      setCalOpen(false);
-                    }}
-                  >
-                    {c.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </D.Content>
-        </D.Portal>
-      </D.Root>
-
-      {/* Glass Štítky Modal inside Nový úkol */}
-      <D.Root open={tagsOpen} onOpenChange={setTagsOpen}>
-        <D.Portal container={portalHost}>
-          <D.Overlay className="zd-overlay subOverlay" />
-          <D.Content className="edInnerGlass edInnerTags" aria-describedby={undefined}>
-            <div className="edInnerHead">
-              <div className="edInnerTitleInline">
-                <D.Title>Štítky</D.Title>
-                {draft.title?.trim() && (
-                  <>
-                    <span className="edInnerSlash" aria-hidden="true">/</span>
-                    <span className="edInnerCtx">{draft.title.trim()}</span>
-                  </>
-                )}
-              </div>
-              <D.Close className="edInnerClose" aria-label="Zavřít">
-                <X size={15} />
-              </D.Close>
-            </div>
-            <div className="td-sheet td-tags-sheet-modal edTagsSheetWrap">
-              <TagsPickerSheet
-                tags={availableTags}
-                selectedIds={draft.tags}
-                canEditContent={true}
-                onToggleTag={(tagName) => {
-                  patch({
-                    tags: draft.tags.includes(tagName)
-                      ? draft.tags.filter((x) => x !== tagName)
-                      : [...draft.tags, tagName],
-                  });
-                }}
-                onCreateTag={(tagName, color) => {
-                  const trimmed = tagName.trim();
-                  if (!trimmed) return;
-                  if (!data.tags?.some((tg) => tg.name?.toLowerCase() === trimmed.toLowerCase())) {
-                    update?.({
-                      tags: [...(data.tags || []), { name: trimmed, color: color || "#00783D" }],
-                    });
-                  }
-                  if (!draft.tags.includes(trimmed)) {
-                    patch({ tags: [...draft.tags, trimmed] });
-                  }
-                }}
-                onDone={() => setTagsOpen(false)}
-              />
-            </div>
-          </D.Content>
-        </D.Portal>
-      </D.Root>
+      <Dialog open={calOpen} title="Termín" onClose={() => setCalOpen(false)}>
+        <DueChoice
+          value={draft.due}
+          onChange={(due) => {
+            patch({ due, remindAt: null, remind: "" });
+            setCalOpen(false);
+          }}
+        />
+      </Dialog>
+      <Dialog
+        open={tagsOpen}
+        title="Štítky"
+        subtitle={draft.title?.trim()}
+        onClose={() => setTagsOpen(false)}
+      >
+        <TagsPickerSheet
+          tags={availableTags}
+          selectedIds={draft.tags}
+          canEditContent={true}
+          onToggleTag={(tagName) => {
+            patch({
+              tags: draft.tags.includes(tagName)
+                ? draft.tags.filter((x) => x !== tagName)
+                : [...draft.tags, tagName],
+            });
+          }}
+          onCreateTag={(tagName, color) => {
+            const trimmed = tagName.trim();
+            if (!trimmed) return;
+            if (!data.tags?.some((tg) => tg.name?.toLowerCase() === trimmed.toLowerCase())) {
+              update?.({
+                tags: [...(data.tags || []), { name: trimmed, color: color || "#00783D" }],
+              });
+            }
+            if (!draft.tags.includes(trimmed)) {
+              patch({ tags: [...draft.tags, trimmed] });
+            }
+          }}
+          onDone={() => setTagsOpen(false)}
+        />
+      </Dialog>
 
       <form
         className="edit taskEditor edModernForm"

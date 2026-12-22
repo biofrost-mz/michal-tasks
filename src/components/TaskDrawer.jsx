@@ -27,6 +27,7 @@ import {
   Tag,
   Trash2,
   UserCheck,
+  UserMinus,
   Users,
   X,
 } from 'lucide-react'
@@ -54,7 +55,8 @@ import AttachmentsMiniList from './AttachmentsMiniList.jsx'
 import NotesMiniList from './NotesMiniList.jsx'
 import AITaskAssist from './AITaskAssist.jsx'
 import AssigneeSelector from './task-drawer/AssigneeSelector.jsx'
-import { openNativeDatePicker } from "../utils/openNativeDatePicker.js";
+import { ActionList, ChoiceList } from '../design/Choices.jsx'
+import { DueChoice, ProjectChoice, ReminderChoice, priorityOptions, recurrenceOptions, statusOptions } from './pickers/pickers.jsx'
 import DetailSheet from './task-drawer/DetailSheet.jsx'
 import FollowupSheetBody from './task-drawer/FollowupSheetBody.jsx'
 import TagsPickerSheet from './task-drawer/TagsPickerSheet.jsx'
@@ -66,7 +68,7 @@ import TaskEmailSection from './task-drawer/TaskEmailSection.jsx'
 import TaskPhasesSection from './task-drawer/TaskPhasesSection.jsx'
 import { TaskReminderSection, TaskRecurrenceSection } from './task-drawer/TaskScheduleSection.jsx'
 import { formatDate, formatDateTime, formatDateKey } from '../locale.js'
-import { RECURRENCE_LABELS, RECURRENCE_OPTIONS } from '../services/recurrenceService.js'
+import { RECURRENCE_LABELS } from '../services/recurrenceService.js'
 import { projectColor, triggerConfettiBurst, startOfToday, uuid4 } from '../utils.js'
 import { invokeAiFunction } from '../services/aiService.js'
 import { parseAiJsonResult } from '../utils/aiErrors.js'
@@ -115,10 +117,16 @@ function TaskDrawerContent() {
   const [followupTone, setFollowupTone] = useState("friendly");
   const [followupDraft, setFollowupDraft] = useState(null);
   const [recordingFollowup, setRecordingFollowup] = useState(false);
-  const [detailModal,setDetailModal]=useState(() => {
-    if (!taskDetailPilot || !["tags", "due", "estimate", "project"].includes(taskDetailSection)) return "";
-    return taskDetailSection === "tags" || canEditContent ? taskDetailSection : "";
+  const [sheet,setSheet]=useState(() => {
+    const name = taskDetailPilot && ["tags", "due", "estimate", "project"].includes(taskDetailSection)
+      && (taskDetailSection === "tags" || canEditContent) ? taskDetailSection : "";
+    return { name, from: "" };
   });
+  const detailModal=sheet.name;
+  const setDetailModal=(name) => setSheet({ name, from: "" });
+  // Z Možností se jde do dalšího okna a šipkou zpátky.
+  const openFromSheet=(name) => setSheet((s) => ({ name, from: s.name }));
+  const sheetBack=sheet.from ? () => setDetailModal(sheet.from) : undefined;
   const [scrolled,setScrolled]=useState(false);
   const [descExpanded,setDescExpanded]=useState(false);
   const [commExpanded,setCommExpanded]=useState(false);
@@ -126,7 +134,6 @@ function TaskDrawerContent() {
   const [selectedPerson,setSelectedPerson]=useState(null);
   const [personQuery,setPersonQuery]=useState("");
   const [newProjectName,setNewProjectName]=useState("");
-  const [projectQuery,setProjectQuery]=useState("");
   const [draftError,setDraftError]=useState("");
   const [draftSaving,setDraftSaving]=useState(false);
   const draftFields=useRef({title:null,description:null});
@@ -495,11 +502,6 @@ function TaskDrawerContent() {
         : urgency === "soon"
           ? `Zítra · ${formatDate(task.dueDate, { day: "numeric", month: "long" })}`
           : formatDate(task.dueDate, { weekday: "short", day: "numeric", month: "long" });
-  const shiftDateKey = (days) => {
-    const d = startOfToday();
-    d.setDate(d.getDate() + days);
-    return formatDateKey(d);
-  };
   const selectedTags = tags.filter((tg) => (task.tagIds || []).includes(tg.id));
   const toggleTagInSheet = async (id) => {
     if (!canEditContent) return;
@@ -1346,130 +1348,22 @@ function TaskDrawerContent() {
         {taskDetailPilot && (
           <>
             <DetailSheet open={detailModal === "status"} title="Stav" onClose={() => setDetailModal("")}>
-              <div className="td-choice-list">
-                {Object.entries(STATUSES).map(([key, meta]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    className={`td-choice-row ${task.status === key ? "is-active-outline" : ""}`}
-                    data-status={key}
-                    data-selected={task.status === key ? "true" : undefined}
-                    onClick={() => { s({ status: key }); setDetailModal(""); }}
-                  >
-                    <StatusGlyph status={key} size={18} />
-                    <span>{meta.label}</span>
-                    {task.status === key && <Check size={16} className="td-choice-check" aria-hidden="true" />}
-                  </button>
-                ))}
-              </div>
+              <ChoiceList label="Stav" options={statusOptions} value={task.status} disabled={!canEditContent}
+                onChange={(status) => { s({ status }); setDetailModal(""); }} />
             </DetailSheet>
 
             <DetailSheet open={detailModal === "priority"} title="Priorita" onClose={() => setDetailModal("")}>
-              <div className="td-choice-list">
-                <button
-                  type="button"
-                  className={`td-choice-row ${!task.priority ? "is-active-outline" : ""}`}
-                  data-priority="none"
-                  data-selected={!task.priority ? "true" : undefined}
-                  onClick={() => { s({ priority: null }); setDetailModal(""); }}
-                >
-                  <PriorityGlyph size={17} />
-                  <span>Bez priority</span>
-                  {!task.priority && <Check size={16} className="td-choice-check" aria-hidden="true" />}
-                </button>
-                {Object.entries(PRIORITIES).map(([key, meta]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    className={`td-choice-row ${task.priority === key ? "is-active-outline" : ""}`}
-                    data-priority={key}
-                    data-selected={task.priority === key ? "true" : undefined}
-                    onClick={() => { s({ priority: key }); setDetailModal(""); }}
-                  >
-                    <PriorityGlyph priority={key} size={17} />
-                    <span>{meta.label}</span>
-                    {task.priority === key && <Check size={16} className="td-choice-check" aria-hidden="true" />}
-                  </button>
-                ))}
-              </div>
+              <ChoiceList label="Priorita" options={priorityOptions} value={task.priority || ""} disabled={!canEditContent}
+                onChange={(priority) => { s({ priority: priority || null }); setDetailModal(""); }} />
             </DetailSheet>
 
             <DetailSheet open={detailModal === "due"} title="Termín závazku" onClose={() => setDetailModal("")}>
-              <div className="td-due-sheet">
-                <div className="td-due-quick-row">
-                  <button type="button" className="td-due-chip" onClick={() => { s({ dueDate: shiftDateKey(0) }); setDetailModal(""); }}>Dnes</button>
-                  <button type="button" className="td-due-chip" onClick={() => { s({ dueDate: shiftDateKey(1) }); setDetailModal(""); }}>Zítra</button>
-                  <button type="button" className="td-due-chip" onClick={() => { s({ dueDate: shiftDateKey(7) }); setDetailModal(""); }}>Za týden</button>
-                </div>
-                <span className="td-due-other-label">Jiný termín</span>
-                <label className="td-date-picker-wrap">
-                  <CalendarClock size={18} aria-hidden="true" />
-                  <input
-                    id="td-due-field"
-                    aria-label="Termín"
-                    type="date"
-                    onClick={openNativeDatePicker}
-                    value={task.dueDate || ""}
-                    disabled={!canEditContent}
-                    onChange={(e) => s({ dueDate: e.target.value || null })}
-                  />
-                </label>
-                {task.dueDate && canEditContent && (
-                  <button
-                    type="button"
-                    className="td-link-btn is-danger"
-                    style={{ alignSelf: "flex-start" }}
-                    onClick={() => { s({ dueDate: null }); setDetailModal(""); }}
-                  >
-                    Odebrat termín
-                  </button>
-                )}
-              </div>
+              <DueChoice value={task.dueDate} disabled={!canEditContent} onChange={(dueDate) => { s({ dueDate: dueDate || null }); setDetailModal(""); }} />
             </DetailSheet>
 
-            <DetailSheet open={detailModal === "project"} title="Projekt" onClose={() => { setProjectQuery(""); setDetailModal(""); }}>
-              <input
-                type="search"
-                className="td-tag-search"
-                value={projectQuery}
-                onChange={(e) => setProjectQuery(e.target.value)}
-                placeholder="Hledat projekt…"
-                aria-label="Hledat projekt"
-                style={{ marginBottom: 10 }}
-                data-no-autofocus
-              />
-              <div className="td-choice-list">
-                {!projectQuery.trim() && (
-                  <button
-                    type="button"
-                    className="td-choice-row"
-                    data-selected={!task.projectId ? "true" : undefined}
-                    disabled={!canEditContent}
-                    onClick={() => { s({ projectId: null }); setProjectQuery(""); setDetailModal(""); }}
-                  >
-                    <Folder size={17} aria-hidden="true" />
-                    <span>Bez projektu</span>
-                    {!task.projectId && <Check size={16} className="td-choice-check" aria-hidden="true" />}
-                  </button>
-                )}
-                {projects
-                  .filter((p) => !p.deleted && p.status !== "deleted")
-                  .filter((p) => !projectQuery.trim() || p.name.toLowerCase().includes(projectQuery.trim().toLowerCase()))
-                  .map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    className="td-choice-row"
-                    data-selected={task.projectId === p.id ? "true" : undefined}
-                    disabled={!canEditContent}
-                    onClick={() => { s({ projectId: p.id }); setProjectQuery(""); setDetailModal(""); }}
-                  >
-                    {renderProjectIcon(p, 18)}
-                    <span>{p.name}</span>
-                    {task.projectId === p.id && <Check size={16} className="td-choice-check" aria-hidden="true" />}
-                  </button>
-                ))}
-              </div>
+            <DetailSheet open={detailModal === "project"} title="Projekt" onClose={() => setDetailModal("")}>
+              <ProjectChoice projects={projects.filter((p) => !p.deleted && p.status !== "deleted")} value={task.projectId || ""} disabled={!canEditContent}
+                onChange={(projectId) => { s({ projectId: projectId || null }); setDetailModal(""); }} />
               {canEditContent && (
                 <div className="td-inline-create">
                   <input
@@ -1491,7 +1385,6 @@ function TaskDrawerContent() {
               open={detailModal === "tags"}
               title="Štítky"
               subtitle={task?.title}
-              className="td-sheet-scroll td-tags-sheet-modal"
               onClose={() => setDetailModal("")}
             >
               <TagsPickerSheet
@@ -1504,7 +1397,12 @@ function TaskDrawerContent() {
               />
             </DetailSheet>
 
-            <DetailSheet open={detailModal === "description"} title="Upravit popis" className="td-sheet-tall" onClose={() => setDetailModal("")}>
+            <DetailSheet open={detailModal === "description"} title="Upravit popis" className="td-sheet-tall" onClose={() => setDetailModal("")} footer={<>
+              <Button variant="secondary" onClick={() => setDescPreview((v) => !v)}>{descPreview ? "Upravit" : "Náhled"}</Button>
+              {canEditContent && <Button onClick={async () => {
+                if (await commitDraft()) { setDescPreview(true); setDetailModal(""); }
+              }}>Uložit</Button>}
+            </>}>
               <div className="td-desc-sheet">
                 <span className="td-sheet-label">Popis · Markdown</span>
                 {descPreview ? (
@@ -1520,29 +1418,6 @@ function TaskDrawerContent() {
                     placeholder="Poznámky, kontext, odkazy… (podporuje Markdown)"
                   />
                 )}
-                <div className="td-sheet-split-foot">
-                  <button
-                    type="button"
-                    className="td-link-btn"
-                    onClick={() => setDescPreview((v) => !v)}
-                  >
-                    {descPreview ? "Upravit" : "Náhled"}
-                  </button>
-                  {canEditContent && (
-                    <button
-                      type="button"
-                      className="td-primary-pill"
-                      onClick={async () => {
-                        if (await commitDraft()) {
-                          setDescPreview(true);
-                          setDetailModal("");
-                        }
-                      }}
-                    >
-                      Uložit
-                    </button>
-                  )}
-                </div>
               </div>
             </DetailSheet>
 
@@ -1561,31 +1436,15 @@ function TaskDrawerContent() {
                     <span className="td-person-avatar" aria-hidden="true">{selectedPerson.initials}</span>
                     <span>{selectedPerson.name}</span>
                   </div>
-                  {selectedPerson.type === "assignee" ? (
-                    <button
-                      type="button"
-                      className="td-choice-row"
-                      onClick={() => { setSelectedPerson(null); setDetailModal("people"); }}
-                    >
-                      <UserCheck size={17} className="td-choice-row-icon" aria-hidden="true" />
-                      <span>Změnit řešitele</span>
-                    </button>
-                  ) : null}
-                  <button
-                    type="button"
-                    className="td-choice-row is-danger"
-                    onClick={() => {
-                      if (selectedPerson.type === "assignee") {
-                        s({ assigneeUserId: null });
-                      } else {
-                        removeCollaborator(selectedPerson.name);
-                      }
+                  <ActionList actions={[
+                    selectedPerson.type === "assignee" && { label: "Změnit řešitele", icon: UserCheck, more: true, onClick: () => { setSelectedPerson(null); setDetailModal("people"); } },
+                    { label: "Odebrat z úkolu", icon: UserMinus, danger: true, onClick: () => {
+                      if (selectedPerson.type === "assignee") s({ assigneeUserId: null });
+                      else removeCollaborator(selectedPerson.name);
                       setSelectedPerson(null);
                       setDetailModal("");
-                    }}
-                  >
-                    <span>Odebrat z úkolu</span>
-                  </button>
+                    } },
+                  ]} />
                 </div>
               )}
             </DetailSheet>
@@ -1674,87 +1533,26 @@ function TaskDrawerContent() {
               {phasesSection}
             </DetailSheet>
 
-            <DetailSheet open={detailModal === "communication"} title="Komunikace" onClose={() => setDetailModal("")}>
+            <DetailSheet open={detailModal === "communication"} title="Komunikace" onBack={sheetBack} onClose={() => setDetailModal("")}>
               {emailSection}
             </DetailSheet>
 
             <DetailSheet open={detailModal === "reminder"} title="Připomínka" onClose={() => setDetailModal("")}>
-              <div className="td-reminder-sheet">
-                <p className="td-sheet-helper">Nastavte e-mailovou připomínku. Termín úkolu zůstane stejný.</p>
-                <label className="td-sheet-field">
-                  <span className="td-sheet-label">Datum a čas</span>
-                  <input
-                    type="datetime-local"
-                    className="detail-input"
-                    value={remindAtDraft}
-                    disabled={!canEditContent}
-                    onChange={(e) => setRemindAtDraft(e.target.value)}
-                  />
-                </label>
-                <div className="td-sheet-split-foot">
-                  {task.remindAt && canEditContent ? (
-                    <button
-                      type="button"
-                      className="td-link-btn is-danger"
-                      onClick={() => {
-                        setRemindAtDraft("");
-                        s({ remindAt: null });
-                        setDetailModal("");
-                      }}
-                    >
-                      Zrušit připomínku
-                    </button>
-                  ) : <span />}
-                  {canEditContent && (
-                    <button
-                      type="button"
-                      className="td-primary-pill"
-                      onClick={() => {
-                        s({ remindAt: remindAtDraft ? new Date(remindAtDraft).toISOString() : null });
-                        setDetailModal("");
-                      }}
-                    >
-                      Uložit
-                    </button>
-                  )}
-                </div>
-              </div>
+              <p>Připomínka přijde e-mailem. Termín úkolu zůstane stejný.</p>
+              <ReminderChoice value={task.remindAt} disabled={!canEditContent} onChange={(remindAt) => { s({ remindAt }); setDetailModal(""); }} />
             </DetailSheet>
 
-            <DetailSheet open={detailModal === "recurrence"} title="Opakování" onClose={() => setDetailModal("")}>
-              <div className="td-choice-list">
-                <button
-                  type="button"
-                  className={`td-choice-row ${!task.recurrence ? "is-active-outline" : ""}`}
-                  data-selected={!task.recurrence ? "true" : undefined}
-                  disabled={!canEditContent}
-                  onClick={() => { s({ recurrence: null }); setDetailModal(""); }}
-                >
-                  <span>Žádné</span>
-                  {!task.recurrence && <Check size={16} className="td-choice-check" aria-hidden="true" />}
-                </button>
-                {RECURRENCE_OPTIONS.map((key) => (
-                  <button
-                    key={key}
-                    type="button"
-                    className={`td-choice-row ${task.recurrence === key ? "is-active-outline" : ""}`}
-                    data-selected={task.recurrence === key ? "true" : undefined}
-                    disabled={!canEditContent}
-                    onClick={() => { s({ recurrence: key }); setDetailModal(""); }}
-                  >
-                    <span>{RECURRENCE_LABELS[key] || key}</span>
-                    {task.recurrence === key && <Check size={16} className="td-choice-check" aria-hidden="true" />}
-                  </button>
-                ))}
-              </div>
+            <DetailSheet open={detailModal === "recurrence"} title="Opakování" onBack={sheetBack} onClose={() => setDetailModal("")}>
+              <ChoiceList label="Opakování" options={recurrenceOptions} value={task.recurrence || ""} disabled={!canEditContent}
+                onChange={(recurrence) => { s({ recurrence: recurrence || null }); setDetailModal(""); }} />
             </DetailSheet>
 
-            <DetailSheet open={detailModal === "ai"} title="AI asistent" onClose={() => setDetailModal("")}>
+            <DetailSheet open={detailModal === "ai"} title="AI asistent" onBack={sheetBack} onClose={() => setDetailModal("")}>
               <div className="td-sheet-stack">
                 {assistantSection}
                 <div className="td-ai-comm-links">
                   <h4 className="td-sheet-subhead">Komunikace</h4>
-                  <button type="button" className="td-row" onClick={() => setDetailModal("communication")}>
+                  <button type="button" className="td-row" onClick={() => openFromSheet("communication")}>
                     <MessagesSquare size={18} className="td-row-icon" aria-hidden="true" />
                     <span className="td-row-text">
                       <strong>Analyzovat e-mail</strong>
@@ -1762,7 +1560,7 @@ function TaskDrawerContent() {
                     </span>
                     <ChevronRight size={16} className="td-chev" aria-hidden="true" />
                   </button>
-                  <button type="button" className="td-row" onClick={() => setDetailModal("followup")}>
+                  <button type="button" className="td-row" onClick={() => openFromSheet("followup")}>
                     <Sparkles size={18} className="td-row-icon" aria-hidden="true" />
                     <span className="td-row-text">
                       <strong>Připravit follow-up</strong>
@@ -1776,53 +1574,18 @@ function TaskDrawerContent() {
 
             <DetailSheet open={detailModal === "options"} title="Možnosti" onClose={() => setDetailModal("")}>
               <div className="td-options-sheet">
-                <div className="td-choice-list">
-                  {canEditContent && (
-                    <>
-                      <button type="button" className="td-choice-row" onClick={() => setDetailModal("ai")}>
-                        <Sparkles size={17} className="td-choice-row-icon" aria-hidden="true" />
-                        <span>AI asistent</span>
-                      </button>
-                      <button
-                        type="button"
-                        className="td-choice-row"
-                        onClick={() => {
-                          setDetailModal("");
-                          setTimeout(() => {
-                            dialogRef.current?.querySelector(".td-title-field textarea")?.focus();
-                          }, 30);
-                        }}
-                      >
-                        <Pencil size={17} className="td-choice-row-icon" aria-hidden="true" />
-                        <span>Název úkolu</span>
-                      </button>
-                      <button type="button" className="td-choice-row" onClick={() => setDetailModal("waiting")}>
-                        <Hourglass size={17} className="td-choice-row-icon" aria-hidden="true" />
-                        <span>Čekání</span>
-                      </button>
-                    </>
-                  )}
-                  <button type="button" className="td-choice-row" onClick={() => setDetailModal("communication")}>
-                    <Mail size={17} className="td-choice-row-icon" aria-hidden="true" />
-                    <span>Analýza e-mailu</span>
-                  </button>
-                  {canEditContent && (
-                    <>
-                      <button type="button" className="td-choice-row" onClick={() => setDetailModal("recurrence")}>
-                        <Repeat size={17} className="td-choice-row-icon" aria-hidden="true" />
-                        <span>Opakování</span>
-                      </button>
-                      <button type="button" className="td-choice-row" onClick={() => { setDetailModal(""); duplicateTask(); }}>
-                        <Copy size={17} className="td-choice-row-icon" aria-hidden="true" />
-                        <span>Duplikovat</span>
-                      </button>
-                      <button type="button" className="td-choice-row is-danger" onClick={() => { setDetailModal(""); removeTask(); }}>
-                        <Trash2 size={17} aria-hidden="true" />
-                        <span>Smazat úkol</span>
-                      </button>
-                    </>
-                  )}
-                </div>
+                <ActionList actions={[
+                  canEditContent && { label: "AI asistent", icon: Sparkles, more: true, onClick: () => openFromSheet("ai") },
+                  canEditContent && { label: "Název úkolu", icon: Pencil, onClick: () => {
+                    setDetailModal("");
+                    setTimeout(() => dialogRef.current?.querySelector(".td-title-field textarea")?.focus(), 30);
+                  } },
+                  canEditContent && { label: "Čekání", icon: Hourglass, more: true, onClick: () => openFromSheet("waiting") },
+                  { label: "Analýza e-mailu", icon: Mail, more: true, onClick: () => openFromSheet("communication") },
+                  canEditContent && { label: "Opakování", icon: Repeat, more: true, onClick: () => openFromSheet("recurrence") },
+                  canEditContent && { label: "Duplikovat", icon: Copy, onClick: () => { setDetailModal(""); duplicateTask(); } },
+                  canEditContent && { label: "Smazat úkol", icon: Trash2, danger: true, onClick: () => { setDetailModal(""); removeTask(); } },
+                ]} />
                 <div className="td-options-meta">
                   <div className="td-options-code">Úkol #{taskNumber}</div>
                   <div><span>Vytvořeno</span><strong>{formatDateTime(task.createdAt)}</strong></div>
@@ -1831,7 +1594,7 @@ function TaskDrawerContent() {
                 </div>
               </div>
             </DetailSheet>
-            <DetailSheet open={detailModal === "waiting" && canEditContent} title="Čekání" onClose={() => setDetailModal("")}>
+            <DetailSheet open={detailModal === "waiting" && canEditContent} title="Čekání" onBack={sheetBack} onClose={() => setDetailModal("")}>
               <WaitingSheetBody
                 task={task}
                 people={waitPeople}
@@ -1840,7 +1603,7 @@ function TaskDrawerContent() {
               />
             </DetailSheet>
 
-            <DetailSheet open={detailModal === "followup"} title="Follow-up" onClose={() => setDetailModal("")}>
+            <DetailSheet open={detailModal === "followup"} title="Follow-up" onBack={sheetBack} onClose={() => setDetailModal("")}>
               <FollowupSheetBody
                 canEditContent={canEditContent}
                 followupTone={followupTone}

@@ -48,12 +48,11 @@
 .qq-panel {display:grid;gap:14px;min-width:0;}
 .qq-panel textarea {width:100%;resize:vertical;}
 .qq-panel .zt-segments {font-size:12px;}
-.qq-shortcut,.qq-menu-row {display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border-soft);min-width:0;}
+.qq-shortcut {display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border-soft);min-width:0;}
 .qq-shortcut>span {flex:1;min-width:0;overflow-wrap:anywhere;}
 .qq-shortcut strong,.qq-shortcut small {display:block;}
 .qq-shortcut small {color:var(--text-3);font-size:12px;}
 .qq-shortcut button[aria-pressed=true] {color:#b9890d;}
-.qq-menu-row {width:100%;color:var(--text);background:transparent;border:0;border-bottom:1px solid var(--border-soft);font:inherit;cursor:pointer;text-align:left;}
 .qq-danger {color:var(--danger,#dc4159)!important;}
 .qq-settings {display:flex;align-items:center;gap:12px;padding:12px;background:var(--bg-2);border-radius:12px;}
 .qq-settings .zt-field {flex:1;min-width:0;}
@@ -91,20 +90,11 @@
 .qq-design .qq-root .tcard-body {grid-column:2;}
 .qq-design .qq-root .qq-state {grid-column:1;align-self:center;}
 .qq-design .qq-settings {background:var(--zt-quiet);}
-.qq-design[data-zt] .zt-overlay {z-index:800;}
-.qq-design[data-zt] .zt-dialog {z-index:801;}
-.qq-design[data-zt] .zt-options {z-index:820;}
 @media (max-width:500px){
  .qq-design .qq-root .ph-title {font-size:clamp(23px,6.6vw,29px)!important;}
  .qq-design .qq-root .tcard.quick-todo-swipe-card {grid-template-columns:22px minmax(0,1fr) auto;}
- .qq-design[data-zt] .zt-dialog {bottom:calc(var(--bottom-nav-height, 50px) + env(safe-area-inset-bottom));max-height:calc(90dvh - var(--bottom-nav-height, 50px));border-radius:22px;}
  .qq-design .qq-root .tcard-acts .btn.zt-icon {width:40px;height:44px;}
 }
-.qq-priority-options .qq-menu-row svg:last-child:not(:first-child){margin-left:auto;color:var(--zt-action)}
-.qq-menu-row[aria-pressed=true]{color:var(--zt-action);font-weight:650}
-.qq-tag-options{display:flex;flex-wrap:wrap;gap:6px;}
-.qq-tag-options .qq-tag{gap:5px;border:1px solid var(--zt-line);background:var(--zt-quiet);color:var(--zt-text);font:inherit;min-height:36px;cursor:pointer;}
-.qq-tag-options .qq-tag[aria-pressed=true]{border-color:var(--zt-action);color:var(--zt-action);}
 
 .qq-root .qq-expand {font:inherit;font-weight:600;font-size:12px;padding:7px 0;background:none;color:var(--zt-action);border:0;cursor:pointer}
 .qq-root .tcard-body[data-collapsed=true] :is(.tcard-title,.qq-description span) {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
@@ -122,118 +112,6 @@
  .qq-hero-tools button {min-height:36px}
 }
 
-/* ── Preview-matched glass modals (Upravit položku, Filtry a řazení, hero modals) ── */
-.qq-design[data-zt] [role="dialog"].zt-dialog {
-  background: color-mix(in srgb, var(--zt-panel) 84%, transparent);
-  backdrop-filter: saturate(165%) blur(22px);
-  -webkit-backdrop-filter: saturate(165%) blur(22px);
-  border: 1px solid color-mix(in srgb, var(--zt-line) 75%, rgba(255, 255, 255, 0.16));
-  border-radius: 22px;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  outline: none;
-}
-.qq-design[data-zt] [role="dialog"].zt-dialog:focus,
-.qq-design[data-zt] [role="dialog"].zt-dialog:focus-visible {
-  outline: none !important;
-}
-.qq-design[data-zt] [role="dialog"].zt-dialog button:focus:not(:focus-visible) {
-  outline: none;
-}
-.qq-design[data-zt] [role="dialog"].zt-dialog input[type="date"] {
-  color-scheme: light;
-}
-[data-zt][data-mode="dark"].qq-design [role="dialog"].zt-dialog input[type="date"] {
-  color-scheme: dark;
-}
-.qq-design[data-zt] [role="dialog"].zt-dialog input[type="date"]::-webkit-calendar-picker-indicator {
-  filter: none;
-  opacity: 0.92;
-  cursor: pointer;
-}
-
-.qq-field-block {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.qq-field-label {
-  font-size: 13px;
-  font-weight: 650;
-  color: var(--zt-text);
-}
-.qq-date-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-.qq-date-pill {
-  min-height: 36px;
-  padding: 0 13px;
-  border-radius: 10px;
-  border: 1px solid var(--zt-line);
-  background: var(--zt-quiet);
-  color: var(--zt-text);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: border-color 0.14s ease, background-color 0.14s ease;
-}
-.qq-date-pill.is-active {
-  border-color: var(--zt-action);
-  background: color-mix(in srgb, var(--zt-action) 16%, var(--zt-quiet));
-  color: var(--zt-text);
-}
-.qq-prio-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-.qq-prio-btn {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  min-height: 44px;
-  padding: 0 13px;
-  border-radius: 12px;
-  border: 1px solid var(--zt-line);
-  background: var(--zt-quiet);
-  color: var(--zt-text);
-  font: inherit;
-  font-size: 13.5px;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 0.14s ease, background-color 0.14s ease;
-}
-.qq-prio-btn.is-active {
-  border-color: var(--zt-action);
-  background: color-mix(in srgb, var(--zt-action) 16%, var(--zt-quiet));
-}
-.qq-tag-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-.qq-tag-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 34px;
-  padding: 0 12px;
-  border-radius: 10px;
-  border: 1px solid var(--zt-line);
-  background: var(--zt-quiet);
-  color: var(--zt-text);
-  font: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.qq-tag-chip.is-active {
-  border-color: var(--zt-action);
-  background: color-mix(in srgb, var(--zt-action) 16%, var(--zt-quiet));
-}
 .qq-dialog-split-foot {
   display: flex;
   align-items: center;
@@ -275,39 +153,6 @@
 .qq-primary-pill:disabled {
   opacity: 0.45;
   cursor: default;
-}
-
-/* Picker row button (Upravit položku + Filtry a řazení -> Štítky) */
-.qq-picker-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  width: 100%;
-  min-height: 44px;
-  padding: 0 14px;
-  border-radius: 12px;
-  border: 1px solid var(--zt-line);
-  background: var(--zt-quiet);
-  color: var(--zt-text);
-  font: inherit;
-  font-size: 14px;
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 140ms ease, background 140ms ease;
-}
-.qq-picker-row:hover {
-  border-color: var(--zt-line-strong);
-  background: color-mix(in srgb, var(--zt-text) 6%, var(--zt-quiet));
-}
-.qq-picker-row-val {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--zt-text);
-}
-.qq-picker-row-val.is-empty {
-  color: var(--zt-muted);
 }
 
 /* Rychlé přidání modal (4 colored tile tabs matching zentero-rychle preview) */
@@ -713,18 +558,6 @@
 .qq-design .qq-root .qq-shortcuts-btn {padding:12px 4px;color:var(--zt-muted);font-weight:550}
 
 /* Match the recently polished task dialogs, including their scroll and footer. */
-.qq-design[data-zt] [role="dialog"].zt-dialog:not(.zt-tags-dialog) {
-  background:var(--zt-panel);border:1px solid var(--zt-line);box-shadow:0 24px 64px #0003;
-  backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:24px;overflow:hidden;
-}
-.qq-design[data-mode="dark"] [role="dialog"].zt-dialog:not(.zt-tags-dialog) {box-shadow:0 24px 64px #0007}
-.qq-design [role="dialog"].zt-dialog:not(.zt-tags-dialog) .zt-heading {background:var(--zt-panel);padding:14px 20px;gap:10px;border-bottom:1px solid var(--zt-line)}
-.qq-design [role="dialog"].zt-dialog:not(.zt-tags-dialog) .zt-heading .zt-icon {width:34px;height:34px;min-height:34px;border-radius:50%;background:var(--zt-quiet);color:var(--zt-muted)}
-.qq-design [role="dialog"].zt-dialog:not(.zt-tags-dialog) .zt-body {min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;padding:16px 20px;scrollbar-color:var(--zt-line) transparent}
-.qq-design [role="dialog"].zt-dialog:not(.zt-tags-dialog) .zt-actions {padding:12px 20px;background:var(--zt-panel);border-top:1px solid var(--zt-line)}
-.qq-design [role="dialog"].zt-dialog:not(.zt-tags-dialog) .detail-input {background:var(--zt-quiet);color:var(--zt-text);border-color:var(--zt-line);min-height:42px;border-radius:11px}
-.qq-design [role="dialog"].zt-dialog:not(.zt-tags-dialog) textarea.detail-input {padding:10px 12px;resize:vertical}
-.qq-design .qq-capture-dialog {width:min(520px,94vw)}
 .qq-design .qq-qp {gap:14px}
 .qq-design .qq-qp-tabs {padding:4px;gap:4px;border-radius:14px;border:0}
 .qq-design .qq-qp-tab {padding:8px 4px;gap:5px;border-radius:10px;border:1px solid transparent;min-width:0;min-height:64px}
@@ -736,6 +569,8 @@
 .qq-design .qq-qp-capture-bar {border-top:1px solid var(--zt-line);padding-top:9px;justify-content:space-between;gap:6px}
 .qq-design .qq-qp-quick-chips {gap:4px}
 .qq-design .qq-qp-chip {min-height:34px;padding-inline:8px;border-radius:8px;gap:4px}
+.qq-design .qq-qp-chip {position:relative}
+.qq-design .qq-qp-chip::after {content:"";position:absolute;inset:-5px 0}
 .qq-design .qq-more-fields {margin-left:auto;background:transparent;color:var(--zt-muted)}
 .qq-design .qq-more-fields[aria-expanded=true] {color:var(--zt-action)}
 .qq-design .qq-more-fields[aria-expanded=true]>svg:last-child {transform:rotate(180deg)}
@@ -750,15 +585,6 @@
 .qq-design .qq-preview-item svg {color:var(--zt-success);flex:none;margin-top:2px}
 .qq-design .qq-preview-item span {min-width:0}
 .qq-design .qq-preview-item small {display:block;color:var(--zt-muted);font-size:11.5px}
-.qq-design .qq-menu-context {display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--zt-line);border-radius:12px;background:var(--zt-quiet);min-width:0}
-.qq-design .qq-menu-context strong {display:block;overflow-wrap:anywhere}
-.qq-design .qq-menu-context small {display:block;color:var(--zt-muted);margin-top:3px}
-.qq-design .qq-state-preview {width:20px;height:20px;border:1px solid var(--zt-muted);border-radius:50%;flex:none}
-.qq-design .qq-item-menu .qq-panel {gap:0}
-.qq-design .qq-item-menu .qq-menu-row {min-height:47px;padding:10px 5px;border-bottom:1px solid var(--zt-line);color:var(--zt-text)}
-.qq-design .qq-item-menu .qq-menu-row svg {color:var(--zt-muted);flex:none}
-.qq-design .qq-item-menu .qq-menu-row:last-child {border-bottom:0}
-.qq-design .qq-item-menu .qq-menu-row.qq-danger svg {color:var(--zt-danger)}
 .qq-design .qq-edit-composer {display:grid;gap:10px}
 .qq-design .qq-promote-tags {display:flex;gap:8px;align-items:center;color:var(--zt-muted);font-size:13px;overflow-wrap:anywhere}
 .qq-design .qq-promote-tags svg {flex:none}
@@ -775,7 +601,6 @@
   .qq-design .qq-root .tcard.quick-todo-swipe-card {min-height:60px;grid-template-columns:22px minmax(0,1fr) auto;gap:8px}
   .qq-design .qq-root .tcard-acts .btn.zt-icon {width:34px;height:40px}
   .qq-design .qq-root .tcard-title {font-size:15px}
-  .qq-design [role="dialog"].zt-dialog:not(.zt-tags-dialog) .zt-heading,.qq-design [role="dialog"].zt-dialog:not(.zt-tags-dialog) .zt-body,.qq-design [role="dialog"].zt-dialog:not(.zt-tags-dialog) .zt-actions {padding-inline:15px}
   .qq-design .qq-qp-tab {font-size:11px}
   .qq-design .qq-qp-chip {font-size:11.5px;padding-inline:7px}
   .qq-design .qq-form-pair {gap:8px}
@@ -783,9 +608,6 @@
 @media(max-width:365px) {.qq-design .qq-form-pair {grid-template-columns:1fr}.qq-design .qq-qp-tab {padding-inline:2px;font-size:10.5px}.qq-design .qq-hero-tools button {font-size:10.5px}.qq-design .qq-hero-tools button svg {width:12px}}
 
 /* Keep the mobile sheets evenly inset and archive rows readable. */
-@media (max-width:500px) {
-  .qq-design[data-zt] [role="dialog"].zt-dialog:not(.zt-tags-dialog) {left:8px;right:8px;width:auto;max-height:calc(90dvh - var(--bottom-nav-height, 50px));}
-}
 .qq-design .qq-archived-row {display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 0;min-height:60px;border-bottom:1px solid var(--zt-line)}
 .qq-design .qq-archived-row:last-child {border-bottom:0}
 .qq-design .qq-archive-state {display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--zt-success);color:var(--zt-panel)}

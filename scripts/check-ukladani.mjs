@@ -57,7 +57,7 @@ async function newTask(page, title) {
   await page.getByText("Odeslat nabídku").first().waitFor();
   await page.getByRole("button", { name: /^(Přidat|Nový) úkol$/ }).last().click();
   const dialog = page.getByRole("dialog").last();
-  await dialog.getByPlaceholder("Co je třeba udělat?").fill(title);
+  await dialog.getByLabel("Název úkolu").fill(title);
   await dialog.getByRole("button", { name: "Založit úkol" }).click();
 }
 

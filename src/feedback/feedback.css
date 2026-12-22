@@ -14,12 +14,12 @@
 }
 .fb-root .fb-toast .zt-notice > svg { width: 20px; height: 20px; flex: none; color: var(--tone); stroke-width: 1.75; }
 .fb-root .fb-toast .zt-notice strong { font-weight: 600; font-size: 14px; line-height: 1.4; }
-.fb-root .zt-overlay { z-index: 100000; }
-.fb-root .zt-dialog { z-index: 100001; }
-@media (min-width: 768px) { .fb-root .zt-dialog { width: min(420px, 94vw); } }
+/* Potvrzení je jediné okno, které smí ležet přes jiné. */
+.fb-root.fb-root .zt-overlay { z-index: 100000; }
+.fb-root.fb-root .zt-dialog.zt-dialog { z-index: 100001; }
+@media (min-width: 768px) { .fb-root { --zw-width: min(420px, 94vw); } }
 @keyframes fb-in { from { opacity: 0; transform: translateY(10px); } }
 @media (prefers-reduced-motion: reduce) { .fb-root .fb-toast { animation: none; } }
-.fb-root .zt-actions { justify-content: flex-end; }
 
 /* Chybové obrazovky */
 .fb-inline-error { margin: 12px 0; }
@@ -46,9 +46,7 @@
 @media (max-width: 600px) { .fb-full-card { padding: 20px; } .fb-full-actions > * { flex: 1; } }
 
 /* Klávesové zkratky */
-.sh-root .zt-dialog { z-index: 1001; }
-@media (min-width: 768px) { .sh-root .zt-dialog { width: min(600px, 94vw); } }
-.sh-root .zt-overlay { z-index: 1000; }
+@media (min-width: 768px) { .sh-root { --zw-width: min(600px, 94vw); } }
 .sh-body { display: grid; gap: 20px; }
 .sh-group h3 { margin: 0 0 6px; font-size: 13px; font-weight: 650; color: var(--zt-muted); }
 .sh-group dl { margin: 0; display: grid; }

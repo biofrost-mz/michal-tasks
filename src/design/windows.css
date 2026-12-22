@@ -1,0 +1,454 @@
+/* Jediný vzhled oken. Rozměry, tvar a materiál se mění jen tady, stránky je nepřepisují. */
+[data-zt] {
+  /* Pět zaoblení a sedm velikostí písma pro celou aplikaci. */
+  --zr-1: 8px;
+  --zr-2: 12px;
+  --zr-3: 16px;
+  --zr-4: 26px;
+  --zr-full: 999px;
+  --zf-1: 11px;
+  --zf-2: 13px;
+  --zf-3: 14px;
+  --zf-4: 16px;
+  --zf-5: 18px;
+  --zf-6: 22px;
+  --zf-7: 28px;
+  --zt-modal-radius: var(--zr-4);
+  /* Materiál okna podle volby ve Vzhledu (Liquid Glass je výchozí). */
+  --zw-base: light-dark(#fafdfb, #1b1f21);
+  --zw-cover: 62%;
+  --zw-blur: blur(26px) saturate(190%);
+  --zw-muted: light-dark(#2f3d37, #c8d2ce);
+  --zw-fill: color-mix(in srgb, var(--zt-panel) 56%, transparent);
+}
+/* Okna s delšími formuláři. */
+:is(.nt-root, .wc-root)[data-zt] {
+  --zw-width: min(600px, 94vw);
+}
+:root[data-ui-material="matte"] [data-zt] {
+  --zw-cover: 86%;
+  --zw-blur: blur(30px) saturate(120%);
+}
+:root[data-ui-material="plain"] [data-zt],
+:root[data-transparency="reduced"] [data-zt],
+[data-zt][data-transparency="reduced"] {
+  --zw-cover: 100%;
+  --zw-blur: none;
+  --zw-muted: light-dark(#4e6058, #aab5b1);
+  --zw-fill: var(--zt-quiet);
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root:root [data-zt] {
+    --zw-cover: 100%;
+    --zw-blur: none;
+    --zw-muted: light-dark(#4e6058, #aab5b1);
+    --zw-fill: var(--zt-quiet);
+  }
+}
+
+[data-zt] {
+  & .zt-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 20000;
+    background: light-dark(rgba(16, 30, 25, 0.26), rgba(0, 0, 0, 0.46));
+  }
+  & .zt-options {
+    z-index: 20020;
+  }
+  & .zt-dialog.zt-dialog {
+    --zt-muted: var(--zw-muted);
+    position: fixed;
+    z-index: 20001;
+    inset: 50% auto auto 50%;
+    transform: translate(-50%, -50%);
+    width: var(--zw-width, min(490px, 94vw));
+    max-height: min(88dvh, 820px);
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    overflow: hidden;
+    outline: none;
+    color: var(--zt-text);
+    background: color-mix(in srgb, var(--zw-base) var(--zw-cover), transparent);
+    -webkit-backdrop-filter: var(--zw-blur);
+    backdrop-filter: var(--zw-blur);
+    border: 1px solid light-dark(rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.13));
+    border-radius: var(--zr-4);
+    box-shadow: 0 24px 64px rgba(8, 14, 12, 0.3), inset 0 1px 0 light-dark(rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.1));
+    animation: zw-in var(--zt-enter) cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  & .zt-dialog :is(.zt-page, .zt-pages) {
+    display: contents;
+  }
+  & .zt-dialog .zt-pages > .zt-page {
+    display: flex;
+    flex-direction: column;
+    flex: 0 1 auto;
+    min-height: 0;
+    outline: none;
+  }
+  & .zt-dialog .zt-page[hidden][hidden] {
+    display: none;
+  }
+  & .zt-dialog .zt-heading {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    flex: none;
+    min-height: 60px;
+    padding: 11px 12px 11px 16px;
+    border-bottom: 1px solid var(--zt-line);
+  }
+  & .zt-dialog .zt-tile {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--zr-2);
+    color: var(--zt-action);
+    background: color-mix(in srgb, var(--zt-action) 12%, transparent);
+  }
+  & .zt-dialog :is(.zt-tile, .zt-close) svg {
+    width: 20px;
+    height: 20px;
+  }
+  /* Terč pro prst má 44 px, i když je vidět menší tvar. */
+  & .zt-dialog :is(.zt-back, .zt-close) {
+    position: relative;
+    cursor: pointer;
+    color: var(--zt-text);
+    background: var(--zw-fill);
+  }
+  & .zt-dialog :is(.zt-back, .zt-close)::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+  }
+  & .zt-dialog .zt-close {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    color: var(--zt-muted);
+  }
+  & .zt-dialog :is(.zt-back, .zt-close):hover {
+    color: var(--zt-action);
+  }
+  & .zt-dialog .zt-titles {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+  }
+  & .zt-dialog .zt-titles h2 {
+    margin: 0;
+    font: 650 var(--zf-5) / 1.25 var(--zt-font);
+    letter-spacing: -0.02em;
+    color: var(--zt-text);
+    overflow-wrap: anywhere;
+  }
+  & .zt-dialog .zt-title-context {
+    overflow: hidden;
+    font-size: var(--zf-2);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--zt-muted);
+  }
+  & .zt-dialog .zt-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: max-content;
+    align-content: start;
+    gap: 12px;
+    flex: 0 1 auto;
+    min-height: 0;
+    padding: 16px;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--zt-line) transparent;
+  }
+  & .zt-dialog .zt-body > p {
+    margin: 0;
+    font-size: var(--zf-3);
+    color: var(--zt-muted);
+  }
+  & .zt-dialog .zt-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex: none;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding: 12px 16px;
+    border-top: 1px solid var(--zt-line);
+  }
+  & .zt-dialog .zt-actions > :only-child {
+    margin-left: auto;
+  }
+  & .zt-dialog .zt-actions .btn {
+    min-height: 44px;
+    padding-inline: 18px;
+    border-radius: var(--zr-2);
+    font-size: var(--zf-3);
+  }
+  & .zt-dialog .zt-actions .btn--secondary {
+    border-color: transparent;
+    background: var(--zw-fill);
+  }
+
+  /* Pole */
+  & .zt-dialog .zt-field > label,
+  & .zt-dialog .zt-group-label {
+    margin: 0;
+    font-size: var(--zf-2);
+    font-weight: 600;
+    color: var(--zt-muted);
+  }
+  & .zt-dialog :is(.input-wrap, .zt-trigger, .zt-picker, .zt-search, .detail-input) {
+    min-height: 46px;
+    border: 1px solid var(--zt-line);
+    border-radius: var(--zr-2);
+    background: var(--zw-fill);
+    color: var(--zt-text);
+  }
+  & .zt-dialog :is(.zt-picker, .zt-search) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 0 12px;
+    font: 600 var(--zf-3) / 1.35 var(--zt-font);
+    text-align: left;
+  }
+  & .zt-dialog .zt-picker {
+    cursor: pointer;
+  }
+  & .zt-dialog .zt-picker > span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  & .zt-dialog .zt-picker[data-empty] > span {
+    font-weight: 500;
+    color: var(--zt-muted);
+  }
+  & .zt-dialog :is(.zt-picker, .zt-search) > svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    color: var(--zt-muted);
+  }
+  & .zt-dialog .zt-search input {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    box-shadow: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  & .zt-dialog .zt-search:focus-within {
+    border-color: var(--zt-action);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--zt-action) 22%, transparent);
+  }
+  & .zt-dialog ::placeholder {
+    color: var(--zt-muted);
+    opacity: 1;
+  }
+
+  /* Výběr a akce: pevnější podklad, aby se text četl i na skle. */
+  & .zt-choices {
+    border: 1px solid var(--zt-line);
+    border-radius: var(--zr-3);
+    overflow: hidden;
+    background: color-mix(in srgb, var(--zt-panel) 70%, transparent);
+  }
+  & .zt-choice {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-width: 0;
+    min-height: 50px;
+    padding: 8px 14px;
+    border: 0;
+    background: none;
+    color: var(--zt-text);
+    font: 500 var(--zf-4) / 1.3 var(--zt-font);
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  & .zt-choices > .zt-choice + .zt-choice {
+    border-top: 1px solid var(--zt-line);
+  }
+  & .zt-choice:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--zt-text) 5%, transparent);
+  }
+  & .zt-choice:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  & .zt-choice:focus-visible {
+    outline: 2px solid var(--zt-focus);
+    outline-offset: -2px;
+    border-radius: var(--zr-2);
+  }
+  & .zt-choice-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 22px;
+    height: 22px;
+    color: var(--zt-muted);
+  }
+  & .zt-choice-icon svg {
+    width: 20px;
+    height: 20px;
+  }
+  & .zt-choice-icon .zt-option-dot {
+    width: 11px;
+    height: 11px;
+  }
+  & .zt-choice-label {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  & .zt-choice > small {
+    font-size: var(--zf-2);
+    color: var(--zt-muted);
+  }
+  & .zt-choice-more {
+    flex: none;
+    width: 18px;
+    color: var(--zt-muted);
+  }
+  & .zt-choice-check {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border: 1.5px solid color-mix(in srgb, var(--zt-muted) 60%, transparent);
+    border-radius: 50%;
+    color: var(--zt-on-action);
+  }
+  & [data-multi] .zt-choice-check {
+    border-radius: var(--zr-1);
+  }
+  & .zt-choice-check svg {
+    width: 14px;
+    height: 14px;
+    stroke-width: 3;
+    opacity: 0;
+  }
+  & .zt-choice[aria-selected="true"] {
+    background: color-mix(in srgb, var(--zt-action) 10%, transparent);
+    font-weight: 650;
+  }
+  & .zt-choice[aria-selected="true"] .zt-choice-check {
+    border-color: var(--zt-action);
+    background: var(--zt-action);
+  }
+  & .zt-choice[aria-selected="true"] .zt-choice-check svg {
+    opacity: 1;
+  }
+  & .zt-choice[data-danger],
+  & .zt-choice[data-danger] .zt-choice-icon {
+    color: var(--zt-danger);
+  }
+  & .zt-choices-empty {
+    margin: 0;
+    padding: 18px 14px;
+    font-size: var(--zf-3);
+    text-align: center;
+    color: var(--zt-muted);
+  }
+  & .zt-tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  & .zt-tiles .zt-choice {
+    gap: 8px;
+    min-height: 48px;
+    padding: 6px 10px;
+    border: 1px solid var(--zt-line);
+    border-radius: var(--zr-2);
+    background: var(--zw-fill);
+    font-size: var(--zf-3);
+  }
+  /* Dlaždice ukazuje výběr rámečkem, kolečko nechá místo textu. */
+  & .zt-tiles .zt-choice:not([aria-selected="true"]) .zt-choice-check {
+    display: none;
+  }
+  & .zt-tiles .zt-choice-label {
+    overflow-wrap: normal;
+  }
+  & .zt-dialog .zt-switch[aria-checked="false"] > span {
+    background: color-mix(in srgb, var(--zt-muted) 48%, transparent);
+  }
+  & .zt-tiles .zt-choice[aria-selected="true"] {
+    border-color: color-mix(in srgb, var(--zt-action) 55%, transparent);
+    background: color-mix(in srgb, var(--zt-action) 12%, var(--zt-panel));
+  }
+}
+@keyframes zw-in {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+
+@media (max-width: 767px) {
+  /* Telefon: stejný okraj ze všech stran, nad klávesnicí i nad domovskou lištou. */
+  [data-zt] .zt-dialog.zt-dialog.zt-dialog.zt-dialog {
+    inset: auto 8px calc(var(--zw-keyboard, 0px) + max(8px, env(safe-area-inset-bottom, 0px) - 10px)) 8px;
+    transform: none;
+    width: auto;
+    max-width: none;
+    max-height: calc(100dvh - var(--zw-keyboard, 0px) - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  }
+  /* Menší písmo ve vstupu by na iPhonu přiblížilo celou stránku. */
+  [data-zt] .zt-dialog.zt-dialog.zt-dialog :is(input:not([type="checkbox"], [type="radio"], [type="color"]), textarea, select) {
+    font-size: var(--zf-4);
+  }
+  /* Prázdné datum se na iPhonu jinak smrskne na čárku. */
+  [data-zt] .zt-dialog input:is([type="date"], [type="time"], [type="datetime-local"]) {
+    -webkit-appearance: none;
+    appearance: none;
+    min-width: 0;
+    min-height: 46px;
+    text-align: left;
+  }
+  [data-zt] .zt-dialog input::-webkit-date-and-time-value {
+    min-height: 1.4em;
+    text-align: left;
+  }
+}
+
+@media (max-width: 359px) {
+  [data-zt] .zt-tiles .zt-choice .zt-choice-check.zt-choice-check {
+    display: none;
+  }
+  .zt-dialog .tc-fields.tc-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

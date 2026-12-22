@@ -2,17 +2,11 @@ import React from "react";
 import { Keyboard, PanelLeft, Plus } from "lucide-react";
 import { useApp } from "../context/AppContext.jsx";
 import { navCounts, visibleTargets } from "../navigation/model.js";
+import { openNewTask } from "../components/quickadd/openQuickAdd.js";
 import { NavIcon } from "./parts.jsx";
 import { ZenteroMark, ZenteroWordmark } from "../brand/ZenteroLogo.jsx";
 import { colors, ProjectIcon } from "../pages/projects/ProjectArt.jsx";
 import { theme } from "../pages/projects/projectTheme.js";
-
-export function openNewTask(setPage, page) {
-  const open = () => window.dispatchEvent(new CustomEvent("openQuickAddModal"));
-  if (page === "dashboard" || page === "tasks") return open();
-  setPage("dashboard");
-  window.setTimeout(open, 180);
-}
 
 /** Postranní panel nového obalu (desktop ≥ 768 px). */
 export default function Sidebar({ collapsed, setCollapsed, navigate }) {

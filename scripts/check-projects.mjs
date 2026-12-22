@@ -102,7 +102,7 @@ try {
       await root.locator(".pj-next").getByRole("button", { name: /^Termín ·/ }).first().click();
       const due = page.getByRole("dialog", { name: "Termín závazku", exact: true });
       await due.waitFor();
-      await due.getByRole("button", { name: "Zavřít nabídku" }).click();
+      await due.getByRole("button", { name: "Zavřít", exact: true }).click();
       await page.getByRole("button", { name: "Zavřít detail úkolu" }).click();
     }
     await root.locator(".pj-star").first().click();
@@ -156,9 +156,9 @@ try {
       await taskRow.getByRole("button", { name: "Termín · Publikovat web" }).click();
       const due = page.getByRole("dialog", { name: "Termín závazku", exact: true });
       await due.waitFor();
-      await due.locator(".td-date-picker-wrap > svg").click();
+      await due.getByLabel("Vybrat datum").click();
       assert.equal(await page.evaluate(() => window.datePickerCalls), 2);
-      await due.getByRole("button", { name: "Zavřít nabídku" }).click();
+      await due.getByRole("button", { name: "Zavřít", exact: true }).click();
       await page.getByRole("button", { name: "Zavřít detail úkolu" }).click();
     }
     if (width === 1440) {

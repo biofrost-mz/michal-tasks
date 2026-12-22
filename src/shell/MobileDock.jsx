@@ -4,7 +4,7 @@ import { useApp } from "../context/AppContext.jsx";
 import { useConfirm } from "../components/Confirm.jsx";
 import { navCounts, visibleTargets } from "../navigation/model.js";
 import { NavGlyph, ROLE_LABEL, SpaceTile, useDismiss } from "./parts.jsx";
-import { openNewTask } from "./Sidebar.jsx";
+import { openNewTask } from "../components/quickadd/openQuickAdd.js";
 import { useKeyboardOpen } from "./useKeyboardOpen.js";
 
 const BAR = ["dashboard", "tasks", "timeline"];

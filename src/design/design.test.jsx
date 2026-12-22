@@ -197,7 +197,7 @@ it("declines simultaneous confirmations and cancels pending requests on workspac
     b = ask("Jiná akce");
   });
   expect(await b).toBe(false);
-  expect(el.querySelector("[role=dialog]")).toBeTruthy();
+  expect(document.querySelector("[role=dialog]")).toBeTruthy();
   act(() => root.render(null));
   expect(await a).toBe(false);
 });

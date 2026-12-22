@@ -206,8 +206,9 @@ try {
         await revealQuick();
         await quick.fill("Z šablony");
         await quick.press("Shift+Enter");
-        await button("Použít šablonu").click();
-        await button(/^Ověření šablony \d+ podúkol/).click();
+        await button(/^Další možnosti/).click();
+        await button("Šablona").click();
+        await dialog.getByRole("button", { name: "Ověření šablony" }).click();
         const templateTitle=page.locator('input[name="task-title"]');
         assert.equal(await templateTitle.inputValue(),"Ověření šablony");
         await templateTitle.fill("Z šablony");
@@ -229,8 +230,11 @@ try {
         await quick.press("Shift+Enter");
         const title = page.locator('input[name="task-title"]');
         await title.waitFor();
-        await button(/Řeší já/).click();
-        await button(/Připomenout .*×/).click();
+        await button(/^Další možnosti/).click();
+        await button(/^Řešitel: Já/).click();
+        await dialog.getByRole("option", { name: "Nepřiřazeno" }).click();
+        await button(/^Připomínka: /).click();
+        await dialog.getByRole("option", { name: "Bez připomínky" }).click();
         await title.press("Enter");
         await page.waitForFunction(
           () => window.saved?.title === "Detail úkolu",

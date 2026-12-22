@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from "react";
-import { Check, Pipette, Plus, Search } from "lucide-react";
+import { Pipette, Plus, Search } from "lucide-react";
+import { ChoiceList } from "../../design/Choices.jsx";
 import "./tags-picker-sheet.css";
 
 const TAG_SWATCHES = [
@@ -21,9 +22,8 @@ function formatSelectedCount(count) {
 }
 
 /**
- * Shared Štítky picker modal body (Frosted Alabaster / Obsidian Glass,
- * hairline-separated rows, Vše / Vybrané segmented toggle, inline creation
- * card with swatch & custom color picker, Czech count + Hotovo footer).
+ * Společné tělo výběru štítků: hledání, Vše / Vybrané, založení štítku s barvou a Hotovo.
+ * single = vybírá se jen jeden štítek (filtry).
  */
 export default function TagsPickerSheet({
   task,
@@ -34,6 +34,7 @@ export default function TagsPickerSheet({
   onCreateTag,
   onDone,
   doneLabel = "Hotovo",
+  single = false,
 }) {
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState("all");
@@ -97,11 +98,10 @@ export default function TagsPickerSheet({
     <div className="td-tags-sheet">
       <div className="td-tags-controls">
         <div className="td-tag-search-row">
-          <div className="td-tag-search-wrap">
-            <Search size={14} className="td-tag-search-icon" aria-hidden="true" />
+          <label className="zt-search">
+            <Search aria-hidden="true" />
             <input
               type="search"
-              className="td-tag-search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => {
@@ -114,7 +114,7 @@ export default function TagsPickerSheet({
               aria-label="Hledat štítek"
               data-no-autofocus
             />
-          </div>
+          </label>
           {canCreate && (
             <button
               type="button"
@@ -260,39 +260,15 @@ export default function TagsPickerSheet({
           </button>
         )}
 
-        <div className="td-tag-list" role="listbox" aria-multiselectable="true">
-          {visibleTags.length === 0 ? (
-            <p className="td-empty-note">
-              {tab === "selected" ? "Zatím nejsou vybrané žádné štítky." : "Žádné odpovídající štítky."}
-            </p>
-          ) : (
-            visibleTags.map((tg) => {
-              const isSelected = selectedSet.has(tg.id);
-              return (
-                <button
-                  key={tg.id}
-                  type="button"
-                  role="option"
-                  aria-selected={isSelected}
-                  data-selected={isSelected ? "true" : undefined}
-                  disabled={!canEditContent}
-                  className="td-tag-item"
-                  onClick={() => onToggleTag?.(tg.id)}
-                >
-                  <span
-                    className="td-tag-dot"
-                    style={{ background: tg.color || "var(--zt-action)" }}
-                    aria-hidden="true"
-                  />
-                  <span className="td-tag-name">{tg.name}</span>
-                  <span className="td-tag-check" aria-hidden="true">
-                    {isSelected && <Check size={11} strokeWidth={3} />}
-                  </span>
-                </button>
-              );
-            })
-          )}
-        </div>
+        <ChoiceList
+          label="Štítky"
+          multi={!single}
+          value={single ? selectedIds[0] : selectedIds}
+          disabled={!canEditContent}
+          onChange={(id) => onToggleTag?.(id)}
+          options={visibleTags.map((tg) => ({ value: tg.id, label: tg.name, dot: tg.color || "var(--zt-action)" }))}
+          empty={tab === "selected" ? "Zatím nejsou vybrané žádné štítky." : "Žádné odpovídající štítky."}
+        />
       </div>
 
       <div className="td-sheet-inline-foot">

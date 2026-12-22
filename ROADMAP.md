@@ -298,6 +298,16 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - Vizuální sjednocení seznamu a modálů s původním náhledem. Rychlé přidání zpřístupňuje všechny podporované vlastnosti položky a náhled chytrého zápisu.
 - Dvoufázový převod na úkol má nově výběr projektu, řešitele, stavu a odhadu. Opakování po částečném selhání nadále dokončí archivaci bez duplicitního úkolu.
 
+### Verze 2.14.0 · Jednotná okna
+
+- **Jeden základ:** každé okno je `Dialog` ze `src/design/Controls.jsx`, vzhled má celý v `src/design/windows.css` (tvar, okraje, materiál podle Vzhledu). `DetailSheet` a `BottomSheet` jsou jen obaly, přepisy vzhledu oken ve stylech stránek jsou odstraněné.
+- **Bez vrstvení:** `Dialog` uvnitř `Dialogu` i `Select` na telefonu se ukáže jako další stránka téhož okna se šipkou zpět. Výjimkou je potvrzení nevratné akce.
+- **Společné výběry:** `src/design/Choices.jsx` (`ChoiceList`, `ChoiceTiles`, `PickerRow`, `ActionList`) a `src/components/pickers/` (stav, priorita, termín, projekt, opakování, připomínka, odhad) se stejnými piktogramy v detailu, Novém úkolu, Rychlém seznamu i filtrech.
+- **Nový úkol:** jedno kompaktní okno i pro Přehled, čtyři hlavní vlastnosti v zarovnané mřížce, ostatní (nově i odhad a opakování) pod „Další možnosti“. AI doplní jen prázdná pole, návrh je čárkovaný a jde zrušit (`src/components/quickadd/aiFill.js`). Používá stávající akci `draft_task`.
+- **Rychlejší zápis:** název v okně rozpozná datum, čas, prioritu, projekt i štítek (`parseSmartTaskInput`), ručně zvolený termín má přednost. „Založit a další“ ponechá projekt. Stav Čekám se zeptá na koho, Odložit umí vlastní datum.
+- Bez změny databáze a Edge funkcí. Ověření: `npm run test:okna` (tvar při 320/393/1280 px, dotykové plochy, přetečení a kontrast ve všech materiálech a obou režimech). Návrh: [jednotná okna](docs/superpowers/specs/2026-12-22-jednotna-okna-design.md).
+- **Zbývá na 2.15.0:** obsah oken Plánu, Poznámek, Projektů, Nastavení a Přehledu („Upravit úkol“, Rozdělit zadání, Plán dne) a písmo a zaoblení na stránkách. Klávesnice a bezpečná oblast na fyzickém iPhonu zatím neověřeny.
+
 ### Verze 2.13.0 · Jednotný vzhled a nová spodní lišta
 
 - Společný okraj karet na telefonu 12 px (`--page-pad-x`) podle Přehledu na všech stránkách.

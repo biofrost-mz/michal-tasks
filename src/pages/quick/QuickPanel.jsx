@@ -21,6 +21,9 @@ import {
   Users,
 } from "lucide-react";
 import { Dialog, Field, Select } from "../../design/Controls.jsx";
+import { PickerRow } from "../../design/Choices.jsx";
+import { priorityOptions } from "../../components/pickers/pickers.jsx";
+import Button from "../../components/ui/Button.jsx";
 import TagsPickerSheet from "../../components/task-drawer/TagsPickerSheet.jsx";
 import { fold, labelDate, localDay, shortcut, uniqueTags } from "./model.js";
 import { uuid4 } from "../../utils.js";
@@ -136,7 +139,7 @@ export default function QuickPanel({
               {item.priority && (
                 <Flag
                   size={12}
-                  style={{ color: item.priority === "high" ? "#ef4444" : item.priority === "medium" ? "#f59e0b" : "#22c55e" }}
+                  style={{ color: `var(--zt-${item.priority})` }}
                   aria-hidden="true"
                 />
               )}
@@ -163,7 +166,10 @@ export default function QuickPanel({
   };
 
   return (
-    <Dialog open title="Rychlé přidání" className="qq-capture-dialog" onClose={onClose} footer={tab === "new" ? <div className="qq-dialog-split-foot"><button type="button" className="qq-ghost-btn" onClick={onClose}>Zavřít</button><button type="button" className="qq-primary-pill" disabled={!canEdit || !input.trim() || busy || saving} onClick={async () => {if (await onChange()) onClose();}}>{saving ? "Ukládám…" : parsed.length > 1 ? `Přidat · ${parsed.length}` : "Přidat"}<ArrowUp size={15}/></button></div> : undefined}>
+    <Dialog open title="Rychlé přidání" onClose={onClose} footer={tab === "new" ? <>
+      <Button variant="secondary" onClick={onClose}>Zavřít</Button>
+      <Button disabled={!canEdit || !input.trim() || busy || saving} onClick={async () => { if (await onChange()) onClose(); }}>{saving ? "Ukládám…" : parsed.length > 1 ? `Přidat · ${parsed.length}` : "Přidat"}<ArrowUp size={15}/></Button>
+    </> : undefined}>
       <div className="qq-qp">
         {/* 4 colored icon tile tabs matching zentero-rychle preview */}
         <div className="qq-qp-tabs" role="tablist" aria-label="Rychlé přidání">
@@ -234,10 +240,10 @@ export default function QuickPanel({
             {detailsOpen && <div className="qq-qp-details">
               <div className="qq-form-pair">
                 <Field label="Vlastní termín"><input type="date" className="detail-input" value={dueDate} onChange={e => setDueDate(e.target.value)}/></Field>
-                <Field label="Priorita"><Select aria-label="Priorita" value={priority || "none"} onChange={value => setPriority(value === "none" ? null : value)} options={[{value:"none",label:"Bez priority"},{value:"low",label:"Nízká",dot:"#22c55e"},{value:"medium",label:"Střední",dot:"#f59e0b"},{value:"high",label:"Vysoká",dot:"#ef4444"}]}/></Field>
+                <Field label="Priorita"><Select aria-label="Priorita" value={priority || "none"} onChange={value => setPriority(value === "none" ? null : value)} options={priorityOptions.map((o) => ({ ...o, value: o.value || "none" }))}/></Field>
               </div>
               <Field label="Popis"><textarea className="detail-input" rows={2} placeholder="Přidej podrobnosti nebo kontext…" value={description} onChange={e=>setDescription(e.target.value)}/></Field>
-              <div className="qq-field-block"><span className="qq-field-label">Štítky</span><button type="button" className="qq-picker-row" onClick={()=>setTagsOpen(true)}><Tag size={16}/><span className="qq-picker-row-val">{currentTags.length ? currentTags.join(", ") : "Vybrat štítky…"}</span><ChevronRight size={16}/></button></div>
+              <Field label="Štítky"><PickerRow icon={Tag} empty={!currentTags.length} onClick={() => setTagsOpen(true)}>{currentTags.join(", ") || "Bez štítků"}</PickerRow></Field>
             </div>}
             {input.trim() && parsed.length > 0 ? <div className="qq-capture-preview"><div className="qq-qp-subhead"><strong><Sparkles size={15}/> Náhled zápisu · {parsed.length}</strong><button type="button" className="qq-qp-link" aria-pressed={smart} onClick={()=>setSmart(!smart)}>{smart ? "Původní text" : "Chytré zadání"}</button></div>{parsed.slice(0,4).map((item,i)=><div className="qq-preview-item" key={i}><Check size={14}/><span>{item.text}<small>{[item.dueDate && labelDate(item.dueDate),item.priority && ({high:"Vysoká",medium:"Střední",low:"Nízká"})[item.priority],...(item.tags || [])].filter(Boolean).join(" · ")}</small></span></div>)}{parsed.length > 4 && <small>+ {parsed.length - 4} dalších položek</small>}</div> : <p className="qq-qp-hint">Každý řádek vytvoří jednu položku. Zápis rozpoznává i termín, štítky a prioritu.</p>}
 
@@ -447,7 +453,7 @@ export default function QuickPanel({
       </div>
 
       {tagsOpen && (
-        <Dialog open title="Štítky" subtitle={input?.trim() || undefined} className="zt-tags-dialog" onClose={() => setTagsOpen(false)}>
+        <Dialog open title="Štítky" subtitle={input?.trim() || undefined} onClose={() => setTagsOpen(false)}>
           <TagsPickerSheet
             tags={tags}
             selectedIds={tags

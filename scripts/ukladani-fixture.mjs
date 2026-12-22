@@ -39,6 +39,6 @@ const q=table=>{const rows=db[table]||(db[table]=[]);const f=[];let op="select",
   if(k==="single"||k==="maybeSingle")return()=>{one=true;return c};if(k==="then")return(a,b)=>run().then(a,b);return()=>c}});return p};
 export const supabase={auth:{getSession:async()=>({data:{session:{user,access_token:"x"}}}),getUser:async()=>({data:{user}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),signOut:async()=>({})},
  channel(name){const c={name,h:[],on(_e,_f,h){c.h.push(h);return c},subscribe(cb){cb?.("SUBSCRIBED");return c}};chans.push(c);return c},removeChannel(){},
- rpc:async m=>({data:m==="current_user_is_system_admin"?false:null,error:null}),from:q,functions:{invoke:async()=>({data:null,error:{message:"off"}})},
+ rpc:async m=>({data:m==="current_user_is_system_admin"?false:null,error:null}),from:q,functions:{invoke:async(n,o)=>window.__ai?.(o?.body)??{data:null,error:{message:"off"}}},
  storage:{from:()=>({createSignedUrl:async()=>({data:null,error:{message:"off"}})})}};
 `;
