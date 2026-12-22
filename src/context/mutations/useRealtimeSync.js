@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { supabase } from "../../supabase.js";
 import * as taskService from "../../services/taskService.js";
+import { markDataChange } from "../../utils/dataActivity.js";
 import {
   applyRealtimeTaskUpdate,
   clearTaskMutation,
@@ -64,6 +65,7 @@ export function useRealtimeSync({
 
           const rowWs = payload.new?.workspace_id ?? payload.old?.workspace_id;
           if (rowWs && rowWs !== activeWorkspaceId) return;
+          markDataChange();
 
           if (payload.eventType === "UPDATE") {
             const wasKnown = tasksRef.current.some((t) => t.id === payload.new.id);

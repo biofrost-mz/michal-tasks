@@ -15,6 +15,8 @@ import { Button } from '../components/ui/index.js'
 import { ArrowLeft, CalendarClock, Link2, Palette, History, LayoutTemplate, Sparkles, Maximize2, Minimize2, MoreHorizontal, Folder, Tag, Settings2, ChevronDown } from 'lucide-react'
 import NotesLibrary from './notes/NotesLibrary.jsx'
 import TemplateDialog, { FormattingToolbar } from './notes/TemplateDialog.jsx'
+import ConflictDialog from './notes/ConflictDialog.jsx'
+import { startFromDraft } from './notes/draftBase.js'
 import NoteDialogs from './notes/NoteDialogs.jsx'
 import { Cover, NoteMark, noteCover } from './notes/Cover.jsx'
 import { notesPilot, notesKey, readNotePrefs, relatedNotes, cleanTemplateHtml, noteWordCount, checklistItems, toggleChecklistItem } from './notes/model.js'
@@ -516,28 +518,27 @@ function linkedItemsForNote(note, projects, tasks) {
 
 /* ─── NoteEditor ────────────────────────────── */
 function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDelete, onTogglePin, projects, tasks, addTask, onBack, cover, titlePosition, noteTools, relatedPanel, onLook, onHistory, onMenu }) {
-  const { tags: globalTags, userId, activeWorkspaceId, canEditContent, setTaskDetail, openProject } = useApp();
+  const { tags: globalTags, userId, activeWorkspaceId, canEditContent, setTaskDetail, openProject, resolveNoteConflict } = useApp();
   const [focusMode, setFocusMode] = useState(false);
   const blockEditorRef = useRef(null);
   const titleRef = useRef(null);
   const saveTimer = useRef(null);
 
-  // Obnovení lokálního konceptu při mountu pouze pokud je novější než DB nebo poznámka ještě nebyla uložena.
-  const initialDraft = useMemo(() => {
-    const recovered = loadNoteDraft(userId, activeWorkspaceId, note.id);
-    if (!recovered) return null;
-    if (note.persisted === false || recovered.updatedAt >= (note.updatedAt || 0)) {
-      return recovered;
-    }
-    return null;
+  // Koncept z tohoto zařízení, pokud ho server ještě nemá. Koncept ze starší verze se nezahodí.
+  const { draft: initialDraft, base: initialBase, stale: initialStale } = useMemo(
+    () => startFromDraft(loadNoteDraft(userId, activeWorkspaceId, note.id), note),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [note.id]);
+    [note.id],
+  );
 
   const initialTitle = initialDraft ? initialDraft.title : note.title;
   const initialContent = initialDraft ? initialDraft.content : note.content;
 
   const titleValueRef = useRef(initialTitle);
   const latestContentRef = useRef(initEditorContent(initialContent));
+  // Verze, ze které vychází text v editoru. Mění se jen tehdy, když editor zobrazí jiný text.
+  const baseRef = useRef(initialBase);
+  const [shown, setShown] = useState({ version: 0, content: initialContent });
   const pendingPayloadRef = useRef(
     initialDraft ? { title: initialTitle, content: initEditorContent(initialContent || "") } : null
   );
@@ -587,7 +588,8 @@ function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDe
     setSaveErrorMsg(null);
 
     try {
-      const res = await onSaveRef.current?.(payload);
+      const res = await onSaveRef.current?.(payload, { base: baseRef.current });
+      if (res?.base && noteIdRef.current === reqNoteId) baseRef.current = res.base;
       if (!mountedRef.current || noteIdRef.current !== reqNoteId || saveReqTokenRef.current !== reqToken) {
         return res;
       }
@@ -664,13 +666,49 @@ function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDe
   }, [note.saveError, note.hasUnsavedContent, note.lastSavedAt]);
 
   useEffect(() => {
-    if (dirtyRef.current) return;
-    titleValueRef.current = note.title;
-    if (titleRef.current && document.activeElement !== titleRef.current && titleRef.current.value !== note.title) {
-      titleRef.current.value = note.title;
+    if (dirtyRef.current) {
+      baseRef.current ??= note.server ?? null;
+      return;
     }
-    latestContentRef.current = initEditorContent(note.content);
-  }, [note.id, note.content, note.title]);
+    baseRef.current = note.server ?? null;
+    titleValueRef.current = note.title;
+    if (titleRef.current && titleRef.current.value !== note.title) titleRef.current.value = note.title;
+    // Text změněný jinde se musí i zobrazit, jinak by ho další psaní přepsalo starým.
+    const next = initEditorContent(note.content);
+    if (next !== latestContentRef.current) {
+      latestContentRef.current = next;
+      setShown((prev) => ({ version: prev.version + 1, content: note.content }));
+    }
+  }, [note.id, note.content, note.title, note.server]);
+
+  // Koncept ze starší verze: hned ověřit proti serveru a nabídnout rozhodnutí.
+  useEffect(() => {
+    if (initialStale && canEditContent) flushSave();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const [conflictOpen, setConflictOpen] = useState(true);
+  useEffect(() => { if (note.conflict) setConflictOpen(true); }, [note.conflict]);
+  const resolveConflict = async (choice) => {
+    const mine = { title: titleValueRef.current, content: initEditorContent(latestContentRef.current || "") };
+    clearTimeout(saveTimer.current);
+    pendingPayloadRef.current = null;
+    dirtyRef.current = false;
+    saveReqTokenRef.current += 1;
+    setSaveErrorMsg(null);
+    setSaveState("saving");
+    const res = await resolveNoteConflict(note.id, choice, mine);
+    if (!mountedRef.current) return;
+    if (res?.ok) {
+      setSaveState("saved");
+      setLastSavedAt(Date.now());
+    } else {
+      pendingPayloadRef.current = mine;
+      dirtyRef.current = true;
+      setSaveState("error");
+      setSaveErrorMsg(res?.message || "Uložení se nezdařilo");
+    }
+  };
 
   // Bezpečný flush čekajících změn při přepnutí poznámky nebo odchodu ze stránky
   useEffect(() => {
@@ -683,8 +721,9 @@ function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDe
           title: pendingPayloadRef.current.title ?? titleValueRef.current,
           content: pendingPayloadRef.current.content ?? initEditorContent(latestContentRef.current || ""),
           updatedAt: Date.now(),
+          baseRevision: baseRef.current?.revision,
         });
-        onSaveRef.current?.(pendingPayloadRef.current);
+        onSaveRef.current?.(pendingPayloadRef.current, { base: baseRef.current });
       }
     };
   }, []);
@@ -697,6 +736,7 @@ function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDe
           title: titleValueRef.current,
           content: initEditorContent(latestContentRef.current || ""),
           updatedAt: Date.now(),
+          baseRevision: baseRef.current?.revision,
         });
       }
     };
@@ -867,7 +907,7 @@ function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDe
           {saveState === "error" && (
             <button
               type="button"
-              onClick={() => flushSave(true)}
+              onClick={() => (note.conflict ? setConflictOpen(true) : flushSave(true))}
               title={
                 note.localDraftSaved === false
                   ? `${saveErrorMsg || "Uložení se nezdařilo"} (lokální zálohu v prohlížeči se nepodařilo zapsat)`
@@ -875,7 +915,7 @@ function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDe
               }
               style={{ fontSize:11, color:"#ef4444", background:"rgba(239,68,68,.12)", border:"1px solid rgba(239,68,68,.38)", borderRadius:6, padding:"3px 8px", fontWeight:700, cursor:"pointer" }}
             >
-              {note.localDraftSaved === false
+              {note.conflict ? "Změněno i jinde · Vyřešit" : note.localDraftSaved === false
                 ? "Uložení i lokální záloha selhaly · Zkusit znovu"
                 : "Uložení se nezdařilo · Zkusit znovu"}
             </button>
@@ -910,6 +950,15 @@ function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDe
           )}
         </div>
       </div>
+
+      {note.conflict && conflictOpen && (
+        <ConflictDialog
+          mine={{ title: titleValueRef.current, content: latestContentRef.current }}
+          theirs={note.conflict}
+          onResolve={resolveConflict}
+          onClose={() => setConflictOpen(false)}
+        />
+      )}
 
       {/* AI Panel */}
       {aiOpen && (notesPilot ? <Dialog open title="Asistent poznámky" onClose={() => setAiOpen(false)}>{assistantPanel}</Dialog> : assistantPanel)}
@@ -1002,9 +1051,10 @@ function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDe
               </div>
             }>
               <NoteBlockEditor
+                key={shown.version}
                 ref={blockEditorRef}
                 noteId={note.id}
-                content={initialContent}
+                content={shown.content}
                 dk={dk}
                 editable={canEditContent !== false}
                 onContentChange={handleEditorContentChange}
@@ -2013,10 +2063,10 @@ function NotesWorkspace() {
     if(notesPilot){const current=prefsRef.current;savePrefs({...current,recent:[id,...current.recent.filter(x=>x!==id)].slice(0,10)});}
   };
   const backToLibrary=()=>{setNotesView("gallery");setMobileView("list");setShowProps(false);};
-  const saveNote=async(id,payload)=>{
+  const saveNote=async(id,payload,options)=>{
     const previous=notes.find(n=>n.id===id);
     const recordVersion=notesPilot && previous?.persisted!==false && !previous?.hasUnsavedContent && previous && (Object.hasOwn(payload,"content") && previous.content!==payload.content || Object.hasOwn(payload,"title") && previous.title!==payload.title);
-    const result=await updateNote(id,payload);
+    const result=await updateNote(id,payload,options);
     if(recordVersion&&result?.ok&&!result.contentDirty){
       const current=readNotePrefs(prefsKey),versions=current.versions[id]||[];
       if(!versions.some(v=>v.title===previous.title&&v.content===previous.content))savePrefs({...current,versions:{...current.versions,[id]:[{title:previous.title,content:previous.content,at:previous.updatedAt||Date.now()},...versions].slice(0,5)}});
@@ -2288,7 +2338,7 @@ function NotesWorkspace() {
                 <NoteEditor
                   key={selNote.id+":"+editorVersion}
                   note={selNote}
-                  onSave={upd => notesPilot ? saveNote(selNote.id,upd) : updateNote(selNote.id,upd)}
+                  onSave={(upd,options) => notesPilot ? saveNote(selNote.id,upd,options) : updateNote(selNote.id,upd,options)}
                   onBack={notesPilot?backToLibrary:undefined}
                   cover={noteCover(selNote,prefs)}
                   titlePosition={prefs.titlePosition}
@@ -2379,7 +2429,7 @@ function NotesWorkspace() {
               <NoteEditor
                 key={selNote.id+":"+editorVersion}
                 note={selNote}
-                onSave={upd => notesPilot ? saveNote(selNote.id,upd) : updateNote(selNote.id,upd)}
+                onSave={(upd,options) => notesPilot ? saveNote(selNote.id,upd,options) : updateNote(selNote.id,upd,options)}
                 onBack={notesPilot?backToLibrary:undefined}
                 cover={noteCover(selNote,prefs)}
                   titlePosition={prefs.titlePosition}

@@ -205,7 +205,7 @@ describe("NotesPage UI reliability (Sprint 02B.1)", () => {
 
     expect(mockUpdateNote).toHaveBeenCalledWith("note-a", expect.objectContaining({
       title: "Rozdělaná A",
-    }));
+    }), expect.objectContaining({ base: null }));
 
     // Opožděné selhání zápisu A nesmí rozbít stav uloženosti aktuálně otevřené poznámky B
     await act(async () => {

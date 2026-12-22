@@ -14,6 +14,10 @@ const AUTH_PATTERNS = [
   /auth session missing/i,
 ];
 
+// Znění se liší podle prohlížeče: Chrome, Safari (iPhone), Firefox.
+const NETWORK_PATTERN = /failed to fetch|load failed|networkerror|network request failed|fetch failed/i;
+const NETWORK_MESSAGE = "Server teď není dostupný. Zkontroluj připojení.";
+
 function collectErrorText(error) {
   if (!error) return "";
   if (typeof error === "string") return error;
@@ -32,10 +36,15 @@ export function isPermissionError(error) {
   return PERMISSION_PATTERNS.some((pattern) => pattern.test(text));
 }
 
+export function isNetworkError(error) {
+  return NETWORK_PATTERN.test(typeof error === "string" ? error : error?.message || "");
+}
+
 export function getFriendlyErrorMessage(error, fallback = "Operaci se nepodařilo dokončit") {
   const text = collectErrorText(error);
   if (!text) return fallback;
 
+  if (isNetworkError(error)) return NETWORK_MESSAGE;
   if (isPermissionError(error)) {
     return "Na tuto akci nemáš v aktuálním workspace oprávnění.";
   }
@@ -59,4 +68,11 @@ export function appendFriendlyError(baseMessage, error) {
   if (typeof error?.message === "string" && friendly === error.message) return baseMessage;
   if (typeof error === "string" && friendly === error) return baseMessage;
   return `${baseMessage}: ${friendly}`;
+}
+
+/** Text chyby pro uživatele. U výpadku sítě musí zůstat i to, co se neuložilo. */
+export function reportMessage(message, error) {
+  if (!error) return message;
+  if (isNetworkError(error)) return message.includes(NETWORK_MESSAGE) ? message : appendFriendlyError(message, error);
+  return getFriendlyErrorMessage(error, message);
 }

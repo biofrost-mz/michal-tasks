@@ -13,6 +13,8 @@ import TaskDrawer from "./components/TaskDrawer.jsx";
 import CommandPalette from "./components/CommandPalette.jsx";
 import ShortcutHelper from "./components/ShortcutHelper.jsx";
 import BootScreen from "./boot/BootScreen.jsx";
+import { useForegroundRefresh } from "./hooks/useForegroundRefresh.js";
+import UnsavedTasksBar from "./components/UnsavedTasksBar.jsx";
 import AppUpdatePrompt from "./boot/AppUpdatePrompt.jsx";
 import WhatsNew from "./boot/WhatsNew.jsx";
 import { shouldShowWizard } from "./onboarding/onboarding.js";
@@ -219,7 +221,7 @@ function usePullToRefresh(enabled, onRefresh) {
 }
 
 function AppShell() {
-  const { dk, setDk, isMobile, page, setPage, taskDetail, cmdOpen, setCmdOpen, isSystemAdmin, systemAdminKnown, loaded, loadError, activeWorkspaceId, logout, onboarding, tasks, setTaskDetail, refetchAll, popUndo, userId, canEditContent } = useApp();
+  const { dk, setDk, isMobile, page, setPage, taskDetail, cmdOpen, setCmdOpen, isSystemAdmin, systemAdminKnown, loaded, loadError, activeWorkspaceId, logout, onboarding, tasks, setTaskDetail, refetchAll, refreshSilently, popUndo, userId, canEditContent } = useApp();
 
   const handleSwipeLeft = useCallback(() => {
     if (!isMobile) return;
@@ -302,11 +304,8 @@ function AppShell() {
   }, []);
 
 
-  useEffect(() => {
-    const handleOnline = () => { if (loaded) refetchAll(); };
-    window.addEventListener("online", handleOnline);
-    return () => window.removeEventListener("online", handleOnline);
-  }, [loaded, refetchAll]);
+  // Bez načteného prostoru (nepovedený start) se po připojení spustí plné načtení.
+  useForegroundRefresh(loaded, activeWorkspaceId ? refreshSilently : refetchAll);
 
   const { pullY, refreshing } = usePullToRefresh(isMobile && loaded, refetchAll);
   const gPressedRef = useRef(false);
@@ -631,6 +630,7 @@ function AppShell() {
         </div>
       )}
       <OfflineBanner visible={splashDone} />
+      {splashDone && <UnsavedTasksBar />}
       <AppErrorReporter />
       {shouldShowWizard({ ready: splashDone, onboarding }) && (
         <Suspense fallback={null}>

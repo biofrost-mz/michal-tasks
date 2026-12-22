@@ -90,6 +90,7 @@ vi.mock("../../services/onboardingService.js", () => ({
 }));
 
 import { useWorkspaceBootstrap } from "./useWorkspaceBootstrap.js";
+import { markDataChange } from "../../utils/dataActivity.js";
 import { createTaskMutationTracker } from "../../utils/taskMutationTracker.js";
 
 function flushMicrotasks() {
@@ -143,6 +144,7 @@ describe("useWorkspaceBootstrap", () => {
       reportError: reportErrorSpy,
     });
 
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     useEffect(() => {
       tasksRef.current = tasks;
       latest = {
@@ -153,6 +155,7 @@ describe("useWorkspaceBootstrap", () => {
         deletedTasks,
         tags,
         notes,
+        setNotes,
         deletedNotes,
         attachments,
         quickTodos,
@@ -248,6 +251,57 @@ describe("useWorkspaceBootstrap", () => {
     expect(latest.notes[0].id).toBe("n-ws-1");
     expect(latest.onboarding.known).toBe(true);
     expect(loadedContextRef.current).toEqual({ userId: "u-1", workspaceId: "ws-1" });
+  });
+
+  describe("tichá obnova", () => {
+    const load = async () => {
+      await act(async () => { root.render(<Harness />); });
+      await flushMicrotasks();
+      await flushMicrotasks();
+    };
+    const serverNotes = (rows) => mocks.selectTable.mockImplementation(async (table) => ({ data: table === "notes" ? rows : [], error: null }));
+
+    it("doplní změny z jiného zařízení bez načítací obrazovky", async () => {
+      await load();
+      serverNotes([{ id: "n-ws-1", title: "Z telefonu", status: "active" }]);
+      const seen = [];
+      await act(async () => { const p = latest.refreshSilently(); seen.push(latest.loaded); await p; });
+      expect(seen).toEqual([true]);
+      expect(latest.loaded).toBe(true);
+      expect(latest.notes[0].title).toBe("Z telefonu");
+    });
+
+    it("při výpadku sítě nechá data i klid na obrazovce", async () => {
+      await load();
+      mocks.fetchTasks.mockRejectedValue(new Error("offline"));
+      await act(async () => { expect(await latest.refreshSilently()).toBe(false); });
+      expect(latest.tasks).toHaveLength(1);
+      expect(latest.loadError).toBeNull();
+      expect(reportErrorSpy).not.toHaveBeenCalled();
+    });
+
+    it("data stažená před souběžnou změnou zahodí a načte je znovu", async () => {
+      await load();
+      mocks.fetchTasks.mockImplementationOnce(async () => {
+        markDataChange();
+        return [{ id: "t-1", title: "Zastaralé", status: "todo", workspace_id: "ws-1" }];
+      }).mockImplementationOnce(async () => [{ id: "t-1", title: "Čerstvé", status: "todo", workspace_id: "ws-1" }]);
+      await act(async () => { await latest.refreshSilently({ retryDelay: 0 }); });
+      expect(latest.tasks[0].title).toBe("Čerstvé");
+    });
+
+    it("nepřepíše poznámku, která má neuložený text nebo ještě není na serveru", async () => {
+      await load();
+      await act(async () => {
+        latest.setNotes([
+          { id: "n-ws-1", title: "Rozepsáno", hasUnsavedContent: true },
+          { id: "nova", title: "Jen tady", persisted: false },
+        ]);
+      });
+      serverNotes([{ id: "n-ws-1", title: "Server", status: "active" }]);
+      await act(async () => { await latest.refreshSilently(); });
+      expect(latest.notes.map((n) => n.title).sort()).toEqual(["Jen tady", "Rozepsáno"]);
+    });
   });
 
   it("přepne workspace transakčně a zahodí pomalou odpověď ze zrušeného přepnutí", async () => {

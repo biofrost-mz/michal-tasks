@@ -3,6 +3,17 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "2.12.0",
+    date: "2026-12-22",
+    title: "Nic se neztratí",
+    items: [
+      "Úkol zapsaný bez signálu zůstane v telefonu a odešle se sám, jakmile bude spojení. Čekající úkoly ukazuje lišta dole.",
+      "Po návratu do aplikace se data potichu obnoví, takže vidíš i změny z druhého zařízení.",
+      "Když poznámku upravíš na dvou zařízeních zároveň, nic se nepřepíše. Změny se sloučí, nebo si vybereš, co má zůstat.",
+      "Chyby spojení jsou česky a aplikace ohlásí, když se nevytvoří další opakování úkolu.",
+    ],
+  },
+  {
     version: "2.11.0",
     date: "2026-12-22",
     title: "Nový Plán",

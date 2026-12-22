@@ -144,12 +144,13 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
     let planned;
     try{planned=await prepareTagAssignment(payload);}finally{tagSubmitLock.current=false;}
     if(!planned)return;
-    const created=addTask(planned);
+    const created=addTask(planned,{recover:true});
     if(!created)return;
     navigator.vibrate?.([15, 25]);
     setVal("");
     setDismissedTokens({});
-    if (created) {
+    // „Uloženo“ až po potvrzení serverem; neodeslaný úkol ukáže UnsavedTasksBar.
+    if ((await created.persistPromise)?.ok) {
       toast(
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <span>Úkol uložen</span>
@@ -405,6 +406,8 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
     }finally{tagSubmitLock.current=false;}
     let createdCount = 0;
     let mergedCount = 0;
+    const writes = [];
+    const create = (task) => writes.push(addTask(task, { recover: true })?.persistPromise);
 
     selectedTasks.forEach(t => {
       const tagActions=plans.get(t.id)||{};
@@ -450,7 +453,7 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
           mergedCount++;
         } else {
           // Fallback to create if existing task not found
-          addTask({
+          create({
             title: t.title,
             description: t.description,
             status: t.status || "todo",
@@ -466,7 +469,7 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
           createdCount++;
         }
       } else if (t.action !== "skip") {
-        addTask({
+        create({
           title: t.title,
           description: t.description,
           status: t.status || "todo",
@@ -496,7 +499,7 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
     } else {
       msg = "Úkoly uloženy ✨";
     }
-    toast(msg, "success");
+    Promise.all(writes).then((results) => { if (results.every((r) => r?.ok)) toast(msg, "success"); });
     setAiSuggestedTasks(null);
     setAiExplanation("");
   };
@@ -607,7 +610,7 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
     let planned;
     try{planned=await prepareTagAssignment(payload);}finally{tagSubmitLock.current=false;}
     if(!planned)return;
-    const tsk=addTask(planned);
+    const tsk=addTask(planned,{recover:true});
     if(!tsk)return;
     navigator.vibrate?.([20, 30, 60]);
 

@@ -153,6 +153,114 @@ describe("useTaskMutations", () => {
   });
 
   describe("addTask", () => {
+    const offline = { message: "TypeError: Failed to fetch" };
+    const render = () => act(async () => { root.render(<Harness />); });
+
+    it("úspěch ohlásí až po uložení, při chybě vůbec", async () => {
+      mocks.insertTask.mockRejectedValue(offline);
+      await render();
+      await act(async () => { await latest.addTask({ id: "x", title: "Nápad" }).persistPromise; });
+      expect(toastSpy).not.toHaveBeenCalled();
+    });
+
+    it("úkol zapsaný bez signálu zůstane v zařízení i po znovunačtení", async () => {
+      mocks.insertTask.mockRejectedValue(offline);
+      await render();
+      await act(async () => { await latest.addTask({ id: "x", title: "Nápad", tagIds: ["g"] }, { recover: true }).persistPromise; });
+      expect(latest.unsavedTasks).toMatchObject([{ id: "x", title: "Nápad", tagIds: ["g"] }]);
+      expect(reportErrorSpy).not.toHaveBeenCalled(); // totéž říká lišta neodeslaných úkolů
+      await act(async () => { root.unmount(); });
+      root = createRoot(container);
+      await render();
+      expect(latest.unsavedTasks).toMatchObject([{ id: "x", title: "Nápad" }]);
+    });
+
+    it("uložený úkol v zařízení nezůstane a během odesílání se nehlásí jako neodeslaný", async () => {
+      let release;
+      mocks.insertTask.mockImplementation(() => new Promise((r) => { release = r; }));
+      await render();
+      let created;
+      await act(async () => { created = latest.addTask({ id: "x", title: "Nápad" }, { recover: true }); });
+      expect(latest.unsavedTasks).toEqual([]);
+      await act(async () => { release({ ok: true }); await created.persistPromise; });
+      expect(latest.unsavedTasks).toEqual([]);
+      expect(localStorage.getItem("zentero:unsaved-tasks:user-1:ws-1")).toBeNull();
+    });
+
+    it("opakované odeslání úkol uloží se stejným ID a vrátí do seznamu", async () => {
+      mocks.insertTask.mockRejectedValueOnce(offline);
+      await render();
+      await act(async () => { await latest.addTask({ id: "x", title: "Nápad", tagIds: ["g"] }, { recover: true }).persistPromise; });
+      await act(async () => { await latest.retryUnsavedTasks(); });
+      expect(mocks.insertTask).toHaveBeenLastCalledWith(expect.objectContaining({ id: "x" }), "user-1", "ws-1");
+      expect(mocks.insertTaskTags).toHaveBeenCalledWith("x", ["g"], "user-1");
+      expect(latest.tasks.map((t) => t.id)).toEqual(["x"]);
+      expect(latest.unsavedTasks).toEqual([]);
+    });
+
+    it("když se první zápis povedl a ztratila se jen odpověď, opakování úkol nezdvojí", async () => {
+      mocks.insertTask.mockRejectedValueOnce(offline).mockRejectedValueOnce({ code: "23505", message: "duplicate key" });
+      await render();
+      await act(async () => { await latest.addTask({ id: "x", title: "Nápad" }, { recover: true }).persistPromise; });
+      await act(async () => { await latest.retryUnsavedTasks(); });
+      expect(latest.unsavedTasks).toEqual([]);
+      expect(latest.tasks.filter((t) => t.id === "x")).toHaveLength(1);
+    });
+
+    it("odeslání hned po startu najde úkol v zařízení, i když ho obrazovka ještě neukazuje", async () => {
+      await render();
+      localStorage.setItem("zentero:unsaved-tasks:user-1:ws-1", JSON.stringify([{ id: "x", title: "Nápad" }]));
+      await act(async () => { await latest.retryUnsavedTasks({ silent: true }); });
+      expect(mocks.insertTask).toHaveBeenCalledTimes(1);
+      expect(localStorage.getItem("zentero:unsaved-tasks:user-1:ws-1")).toBeNull();
+    });
+
+    it("jinou chybu než výpadek sítě ohlásí hned", async () => {
+      mocks.insertTask.mockRejectedValue({ code: "42501", message: "denied" });
+      await render();
+      await act(async () => { await latest.addTask({ id: "x", title: "Nápad" }, { recover: true }).persistPromise; });
+      expect(reportErrorSpy).toHaveBeenCalledTimes(1);
+      expect(latest.unsavedTasks).toHaveLength(1);
+    });
+
+    it("krok zpět zruší i úkol, který ještě čeká na odeslání", async () => {
+      mocks.insertTask.mockRejectedValue(offline);
+      await render();
+      await act(async () => { await latest.addTask({ id: "x", title: "Nápad" }, { recover: true }).persistPromise; });
+      await act(async () => { await pushUndoSpy.mock.calls[0][1](); });
+      expect(latest.unsavedTasks).toEqual([]);
+      expect(latest.tasks).toEqual([]);
+      expect(mocks.updateTaskDB).not.toHaveBeenCalled();
+    });
+
+    it("úkol, který server odmítá, nezablokuje odeslání ostatních", async () => {
+      mocks.insertTask.mockImplementation(async (task) => {
+        if (task.id === "a") throw { code: "42501", message: "denied" };
+        return { ok: true };
+      });
+      localStorage.setItem("zentero:unsaved-tasks:user-1:ws-1", JSON.stringify([{ id: "a", title: "A" }, { id: "b", title: "B" }]));
+      await render();
+      await act(async () => { await latest.retryUnsavedTasks({ silent: true }); });
+      expect(latest.unsavedTasks.map((t) => t.id)).toEqual(["a"]);
+      expect(latest.tasks.map((t) => t.id)).toEqual(["b"]);
+    });
+
+    it("neodeslaný úkol jde zahodit", async () => {
+      mocks.insertTask.mockRejectedValue(offline);
+      await render();
+      await act(async () => { await latest.addTask({ id: "x", title: "Nápad" }, { recover: true }).persistPromise; });
+      await act(async () => { latest.discardUnsavedTask("x"); });
+      expect(latest.unsavedTasks).toEqual([]);
+    });
+
+    it("další opakování, které se nevytvoří, se ohlásí a zůstane k odeslání", async () => {
+      mocks.insertTask.mockRejectedValue(offline);
+      await act(async () => { root.render(<Harness initialTasks={[makeTask({ recurrence: "weekly" })]} />); });
+      await act(async () => { await latest.updateTask("task-1", { status: "done" }); await Promise.resolve(); });
+      expect(reportErrorSpy).toHaveBeenCalledWith(expect.stringContaining("Další opakování"), offline);
+      expect(latest.unsavedTasks).toMatchObject([{ title: "Původní úkol", dueDate: "2026-12-27", status: "todo" }]);
+    });
+
     it("optimisticky přidá úkol, uloží do DB vč. tagů, zobrazí toast a zaregistruje undo", async () => {
       await act(async () => {
         root.render(<Harness />);
@@ -354,7 +462,7 @@ describe("useTaskMutations", () => {
   });
 
   describe("recurrence", () => {
-    it("po dokončení opakujícího se úkolu založí další výskyt s resetovanými podúkoly a při chybě tiše vrátí zpět", async () => {
+    it("po dokončení opakujícího se úkolu založí další výskyt s resetovanými podúkoly a chybu ohlásí", async () => {
       await act(async () => {
         root.render(
           <Harness
@@ -390,14 +498,15 @@ describe("useTaskMutations", () => {
       expect(mocks.insertTask).toHaveBeenCalledTimes(1);
       expect(mocks.insertTaskTags).toHaveBeenCalledWith(next.id, ["tag-r"], "user-1");
 
-      // Selhání insertTask pro druhou opakující se kopii vrátí stav tiše bez reportError
+      // Selhání insertTask pro druhou opakující se kopii se ohlásí a úkol zůstane v zařízení
       mocks.insertTask.mockRejectedValueOnce(new Error("recurring insert failed"));
       await act(async () => {
         await latest.updateTask(next.id, { status: "done" }, { silent: true });
       });
 
       expect(latest.tasks).toHaveLength(2);
-      expect(reportErrorSpy).not.toHaveBeenCalled();
+      expect(reportErrorSpy).toHaveBeenCalledTimes(1);
+      expect(latest.unsavedTasks).toHaveLength(1);
     });
   });
 

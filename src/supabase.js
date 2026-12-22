@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { saveAiHistoryEntry, summarizeAiResult } from "./services/aiHistoryService.js";
+import { trackWrites } from "./utils/dataActivity.js";
 import { startAiProjectSaveReport } from "./services/aiProjectSaveReportService.js";
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
@@ -41,7 +42,9 @@ function maybeStartProjectSaveReport(functionName, response) {
   startAiProjectSaveReport(response.data.result, response.data.meta || null);
 }
 
-export const supabase = createClient(SUPABASE_URL || "", SUPABASE_ANON_KEY || "");
+export const supabase = createClient(SUPABASE_URL || "", SUPABASE_ANON_KEY || "", {
+  global: { fetch: trackWrites((...args) => fetch(...args)) },
+});
 
 const originalInvoke = supabase.functions.invoke.bind(supabase.functions);
 

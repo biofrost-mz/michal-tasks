@@ -458,3 +458,13 @@ main:has(> .page-enter .nl-note-workspace)>[role=status] {flex-shrink:0}
 .nl-editor-top button[aria-label="Připnout poznámku"],.nl-editor-top button[aria-label="Odepnout poznámku"] {width:36px;border-radius:50%!important;padding:0!important}
 .nl-root .zt-body .detail-input {background:var(--zt-quiet);color:var(--zt-text);border-color:var(--zt-line)}
 .nl-root .nl-template-edit .note-ce {background:var(--zt-quiet)}
+/* Střet dvou verzí poznámky */
+.nl-conflict {margin-top:14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.nl-conflict-version {display:grid;align-content:start;gap:6px;padding:12px;border:1px solid var(--zt-line);border-radius:14px;min-width:0;}
+.nl-conflict-version b {font-size:12px;font-weight:600;color:var(--zt-muted);}
+.nl-conflict-version strong,.nl-conflict-version p {overflow-wrap:anywhere;}
+.nl-conflict-version p {margin:0;font-size:14px;line-height:1.5;max-height:180px;overflow:auto;}
+.nl-conflict-actions {display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;}
+.nl-root .zt-dialog p.nl-conflict-hint {margin:12px 0 0;font-size:13px;color:var(--zt-muted);}
+@media(max-width:767px){.nl-conflict{grid-template-columns:1fr}.nl-conflict-version p{max-height:110px}.nl-conflict-actions .btn{flex:1 1 100%;min-height:44px}}
+.nl-breadcrumb {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}

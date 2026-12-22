@@ -26,6 +26,8 @@ export function saveNoteDraft(userId, workspaceId, noteId, draft, ttlMs = DEFAUL
       updatedAt: typeof draft.updatedAt === "number" ? draft.updatedAt : now,
       expiresAt: now + ttlMs,
     };
+    // Verze poznámky na serveru, ze které koncept vychází.
+    if (typeof draft.baseRevision === "string") record.baseRevision = draft.baseRevision;
     if (typeof draft.status === "string") record.status = draft.status;
     if (typeof draft.icon === "string") record.icon = draft.icon;
     if (Array.isArray(draft.tags)) record.tags = draft.tags;
@@ -46,6 +48,7 @@ function parseDraftRecord(parsed) {
     title: typeof parsed.title === "string" ? parsed.title : "",
     content: typeof parsed.content === "string" ? parsed.content : "",
     updatedAt: typeof parsed.updatedAt === "number" ? parsed.updatedAt : 0,
+    ...(typeof parsed.baseRevision === "string" ? { baseRevision: parsed.baseRevision } : {}),
     ...(typeof parsed.status === "string" ? { status: parsed.status } : {}),
     ...(typeof parsed.icon === "string" ? { icon: parsed.icon } : {}),
     ...(Array.isArray(parsed.tags) ? { tags: parsed.tags } : {}),

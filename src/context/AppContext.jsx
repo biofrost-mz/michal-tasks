@@ -28,7 +28,8 @@ import { useWorkspaceBootstrap } from "./mutations/useWorkspaceBootstrap.js";
 import * as projectService from "../services/projectService.js";
 import * as workspaceService from "../services/workspaceService.js";
 import * as attachmentService from "../services/attachmentService.js";
-import { getFriendlyErrorMessage } from "../services/errorMessageService.js";
+import { markDataChange } from "../utils/dataActivity.js";
+import { reportMessage } from "../services/errorMessageService.js";
 import { canChangeMemberRole, canRemoveMember } from "../services/permissionService.js";
 import { useToast } from "../components/Toast.jsx";
 
@@ -136,7 +137,7 @@ export function AppProvider({ children }) {
   // Error queue for displaying DB errors as toasts
   const [errorQueue, setErrorQueue] = useState([]);
   const reportError = useCallback((msg, error) => {
-    setErrorQueue((prev) => [...prev, error ? getFriendlyErrorMessage(error, msg) : msg]);
+    setErrorQueue((prev) => [...prev, reportMessage(msg, error)]);
   }, []);
   const clearErrors = useCallback(() => setErrorQueue([]), []);
 
@@ -155,6 +156,7 @@ export function AppProvider({ children }) {
     onboarding,
     notesLoadError,
     refetchAll,
+    refreshSilently,
     switchWorkspace,
     completeOnboarding,
     logout,
@@ -185,7 +187,11 @@ export function AppProvider({ children }) {
   const canEditRef = useRef(true);
   canEditRef.current = canEditContent;
   const guardContentEdit = useCallback(() => {
-    if (canEditRef.current) return true;
+    if (canEditRef.current) {
+      // Každá úprava jde přes tuto kontrolu: rozběhnutá tichá obnova pak starší data zahodí.
+      markDataChange();
+      return true;
+    }
     toast("Máš roli viewer — obsah je jen ke čtení.", "error");
     return false;
   }, [toast]);
@@ -329,6 +335,9 @@ export function AppProvider({ children }) {
     deleteTask,
     restoreTask,
     hardDeleteTask,
+    unsavedTasks,
+    retryUnsavedTasks,
+    discardUnsavedTask,
   } = useTaskMutations({
     tasksRef,
     deletedTasks,
@@ -368,6 +377,7 @@ export function AppProvider({ children }) {
     addNote,
     updateNote,
     retryNoteSave,
+    resolveNoteConflict,
     restoreOrphanNoteDraft,
     deleteNote,
     restoreNote,
@@ -633,6 +643,9 @@ export function AppProvider({ children }) {
     deleteTask,
     restoreTask,
     hardDeleteTask,
+    unsavedTasks,
+    retryUnsavedTasks,
+    discardUnsavedTask,
     addTag,
     updateTag,
     deleteTag,
@@ -660,6 +673,7 @@ export function AppProvider({ children }) {
     addNote,
     updateNote,
     retryNoteSave,
+    resolveNoteConflict,
     restoreOrphanNoteDraft,
     deleteNote,
     restoreNote,
@@ -697,6 +711,7 @@ export function AppProvider({ children }) {
     fetchWorkspaceInvites,
     revokeInvite,
     refetchAll,
+    refreshSilently,
     userId,
     userEmail,
     isSystemAdmin,
@@ -719,15 +734,15 @@ export function AppProvider({ children }) {
     setDk, updateUiSettings, saveAppearance, settingsStatus, reloadSettings, setLoadError, setLoaded, updateProfileDisplayName, pushUndo, popUndo,
     addProject, updateProject, deleteProject, restoreProject, hardDeleteProject, reorderProjects,
     pushUndo, popUndo, undoAvailable,
-    reorderTasks, addTask, updateTask, deleteTask, restoreTask, hardDeleteTask,
+    reorderTasks, addTask, updateTask, deleteTask, restoreTask, hardDeleteTask, unsavedTasks, retryUnsavedTasks, discardUnsavedTask,
     addTag, updateTag, deleteTag, commitTags, setPage, setTimelineOffsetDays, timelineOffsetDays,
     setSelProject, openProject, setTaskDetail, setSearch, setDashFilter, setTasksPageFilter,
-    addNote, updateNote, retryNoteSave, restoreOrphanNoteDraft, deleteNote, restoreNote, hardDeleteNote, openNote, setOpenNoteId,
+    addNote, updateNote, retryNoteSave, resolveNoteConflict, restoreOrphanNoteDraft, deleteNote, restoreNote, hardDeleteNote, openNote, setOpenNoteId,
     addQuickTodo, archiveQuickTodo, restoreQuickTodo, deleteQuickTodo, updateQuickTodo,
     clearArchivedQuickTodos, setCmdOpen, uploadAttachment, deleteAttachment,
     switchWorkspace, createWorkspace, generateInviteLink, acceptInvite, renameWorkspace,
     updateMemberRole, removeMember, leaveWorkspace, fetchWorkspaceInvites, revokeInvite,
-    commitTrash, refetchAll, logout, clearErrors, hardDeleteTask, hardDeleteProject, hardDeleteNote]);
+    commitTrash, refetchAll, refreshSilently, logout, clearErrors, hardDeleteTask, hardDeleteProject, hardDeleteNote]);
 
   return (
     <AppContext.Provider value={ctx}>
