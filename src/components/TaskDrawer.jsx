@@ -225,6 +225,8 @@ function TaskDrawerContent() {
         subtasks?.querySelector("button")?.focus({ preventScroll: true });
         return;
       }
+      // Hledání otevřené hned po detailu si kurzor nechá.
+      if (document.querySelector(".zs-palette")) return;
       (visible()[0] || dialog)?.focus?.();
     }, 30);
     const onKey = (e) => {
