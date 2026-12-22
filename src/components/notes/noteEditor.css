@@ -1,0 +1,79 @@
+/* Editor poznámek: lišta, nabídka vložení a text. */
+.ne {min-width:0;container-type:inline-size}
+.nl-editor .note-blocknote:has(.ne) {margin-top:0}
+.ne-page {min-height:260px;cursor:text}
+.ne-bar+.ne-page {padding-top:18px}
+.ne-bar .nl-format {align-items:center;gap:2px}
+.ne-tool,.ne-style {position:relative;display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:none;width:40px;height:44px;padding:0;border:0;border-radius:var(--zr-2);background:transparent;color:var(--zt-text);font:650 var(--zf-3)/1 var(--zt-font);cursor:pointer}
+.nl-format .ne-style {display:inline-flex;width:auto;min-width:62px;padding:0 8px 0 12px;white-space:nowrap}
+.ne-tool:hover:not(:disabled),.ne-style:hover,.ne-style[aria-expanded=true] {background:var(--zt-quiet)}
+.nl-format .ne-tool[aria-pressed=true] {background:color-mix(in srgb,var(--zt-action) 16%,var(--zt-panel));color:var(--zt-action)}
+.nl-format .ne-insert {background:var(--zt-quiet)}
+.ne-tool:disabled {opacity:.35;cursor:default}
+.ne-tool:focus-visible,.ne-style:focus-visible {outline:2px solid var(--zt-action);outline-offset:-2px}
+.ne-gap {flex:none;width:1px;height:20px;margin:0 5px;background:var(--zt-line)}
+
+.ne-menu {position:fixed;z-index:1200;display:grid;align-content:start;gap:1px;width:min(248px,calc(100vw - 16px));padding:6px;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--zt-line);border-radius:var(--zr-3);background:var(--zt-panel);color:var(--zt-text);box-shadow:0 18px 44px #0003;scrollbar-width:thin}
+.ne-row {display:flex;align-items:center;gap:11px;min-height:44px;padding:0 11px;border:0;border-radius:var(--zr-2);background:transparent;color:inherit;font:500 var(--zf-3)/1.2 var(--zt-font);text-align:left;cursor:pointer}
+.ne-row svg {flex:none;color:var(--zt-muted)}
+.ne-row span {flex:1}
+.ne-row:hover,.ne-row.is-index {background:var(--zt-quiet)}
+.ne-row.is-on,.ne-row.is-on svg {color:var(--zt-action);font-weight:650}
+
+/* Text */
+.ne .note-ce {outline:none}
+.ne .note-ce>*:first-child {margin-top:0}
+.ne .note-ce p.is-editor-empty:first-child::before {content:attr(data-placeholder);float:left;height:0;color:var(--zt-muted);pointer-events:none}
+.ne .note-ce li>p {margin:0}
+.ne .note-ce [data-type=todo] {display:flex;align-items:flex-start;gap:4px;margin:0}
+.ne .note-ce [data-type=todo] label {display:grid;place-items:center;flex:none;width:34px;height:34px;margin-left:-7px;cursor:pointer}
+.ne .note-ce [data-type=todo] input[type=checkbox] {appearance:none;display:inline-grid!important;place-items:center;width:20px;height:20px;margin:0;border:1.5px solid color-mix(in srgb,var(--zt-muted) 80%,transparent);border-radius:6px;background:var(--zt-panel);transform:none;cursor:pointer}
+.ne .note-ce [data-type=todo] input[type=checkbox]:checked {border-color:var(--zt-action);background:var(--zt-action)}
+.ne .note-ce [data-type=todo] input[type=checkbox]:checked::after {content:"";width:14px;height:14px;background:var(--zt-on-action);mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/contain no-repeat}
+.ne .note-ce [data-type=todo] input:focus-visible {outline:2px solid var(--zt-action);outline-offset:2px}
+.ne .note-ce [data-type=todo]>span {flex:1;min-width:0;padding:4px 0}
+.ne .note-ce .callout {display:flex;gap:12px;margin:16px 0;padding:13px 15px;border:1px solid color-mix(in srgb,var(--zt-action) 24%,transparent);border-radius:var(--zr-3);background:color-mix(in srgb,var(--zt-action) 8%,var(--zt-panel))}
+.ne .note-ce .callout>div {flex:1;min-width:0}
+.ne .note-ce .callout p:first-child {margin-top:0}
+.ne .note-ce .callout p:last-child {margin-bottom:0}
+.ne .note-ce .tableWrapper {max-width:100%;margin:16px 0;overflow-x:auto}
+.ne .note-ce table {margin:0;table-layout:auto}
+.ne .note-ce :is(th,td) {position:relative;min-width:84px;vertical-align:top}
+.ne .note-ce :is(th,td)>p {margin:0}
+.ne .note-ce .selectedCell::after {content:"";position:absolute;inset:0;background:color-mix(in srgb,var(--zt-action) 16%,transparent);pointer-events:none}
+.ne .note-ce .ProseMirror-selectednode {outline:2px solid var(--zt-action);outline-offset:3px;border-radius:var(--zr-1)}
+
+/* Okna editoru */
+.ne-form {display:grid;gap:14px}
+[data-zt] .zt-dialog.zt-dialog .ne-code.ne-code {width:100%;height:min(46vh,420px);min-height:180px;padding:14px;resize:vertical;font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+.ne-dropped {margin:10px 0 0;color:var(--zt-warning,var(--zt-muted));font-size:var(--zf-2)}
+.ne-actions {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.ne-actions button {display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:44px;padding:0 6px;border:1px solid var(--zt-line);border-radius:var(--zr-2);background:var(--zt-panel);color:var(--zt-text);font:600 var(--zf-2)/1.2 var(--zt-font);cursor:pointer}
+
+/* Na telefonu lišta leží pod textem, takže je při psaní hned nad klávesnicí. */
+.ne-dock:empty {display:none}
+.ne-dock .ne-bar {position:static;margin:0;padding:2px 6px;border-bottom:0}
+.ne-dock .nl-format {justify-content:space-between}
+.ne-dock .ne-gap {display:none}
+/* Vedle panelu vlastností je na lištu méně místa. */
+@container (max-width:700px) {
+  .ne-bar .nl-format {gap:0}
+  .ne-bar .nl-format .ne-tool {width:36px}
+  .ne-bar .ne-gap {margin:0 2px}
+  .ne-bar .nl-foot-ai {width:44px;padding:0;font-size:0;gap:0}
+}
+@media (max-width:365px) {
+  .ne-actions button svg {display:none}
+  .ne-dock .nl-format {gap:0}
+  .ne-dock .nl-format.nl-format .ne-tool {width:36px}
+  .ne-dock .nl-format .ne-style {min-width:48px;padding:0 4px}
+}
+@media (max-width:767px) {
+  [data-zt] .zt-dialog.zt-dialog .ne-code.ne-code {height:40vh;font-size:16px}
+}
+
+.nl-template-edit .ne-bar {position:static;margin:0 0 8px;padding:2px 6px;border:1px solid var(--zt-line);border-radius:var(--zr-2)}
+.nl-template-edit .ne-bar .nl-format {background:none}
+@media (min-width:768px) {
+  [data-zt] .zt-dialog.zt-dialog.ne-source {width:min(760px,calc(100vw - 48px));max-width:none}
+}

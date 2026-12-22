@@ -3,6 +3,20 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "2.17.0",
+    date: "2026-12-22",
+    title: "Nový editor poznámek",
+    items: [
+      "Lišta ukazuje, co je zapnuté. Na telefonu ji máš při psaní dole pod textem.",
+      "Napiš / a vlož nadpis, úkolový seznam, tabulku, obrázek, odkaz, kód nebo zvýrazněný blok.",
+      "Enter v úkolovém seznamu založí další bod. Funguje i ## pro nadpis a - pro odrážky.",
+      "Text vložený z webu nebo Wordu se vyčistí od cizích barev a písem.",
+      "Klepnutím na odkaz ho otevřeš, upravíš nebo odebereš.",
+      "Poznámku upravíš i jako HTML kód a stáhneš ji jako HTML nebo Markdown.",
+      "Starší poznámky se samy nemění. Podoba před první úpravou zůstane v historii verzí.",
+    ],
+  },
+  {
     version: "2.16.0",
     date: "2026-12-22",
     title: "Rychlý seznam a Poznámky",
