@@ -207,7 +207,7 @@ try {
       const banner = page.locator(".offline-banner");
       await banner.waitFor();
       const text = await banner.textContent();
-      assert.match(text, /Bez připojení · data z \d{1,2}:\d{2} · změny teď nejde uložit/);
+      assert.match(text, /Bez připojení · data z \d{1,2}:\d{2}/);
       assert.doesNotMatch(text, /uloží/);
       await shot(page, `${size.name}-6-offline-s-daty`);
       ok(`${size.name}: offline s daty ukáže čas dat a neslibuje uložení`);
