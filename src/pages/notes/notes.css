@@ -317,6 +317,7 @@ main:has(> .page-enter .nl-note-workspace)>[role=status] {flex-shrink:0}
   .nl-format-bar .nl-format button {width:42px}
 }
 @media (max-width:365px) {
+  .nl-editor-quiet-tools button svg {display:none}
   .nl-heading .nl-new>span {display:none}
   .nl-root .nl-heading .nl-new {width:44px;padding:0}
   .nl-editor-top .nl-breadcrumb,.nl-editor-top>div:last-child>span {display:none!important}

@@ -1,4 +1,4 @@
-import { CalendarClock, CircleDot, Download, Folder, History, LayoutTemplate, Link2, Palette, Plus, SquareCheckBig, Tag } from "lucide-react";
+import { CalendarClock, CircleDot, CodeXml, Download, Folder, History, LayoutTemplate, Link2, Palette, Plus, SquareCheckBig, Tag } from "lucide-react";
 import { NOTE_STATUSES } from "../../constants.js";
 import { coverNames } from "./Cover.jsx";
 import { noteShortDate, wordsLabel } from "./model.js";
@@ -14,7 +14,7 @@ function Row({ icon: _Icon, label, value, onClick, disabled }) {
 }
 
 /* Panel vlastností vedle poznámky na širokém displeji. */
-export default function NoteSide({ note, cover, project, review, linked, related, words, canEdit, saved, onDialog, onOpenItem, onOpenNote, onTemplate, onExport }) {
+export default function NoteSide({ note, cover, project, review, linked, related, words, canEdit, saved, onDialog, onOpenItem, onOpenNote, onTemplate, onExport, onSource }) {
   const tags = note.tags || [];
   return (
     <aside className="nl-side" aria-label="Vlastnosti poznámky">
@@ -31,7 +31,9 @@ export default function NoteSide({ note, cover, project, review, linked, related
       <h2>Další</h2>
       <Row icon={History} label="Historie verzí" onClick={() => onDialog("versions")} />
       {canEdit && <Row icon={LayoutTemplate} label="Uložit jako šablonu" disabled={!saved} onClick={onTemplate} />}
-      <Row icon={Download} label="Stáhnout Markdown" onClick={onExport} />
+      <Row icon={CodeXml} label="HTML kód" onClick={onSource} />
+      <Row icon={Download} label="Stáhnout HTML" onClick={() => onExport("html")} />
+      <Row icon={Download} label="Stáhnout Markdown" onClick={() => onExport("md")} />
       <footer>{wordsLabel(words)}</footer>
     </aside>
   );

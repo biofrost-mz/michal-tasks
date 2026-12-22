@@ -9,7 +9,8 @@ import { NOTE_STATUSES } from "../../constants.js";
 import { getNoteProjectIds } from "../../services/noteRelationsService.js";
 import { relTime } from "../../utils.js";
 import { Cover, NoteMark, noteCover } from "./Cover.jsx";
-import { exportNoteMarkdown, foldNote, noteDay, noteShortDate, plainNote } from "./model.js";
+import { downloadNote } from "../../components/notes/noteDownload.js";
+import { foldNote, noteDay, noteShortDate, plainNote } from "./model.js";
 import OverviewDialog from "./OverviewDialog.jsx";
 import FiltersDialog from "./FiltersDialog.jsx";
 import "./notes.css";
@@ -268,7 +269,7 @@ export default function NotesLibrary({
               <Archive size={16} />{menuNote.archived ? "Obnovit z archivu" : "Archivovat"}
             </Button>
             <Button variant="secondary" onClick={() => showMenuAction("duplicate")}>Duplikovat</Button>
-            <Button variant="secondary" onClick={() => { exportNoteMarkdown(menuNote); setMenu(null); }}>
+            <Button variant="secondary" onClick={() => { downloadNote(menuNote, "md"); setMenu(null); }}>
               <Download size={16} /> Exportovat jako Markdown (.md)
             </Button>
             <Button variant="secondary" onClick={() => showMenuAction("template")}>Uložit jako šablonu</Button>

@@ -1,176 +1,166 @@
-import React, {
-  forwardRef,
-  useCallback,
-  useEffect,
-  useImperativeHandle,
-  useRef,
-} from "react";
-import DOMPurify from "dompurify";
+import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { EditorContent, useEditor } from "@tiptap/react";
+import { TextSelection } from "@tiptap/pm/state";
+import { noteExtensions, trimEnd } from "./noteSchema.js";
+import { cleanPaste, forEditor, initEditorContent, looksLikeMarkdown, mdToHtml } from "./noteContent.js";
+import { findCommands, slashQuery } from "./noteCommands.js";
+import NoteToolbar, { InsertMenu } from "./NoteToolbar.jsx";
+import { ImageDialog, LinkDialog, SourceDialog } from "./NoteEditorDialogs.jsx";
+import "./noteEditor.css";
 
-function mdToHtml(md = "") {
-  const esc = (s) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
-  const inline = (s) => {
-    s = s.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
-    s = s.replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
-    s = s.replace(/~~([^~]+)~~/g, "<del>$1</del>");
-    s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
-    return s;
-  };
-  const lines = md.split("\n");
-  let html = "";
-  let inUl = false;
-  let inOl = false;
-  const closeUl = () => { if (inUl) { html += "</ul>"; inUl = false; } };
-  const closeOl = () => { if (inOl) { html += "</ol>"; inOl = false; } };
+/**
+ * Editor poznámky. Dokud uživatel nic nezmění, vrací přesně původní obsah,
+ * takže otevřením se starší poznámka nepřepíše.
+ */
+const NoteBlockEditor = forwardRef(function NoteBlockEditor({
+  noteId, content, onContentChange, onFocusChange, editable = true, toolbar = true, toolbarHost, toolbarEnd, compact = false, title = "",
+}, ref) {
+  const latest = useRef(initEditorContent(content));
+  const baseline = useRef("");
+  const change = useRef(onContentChange);
+  const focus = useRef(onFocusChange);
+  useEffect(() => { change.current = onContentChange; focus.current = onFocusChange; });
+  const [dialog, setDialog] = useState("");
+  const [slash, setSlash] = useState(null);
+  const keys = useRef(null);
 
-  for (let i = 0; i < lines.length; i++) {
-    const raw = lines[i];
-    const e = esc(raw);
-    if (/^- \[x\] /i.test(raw)) { closeUl(); closeOl(); html += `<div data-type="todo" class="done"><input type="checkbox" checked><span>${inline(esc(raw.replace(/^- \[x\] /i, "")))}</span></div>`; continue; }
-    if (/^- \[ \] /.test(raw)) { closeUl(); closeOl(); html += `<div data-type="todo"><input type="checkbox"><span>${inline(esc(raw.replace(/^- \[ \] /, "")))}</span></div>`; continue; }
-    if (raw.trim().startsWith("```")) {
-      closeUl(); closeOl(); i++;
-      let code = "";
-      while (i < lines.length && !lines[i].trim().startsWith("```")) { code += esc(lines[i]) + "\n"; i++; }
-      html += `<pre><code>${code.trimEnd()}</code></pre>`;
-      continue;
-    }
-    if (e.startsWith("# ")) { closeUl(); closeOl(); html += `<h1>${inline(esc(raw.slice(2)))}</h1>`; }
-    else if (e.startsWith("## ")) { closeUl(); closeOl(); html += `<h2>${inline(esc(raw.slice(3)))}</h2>`; }
-    else if (e.startsWith("### ")) { closeUl(); closeOl(); html += `<h3>${inline(esc(raw.slice(4)))}</h3>`; }
-    else if (e.trim() === "---") { closeUl(); closeOl(); html += "<hr>"; }
-    else if (/^> /.test(raw)) { closeUl(); closeOl(); html += `<blockquote><p>${inline(esc(raw.slice(2)))}</p></blockquote>`; }
-    else if (/^- /.test(raw)) { closeOl(); if (!inUl) { html += "<ul>"; inUl = true; } html += `<li>${inline(esc(raw.slice(2)))}</li>`; }
-    else if (/^\d+\. /.test(raw)) { closeUl(); if (!inOl) { html += "<ol>"; inOl = true; } html += `<li>${inline(esc(raw.replace(/^\d+\. /, "")))}</li>`; }
-    else if (e.trim() === "") { closeUl(); closeOl(); html += "<p><br></p>"; }
-    else { closeUl(); closeOl(); html += `<p>${inline(e)}</p>`; }
-  }
+  const read = (editor) => initEditorContent(trimEnd(editor.getHTML()));
 
-  closeUl();
-  closeOl();
-  return html;
-}
-
-function initEditorContent(content) {
-  if (!content) return "";
-  const html = /<[a-z]/i.test(content) ? content : mdToHtml(content);
-  return DOMPurify.sanitize(html, {
-    ALLOWED_TAGS: [
-      "p", "br", "strong", "b", "em", "i", "del", "s", "strike", "code", "pre", "blockquote",
-      "h1", "h2", "h3", "h4", "ul", "ol", "li", "a", "img", "hr", "div", "span",
-      "table", "thead", "tbody", "tr", "th", "td", "input",
-    ],
-    ALLOWED_ATTR: [
-      "href", "target", "rel", "src", "alt", "class", "style", "data-type", "data-noteid",
-      "type", "checked", "colspan", "rowspan",
-    ],
-    ALLOW_DATA_ATTR: false,
-    FORBID_TAGS: ["script", "iframe", "object", "embed", "form"],
-    FORBID_ATTR: ["onerror", "onload", "onclick", "onmouseover"],
+  const editor = useEditor({
+    extensions: noteExtensions(),
+    content: forEditor(content),
+    editable,
+    shouldRerenderOnTransaction: false,
+    editorProps: {
+      attributes: { class: "note-ce", role: "textbox", "aria-multiline": "true", "aria-label": "Obsah poznámky" },
+      scrollMargin: 72,
+      scrollThreshold: 72,
+      transformPastedHTML: cleanPaste,
+      handleKeyDown: (_, event) => keys.current?.(event) || false,
+      handleClick: (view, pos, event) => {
+        const link = event.target.closest?.("a[href]");
+        if (!link) return false;
+        if (view.editable && !(event.metaKey || event.ctrlKey)) {
+          // Na telefonu není ⌘, proto klepnutí nabídne otevření i úpravu odkazu.
+          if (!window.matchMedia("(pointer: coarse)").matches) return false;
+          view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, pos)));
+          setDialog("link");
+          return true;
+        }
+        window.open(link.href, "_blank", "noopener,noreferrer");
+        return true;
+      },
+    },
+    onCreate: ({ editor: e }) => { baseline.current = read(e); },
+    onUpdate: ({ editor: e }) => {
+      const next = read(e);
+      // Editor si sám doplňuje třeba prázdný řádek za tabulku; to není změna od uživatele.
+      if (next === baseline.current || next === latest.current) return;
+      baseline.current = "";
+      latest.current = next;
+      change.current?.(next);
+    },
+    onFocus: () => focus.current?.(true),
+    onBlur: () => focus.current?.(false),
+    onTransaction: ({ editor: e }) => {
+      const { $from, empty } = e.state.selection;
+      const query = empty && e.isEditable && e.isFocused && $from.parent.isTextblock && $from.parent.type.name !== "codeBlock"
+        ? slashQuery($from.parent.textBetween(0, $from.parentOffset, " ", " ")) : null;
+      setSlash((prev) => {
+        if (query === null) return null;
+        if (prev?.query === query) return prev;
+        const at = e.view.coordsAtPos($from.pos);
+        return { query, from: $from.pos - query.length - 1, at: { left: at.left, top: at.top, bottom: at.bottom }, closed: Boolean(prev?.closed) };
+      });
+    },
   });
-}
 
-function focusAtEnd(element) {
-  element.focus();
-  const selection = window.getSelection?.();
-  if (!selection) return;
-  const range = document.createRange();
-  range.selectNodeContents(element);
-  range.collapse(false);
-  selection.removeAllRanges();
-  selection.addRange(range);
-}
-
-const NoteBlockEditor = forwardRef(function NoteBlockEditor({ noteId, content, onContentChange, editable = true }, ref) {
-  const editorRef = useRef(null);
-  const contentPropRef = useRef(content);
-  const latestContentRef = useRef(initEditorContent(content));
-
-  const serializeEditor = useCallback(() => {
-    return initEditorContent(editorRef.current?.innerHTML || "");
-  }, []);
-
-  const emitChange = useCallback(() => {
-    if (!editable) return;
-    const nextContent = serializeEditor();
-    if (nextContent === latestContentRef.current) return;
-    latestContentRef.current = nextContent;
-    onContentChange(nextContent);
-  }, [editable, onContentChange, serializeEditor]);
-
+  // Prostý text ve formátu Markdown se vloží naformátovaný.
   useEffect(() => {
-    contentPropRef.current = content;
-  }, [content]);
+    editor?.setOptions({
+      editorProps: {
+        ...editor.options.editorProps,
+        handlePaste: (_, event) => {
+          const text = event.clipboardData?.getData("text/plain") || "";
+          if (event.clipboardData?.getData("text/html") || editor.isActive("codeBlock") || !looksLikeMarkdown(text)) return false;
+          return editor.commands.insertContent(forEditor(mdToHtml(text)));
+        },
+      },
+    });
+  }, [editor]);
 
+  const loaded = useRef(noteId);
   useEffect(() => {
-    const nextContent = initEditorContent(contentPropRef.current);
-    latestContentRef.current = nextContent;
-    if (editorRef.current) editorRef.current.innerHTML = nextContent;
-  }, [noteId]);
+    if (!editor || loaded.current === noteId) return;
+    loaded.current = noteId;
+    latest.current = initEditorContent(content);
+    editor.commands.setContent(forEditor(content), { emitUpdate: false });
+    baseline.current = read(editor);
+  }, [editor, noteId, content]);
+  useEffect(() => { if (editor && editor.isEditable !== editable) editor.setEditable(editable, false); }, [editor, editable]);
+
+  const run = useCallback((command, range) => {
+    if (!editor) return;
+    if (range) editor.chain().focus().deleteRange(range).run();
+    if (command.dialog) setDialog(command.dialog);
+    else command.run(editor.chain().focus()).run();
+  }, [editor]);
 
   const appendParagraphs = useCallback((text) => {
-    const editorEl = editorRef.current;
-    if (!editorEl) return;
-    const html = String(text)
-      .split(/\n+/)
-      .map((line) => line.trim())
-      .filter(Boolean)
-      .map((line) => `<p>${DOMPurify.sanitize(line, { ALLOWED_TAGS: [], ALLOWED_ATTR: [] })}</p>`)
-      .join("");
-    if (!html) return;
-
-    if (!editorEl.textContent?.trim()) editorEl.innerHTML = "";
-    const holder = document.createElement("div");
-    holder.innerHTML = initEditorContent(html);
-    editorEl.append(...Array.from(holder.childNodes));
-    latestContentRef.current = serializeEditor();
-    focusAtEnd(editorEl);
-  }, [serializeEditor]);
-
-  const handlePaste = useCallback((event) => {
-    event.preventDefault();
-    const html = event.clipboardData?.getData("text/html");
-    const text = event.clipboardData?.getData("text/plain") || "";
-    const safeHtml = initEditorContent(html || mdToHtml(text));
-    document.execCommand("insertHTML", false, safeHtml);
-    window.requestAnimationFrame(emitChange);
-  }, [emitChange]);
-
-  const format = useCallback((command, value) => {
-    const element = editorRef.current;
-    if (!element || !editable) return;
-    const selection = window.getSelection?.();
-    if (!selection?.anchorNode || !element.contains(selection.anchorNode)) focusAtEnd(element);
-    element.focus();
-    document.execCommand(command, false, value);
-    emitChange();
-  }, [editable, emitChange]);
+    if (!editor) return;
+    const rows = String(text).split(/\n+/).map((line) => line.trim()).filter(Boolean);
+    if (!rows.length) return;
+    const nodes = rows.map((row) => ({ type: "paragraph", content: [{ type: "text", text: row }] }));
+    if (!editor.getText().trim() && !/<(img|table|hr|input)/.test(editor.getHTML())) editor.commands.setContent({ type: "doc", content: nodes });
+    else {
+      const last = editor.state.doc.lastChild;
+      const end = editor.state.doc.content.size;
+      const empty = last?.type.name === "paragraph" && !last.content.size;
+      editor.commands.insertContentAt(empty ? { from: end - last.nodeSize, to: end } : end, nodes);
+    }
+    editor.commands.focus("end");
+  }, [editor]);
 
   useImperativeHandle(ref, () => ({
-    format,
     appendParagraphs,
-    getContent: () => latestContentRef.current,
-    getText: () => editorRef.current?.innerText?.trim() || "",
-  }), [appendParagraphs, format]);
+    getContent: () => latest.current,
+    getText: () => editor?.getText({ blockSeparator: "\n" }).trim() || "",
+    openSource: () => setDialog("source"),
+  }), [appendParagraphs, editor]);
 
+  const commands = slash && !slash.closed ? findCommands(slash.query) : [];
+  const [picked, setPicked] = useState(0);
+  const index = Math.min(picked, Math.max(0, commands.length - 1));
+  const choose = (command) => { setPicked(0); setSlash(null); run(command, { from: slash.from, to: slash.from + slash.query.length + 1 }); };
+  useEffect(() => {
+    keys.current = commands.length ? (event) => {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        setPicked((index + (event.key === "ArrowDown" ? 1 : commands.length - 1)) % commands.length);
+        return true;
+      }
+      if (event.key === "Enter" || event.key === "Tab") { choose(commands[index]); return true; }
+      if (event.key === "Escape") { event.stopPropagation(); setSlash({ ...slash, closed: true }); return true; }
+      return false;
+    } : null;
+  });
+
+  if (!editor) return <div className="note-ce" aria-busy="true" />;
+  const bar = editable && toolbar && <NoteToolbar editor={editor} run={run} compact={compact} end={toolbarEnd} onSource={() => setDialog("source")} />;
   return (
-    <div
-      ref={editorRef}
-      className="note-ce"
-      contentEditable={editable}
-      data-placeholder="Začni psát..."
-      onInput={emitChange}
-      onChange={event => {
-        if (event.target.matches?.('input[type="checkbox"]')) {
-          event.target.toggleAttribute("checked", event.target.checked);
-          event.target.closest('[data-type="todo"]')?.classList.toggle("done", event.target.checked);
-          emitChange();
-        }
-      }}
-      onBlur={emitChange}
-      onPaste={editable ? handlePaste : undefined}
-      suppressContentEditableWarning
-    />
+    <div className="ne">
+      {bar && (toolbarHost === undefined ? bar : toolbarHost && createPortal(bar, toolbarHost))}
+      <EditorContent editor={editor} className="ne-page" onMouseDown={(event) => {
+        // Klepnutí do prázdné plochy pod textem pokračuje v psaní na konci.
+        if (!editable || event.target !== event.currentTarget) return;
+        event.preventDefault();
+        editor.commands.focus("end");
+      }} />
+      {commands.length > 0 && <InsertMenu label="Vložit" commands={commands} index={index} at={slash.at} onPick={choose} onHover={setPicked} />}
+      {dialog === "link" && <LinkDialog editor={editor} onClose={() => setDialog("")} />}
+      {dialog === "image" && <ImageDialog editor={editor} onClose={() => setDialog("")} />}
+      {dialog === "source" && <SourceDialog editor={editor} title={title} editable={editable} getContent={() => latest.current} onClose={() => setDialog("")} />}
+    </div>
   );
 });
 

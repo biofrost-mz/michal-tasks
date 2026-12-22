@@ -298,6 +298,13 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - Vizuální sjednocení seznamu a modálů s původním náhledem. Rychlé přidání zpřístupňuje všechny podporované vlastnosti položky a náhled chytrého zápisu.
 - Dvoufázový převod na úkol má nově výběr projektu, řešitele, stavu a odhadu. Opakování po částečném selhání nadále dokončí archivaci bez duplicitního úkolu.
 
+### Verze 2.17.0 · Nový editor poznámek
+
+- ✅ Editor je postavený na Tiptapu a dál ukládá HTML ve stejné podobě (úkolové body, zvýrazněné bloky, odkazy na poznámky, zarovnání). Schéma je v `noteSchema.js`, převody a čištění v `noteContent.js`.
+- ✅ Otevření poznámky nic nezapisuje. Při první úpravě se původní podoba uloží do historie verzí a nevytlačí ji novější záznamy.
+- ✅ Lišta ukazuje zapnuté styly, nabídka „/“, zkratky Markdownu, tabulky, čištění vloženého textu, úprava HTML s upozorněním na odstraněné značky, stažení HTML a Markdownu.
+- Historie verzí je dál jen v prohlížeči daného zařízení. Bez změny databáze a Edge funkcí. Klávesnice a gesta na fyzickém iPhonu zatím neověřeny.
+
 ### Verze 2.16.0 · Rychlý seznam a Poznámky
 
 - **Rychlý seznam:** nové záhlaví s vystupujícím polem pro zápis, skupiny podle termínu (`groupByDue`), souhrn rozpoznaných hodnot (`captureSummary`) a plocha posunutí, která lícuje s kartou. Dokončí se až po 72 px.

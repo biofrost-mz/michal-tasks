@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useState, useEffect, useRef, useCallback, useMemo } from 'react'
+import React, { lazy, Suspense, useState, useEffect, useRef, useCallback, useMemo, useImperativeHandle } from 'react'
 import { SkeletonLine } from '../components/Skeleton.jsx'
 import { useApp } from '../context/AppContext.jsx'
 import { useToast } from '../components/Toast.jsx'
@@ -14,15 +14,16 @@ import { Dialog, Field } from '../design/Controls.jsx'
 import { Button } from '../components/ui/index.js'
 import { ArrowLeft, CalendarClock, Link2, Palette, History, Sparkles, Maximize2, Minimize2, MoreHorizontal, Folder, Tag, ChevronDown } from 'lucide-react'
 import NotesLibrary from './notes/NotesLibrary.jsx'
-import TemplateDialog, { FormattingToolbar } from './notes/TemplateDialog.jsx'
+import TemplateDialog from './notes/TemplateDialog.jsx'
 import ConflictDialog from './notes/ConflictDialog.jsx'
 import { startFromDraft } from './notes/draftBase.js'
+import { initEditorContent, mdToHtml, nextVersions } from '../components/notes/noteContent.js'
+import { downloadNote } from '../components/notes/noteDownload.js'
 import NoteSide from './notes/NoteSide.jsx'
 import NoteDialogs from './notes/NoteDialogs.jsx'
 import { Cover, NoteMark, noteCover } from './notes/Cover.jsx'
-import { notesPilot, notesKey, readNotePrefs, relatedNotes, cleanTemplateHtml, exportNoteMarkdown, noteWordCount, noteShortDate, wordsLabel, checklistItems, toggleChecklistItem } from './notes/model.js'
+import { notesPilot, notesKey, readNotePrefs, relatedNotes, cleanTemplateHtml, noteWordCount, noteShortDate, wordsLabel, checklistItems, toggleChecklistItem } from './notes/model.js'
 import './notes/notes.css'
-import DOMPurify from 'dompurify'
 
 const NoteBlockEditor = lazy(() => import('../components/notes/NoteBlockEditor.jsx'));
 
@@ -306,62 +307,6 @@ function injectNoteCSS(dk) {
   `;
 }
 
-/* ─── Markdown to HTML ─── */
-function mdToHtml(md) {
-  if (!md) return "";
-  const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-  const inline = s => {
-    s = s.replace(/`([^`]+)`/g,'<code>$1</code>');
-    s = s.replace(/\*\*\*([^*]+)\*\*\*/g,'<strong><em>$1</em></strong>');
-    s = s.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
-    s = s.replace(/\*([^*\n]+)\*/g,'<em>$1</em>');
-    s = s.replace(/~~([^~]+)~~/g,'<del>$1</del>');
-    s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
-    return s;
-  };
-  const lines = md.split("\n");
-  let html = ""; let inUl = false; let inOl = false;
-  const closeUl = () => { if (inUl) { html += "</ul>"; inUl = false; } };
-  const closeOl = () => { if (inOl) { html += "</ol>"; inOl = false; } };
-  for (let i = 0; i < lines.length; i++) {
-    const raw = lines[i];
-    if (/^- \[x\] /i.test(raw)) { closeUl(); closeOl(); html += `<div data-type="todo" class="done"><input type="checkbox" checked><span>${inline(esc(raw.replace(/^- \[x\] /i,"")))}</span></div>`; continue; }
-    if (/^- \[ \] /.test(raw))  { closeUl(); closeOl(); html += `<div data-type="todo"><input type="checkbox"><span>${inline(esc(raw.replace(/^- \[ \] /,"")))}</span></div>`; continue; }
-    if (raw.trim().startsWith("```")) { closeUl(); closeOl(); i++; let code = ""; while (i < lines.length && !lines[i].trim().startsWith("```")) { code += esc(lines[i]) + "\n"; i++; } html += `<pre><code>${code.trimEnd()}</code></pre>`; continue; }
-    const e = esc(raw);
-    if (e.startsWith("# "))       { closeUl(); closeOl(); html += `<h1>${inline(esc(raw.slice(2)))}</h1>`; }
-    else if (e.startsWith("## ")) { closeUl(); closeOl(); html += `<h2>${inline(esc(raw.slice(3)))}</h2>`; }
-    else if (e.startsWith("### ")){ closeUl(); closeOl(); html += `<h3>${inline(esc(raw.slice(4)))}</h3>`; }
-    else if (e.trim() === "---")  { closeUl(); closeOl(); html += "<hr>"; }
-    else if (/^> /.test(raw))     { closeUl(); closeOl(); html += `<blockquote><p>${inline(esc(raw.slice(2)))}</p></blockquote>`; }
-    else if (/^- /.test(raw))     { closeOl(); if (!inUl) { html += "<ul>"; inUl = true; } html += `<li>${inline(esc(raw.slice(2)))}</li>`; }
-    else if (/^\d+\. /.test(raw)) { closeUl(); if (!inOl) { html += "<ol>"; inOl = true; } html += `<li>${inline(esc(raw.replace(/^\d+\. /,"")))}</li>`; }
-    else if (e.trim() === "")     { closeUl(); closeOl(); html += "<p><br></p>"; }
-    else                          { closeUl(); closeOl(); html += `<p>${inline(e)}</p>`; }
-  }
-  closeUl(); closeOl();
-  return html;
-}
-
-function initEditorContent(content) {
-  if (!content) return "";
-  const html = /<[a-z]/i.test(content) ? content : mdToHtml(content);
-  return DOMPurify.sanitize(html, {
-    ALLOWED_TAGS: [
-      "p", "br", "strong", "b", "em", "i", "del", "s", "strike", "code", "pre", "blockquote",
-      "h1", "h2", "h3", "h4", "ul", "ol", "li", "a", "img", "hr", "div", "span",
-      "table", "thead", "tbody", "tr", "th", "td", "input"
-    ],
-    ALLOWED_ATTR: [
-      "href", "target", "rel", "src", "alt", "class", "style", "data-type", "data-noteid",
-      "type", "checked", "colspan", "rowspan"
-    ],
-    ALLOW_DATA_ATTR: false,
-    FORBID_TAGS: ["script", "iframe", "object", "embed", "form"],
-    FORBID_ATTR: ["onerror", "onload", "onclick", "onmouseover"],
-  });
-}
-
 /* ─── Pin SVG icon ─────────────────────────── */
 function PinIcon({ size = 14, filled = false, color = "currentColor" }) {
   return (
@@ -518,10 +463,21 @@ function linkedItemsForNote(note, projects, tasks) {
 }
 
 /* ─── NoteEditor ────────────────────────────── */
-function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDelete, onTogglePin, projects, tasks, addTask, onBack, cover, titlePosition, noteTools, noteSide, relatedPanel, onLook, onHistory, onMenu }) {
+function NoteEditor({ ref, note, onSave, dk, isMobile, showProps, onToggleProps, onDelete, onTogglePin, projects, tasks, addTask, onBack, cover, titlePosition, noteTools, noteSide, relatedPanel, onLook, onHistory, onMenu }) {
   const { tags: globalTags, userId, activeWorkspaceId, canEditContent, setTaskDetail, openProject, resolveNoteConflict } = useApp();
   const [focusMode, setFocusMode] = useState(false);
   const blockEditorRef = useRef(null);
+  useImperativeHandle(ref, () => ({ openSource: () => blockEditorRef.current?.openSource() }), []);
+  // Na telefonu se při psaní místo patičky ukáže lišta formátování, hned nad klávesnicí.
+  const [dock, setDock] = useState(null);
+  const [writing, setWriting] = useState(false);
+  const writingTimer = useRef(null);
+  const handleEditorFocus = useCallback((on) => {
+    clearTimeout(writingTimer.current);
+    if (on) setWriting(true);
+    else writingTimer.current = setTimeout(() => setWriting(false), 150);
+  }, []);
+  useEffect(() => () => clearTimeout(writingTimer.current), []);
   const titleRef = useRef(null);
   const saveTimer = useRef(null);
 
@@ -891,7 +847,7 @@ function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDe
               <span style={{ animation:"spin .7s linear infinite", display:"inline-block" }}>◌</span> Ukládám…
             </span>
           )}
-          {saveState === "dirty" && canEditContent && (
+          {saveState === "dirty" && canEditContent && !notesPilot && (
             <button
               type="button"
               onClick={() => flushSave()}
@@ -1045,10 +1001,6 @@ function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDe
           </div>}
 
           {notesPilot && !focusMode && noteTools?.(["idle","saved"].includes(saveState) && !dirtyRef.current)}
-          {notesPilot && canEditContent && !focusMode && <div className="nl-format-bar">
-            <FormattingToolbar editorRef={blockEditorRef}/>
-            <button type="button" className="nl-foot-ai" aria-expanded={aiOpen} onClick={() => setAiOpen(true)}><Sparkles size={15}/> Asistent</button>
-          </div>}
           <div className="note-blocknote">
             <Suspense fallback={
               <div style={{ minHeight: 260, display: "grid", placeItems: "center", color: "var(--text-3)", fontSize: 13, fontWeight: 700 }}>
@@ -1060,8 +1012,13 @@ function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDe
                 ref={blockEditorRef}
                 noteId={note.id}
                 content={shown.content}
-                dk={dk}
+                title={note.title}
                 editable={canEditContent !== false}
+                toolbar={!focusMode}
+                compact={isMobile}
+                toolbarHost={isMobile ? (writing ? dock : null) : undefined}
+                toolbarEnd={isMobile ? null : <button type="button" className="nl-foot-ai" aria-expanded={aiOpen} onClick={() => setAiOpen(true)}><Sparkles size={15}/> Asistent</button>}
+                onFocusChange={handleEditorFocus}
                 onContentChange={handleEditorContentChange}
               />
             </Suspense>
@@ -1094,7 +1051,8 @@ function NoteEditor({ note, onSave, dk, isMobile, showProps, onToggleProps, onDe
         {notesPilot && !focusMode && !isMobile && noteSide?.(["idle","saved"].includes(saveState) && !dirtyRef.current)}
         </div>
       </div>
-      {notesPilot && !focusMode && <div className="nl-editor-foot"><span>{wordsLabel(noteWordCount(note.content))}</span><div><button type="button" className="nl-foot-link" onClick={onHistory}><History size={15}/> Historie</button><button type="button" className="nl-foot-ai" disabled={!canEditContent} aria-expanded={aiOpen} onClick={() => setAiOpen(v => !v)}><Sparkles size={15}/> Asistent</button></div></div>}
+      {isMobile && <div className="ne-dock" ref={setDock}/>}
+      {notesPilot && !focusMode && !(isMobile && writing) && <div className="nl-editor-foot"><span>{wordsLabel(noteWordCount(note.content))}</span><div><button type="button" className="nl-foot-link" onClick={onHistory}><History size={15}/> Historie</button><button type="button" className="nl-foot-ai" disabled={!canEditContent} aria-expanded={aiOpen} onClick={() => setAiOpen(v => !v)}><Sparkles size={15}/> Asistent</button></div></div>}
     </div>
   );
 }
@@ -2058,6 +2016,7 @@ function NotesWorkspace() {
   const prefsKey=notesKey(userId,activeWorkspaceId);
   const [sourceTemplate,setSourceTemplate]=useState(null);
   const [noteDialog,setNoteDialog]=useState("");
+  const noteEditorRef=useRef(null);
   const [editorVersion,setEditorVersion]=useState(0);
   const alive=useRef(true);
   useEffect(()=>{alive.current=true;return()=>{alive.current=false}},[]);
@@ -2077,7 +2036,8 @@ function NotesWorkspace() {
     const result=await updateNote(id,payload,options);
     if(recordVersion&&result?.ok&&!result.contentDirty){
       const current=readNotePrefs(prefsKey),versions=current.versions[id]||[];
-      if(!versions.some(v=>v.title===previous.title&&v.content===previous.content))savePrefs({...current,versions:{...current.versions,[id]:[{title:previous.title,content:previous.content,at:previous.updatedAt||Date.now()},...versions].slice(0,5)}});
+      const next=nextVersions(versions,previous,Date.now(),{converted:noteWordCount(previous.content)>0});
+      if(next!==versions)savePrefs({...current,versions:{...current.versions,[id]:next}});
     }
     return result;
   };
@@ -2187,6 +2147,7 @@ function NotesWorkspace() {
     if(action==="archive")updateNote(n.id,{archived:!n.archived});
     if(action==="duplicate"){const copy=addNote({title:`${n.title||"Poznámka"} · kopie`,content:cleanTemplateHtml(initEditorContent(n.content)),tags:n.tags,icon:n.icon,status:"draft"});if(copy?.id){setSelId(copy.id);setNotesView("editor");setMobileView("detail");}}
     if(action==="template"){setSourceTemplate({...n,content:initEditorContent(n.content)});setTemplatePicker(true);}
+    if(action==="source")noteEditorRef.current?.openSource();
     if(action==="delete")handleDelete(n.id);
   };
   const related=relatedNotes(selNote,notes,prefs.links[selId]||[]);
@@ -2226,7 +2187,8 @@ function NotesWorkspace() {
       onOpenItem={item=>item.type==="task"?setTaskDetail(item.id):openProject(item.id)}
       onOpenNote={openNote}
       onTemplate={()=>noteAction("template",selNote)}
-      onExport={()=>exportNoteMarkdown(selNote)}
+      onExport={format=>downloadNote(selNote,format)}
+      onSource={()=>noteEditorRef.current?.openSource()}
     />
   );
   const relatedPanel=selNote&&(
@@ -2275,12 +2237,7 @@ function NotesWorkspace() {
 
 
   const handleExportMD = useCallback(() => {
-    if (!selNote) return;
-    const content = document.querySelector('.note-blocknote')?.innerText || stripHtmlText(selNote.content || "");
-    const blob = new Blob([`# ${selNote.title}\n\n${content}`], { type: "text/plain" });
-    const url  = URL.createObjectURL(blob);
-    const a = Object.assign(document.createElement("a"), { href: url, download: `${selNote.title || "poznamka"}.md` });
-    a.click(); URL.revokeObjectURL(url);
+    if (selNote) downloadNote(selNote, "md");
   }, [selNote]);
 
   useEffect(() => {
@@ -2360,6 +2317,7 @@ function NotesWorkspace() {
               <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", minWidth: 0, background: "var(--bg)" }}>
                 <NoteEditor
                   key={selNote.id+":"+editorVersion}
+                  ref={noteEditorRef}
                   note={selNote}
                   onSave={(upd,options) => notesPilot ? saveNote(selNote.id,upd,options) : updateNote(selNote.id,upd,options)}
                   onBack={notesPilot?backToLibrary:undefined}
@@ -2452,6 +2410,7 @@ function NotesWorkspace() {
             {selNote ? (
               <NoteEditor
                 key={selNote.id+":"+editorVersion}
+                  ref={noteEditorRef}
                 note={selNote}
                 onSave={(upd,options) => notesPilot ? saveNote(selNote.id,upd,options) : updateNote(selNote.id,upd,options)}
                 onBack={notesPilot?backToLibrary:undefined}

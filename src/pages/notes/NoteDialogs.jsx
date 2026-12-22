@@ -1,12 +1,13 @@
 import { useState } from "react";
-import { Archive, CalendarClock, ChevronRight, Copy, Download, LayoutTemplate, Link2, Pin, Search, Trash2 } from "lucide-react";
+import { Archive, CalendarClock, ChevronRight, Copy, Download, CodeXml, LayoutTemplate, Link2, Pin, Search, Trash2 } from "lucide-react";
 import { Button } from "../../components/ui/index.js";
 import { Dialog, Field, Select } from "../../design/Controls.jsx";
 import TagsPickerSheet from "../../components/task-drawer/TagsPickerSheet.jsx";
 import { NOTE_STATUSES } from "../../constants.js";
 import { getNoteProjectIds, getNoteTaskIds } from "../../services/noteRelationsService.js";
 import { Cover, hues, marks, NoteMark, noteCover } from "./Cover.jsx";
-import { exportNoteMarkdown, foldNote, noteDay, noteWordCount, relatedNotes } from "./model.js";
+import { downloadNote } from "../../components/notes/noteDownload.js";
+import { foldNote, noteDay, noteWordCount, relatedNotes, wordsLabel } from "./model.js";
 
 function addDaysKey(days) {
   const d = new Date();
@@ -83,7 +84,9 @@ export default function NoteDialogs({
     >
       <div className="nl-dialog-actions">
         {kind === "menu" && <div className="nl-action-menu">
-          <button type="button" onClick={() => {exportNoteMarkdown(note);onClose();}}><Download size={17}/> Exportovat jako Markdown</button>
+          <button type="button" onClick={()=>onAction("source")}><CodeXml size={17}/> HTML kód</button>
+          <button type="button" onClick={()=>{downloadNote(note,"html");onClose();}}><Download size={17}/> Stáhnout HTML</button>
+          <button type="button" onClick={()=>{downloadNote(note,"md");onClose();}}><Download size={17}/> Stáhnout Markdown</button>
           {canEdit && <><button type="button" onClick={()=>onAction("pin")}><Pin size={17}/>{note.pinned ? "Odepnout" : "Připnout"}</button><button type="button" onClick={()=>onAction("duplicate")}><Copy size={17}/> Duplikovat</button><button type="button" onClick={()=>onAction("template")}><LayoutTemplate size={17}/> Uložit jako šablonu</button><button type="button" onClick={()=>onAction("archive")}><Archive size={17}/>{note.archived ? "Obnovit z archivu" : "Archivovat"}</button><button type="button" className="nl-danger" onClick={()=>onAction("delete")}><Trash2 size={17}/> Smazat poznámku</button></>}
         </div>}
         {kind === "review" && (
@@ -235,7 +238,7 @@ export default function NoteDialogs({
                   <strong>{v.title || "Bez názvu"}</strong>
                   <small>
                     {new Date(v.at).toLocaleString("cs-CZ")}
-                    {words > 0 ? ` · ${words} slov` : ""}
+                    {words > 0 ? ` · ${wordsLabel(words)}${v.keep ? " · před první úpravou" : ""}` : ""}
                   </small>
                   <Button
                     variant="secondary"
