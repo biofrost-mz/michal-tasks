@@ -298,6 +298,12 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - Vizuální sjednocení seznamu a modálů s původním náhledem. Rychlé přidání zpřístupňuje všechny podporované vlastnosti položky a náhled chytrého zápisu.
 - Dvoufázový převod na úkol má nově výběr projektu, řešitele, stavu a odhadu. Opakování po částečném selhání nadále dokončí archivaci bez duplicitního úkolu.
 
+### Verze 2.20.0 · Úklid starých obrazovek
+
+- **Jedna podoba každé obrazovky:** pryč jsou původní Přehled, Úkoly, Projekty, Plán, týdenní úklid, Koš, Štítky, sekce Nastavení, starý detail úkolu, Poznámky a Rychlý seznam i starý obal. S nimi přes 12 000 řádků kódu a styly, které už nic nepoužívalo.
+- **Přepínače zrušené:** proměnné `VITE_*_PILOT` a parametry `?nav=0`, `?tasks=0` a podobné už nic nedělají. Nouzový návrat je předchozí nasazení ve Vercelu, ne přepínač. Zmínky o pilotech v dřívějších záznamech jsou historie.
+- **Kontroly:** části testující starou podobu odstraněny, opuštění prostoru a režim jen ke čtení se ověřují v nové.
+
 ### Verze 2.19.0 · Funguje i bez signálu
 
 - **Fronta změn:** `src/offline/outbox.js` drží neodeslané úpravy úkolů, štítků a Rychlého seznamu v zařízení podle účtu a prostoru, slučuje je a po připojení odešle popořadě. Stažená data je nepřepíšou. Změnu, kterou server odmítne, aplikace ohlásí. Při úpravě téhož pole na dvou zařízeních platí ta, která dorazí později. Pořadí přetažením, projekty, štítky samotné a přílohy dál potřebují připojení.

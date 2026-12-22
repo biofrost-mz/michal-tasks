@@ -3,6 +3,15 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "2.20.0",
+    date: "2026-12-23",
+    title: "Úklid uvnitř aplikace",
+    items: [
+      "Zmizely staré verze obrazovek, které už se nepoužívaly. Vzhled ani ovládání se nemění.",
+      "Aplikace je o něco menší, takže se aktualizace stáhnou rychleji.",
+    ],
+  },
+  {
     version: "2.19.0",
     date: "2026-12-23",
     title: "Funguje i bez signálu",

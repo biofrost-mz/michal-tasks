@@ -331,8 +331,6 @@ function AppShell() {
     if ((page === "admin" || page === "admin-users") && systemAdminKnown && !isSystemAdmin) {
       setPage("dashboard");
     }
-    // Stránky nového obalu bez pilota nemají co ukázat.
-
   }, [page, isSystemAdmin, systemAdminKnown, setPage]);
 
   useEffect(() => {
@@ -341,7 +339,7 @@ function AppShell() {
       const editable = e.target.isContentEditable;
 
       // ⌘K / Ctrl+K otevře nebo zavře hledání odkudkoli (i z pole); „/“ mimo psaní.
-      if (e.metaKey || e.ctrlKey && !e.altKey && e.key.toLowerCase() === "k") {
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setCmdOpen((v) => !v);
         return;
@@ -372,10 +370,10 @@ function AppShell() {
         gPressedRef.current = false;
         setGHint(false);
         clearTimeout(gTimerRef.current);
-        const pilotTarget = goTarget(e.key);
-        if (pilotTarget) {
+        const target = goTarget(e.key);
+        if (target) {
           e.preventDefault();
-          if (pilotTarget !== "admin" || isSystemAdmin) setPage(pilotTarget);
+          if (target !== "admin" || isSystemAdmin) setPage(target);
           return;
         }
         switch (e.key) {
@@ -513,9 +511,7 @@ function AppShell() {
           background: var(--surface) !important;
         }
         /* Lišta nového obalu: řádek 44 px, pod ním bezpečná oblast (aspoň 16 px).
-           Původní PWA nastavení zůstává pro ?nav=0; 100dvh a neprůhledný
-           kořen PWA nadále chrání oblast okolo systémového Home Indikátoru. */
-        ${`
+           100dvh a neprůhledný kořen PWA nadále chrání oblast okolo systémového Home Indikátoru. */
           @media (max-width: 767px) {
             :root, html.pwa-standalone {
               --nav-tabs-height: 44px;
@@ -528,7 +524,6 @@ function AppShell() {
               --nav-item-padding-bottom: 0px;
             }
           }
-        `}
         *{margin:0;padding:0;box-sizing:border-box}
         html,body,#root{width:100%;min-height:100%;margin:0;padding:0}
         html{overscroll-behavior-x:none;overflow-x:hidden}
@@ -598,7 +593,7 @@ function AppShell() {
         </Suspense>
       )}
 
-      <div className={isMobile ? "mobile-app-container" : `app app-shell ${"zs-app "}${collapsed ? "collapsed" : ""}`} style={isMobile ? { display: "flex", flexDirection: "column", width: "100%", height: "100%", overflow: "hidden", position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } : undefined}>
+      <div className={isMobile ? "mobile-app-container" : `app app-shell zs-app ${collapsed ? "collapsed" : ""}`} style={isMobile ? { display: "flex", flexDirection: "column", width: "100%", height: "100%", overflow: "hidden", position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } : undefined}>
         {!isMobile && <div className="shell-ambient" aria-hidden="true" />}
         {!isMobile && <div className="shell-grain" aria-hidden="true" />}
         {!isMobile && (<ShellSidebar collapsed={collapsed} setCollapsed={setCollapsed} navigate={shellNavigate} />)}

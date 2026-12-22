@@ -301,6 +301,10 @@ try {
       await page.getByRole("button", { name: /Studio Forma/ }).first().waitFor();
     });
     await page.evaluate(() => document.activeElement?.blur());
+    // Samotný ⌘/Ctrl ani jiná zkratka hledání neotevře.
+    for (const key of ["Meta", "Control", "Alt+Meta+k"]) await page.keyboard.press(key);
+    await page.waitForTimeout(150);
+    assert.equal(await page.getByRole("dialog", { name: "Hledat a příkazy" }).count(), 0, "hledání otevřela cizí klávesa");
     await page.keyboard.press(process.platform === "darwin" ? "Meta+k" : "Control+k");
     const pal = page.getByRole("dialog", { name: "Hledat a příkazy" });
     await pal.waitFor();

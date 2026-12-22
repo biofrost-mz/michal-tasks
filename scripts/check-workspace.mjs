@@ -246,13 +246,6 @@ try {
         assert.equal(manual.remind_at, undefined);
       }
     }
-    if (width === 1024) {
-      await page.goto(origin + "/#workspace-settings");
-      await button("Opustit prostor").click();
-      await page.getByRole("dialog", { name: "Opustit prostor" }).waitFor();
-      await button("Zrušit").click();
-      await button("Opustit prostor").waitFor();
-    }
     await context.close();
     console.log(width, "OK");
   }
