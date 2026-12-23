@@ -6,6 +6,11 @@ export function reminderSince(now: Date): string {
   return new Date(now.getTime() - CATCH_UP_HOURS * 3_600_000).toISOString();
 }
 
+/** Do kdy se připomínky berou: teď, s malou rezervou na rozběh plánovače. */
+export function reminderUntil(now: Date): string {
+  return new Date(now.getTime() + 30_000).toISOString();
+}
+
 export function pragueNow(now: Date): { date: string; hour: number } {
   const date = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Prague" }).format(now);
   const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Prague", hour: "2-digit", hourCycle: "h23" }).format(now));

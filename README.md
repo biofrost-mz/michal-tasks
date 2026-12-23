@@ -120,7 +120,8 @@ npm run build    # Produkční build + PWA service worker (dist/sw.js)
     ```bash
     supabase functions deploy admin-users client-error-log ai-task-assist ai-daily-plan ai-project-planner gemini-project-chat gemini-task-optimize --project-ref kdzztkclpfgnjjqovkns
     ```
-- **Plánovač denního souhrnu:** od 3.0.0 volej `daily-reminders?hourly=1` a `push-notify?hourly=1` každou celou hodinu. Funkce pošlou souhrn v hodinu zvolenou uživatelem. Bez parametru se souhrn odešle všem hned.
+- **Plánovač:** `supabase/planovac.sql` nastaví připomínky každých 5 minut a souhrn každou hodinu. Bez parametru `hourly=1` se souhrn odešle všem hned.
+- **Záloha a obnova:** `npm run zaloha`, postup v [docs/OBNOVA-DATABAZE.md](docs/OBNOVA-DATABAZE.md).
 - **Secrets v Supabase (`supabase secrets list`):** `GOOGLE_GENERATIVE_AI_API_KEY`, `ANTHROPIC_API_KEY`, `RESEND_API_KEY`, `CRON_SECRET`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (+ volitelně `APP_URL`).
 
 ---

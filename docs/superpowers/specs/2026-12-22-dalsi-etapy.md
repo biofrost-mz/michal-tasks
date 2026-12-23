@@ -34,7 +34,10 @@ Aktuální modely AI s časovým limitem, písma bez cizích serverů, vynucená
 
 **Pořadí nasazení (každý krok vyžaduje souhlas):** 1. záloha databáze, 2. migrace `20261223120000_user_preferences.sql` a `20261223130000_task_recurrence_day.sql`, 3. funkce `task-reminders`, `daily-reminders` a `push-notify`, 4. plánovač souhrnu (e-mail i push) na každou celou hodinu s `hourly=1`, 5. frontend. Návrat: předchozí nasazení frontendu a funkcí, tabulka může zůstat.
 
+## 3.1.0 · Obnova databáze, přílohy a přesnější připomínky
+
+Popis databáze v repozitáři, záloha jedním příkazem s vyzkoušenou obnovou, oprava otevírání příloh a kontrola připomínek každých 5 minut.
+
 ## Později
 
-- **3.1.0:** popis databáze v repozitáři a vyzkoušená obnova ze zálohy.
 - Ověření na skutečném iPhonu: klávesnice, gesta, push.

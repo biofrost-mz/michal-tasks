@@ -65,7 +65,8 @@ export default function AttachmentsMiniList({ taskId, projectId }) {
         relevant.map(async (att) => {
           const { data, error } = await supabase.storage
             .from("attachments")
-            .createSignedUrl(att.storagePath, SIGNED_URL_EXPIRY_SECS);
+            .createSignedUrl(att.storagePath, SIGNED_URL_EXPIRY_SECS)
+            .catch((error) => ({ error }));
           return [att.storagePath, error ? null : data.signedUrl];
         })
       );
@@ -151,6 +152,7 @@ export default function AttachmentsMiniList({ taskId, projectId }) {
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         {relevant.map((att) => {
           const url = getUrl(att);
+          const failed = signedUrls[att.storagePath] === null;
           return (
             <div key={att.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 7px", borderRadius: 8, background: "var(--bg-2)", border: "1px solid var(--border-soft)" }}>
               {isImage(att) && url ? (
@@ -171,18 +173,20 @@ export default function AttachmentsMiniList({ taskId, projectId }) {
                 ) : (
                   <span style={{ color: "var(--text)", fontSize: 12, fontWeight: 500, display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{att.name}</span>
                 )}
-                <div style={{ fontSize: 12, color: "var(--text-3)" }}>{fmtSize(att.size)}</div>
+                <div style={{ fontSize: 12, color: "var(--text-3)" }}>
+                  {failed ? <>Soubor teď nejde otevřít. <button type="button" className="att-retry" onClick={() => setRefreshTick((n) => n + 1)}>Zkusit znovu</button></> : fmtSize(att.size)}
+                </div>
               </div>
               {url && (
-                <a href={url} target="_blank" rel="noreferrer" style={{ color: "var(--text-3)", padding: 4, display: "flex", alignItems: "center" }}>
-                  <Icon name="external-link" size={12} color="var(--text-3)" strokeWidth={2} />
+                <a href={url} target="_blank" rel="noreferrer" className="att-act" aria-label={`Otevřít soubor ${att.name}`}>
+                  <Icon name="external-link" size={16} color="var(--text-3)" strokeWidth={2} />
                 </a>
               )}
               {canEditContent!==false&&<button
+                type="button" className="att-act" aria-label={`Smazat soubor ${att.name}`}
                 onClick={() => handleDelete(att)}
-                style={{ background: "none", border: "none", color: "var(--text-3)", padding: 4, cursor: "pointer", borderRadius: 4, display: "flex", alignItems: "center" }}
               >
-                <Icon name="trash" size={12} color="var(--text-3)" strokeWidth={2} />
+                <Icon name="trash" size={16} color="var(--text-3)" strokeWidth={2} />
               </button>}
             </div>
           );

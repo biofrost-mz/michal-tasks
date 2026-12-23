@@ -13,7 +13,7 @@ Legenda stavů: `✅ Hotovo` | `⏳ Čeká` | `🎨 Odloženo – vizuální`
 | P0-1 | **Sjednocení kódu a revize RBAC změn** | ✅ Hotovo | Vysoký | S | RBAC opravy a kód sjednoceny v čistém repozitáři (`~/Projects/michal-tasks`). |
 | P0-2 | **Oprava AI modelů a sjednocení AI klienta** | ✅ Hotovo | Vysoký | M | Sdílený `_shared/ai.ts`, aktuální Gemini/Claude modely s fallbackem, `x-goog-api-key` v hlavičce a revidované věcné české prompty napříč všemi 5 AI funkcemi. |
 | P0-3 | **Záplata bezpečnostních zranitelností (`npm audit`)** | ✅ Hotovo | Vysoký | S | Produkční balíčky aktualizovány (`dompurify` ^3.5.1), `npm audit --omit=dev` bez zranitelností. |
-| P0-4 | **Ověření živé DB, RLS, Secrets a baseline dump** | ⏳ Čeká | Vysoký | M | Všechny migrace (`20261213120000`–`170000`) i secrets jsou nasazené. Zbývá případně ručně uložit kompletní baseline dump (`supabase db dump --schema public`) a ověřit `attachments` bucket / Resend DNS. |
+| P0-4 | **Ověření živé DB, RLS, Secrets a baseline dump** | ✅ Hotovo (3.1.0) | Vysoký | M | Všechny migrace (`20261213120000`–`170000`) i secrets jsou nasazené. Popis databáze je v `supabase/schema/zaklad.sql`, úložiště `attachments` ověřené. Zbývá Resend DNS. |
 | P0-5 | **Oprava race condition připomínek a timezone** | ✅ Hotovo | Střední | S | Oddělené příznaky `remind_email_sent_at` a `remind_push_sent_at` místo mazání `remind_at`, explicitní `Europe/Prague` ve všech cron funkcích vč. `push-notify`. |
 | P0-6 | **Aktivace atomického DB rate limitingu a CORS** | ✅ Hotovo | Střední | M | Atomická RPC `check_and_increment_rate_limit`, sjednocený CORS včetně `admin-users`, `inbox-webhook` i `client-error-log`, timing-safe `CRON_SECRET` (`isValidCronRequest`), HSTS a `X-Frame-Options: DENY` ve `vercel.json`. |
 | P0-7 | **Sprint 02A — Trust & Reliability (`Z01`, `Z02`, `Z19`, `R01–R04`, `R03a`, `R03b`)** | ✅ Hotovo | Vysoký | M | Oddělené kopírování od potvrzeného záznamu follow-upu (`Z01`), Top úkoly beze změny `dueDate` (`Z02`), oprava `this` vazby `supabase.functions.invoke` (`R01`), ověření aktualizovaného řádku v `updateTaskDB` přes `.select("id")` (`R02`), jednotný allowlist `sanitizeTaskPatch` + `toTaskUpdatePayload` lokálně i v DB vč. `waiting_for`/`collaborators` (`Z19`), per-task serializace DB zápisů, zachování mutací při `refetchAll` (`R03a`), oddělené potvrzené hodnoty pro vedlejší operace (`R03b`) a bezpečný rollback v `taskMutationTracker.js` (`R03`), plus izolace workspace v `AIDailyPlan` a session token follow-upu (`R04`). |
@@ -297,6 +297,14 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 
 - Vizuální sjednocení seznamu a modálů s původním náhledem. Rychlé přidání zpřístupňuje všechny podporované vlastnosti položky a náhled chytrého zápisu.
 - Dvoufázový převod na úkol má nově výběr projektu, řešitele, stavu a odhadu. Opakování po částečném selhání nadále dokončí archivaci bez duplicitního úkolu.
+
+### Verze 3.1.0 · Obnova databáze, přílohy a přesnější připomínky
+
+- **Popis databáze:** `supabase/schema/zaklad.sql` je struktura produkce bez dat. `npm run test:databaze` ji postaví v paměti a ověří pravidla přístupu, běží i v CI.
+- **Záloha:** `npm run zaloha` uloží databázi do soukromé složky a hned vyzkouší obnovu. Postup je v `docs/OBNOVA-DATABAZE.md`.
+- **Přílohy:** chybělo právo číst soubory, proto nešly otevřít a po smazání zůstávaly v úložišti. Opravuje migrace `20261224120000_attachment_read_policy.sql`.
+- **Připomínky:** plánovač `supabase/planovac.sql` je kontroluje každých 5 minut, souhrn běží zvlášť jednou za hodinu.
+- **Před vydáním:** záloha, migrace `20261224120000` a `20261224130000`, funkce `task-reminders` a `push-notify`, plánovač, frontend.
 
 ### Verze 3.0.0 · Stejné nastavení všude
 

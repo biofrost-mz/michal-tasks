@@ -32,6 +32,8 @@ jobs:
             screenshots: scratch/sync
           - suite: csp
             screenshots: scratch/csp
+          - suite: prilohy
+            screenshots: scratch/prilohy
           - suite: tasks
             screenshots: scratch/etapa5-tasks
           - suite: quick

@@ -3,6 +3,17 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "3.1.0",
+    date: "2026-12-23",
+    title: "Přílohy a přesnější připomínky",
+    items: [
+      "Přílohu u úkolu zase otevřeš a smazaný soubor po sobě nic nenechá.",
+      "Když se příloha nenačte, aplikace to řekne a nabídne nový pokus.",
+      "Tlačítka u příloh jsou na telefonu větší.",
+      "Připomínka přijde do pěti minut od nastaveného času, ne až v celou hodinu.",
+    ],
+  },
+  {
     version: "3.0.0",
     date: "2026-12-23",
     title: "Stejné nastavení všude",
