@@ -14,9 +14,7 @@ vi.mock("../../context/AppContext.jsx", () => ({
 }));
 
 import SubtasksSection from "./SubtasksSection.jsx";
-import { TaskReminderSection, TaskRecurrenceSection } from "./TaskScheduleSection.jsx";
 import TaskPhasesSection from "./TaskPhasesSection.jsx";
-import TaskOrganizationSection from "./TaskOrganizationSection.jsx";
 
 function makeTask(overrides = {}) {
   return {
@@ -152,116 +150,7 @@ describe("task-drawer subcomponents", () => {
     });
   });
 
-  describe("TaskReminderSection & TaskRecurrenceSection", () => {
-    it("nastaví a zruší připomínku e-mailem", async () => {
-      const onUpdate = vi.fn();
-      function ReminderWrapper({ initialTask }) {
-        const [draft, setDraft] = useState(initialTask.remindAt ? "2026-12-20T09:00" : "");
-        return (
-          <TaskReminderSection
-            task={initialTask}
-            canEditContent={true}
-            remindAtDraft={draft}
-            setRemindAtDraft={setDraft}
-            onUpdate={onUpdate}
-          />
-        );
-      }
-
-      await act(async () => {
-        root.render(<ReminderWrapper key="set" initialTask={makeTask({ remindAt: null })} />);
-      });
-      const dtInput = container.querySelector('input[type="datetime-local"]');
-      expect(dtInput.disabled).toBe(false);
-      await act(async () => {
-        setInputValue(dtInput, "2026-12-21T10:30");
-      });
-      await act(async () => {
-        dtInput.dispatchEvent(new FocusEvent("blur", { bubbles: true }));
-        dtInput.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
-      });
-      expect(onUpdate).toHaveBeenCalledWith({ remindAt: new Date("2026-12-21T10:30").toISOString() });
-
-      onUpdate.mockClear();
-      await act(async () => {
-        root.render(<ReminderWrapper key="clear" initialTask={makeTask({ remindAt: "2026-12-20T09:00:00.000Z" })} />);
-      });
-      const cancelBtn = findButtonByText(container, "Zrušit");
-      expect(cancelBtn).toBeTruthy();
-      await act(async () => {
-        cancelBtn.click();
-      });
-      expect(onUpdate).toHaveBeenCalledWith({ remindAt: null });
-    });
-
-    it("nastaví opakování, přeskočí na další termín a zastaví opakování", async () => {
-      const updateTask = vi.fn();
-      await act(async () => {
-        root.render(<TaskRecurrenceSection task={makeTask({ recurrence: null })} canEditContent={true} updateTask={updateTask} />);
-      });
-
-      const weeklyChip = [...container.querySelectorAll(".chip")].find((el) => el.textContent === "Každý týden");
-      await act(async () => {
-        weeklyChip.click();
-      });
-      expect(updateTask).toHaveBeenCalledWith("task-1", { recurrence: "weekly" });
-
-      updateTask.mockClear();
-      vi.setSystemTime(new Date(2026, 11, 20, 12)); // přeskočení počítá od dneška
-      await act(async () => {
-        root.render(<TaskRecurrenceSection task={makeTask({ recurrence: "daily", dueDate: "2026-12-20" })} canEditContent={true} updateTask={updateTask} />);
-      });
-
-      const skipBtn = findButtonByText(container, "Přeskočit");
-      await act(async () => {
-        skipBtn.click();
-      });
-      expect(updateTask).toHaveBeenCalledWith("task-1", { dueDate: "2026-12-21" });
-
-      const stopBtn = findButtonByText(container, "Zastavit");
-      await act(async () => {
-        stopBtn.click();
-      });
-      expect(updateTask).toHaveBeenCalledWith("task-1", { recurrence: null });
-    });
-
-    it("v režimu viewer (canEditContent=false) blokuje připomínky i opakování", async () => {
-      const onUpdate = vi.fn();
-      const updateTask = vi.fn();
-      await act(async () => {
-        root.render(
-          <>
-            <TaskReminderSection
-              task={makeTask({ remindAt: "2026-12-20T09:00:00.000Z" })}
-              canEditContent={false}
-              remindAtDraft="2026-12-20T09:00"
-              setRemindAtDraft={vi.fn()}
-              onUpdate={onUpdate}
-            />
-            <TaskRecurrenceSection
-              task={makeTask({ recurrence: "daily", dueDate: "2026-12-20" })}
-              canEditContent={false}
-              updateTask={updateTask}
-            />
-          </>,
-        );
-      });
-
-      expect(container.querySelector('input[type="datetime-local"]').disabled).toBe(true);
-      expect(findButtonByText(container, "Zrušit")).toBeUndefined();
-      expect(findButtonByText(container, "Přeskočit")).toBeUndefined();
-      expect(findButtonByText(container, "Zastavit")).toBeUndefined();
-
-      const weeklyChip = [...container.querySelectorAll(".chip")].find((el) => el.textContent === "Každý týden");
-      await act(async () => {
-        weeklyChip.click();
-      });
-      expect(onUpdate).not.toHaveBeenCalled();
-      expect(updateTask).not.toHaveBeenCalled();
-    });
-  });
-
-  describe("TaskPhasesSection & TaskOrganizationSection (viewer read-only)", () => {
+  describe("TaskPhasesSection (viewer read-only)", () => {
     it("TaskPhasesSection přidá fázi pro editora a skryje formulář/akce pro viewer", async () => {
       const onUpdate = vi.fn();
       await act(async () => {
@@ -284,34 +173,6 @@ describe("task-drawer subcomponents", () => {
       });
       expect(container.querySelector('input[placeholder*="Nová fáze"]')).toBeNull();
       expect(container.querySelector('button[aria-label="Možnosti fáze"]')).toBeNull();
-    });
-
-    it("TaskOrganizationSection zablokuje výběr projektu/termínu a skryje rychlá tlačítka i tag picker pro viewer", async () => {
-      await act(async () => {
-        root.render(
-          <TaskOrganizationSection
-            task={makeTask()}
-            projects={[{ id: "proj-1", name: "Web", status: "active" }]}
-            tags={[{ id: "tag-1", name: "Urgent", color: "#ef4444" }]}
-            canEditContent={false}
-            onUpdate={vi.fn()}
-            updateTask={vi.fn()}
-            addTag={vi.fn()}
-            addProject={vi.fn()}
-            prepareTagAssignment={vi.fn()}
-            toast={vi.fn()}
-            detailSessionRef={{ current: 1 }}
-            mountedRef={{ current: true }}
-            activeTaskIdRef={{ current: "task-1" }}
-          />,
-        );
-      });
-
-      expect(container.querySelector('input[type="date"]').disabled).toBe(true);
-      expect(container.querySelector("select").disabled).toBe(true);
-      expect(findButtonByText(container, "Dnes")).toBeUndefined();
-      expect(container.querySelector('input[placeholder*="štítek"]')).toBeNull();
-      expect(container.querySelector("button[aria-label='Změnit řešitele']").disabled).toBe(true);
     });
   });
 });

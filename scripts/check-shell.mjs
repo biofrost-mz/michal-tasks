@@ -301,6 +301,10 @@ try {
       await page.getByRole("button", { name: /Studio Forma/ }).first().waitFor();
     });
     await page.evaluate(() => document.activeElement?.blur());
+    // Samotný ⌘/Ctrl ani jiná zkratka hledání neotevře.
+    for (const key of ["Meta", "Control", "Alt+Meta+k"]) await page.keyboard.press(key);
+    await page.waitForTimeout(150);
+    assert.equal(await page.getByRole("dialog", { name: "Hledat a příkazy" }).count(), 0, "hledání otevřela cizí klávesa");
     await page.keyboard.press(process.platform === "darwin" ? "Meta+k" : "Control+k");
     const pal = page.getByRole("dialog", { name: "Hledat a příkazy" });
     await pal.waitFor();
@@ -368,18 +372,6 @@ try {
     ok(`${width}: po přepnutí prostoru hledání ani nedávné neukazují data původního prostoru`);
     await page.keyboard.press("Escape");
     await pal.waitFor({ state: "detached" });
-    if (width === 390) {
-      await page.goto(origin + "/?nav=0#dashboard");
-      await page.locator(".mobile-nav-surface").waitFor();
-      assert.equal(await page.locator(".zs-dock").count(), 0);
-      const legacy = await page.evaluate(() => {
-        document.documentElement.classList.add("pwa-standalone");
-        const cs = getComputedStyle(document.documentElement);
-        return { height: cs.getPropertyValue("--nav-tabs-height").trim(), side: cs.getPropertyValue("--nav-side-gap").trim() };
-      });
-      assert.deepEqual(legacy, { height: "52px", side: "0px" });
-      ok("390: nouzový starý obal zachovává původní PWA rozměry");
-    }
     await context.close();
   }
   assert.deepEqual(errors, [], "chyby v konzoli:\n" + errors.join("\n"));

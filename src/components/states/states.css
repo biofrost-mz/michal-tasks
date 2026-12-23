@@ -37,12 +37,6 @@
   background: linear-gradient(90deg, var(--sk-base) 25%, var(--sk-hl) 50%, var(--sk-base) 75%);
   background-size: 200% 100%; animation: skeleton-shimmer 1.4s ease infinite; border-radius: 6px; flex-shrink: 0;
 }
-.skeleton-card {
-  display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--zr-3);
-  border: 1px solid var(--zt-line, var(--border)); background: var(--zt-panel, var(--surface));
-}
-.skeleton-card-body { flex: 1; display: grid; gap: 8px; }
-.skeleton-card-meta { display: flex; gap: 6px; }
 @media (prefers-reduced-motion: reduce) {
   .empty-state, .skeleton { animation: none; }
 }

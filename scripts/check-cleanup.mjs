@@ -3,7 +3,7 @@ import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
 import { createServer } from "vite";
 
-// Týdenní úklid a AI třídění v novém stylu (etapa 9), falešná Supabase a falešná AI.
+// AI třídění v novém stylu (etapa 9), falešná Supabase a falešná AI.
 const fixture = `
 
 const user = {id:"u-me",email:"test@example.invalid",user_metadata:{display_name:"Jan Šíma"}};
@@ -85,7 +85,6 @@ try {
         { id: "s2", title: "Zrušit staré předplatné", status: "todo", project_id: "p1", created_at: old(60), updated_at: old(60), workspace_id: "ws-a", owner: "u-me", position: 0 },
       ];
       globalThis.__ai = (name, body) => {
-        if (body?.action === "cleanup_review") return { data: { result: JSON.stringify([{ id: "s2", verdict: "delete", reason: "Předplatné už nepoužíváš" }, { id: "neznamy", verdict: "done" }]) }, error: null };
         if (body?.action === "triage_inbox") return { data: { result: JSON.stringify([{ id: "s1", suggestedProject: "Web Forma", priority: "high", reason: "Souvisí s domem" }]) }, error: null };
         return { data: null, error: null };
       };
@@ -99,48 +98,8 @@ try {
     const page = await context.newPage();
     page.setDefaultTimeout(20000);
     page.on("pageerror", (e) => errors.push(`${size.name}: ${e.message}`));
-    // Týdenní revize z etapy 6 je samostatný pilot (test:review); tady se ověřuje úklid bez něj.
-    await page.goto(`${origin}/?review=0#dashboard`);
+    await page.goto(`${origin}/#dashboard`);
     await page.locator(".boot").waitFor({ state: "detached" });
-
-    // Týdenní úklid
-    await page.evaluate(() => window.dispatchEvent(new CustomEvent("openWeeklyCleanup")));
-    const wc = page.getByRole("dialog", { name: "Týdenní úklid" });
-    await wc.waitFor();
-    await wc.getByText("Objednat servis kotle").waitFor();
-    await wc.getByText("Zrušit staré předplatné").waitFor();
-    assert.equal(await wc.getByText(/[🧹✅☀️😴🗓👍🗑✨]/u).count(), 0, "žádné emoji");
-    await wc.getByRole("button", { name: "Doporučení AI" }).click();
-    await wc.locator(".wc-tip").getByText("Do koše").waitFor();
-    {
-      const toastBox = await page.locator(".toast-item").last().boundingBox();
-      const actionsBox = await wc.locator(".zt-actions").boundingBox();
-      const overlap = toastBox && actionsBox && toastBox.y < actionsBox.y + actionsBox.height && toastBox.y + toastBox.height > actionsBox.y;
-      assert.ok(!overlap, "oznámení zakrývá tlačítka dialogu");
-    }
-    const call = await page.evaluate(() => globalThis.__calls.find((c) => c.body?.action === "cleanup_review"));
-    assert.ok(call.body.tasks.every((t) => !("description" in t)), "AI nedostane popis úkolu");
-    if (size.mobile) {
-      const box = await wc.boundingBox();
-      assert.ok(Math.abs(box.x - 8) <= 1 && Math.abs(box.width - size.width + 16) <= 2, `spodní okno má na obou stranách okraj 8 px (${box.x}, ${box.width})`);
-    }
-    const trashColor = await wc.locator(".wc-trash").first().evaluate((el) => getComputedStyle(el).color);
-    const danger = await wc.evaluate((el) => { const p = document.createElement("span"); p.style.color = "var(--zt-danger)"; el.append(p); const c = getComputedStyle(p).color; p.remove(); return c; });
-    assert.equal(trashColor, danger, "Do koše v barvě nebezpečí");
-    await page.waitForTimeout(300);
-    await page.screenshot({ path: `${dir}/${size.name}-uklid.png` });
-    ok(`${size.name}: týdenní úklid v novém stylu, doporučení AI jen ke známým úkolům`);
-
-    await wc.getByRole("group", { name: /Objednat servis kotle/ }).getByRole("button", { name: "+7 dní" }).click();
-    await wc.getByText("Objednat servis kotle").waitFor({ state: "detached" });
-    await page.locator(".toast-item").filter({ hasText: "Odloženo o 7 dní" }).waitFor();
-    await wc.getByRole("button", { name: "Ponechat vše" }).click();
-    await page.locator(".toast-item").filter({ hasText: "Úkol ponechán" }).waitFor();
-    assert.equal(await page.locator(".toast-item").filter({ hasText: "ponechán" }).count(), 1, "jedno oznámení za Ponechat vše");
-    await wc.getByText("Čisto").waitFor();
-    await page.keyboard.press("Escape");
-    await wc.waitFor({ state: "detached" });
-    ok(`${size.name}: odložení, Ponechat vše s jedním oznámením, Escape zavře`);
 
     // AI třídění
     await page.evaluate(() => window.dispatchEvent(new CustomEvent("openAiTriage")));
@@ -162,7 +121,7 @@ try {
     await context.close();
   }
   assert.deepEqual(errors, [], errors.join("\n"));
-  console.log(`\nTýdenní úklid a AI třídění: ${passed.length} kontrol prošlo.`);
+  console.log(`\nAI třídění: ${passed.length} kontrol prošlo.`);
 } finally {
   await browser?.close();
   await server.close();

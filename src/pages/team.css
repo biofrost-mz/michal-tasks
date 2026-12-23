@@ -493,10 +493,6 @@
 body:has(.tm-root :is(.zt-dialog, .zt-options)) .mobile-nav-bar {
   visibility: hidden;
 }
-body:has(.tm-root) .shortcuts-fab {
-  right: 6px;
-  bottom: 10px;
-}
 @container team (max-width:885px) {
   .tm-root[data-zt] {
     & .tm-actions .btn:not(.zt-icon) svg {

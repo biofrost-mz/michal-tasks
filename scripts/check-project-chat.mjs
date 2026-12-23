@@ -19,15 +19,14 @@ try {
     executablePath:
       process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
   });
-  for (const [width, legacy] of process.env.DETAIL_WIDTH
-    ? [[Number(process.env.DETAIL_WIDTH), false]]
+  for (const width of process.env.DETAIL_WIDTH
+    ? [Number(process.env.DETAIL_WIDTH)]
     : [
-        [1440, false],
-        [1024, false],
-        [768, false],
-        [390, false],
-        [320, false],
-        [1440, true],
+        1440,
+        1024,
+        768,
+        390,
+        320,
       ]) {
     const context = await browser.newContext({
       viewport: { width, height: 900 },
@@ -53,7 +52,7 @@ try {
     page.setDefaultTimeout(6000);
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
-    await page.goto(origin + (legacy ? "/?nav=0#projects" : "/#projects"), {
+    await page.goto(origin + "/#projects", {
       waitUntil: "domcontentloaded",
       timeout: 90000,
     });
@@ -62,7 +61,7 @@ try {
     const snap = async (mode) => {
       await page.evaluate(() => document.fonts.ready);
       await page.screenshot({
-        path: dir + "/" + mode + width + (legacy ? "-legacy" : "") + ".png",
+        path: dir + "/" + mode + width + ".png",
       });
       assert(
         await page.evaluate(
@@ -149,7 +148,7 @@ try {
     }
     assert.deepEqual(errors, []);
     await context.close();
-    console.log(width, legacy ? "legacy" : "pilot", "OK");
+    console.log(width, "OK");
   }
 } finally {
   await browser?.close();

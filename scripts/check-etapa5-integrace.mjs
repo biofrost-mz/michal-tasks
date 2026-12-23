@@ -5,7 +5,7 @@ import { createServer } from "vite";
 import { fixture as base } from "./task-fixture.mjs";
 
 // Integrační kontrola etapy 5 nad main (etapy 3, 7, 9): vstupy do detailu, filtry,
-// mobilní plus, okna na 320 px a s ?nav=0, chat bez nového hashe a přepnutí prostoru
+// mobilní plus, okna na 320 px, chat bez nového hashe a přepnutí prostoru
 // během ukládání a čekání na AI. Izolovaná falešná Supabase, žádná živá data.
 const patched = base
   .replace("const rows=()=>{", 'const rows=()=>{ if(table==="task_tags") return [{task_id:"t2",tag_id:"g1"}];')
@@ -219,44 +219,6 @@ try {
     await fits(page, page.getByRole("button", { name: "Zavřít detail úkolu" }), "detail");
     await page.screenshot({ path: `${dir}/320-detail.png` });
     ok("320: filtry, zkratky a detail se vejdou; pozorovatel nemá plus");
-    await context.close();
-  }
-
-  // ── Desktop s ?nav=0 (záložní navigace) ───────────────────────────────────
-  {
-    const { context, page } = await open({ width: 1440, path: "/?nav=0#tasks" });
-    await page.locator(".tc-entry").first().waitFor();
-    // Záložní navigace nemá Cmd+K (jen nový obal), hledání otevře pole v horní liště.
-    await page.locator(".tb-search").click();
-    const input = page.getByPlaceholder("Hledat úkoly, projekty, tagy, poznámky…");
-    await input.fill("faktur");
-    await page.keyboard.press("Enter");
-    await detailBack(page).waitFor();
-    await detailBack(page).click();
-    await detailBack(page).waitFor({ state: "detached" });
-    await page.keyboard.press("Shift+?");
-    const sh = page.getByRole("dialog", { name: "Klávesové zkratky" });
-    await sh.waitFor();
-    await fits(page, sh, "zkratky");
-    await page.keyboard.press("Escape");
-    await page.getByRole("button", { name: /^Filtry/ }).click();
-    await fits(page, page.getByRole("dialog", { name: "Filtry a zobrazení" }), "filtry");
-    await page.screenshot({ path: `${dir}/1440-nav0.png` });
-    ok("1440 ?nav=0: starý příkazový panel otevře detail, zkratky i filtry fungují");
-    await context.close();
-  }
-
-  // ── Původní projektový chat (pilot Projektů vypnutý, tak běží v produkci) ──
-  {
-    const { context, page } = await open({ width: 1440, path: "/?projects=0#project-detail?id=p1" });
-    await page.getByRole("button", { name: /Chat$/ }).first().click();
-    const box = page.getByPlaceholder("Napiš zprávu… (Enter = odeslat)");
-    await box.fill("Co dál?");
-    await box.press("Enter");
-    await page.getByText("Dokonči Odeslat nabídku.").first().waitFor();
-    const req = await page.evaluate(() => window.requests.map((r) => r.name));
-    assert.ok(req.includes("gemini-project-chat"), JSON.stringify(req));
-    ok("původní projektový chat volá AI přes aiService a ukáže odpověď");
     await context.close();
   }
 

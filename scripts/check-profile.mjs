@@ -203,11 +203,6 @@ try {
       email: "test@example.invalid",
       options: { redirectTo: origin + "?reset=1" },
     });
-    if (width === 1440) {
-      await page.goto(origin + "/?profile=0#user-profile");
-      await button("Účet").waitFor();
-      assert.equal(await page.locator(".pf-root").count(), 0);
-    }
     await context.close();
     console.log(width, "OK");
   }

@@ -37,8 +37,6 @@ import {
 import { formatEstimate } from "../../utils/taskDetailFields.js";
 import { dateLabel, fold } from "../tasks/collection.js";
 import { begin } from "./drag.js";
-import { openNativeDatePicker } from "../../utils/openNativeDatePicker.js";
-import { formatDate } from "../../locale.js";
 
 export function Due({ task: t, today, onClick }) {
   const date = t.dueDate;

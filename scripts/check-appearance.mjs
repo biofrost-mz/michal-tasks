@@ -260,15 +260,6 @@ try {
       await button("Zrušit").click();
       await page.locator(".ap-root[data-font=inter]").waitFor();
       await other.close();
-      await page.goto(origin + "/?appearance=0#workspace-settings");
-      await button("Aplikace").click();
-      await page.getByText("Po spuštění otevřít").waitFor();
-      assert.equal(await button("Vzhled").count(), 0);
-      assert.equal(
-        (await profile())["zentero.ui.v1"]["local-test"].font,
-        "inter",
-      );
-      await snap("legacy");
     }
     await context.close();
     console.log(width, "OK");

@@ -453,10 +453,6 @@
   }
 }
 /* Leave the panel actions clear of the floating shortcut button. */
-body:has(.sp-root) .shortcuts-fab {
-  right: 6px;
-  bottom: 10px;
-}
 body:has(.sp-root :is(.zt-dialog, .zt-options)) .mobile-nav-bar {
   visibility: hidden;
 }

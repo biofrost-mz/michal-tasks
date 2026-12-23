@@ -235,10 +235,6 @@ try {
       await button("Odebrat člena").click();
       await button("Odebrat", dialog).click();
       await row("Daniel Černý").waitFor({ state: "detached" });
-      await page.goto(origin + "/?team=0#workspace-settings");
-      await button("Členové", page.locator(".ws-settings-tabs")).click();
-      await page.getByText("Tým workspace", { exact: true }).waitFor();
-      assert.equal(await root.count(), 0);
     }
     await context.close();
     console.log(width, "OK");

@@ -1,23 +1,6 @@
 /* Týdenní úklid (etapa 9). Tokeny --zt-*. */
-.wc-spacer { flex: 1; }
 .wc-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; }
-.wc-item { display: grid; gap: 10px; padding: 14px 0; border-top: 1px solid var(--zt-line); }
-.wc-item:first-child { border-top: 0; }
-.wc-head { display: grid; gap: 4px; min-width: 0; }
 .wc-title { font-size: var(--zf-4); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wc-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: var(--zf-2); color: var(--zt-muted); }
-.wc-proj { color: var(--zt-text); font-weight: 550; }
-.wc-meta [data-late] { color: var(--zt-danger); }
-.wc-tip { display: inline-flex; align-items: center; gap: 6px; width: fit-content; max-width: 100%; padding: 4px 10px; border-radius: var(--zr-full);
-  font-size: var(--zf-2); background: color-mix(in srgb, var(--zt-action) 10%, transparent); color: var(--zt-text); }
-.wc-tip svg { color: var(--zt-action); flex: none; }
-.wc-tip[data-verdict="delete"] { background: color-mix(in srgb, var(--zt-danger) 10%, transparent); }
-.wc-actions { display: flex; flex-wrap: wrap; gap: 6px; }
-.wc-root .btn.wc-trash, .wc-root .btn.wc-trash:hover:not(:disabled) { color: var(--zt-danger); }
-.wc-clean { display: grid; justify-items: center; gap: 10px; padding: 28px 0 12px; }
-.wc-clean-mark { display: grid; place-items: center; width: 52px; height: 52px; border-radius: var(--zr-3);
-  background: color-mix(in srgb, var(--zt-success) 16%, transparent); color: var(--zt-success); }
-.wc-foot { display: flex; align-items: center; gap: 6px; margin: 12px 0 0 !important; font-size: var(--zf-2); }
 .wc-root .zt-access { margin-top: 12px; }
 
 /* AI třídění */

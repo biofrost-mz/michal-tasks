@@ -168,8 +168,7 @@
 .zd .pref,
 .zd .fire,
 .zd .project span,
-.zd .bar,
-.zd .donut {
+.zd .bar {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -2882,30 +2881,6 @@
   width: 37px;
   height: 37px;
   flex: none;
-}
-.zd .ink0 {
-  --mark: light-dark(#007644, #5be49e);
-  --mark-bg: light-dark(#ddf6e8, #203c2e);
-}
-.zd .ink1 {
-  --mark: light-dark(#7640cc, #c9aaff);
-  --mark-bg: light-dark(#f0e9ff, #392e52);
-}
-.zd .ink2 {
-  --mark: light-dark(#ac5f00, #ffc86a);
-  --mark-bg: light-dark(#ffefcd, #493719);
-}
-.zd .ink3 {
-  --mark: light-dark(#1868bb, #9acfff);
-  --mark-bg: light-dark(#e2f0ff, #233952);
-}
-.zd .ink4 {
-  --mark: light-dark(#bd3562, #ff9cbf);
-  --mark-bg: light-dark(#ffe8ef, #4b2938);
-}
-.zd .ink5 {
-  --mark: var(--muted);
-  --mark-bg: var(--subtle);
 }
 
 .zd .projectShelf,

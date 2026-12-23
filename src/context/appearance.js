@@ -71,12 +71,6 @@ function normalizeUiSettings(raw) {
 }
 
 const EXT = "zentero.ui.v1";
-export const APPEARANCE_PILOT =
-  import.meta.env.VITE_APPEARANCE_PILOT === "true" ||
-  (import.meta.env.DEV &&
-    import.meta.env.VITE_APPEARANCE_PILOT !== "false" &&
-    new URLSearchParams(globalThis.location?.search).get("appearance") !== "0");
-
 export const forest = {
   ...surfaceDefaults,
   themeMode: "system",

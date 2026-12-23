@@ -6,13 +6,6 @@ const DAY = 86400000;
 const VERSION = "zentero-notifications-v1";
 const KEEP_MS = 30 * DAY;
 
-export const NOTIF_FILTERS = [
-  { id: "all", label: "Vše" },
-  { id: "unread", label: "Nepřečtené" },
-  { id: "due", label: "Termíny" },
-  { id: "assigned", label: "Přiřazené mně" },
-  { id: "quick", label: "Rychlý seznam" },
-];
 
 export function dateKey(d) {
   const x = new Date(d);

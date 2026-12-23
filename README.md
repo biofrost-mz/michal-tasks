@@ -18,8 +18,8 @@ Osobní webová a mobilní PWA aplikace pro správu úkolů, rychlých poznámek
 
 ### 1. Správa úkolů, lidí a čekání
 - **Úkoly (`TasksPage`, `AtlasTaskCard`, `TaskDrawer`):**
-  - [Plán](docs/design-system/etapa-6-plan.md) odděluje osobní den práce od termínu úkolu, nabízí týdenní desku, denní rozvrh na mobilu a doplnění dne ze zásobníku (2.11.0). Vyžaduje migraci `20261219180000`, nouzově se vypíná přes `VITE_PLAN_PILOT=false`. Kontrola přes `npm run test:plan`.
-  - [Pilot Moje úkoly](docs/design-system/etapa-5-ukoly.md) přidává seznam, tabulku a karty nad společnými daty. Ve vývoji je výchozí, v produkčním buildu jej zapíná `VITE_TASKS_PILOT=true`. Prohlížečové scénáře spouští `npm run test:tasks`.
+  - [Plán](docs/design-system/etapa-6-plan.md) odděluje osobní den práce od termínu úkolu, nabízí týdenní desku, denní rozvrh na mobilu a doplnění dne ze zásobníku (2.11.0). Vyžaduje migraci `20261219180000`. Kontrola přes `npm run test:plan`.
+  - [Moje úkoly](docs/design-system/etapa-5-ukoly.md) přidává seznam, tabulku a karty nad společnými daty. Prohlížečové scénáře spouští `npm run test:tasks`.
   - Stavy `todo`, `doing`, `waiting`, `done`, priority (`low`, `medium`, `high`), podúkoly (`subtasks`), průběh a fáze (`phases`), tagy, hvězdička (`starred`), termíny (`dueDate`), připomínky (`remindAt`) a deterministické D&D řazení přes atomickou DB RPC `reorder_tasks(items)`.
   - **Chytré opakování (`recurrenceService.js`):** `daily`, `weekdays` (Po–Pá s přeskočením víkendu), `weekly`, `monthly` (korekce konců měsíců, např. 31. → 28./30.), `yearly`.
   - **Lidé & stav „Čeká na“:** Pole `waiting_for` (např. *reakce mailem od Malone*) a `collaborators[]` viditelné přímo jako štítky (`⏳ …`, `👥 …`) na kartách úkolů.
@@ -38,15 +38,14 @@ Osobní webová a mobilní PWA aplikace pro správu úkolů, rychlých poznámek
 - **AI Follow-up generátor (`TaskDrawer.jsx`, `followupService.js` → `followup_message`):** U čekajících úkolů vygeneruje návrh připomínky (přepínač *Tykání / Vykání*) s čistým kopírováním (**Kopírovat zprávu**) a samostatnou potvrzenou evidencí odeslání (**Zaznamenat odeslání**, vyžaduje potvrzení uživatele), správným `this` kontextem pro `supabase.functions.invoke` (`R01`) a session tokenem proti opožděnému potvrzení při přepnutí A→B→A (`R04`).
 - **AI roztřídění Inboxu (`AIInboxTriage.jsx` → `triage_inbox`):** Jedním klikem roztřídí až 15 nezařazených úkolů (doplní projekt, prioritu, termín, tagy).
 - **AI Denní plán (`AIDailyPlan.jsx`, `dailyPlanService.js` → `ai-daily-plan`):** Bere v potaz aktuální čas v `Europe/Prague`, `waiting_for` i `collaborators`, zobrazí klikací tlačítka zmíněných úkolů, 1-klik akci **Přidat N mezi Top úkoly** (`{ starred: true }`, beze změny termínů — `Z02`) a striktní izolaci stavu, cache i asynchronních požadavků podle `userId:workspaceId` (`R04`).
-- [Pilot Týdenní revize](docs/design-system/etapa-6-tydenni-revize.md) přidává průchod výběrem, historii, výhled a další kroky. V produkčním buildu jej zapíná `VITE_REVIEW_PILOT=true`. Kontrola přes `npm run test:review`.
+- [Týdenní revize](docs/design-system/etapa-6-tydenni-revize.md) přidává průchod výběrem, historii, výhled a další kroky. Kontrola přes `npm run test:review`.
 - [Projekty](docs/design-system/etapa-5-projekty.md) ve verzi 2.5.0 přebírají rozložení schváleného HTML náhledu včetně mobilního průběhu, Kanbanu, sloupců úkolů a projektového zápisníku. Kliknutí na štítky, termín a odhad od verze 2.5.1 otevírá odpovídající editor úkolu. Kontrola přes `npm run test:projects`.
-- [Přehled](docs/design-system/etapa-6-prehled.md) propojuje Můj den s Plánem a nabízí výběr úkolů podle volné kapacity (2.4.0). Produkční sestavení vyžaduje `VITE_DASHBOARD_PILOT=true`, kontrola běží přes `npm run test:dashboard`. Ve verzi 2.6.0 má sekce Moje úkoly jednotný responzivní panel filtrů podle návrhu Fluid 04.4 a opravené rozložení metadat karet.
+- [Přehled](docs/design-system/etapa-6-prehled.md) propojuje Můj den s Plánem a nabízí výběr úkolů podle volné kapacity (2.4.0). Ve verzi 2.6.0 má sekce Moje úkoly jednotný responzivní panel filtrů podle návrhu Fluid 04.4 a opravené rozložení metadat karet.
 - **AI Týdenní čistka (`WeeklyCleanup.jsx` → `cleanup_review`):** Review úkolů bez aktivity ≥ 14 dní.
 - **AI Projektový plánovač & Chat (`ai-project-planner`, `gemini-project-chat`):** Vygenerování struktury nového projektu a kontextový chat nad existujícím projektem (včetně `waitingFor`, `collaborators` a popisů úkolů).
 
 ### 3. Rychlé ovládání a automatizace
-- **Nový obal a hledání (výchozí, nouzově `VITE_NAV_PILOT=false`; `src/shell/`, `src/navigation/`):** postranní panel s barevnou aktivní ikonou, přepínač prostoru, plovoucí ikonová mobilní lišta (46 px), hledání `⌘K` / `/` s rozsahy, prefixy `>` `@` `#`, nedávnými a uloženými dotazy a serverovým rozsahem *Všechny prostory* (RLS), centrum upozornění (`#notifications`) a zkratky `g` + klávesa. Viz [etapa 3](docs/design-system/etapa-3-navigace.md).
-- **Paleta příkazů (starý obal, jen při `VITE_NAV_PILOT=false`, `CommandPalette.jsx`):** Vyhledávání úkolů, projektů, poznámek, tagů, **lidí** (skupina *Lidé* vyfiltruje vše pro konkrétní osobu), spuštění **AI Brain Dump** (delší text rovnou do AI generátoru úkolů) a **AI roztřídění Inboxu**.
+- **Obal a hledání (`src/shell/`, `src/navigation/`):** postranní panel s barevnou aktivní ikonou, přepínač prostoru, plovoucí ikonová mobilní lišta (46 px), hledání `⌘K` / `/` s rozsahy, prefixy `>` `@` `#`, nedávnými a uloženými dotazy a serverovým rozsahem *Všechny prostory* (RLS), centrum upozornění (`#notifications`) a zkratky `g` + klávesa. Viz [etapa 3](docs/design-system/etapa-3-navigace.md).
 - **Apple Shortcuts / Externí Webhook (`inbox-webhook`):**
   - V **Nastavení → Workspace → Integrace (Inbox Webhook & Apple Shortcuts)** lze generovat a rušit osobní API tokeny (`znt_...`, v DB uložen pouze SHA-256 hash v `user_api_tokens`).
   - Endpoint `POST https://kdzztkclpfgnjjqovkns.supabase.co/functions/v1/inbox-webhook` (hlavička `x-api-key: <token>`) ukládá výchozím směrem do **Rychlého seznamu (`quick_todos`)**, nebo při `"target": "task"` do `tasks`.
@@ -67,7 +66,6 @@ src/
 │   └── mutations/                 # Vyčleněné mutace (useNoteMutations, useProjectMutations, useTagMutations)
 ├── services/                      # Datová a doménová vrstva (*Service.js + *.test.js)
 ├── components/                    # UI komponenty (QuickAdd, TaskDrawer, AIDailyPlan, AIInboxTriage, ...)
-├── layout/                        # AtlasSidebar, AtlasTopBar, MobileNav, WorkspaceSwitcher
 ├── pages/                         # Stránky (DashboardPage, TasksPage, QuickTodosPage, ProjectsPage, ...)
 └── styles/                        # Design tokeny a styly (tokens.css, atlas-shell.css)
 
@@ -129,13 +127,13 @@ npm run build    # Produkční build + PWA service worker (dist/sw.js)
 ## Další dokumentace
 
 - [Design systém Zentera](docs/design-system/README.md) — návrh pravidel, pořadí migrace a kritéria pro vydání. Základy [etapy 0](docs/design-system/etapa-0.md) lze vyzkoušet po spuštění `npm run dev` na cestě `/?design-system=1`. V lokálním vývoji je k dispozici [pilot Nastavení → Vzhled](docs/design-system/etapa-1.md) s galerií, pojmenovanými motivy, vlastní barvou a volbami povrchu. Bez přihlášení lze tentýž editor vyzkoušet na `/?appearance-demo=1` s odděleným úložištěm. Produkční sestavení ho ve výchozím stavu nezahrnuje.
-- [Etapa 2 · Můj profil](docs/design-system/etapa-2-profil.md) — v místním vývoji na `/#user-profile`, bez účtu na `/?profile-demo=1`. Zobrazované jméno se ukládá do účtu, doplňující nastavení vizitky do prohlížeče podle uživatele a prostoru. Editor se do sestavení zapíná přes `VITE_PROFILE_PILOT=true`.
+- [Etapa 2 · Můj profil](docs/design-system/etapa-2-profil.md) — v místním vývoji na `/#user-profile`, bez účtu na `/?profile-demo=1`. Zobrazované jméno se ukládá do účtu, doplňující nastavení vizitky do prohlížeče podle uživatele a prostoru.
 - [Etapa 2 · Pracovní prostor](docs/design-system/etapa-2-prostor.md) — předvolby úkolů, pracovní kalendář, šablony, AI, integrace a export. Vývojová ukázka na `/?workspace-demo=1`, s účtem na `/#workspace-settings`. Kontrola přes `npm run test:workspace`.
 - [Etapa 2 · Doručování upozornění](docs/design-system/etapa-2-dorucovani.md) — předvolby účtu, stav odběru zařízení, soukromí push a simulace rozvrhu. Vývojová ukázka na `/?delivery-demo=1`. Kontrola přes `npm run test:delivery`.
 - [Etapa 2 · Členové týmu](docs/design-system/etapa-2-tym.md) — seznam a profil člena, pozvánky, role a předání práce. Vývojová ukázka na `/?team-demo=1`. Kontrola přes `npm run test:team`.
 
 - [Etapa 2 · Štítky](docs/design-system/etapa-2-stitky.md) — pilot správy štítků a výsledky kontroly. Ukázka na `/?tags-demo=1`. Kontrola přes `npm run test:tags`.
-- [Etapa 3 · Navigace a hledání](docs/design-system/etapa-3-navigace.md) — nový obal, hledání, upozornění a návrat (výchozí i v produkci; vypnout `VITE_NAV_PILOT=false` nebo `?nav=0`). Kontrola přes `npm run test:shell`; živá kontrola izolace serverového hledání `node scripts/rls-live/check-search.mjs`.
+- [Etapa 3 · Navigace a hledání](docs/design-system/etapa-3-navigace.md) — nový obal, hledání, upozornění a návrat. Kontrola přes `npm run test:shell`; živá kontrola izolace serverového hledání `node scripts/rls-live/check-search.mjs`.
 - [Etapa 7 · Vstup do aplikace](docs/design-system/etapa-7-vstup.md) — startovací obrazovka a stavy startu (přihlášení, data, chyba, offline); kontrola `npm run test:boot`; přístup k účtu v novém stylu (`src/auth/`), kontrola `npm run test:auth`; první spuštění (průvodce a karta První kroky, `src/onboarding/`), kontrola `npm run test:onboarding`.
 - Jednotný vzhled — společný okraj karet na telefonu a zvolená barva v celé aplikaci; kontrola `npm run test:vzhled`; mobilní spodní lišta a její piktogramy, kontrola `npm run test:lista`.
 - Spolehlivost ukládání — neodeslané úkoly, tichá obnova po návratu a střet dvou verzí poznámky; kontrola `npm run test:ukladani`.

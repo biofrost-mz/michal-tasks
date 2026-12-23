@@ -216,9 +216,3 @@ export function getCachedWeather() {
   return null;
 }
 
-/**
- * Zjistí, zda je API klíč nakonfigurovaný (zde vracíme true, protože máme funkční free fallback).
- */
-export function hasWeatherApiKey() {
-  return true;
-}

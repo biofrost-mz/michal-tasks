@@ -394,20 +394,5 @@ export function getNameday(date = new Date()) {
   return NAMEDAYS[`${mm}-${dd}`] || "—";
 }
 
-/**
- * Zjistí, zda je dnešní jmeniny zároveň státní svátek / významný den.
- * @param {Date} [date]
- * @returns {{ name: string, isHoliday: boolean }}
- */
-export function getNamedayInfo(date = new Date()) {
-  const name = getNameday(date);
-  const holidays = [
-    "Nový rok", "Tři králové", "Svátek práce", "Den vítězství",
-    "Cyril, Metoděj", "Den Jana Husa", "Václav",
-    "Den vzniku Československa", "Den boje za svobodu a demokracii",
-    "1. svátek vánoční", "Štěpán", "Památka zesnulých",
-  ];
-  return { name, isHoliday: holidays.includes(name) };
-}
 
 export default NAMEDAYS;

@@ -1,5 +1,5 @@
 import { useTagAssignment } from "../hooks/useTagAssignment.js";
-import React, { useState, useEffect, useRef, useCallback } from 'react'
+import React, { useState, useEffect, useRef } from 'react';
 import {
   AlignLeft,
   Bell,
@@ -34,7 +34,6 @@ import {
 import { DesignRoot } from '../design/DesignRoot.jsx'
 import { Button } from './ui/index.js'
 import { Silk } from '../pages/TeamArt.jsx'
-import { taskDetailPilot } from './tasks/taskPilot.js'
 import {
   PriorityGlyph,
   StatusGlyph,
@@ -46,11 +45,10 @@ import { theme as projectTheme } from '../pages/projects/projectTheme.js'
 import { STATUSES, PRIORITIES } from '../constants.js'
 import { readWaitingContext, formatEstimate, dueUrgency } from '../utils/taskDetailFields.js'
 import './tasks/detail.css'
-import { allowed, useSpaceSettings, workspacePilot } from '../context/workspacePreferences.js'
+import { allowed, useSpaceSettings } from '../context/workspacePreferences.js';
 import { useApp } from '../context/AppContext.jsx'
 import { useToast } from './Toast.jsx'
 import { useConfirm } from './Confirm.jsx'
-import Icon from './Icon.jsx'
 import AttachmentsMiniList from './AttachmentsMiniList.jsx'
 import NotesMiniList from './NotesMiniList.jsx'
 import AITaskAssist from './AITaskAssist.jsx'
@@ -62,14 +60,12 @@ import FollowupSheetBody from './task-drawer/FollowupSheetBody.jsx'
 import TagsPickerSheet from './task-drawer/TagsPickerSheet.jsx'
 import WaitingSheetBody from './task-drawer/WaitingSheetBody.jsx'
 import SubtasksSection from './task-drawer/SubtasksSection.jsx'
-import TaskOrganizationSection from './task-drawer/TaskOrganizationSection.jsx'
 import TaskPeopleFollowupSection from './task-drawer/TaskPeopleFollowupSection.jsx'
 import TaskEmailSection from './task-drawer/TaskEmailSection.jsx'
 import TaskPhasesSection from './task-drawer/TaskPhasesSection.jsx'
-import { TaskReminderSection, TaskRecurrenceSection } from './task-drawer/TaskScheduleSection.jsx'
 import { formatDate, formatDateTime, formatDateKey } from '../locale.js'
 import { RECURRENCE_LABELS } from '../services/recurrenceService.js'
-import { projectColor, triggerConfettiBurst, startOfToday, uuid4 } from '../utils.js'
+import { triggerConfettiBurst, startOfToday, uuid4 } from '../utils.js';
 import { invokeAiFunction } from '../services/aiService.js'
 import { parseAiJsonResult, aiToast } from '../utils/aiErrors.js'
 import {
@@ -77,22 +73,15 @@ import {
   recordConfirmedFollowupSent,
   requestFollowupDraft,
 } from '../services/followupService.js'
-import { PrioChip } from './atlas/AtlasTaskCard.jsx'
 import { renderMarkdown } from '../utils/markdownToJsx.jsx'
-
-function toLocalDateTimeValue(iso) {
-  if (!iso) return "";
-  const d = new Date(iso);
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-}
 
 /* ─────────────────────────────────────────────
    TaskDrawer — Atlas .overlay + .detail design
 ───────────────────────────────────────────── */
 export default function TaskDrawer() {
   const {uiSettings,taskDetail,activeWorkspaceId}=useApp();
-  const content=<TaskDrawerContent key={taskDetailPilot?`${activeWorkspaceId}:${taskDetail}`:undefined}/>;
-  return taskDetailPilot ? <DesignRoot className="td-design" settings={uiSettings}>{content}</DesignRoot> : content;
+  const content=<TaskDrawerContent key={`${activeWorkspaceId}:${taskDetail}`}/>;
+  return <DesignRoot className="td-design" settings={uiSettings}>{content}</DesignRoot>;
 }
 
 function TaskDrawerContent() {
@@ -105,8 +94,7 @@ function TaskDrawerContent() {
   // ── All hooks must be declared before any early return ──
   const [title, setTitle] = useState("");
   const [desc, setDesc] = useState("");
-  const [descPreview, setDescPreview] = useState(taskDetailPilot);
-  const [remindAtDraft, setRemindAtDraft] = useState("");
+  const [descPreview, setDescPreview] = useState(true);
   const [waitingForDraft, setWaitingForDraft] = useState("");
   const [newCollab, setNewCollab] = useState("");
   const [emailOpen, setEmailOpen] = useState(false);
@@ -118,7 +106,7 @@ function TaskDrawerContent() {
   const [followupDraft, setFollowupDraft] = useState(null);
   const [recordingFollowup, setRecordingFollowup] = useState(false);
   const [sheet,setSheet]=useState(() => {
-    const name = taskDetailPilot && ["tags", "due", "estimate", "project"].includes(taskDetailSection)
+    const name = ["tags", "due", "estimate", "project"].includes(taskDetailSection)
       && (taskDetailSection === "tags" || canEditContent) ? taskDetailSection : "";
     return { name, from: "" };
   });
@@ -147,12 +135,6 @@ function TaskDrawerContent() {
   const detailSessionRef = useRef(0);
   const followupReqIdRef = useRef(0);
   const recordingFollowupLockRef = useRef({ current: false });
-
-  // Mobile swipe-to-dismiss state
-  const [dragY, setDragY] = useState(0);
-  const [dragging, setDragging] = useState(false);
-  const dragStartRef = useRef(null);
-  const DISMISS_THRESHOLD = 150;
 
   // A11y: reference na dialog + stabilní odkaz na zavírací funkci
   const dialogRef = useRef(null);
@@ -184,40 +166,18 @@ function TaskDrawerContent() {
   }, [task?.id]);
 
   useEffect(() => {
-    if (workspacePilot) setFollowupTone(space.ai.tone);
+    setFollowupTone(space.ai.tone);
   }, [task?.id, space.ai.tone]);
 
   useEffect(() => {
     if (!task) return;
-    if (!taskDetailPilot || draftFields.current.title===null) setTitle(task.title);
-    if (!taskDetailPilot || draftFields.current.description===null) setDesc(task.description || "");
-    setRemindAtDraft(toLocalDateTimeValue(task.remindAt));
+    if (draftFields.current.title===null) setTitle(task.title);
+    if (draftFields.current.description===null) setDesc(task.description || "");
     setWaitingForDraft(task.waitingFor || "");
   }, [task]);
 
-  const onDragStart = useCallback((e) => {
-    if (!isMobile) return;
-    dragStartRef.current = e.touches[0].clientY;
-    setDragging(true);
-  }, [isMobile]);
-
-  const onDragMove = useCallback((e) => {
-    if (dragStartRef.current === null) return;
-    const dy = e.touches[0].clientY - dragStartRef.current;
-    if (dy > 0) setDragY(dy);
-  }, []);
-
-  const onDragEnd = useCallback(() => {
-    setDragging(false);
-    if (dragY > DISMISS_THRESHOLD) {
-      if(taskDetailPilot)closeRef.current?.();else setTaskDetail(null);
-    }
-    setDragY(0);
-    dragStartRef.current = null;
-  }, [dragY, setTaskDetail]);
-
   const commitDraft = async () => {
-    if (!taskDetailPilot || !canEditContent || !task) return true;
+    if (!canEditContent || !task) return true;
     if (draftPromise.current) return draftPromise.current;
     const pending=Object.fromEntries(Object.entries(draftFields.current).filter(([,value])=>value!==null));
     if(!Object.keys(pending).length)return true;
@@ -234,7 +194,7 @@ function TaskDrawerContent() {
     try{return await work;}finally{draftPromise.current=null;if(mountedRef.current)setDraftSaving(false);}
   };
   const closeDrawer = async () => {
-    if (!taskDetailPilot) {if (!title.trim() && task) deleteTask(task.id);setTaskDetail(null);return;}
+
     if(closingRef.current)return;
     closingRef.current=true;
     try {
@@ -265,10 +225,12 @@ function TaskDrawerContent() {
         subtasks?.querySelector("button")?.focus({ preventScroll: true });
         return;
       }
+      // Hledání otevřené hned po detailu si kurzor nechá.
+      if (document.querySelector(".zs-palette")) return;
       (visible()[0] || dialog)?.focus?.();
     }, 30);
     const onKey = (e) => {
-      if (taskDetailPilot && (detailModalRef.current || e.target.closest?.(".zt-dialog,.zt-options,.td-sheet"))) return;
+      if (detailModalRef.current || e.target.closest?.(".zt-dialog,.zt-options,.td-sheet")) return;
       // Hledání se otevírá nad detailem: klávesy patří jemu a Esc zavře nejdřív je.
       if (document.querySelector(".zs-palette")) return;
       if (e.key === "Escape") { e.stopPropagation(); closeRef.current?.(); return; }
@@ -569,7 +531,6 @@ function TaskDrawerContent() {
   const waitPeople=[...new Set([...(workspaceMembers||[]).map(member=>member.displayName||member.email).filter(Boolean),...(task.collaborators||[]),...tasks.flatMap(item=>readWaitingContext(item).people)])];
   const saveDetailField=async patch=>{const result=await s(patch);if(result?.ok&&Object.hasOwn(patch,"waitingFor"))setWaitingForDraft(patch.waitingFor||"");return !!result?.ok;};
 
-
   const duplicateTask = () => {
     const copy = addTask({
       title: `Kopie: ${task.title}`,
@@ -609,71 +570,8 @@ function TaskDrawerContent() {
   const statusMeta = STATUSES[task.status] || STATUSES.todo;
   const priorityMeta = task.priority ? PRIORITIES[task.priority] : null;
 
-  const organizationSection = (
-    <TaskOrganizationSection
-      key={task.id}
-      task={task}
-      projects={projects}
-      tags={tags}
-      canEditContent={canEditContent}
-      onUpdate={s}
-      updateTask={updateTask}
-      addTag={addTag}
-      addProject={addProject}
-      prepareTagAssignment={prepareTagAssignment}
-      toast={toast}
-      detailSessionRef={detailSessionRef}
-      mountedRef={mountedRef}
-      activeTaskIdRef={activeTaskIdRef}
-    />
-  );
-  const descriptionSection = <>
-<div className="detail-sect td-description">
-            <div className="detail-h" style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-              Popis
-              {desc.trim() && canEditContent && (
-                <button
-                  onClick={() => setDescPreview(v => !v)}
-                  style={{
-                    background: "none", border: "none", cursor: "pointer",
-                    fontSize: 11.5, fontWeight: 600, color: "var(--accent)",
-                    display: "flex", alignItems: "center", gap: 4, padding: "2px 0",
-                  }}
-                >
-                  {descPreview
-                    ? <><Icon name="edit-3" size={11} color="currentColor" strokeWidth={2.5} /> {taskDetailPilot?"Upravit popis":"Upravit"}</>
-                    : <><Icon name="eye" size={11} color="currentColor" strokeWidth={2.5} /> Náhled</>}
-                </button>
-              )}
-            </div>
-            {descPreview && desc.trim() ? (
-              <div
-                onClick={canEditContent ? () => setDescPreview(false) : undefined}
-                title="Klikni pro editaci"
-                style={{
-                  cursor: "text", padding: "10px 14px",
-                  background: "var(--surface-2)", border: "1px solid var(--border)",
-                  borderRadius: "var(--r)", minHeight: 72,
-                }}
-              >
-                {renderMarkdown(desc)}
-              </div>
-            ) : (
-              <textarea
-                className="detail-input"
-                value={desc}
-                readOnly={!canEditContent}
-                onChange={(e) => {setDesc(e.target.value);if(taskDetailPilot)draftFields.current.description=e.target.value;}}
-                onBlur={() => taskDetailPilot?commitDraft():s({ description:desc })}
-                rows={4}
-                placeholder="Poznámky, kontext, odkazy… (podporuje Markdown)"
-                style={{ resize: "vertical", minHeight: 80 }}
-              />
-            )}
-          </div>
-  </>;
   const assistantSection = <>
-{canEditContent&&<div className="detail-sect td-ai"><AITaskAssist task={task} onTitleChange={setTitle} flat={taskDetailPilot} /></div>}
+{canEditContent&&<div className="detail-sect td-ai"><AITaskAssist task={task} onTitleChange={setTitle} flat={true} /></div>}
   </>;
   const subtasksSection = <>
 <div className="detail-sect td-subtasks">
@@ -683,7 +581,7 @@ function TaskDrawerContent() {
               updateTask={updateTask}
               canEdit={canEditContent}
               menuResetKey={detailModal}
-              onOpenAi={canEditContent && taskDetailPilot ? () => setDetailModal("ai") : undefined}
+              onOpenAi={canEditContent ? () => setDetailModal("ai") : undefined}
             />
           </div>
   </>;
@@ -735,22 +633,7 @@ function TaskDrawerContent() {
       updateTask={updateTask}
     />
   );
-  const reminderSection = (
-    <TaskReminderSection
-      task={task}
-      canEditContent={canEditContent}
-      remindAtDraft={remindAtDraft}
-      setRemindAtDraft={setRemindAtDraft}
-      onUpdate={s}
-    />
-  );
-  const recurrenceSection = (
-    <TaskRecurrenceSection
-      task={task}
-      canEditContent={canEditContent}
-      updateTask={updateTask}
-    />
-  );
+
   const attachmentsSection = <>
 <div className="detail-sect td-attachments">
             <div className="detail-h">Přílohy</div>
@@ -766,7 +649,7 @@ function TaskDrawerContent() {
 
   return (
     <div
-      className={`overlay ${taskDetailPilot?"td-overlay":""}`}
+      className={`overlay ${"td-overlay"}`}
       onClick={closeDrawer}
       style={isMobile ? {
         zIndex: 9999,
@@ -780,7 +663,7 @@ function TaskDrawerContent() {
       } : { zIndex: 9999 }}
     >
       <div
-        className={`detail ${taskDetailPilot?"td-detail":""}`}
+        className={`detail ${"td-detail"}`}
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
@@ -788,8 +671,6 @@ function TaskDrawerContent() {
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         style={isMobile ? {
-          transform: `translateY(${dragY}px)`,
-          transition: dragging ? "none" : "transform .3s cubic-bezier(.4,0,.2,1)",
           borderRadius: 0,
           top: 0,
           position: "fixed",
@@ -810,27 +691,9 @@ function TaskDrawerContent() {
         } : undefined}
       >
         {/* Mobile drag handle */}
-        {isMobile && !taskDetailPilot && (
-          <div
-            onTouchStart={onDragStart}
-            onTouchMove={onDragMove}
-            onTouchEnd={onDragEnd}
-            style={{
-              display: "flex", justifyContent: "center",
-              paddingTop: "calc(10px + env(safe-area-inset-top, 0px))",
-              paddingBottom: "4px",
-              cursor: "grab", touchAction: "none",
-              background: "var(--bg-2)",
-              flexShrink: 0,
-            }}
-          >
-            <div style={{ width: 40, height: 4, borderRadius: 2, background: "var(--border-soft)" }} />
-          </div>
-        )}
 
         {/* ── Header ── */}
-        {taskDetailPilot ? (
-          <>
+        <>
             <div className="td-pattern" aria-hidden="true"><Silk /></div>
             <div className={`td-nav ${scrolled ? "moved" : ""}`}>
               <button
@@ -883,30 +746,19 @@ function TaskDrawerContent() {
               </div>
             </div>
           </>
-        ) : (
-          <div className="detail-top" style={isMobile ? { background: "var(--bg-2)", flexShrink: 0 } : undefined}>
-            <div className="detail-top-l">{`Detail úkolu · #${taskNumber}`}</div>
-            <div className="row">
-              <button className="icon-btn" aria-label="Zavřít detail úkolu" onClick={closeDrawer}>
-                <Icon name="x" size={14} color="var(--text-2)" strokeWidth={2} />
-              </button>
-            </div>
-          </div>
-        )}
 
         {/* ── Body ── */}
         <div
-          className={`detail-body ${taskDetailPilot?"td-body":""}`}
-          onScroll={taskDetailPilot ? (e) => setScrolled(e.currentTarget.scrollTop > 24) : undefined}
+          className={`detail-body ${"td-body"}`}
+          onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 24)}
           style={isMobile ? {
             flex: 1,
             overflowY: "auto",
-            paddingBottom: taskDetailPilot ? 108 : "calc(104px + env(safe-area-inset-bottom, 0px))",
-            scrollPaddingBottom: taskDetailPilot ? 108 : "calc(104px + env(safe-area-inset-bottom, 0px))",
+            paddingBottom: 108,
+            scrollPaddingBottom: 108,
           } : undefined}
         >
-          {taskDetailPilot ? (
-            <>
+          <>
               <div className={`td-title-field ${isDone ? "is-done" : ""}`}>
                 <span aria-hidden="true">{title || "Název úkolu"}</span>
                 <textarea
@@ -1253,75 +1105,12 @@ function TaskDrawerContent() {
                 </div>
               </section>
             </>
-          ) : (
-            <>
-              {/* Star + Project pill + Priority + Due (legacy top row) */}
-              <div className="row td-hero-meta">
-                <button
-                  className={`icon-btn star ${task.starred ? "on" : ""}`}
-                  disabled={!canEditContent}
-                  onClick={() => s({ starred: !task.starred })}
-                  title={task.starred ? "Odebrat z TOP" : "Přidat do TOP"}
-                >
-                  <Icon name="star" size={18} color="#eab308" fill={task.starred ? "#eab308" : "none"} strokeWidth={1.75} />
-                </button>
-                {projectObj && (
-                  <span className="proj-pill" style={{ "--proj-color": projectColor(projectObj.id) }}>
-                    <span className="pp-dot" />
-                    {projectObj.name}
-                  </span>
-                )}
-                <PrioChip priority={task.priority} />
-                {task.dueDate && (
-                  <span className={`due ${task.dueDate < formatDateKey(startOfToday()) ? "overdue" : ""}`}>
-                    {task.dueDate}
-                  </span>
-                )}
-              </div>
-
-              <input
-                className="detail-title"
-                value={title}
-                readOnly={!canEditContent}
-                onChange={(e) => setTitle(e.target.value)}
-                onBlur={() => s({ title })}
-                placeholder="Název úkolu"
-                autoFocus={!task.title}
-                style={{ border: "none", background: "transparent", outline: "none", width: "100%", cursor: "text", color: "var(--text)" }}
-              />
-
-              {organizationSection}{descriptionSection}{assistantSection}{subtasksSection}{peopleSection}{emailSection}{phasesSection}{reminderSection}{recurrenceSection}{attachmentsSection}{notesSection}
-            </>
-          )}
           {/* ── Footer metadata ── */}
-          {!taskDetailPilot&&<div style={{ borderTop: "1px solid var(--border-soft)", paddingTop: 12, marginTop: 28, fontSize: 12, color: "var(--text-3)", fontFamily: "var(--mono)" }}>
-            <div>Vytvořeno: {formatDateTime(task.createdAt)}</div>
-            <div>Upraveno: {formatDateTime(task.updatedAt)}</div>
-            {task.completedAt && <div style={{ color: "var(--green)" }}>Dokončeno: {formatDateTime(task.completedAt)}</div>}
-          </div>}
 
           {/* ── Danger zone ── */}
-          {canEditContent&&!taskDetailPilot&&<div style={{ display: "flex", gap: 8, marginTop: 16 }}>
-            <button
-              className="btn"
-              style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: 13 }}
-              onClick={duplicateTask}
-            >
-              <Icon name="copy" size={13} color="currentColor" strokeWidth={2} />
-              Duplikovat
-            </button>
-            <button
-              className="btn danger"
-              style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: 13 }}
-              onClick={removeTask}
-            >
-              <Icon name="trash-2" size={13} color="currentColor" strokeWidth={2} />
-              Smazat úkol
-            </button>
-          </div>}
+
         </div>
-        {taskDetailPilot && (
-          <div className="td-footbar">
+        <div className="td-footbar">
             <div className="td-bar">
               <span className="td-footbar-state" role="status">
                 <Inbox size={15} aria-hidden="true" />
@@ -1344,11 +1133,9 @@ function TaskDrawerContent() {
               )}
             </div>
           </div>
-        )}
 
         {/* ── In-drawer modal sheets (zentero-ukoly preview) ── */}
-        {taskDetailPilot && (
-          <>
+        <>
             <DetailSheet open={detailModal === "status"} title="Stav" onClose={() => setDetailModal("")}>
               <ChoiceList label="Stav" options={statusOptions} value={task.status} disabled={!canEditContent}
                 onChange={(status) => { s({ status }); setDetailModal(""); }} />
@@ -1619,9 +1406,8 @@ function TaskDrawerContent() {
               />
             </DetailSheet>
           </>
-        )}
 
-        {taskDetailPilot && detailModal==="estimate" && canEditContent && <EstimateDialog task={task} onClose={()=>setDetailModal("")} onSave={saveDetailField}/>}
+        {detailModal==="estimate" && canEditContent && <EstimateDialog task={task} onClose={()=>setDetailModal("")} onSave={saveDetailField}/>}
       </div>
     </div>
   );

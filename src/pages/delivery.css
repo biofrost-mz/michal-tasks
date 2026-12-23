@@ -396,10 +396,6 @@
 body:has(.dn-root :is(.zt-dialog, .zt-options)) .mobile-nav-bar {
   visibility: hidden;
 }
-body:has(.dn-root) .shortcuts-fab {
-  right: 6px;
-  bottom: 10px;
-}
 @container delivery (max-width:780px) {
   .dn-root[data-zt] {
     & .dn-layout {

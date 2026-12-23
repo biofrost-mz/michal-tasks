@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useApp } from "../context/AppContext.jsx";
 import { useToast } from "../components/Toast.jsx";
-import { useConfirm } from "../components/Confirm.jsx";
 import Icon from "../components/Icon.jsx";
 import AiTestConsolePanel from "../components/admin/AiTestConsolePanel.jsx";
 import RemoteErrorLogsPanel from "../components/admin/RemoteErrorLogsPanel.jsx";
@@ -15,8 +14,7 @@ import { getErrorLogs, clearErrorLogs } from "../utils/errorLogger.js";
 import { supabase } from "../supabase.js";
 import PageLoading from "../components/states/PageLoading.jsx";
 
-const TrashStudio = import.meta.env.DEV || import.meta.env.VITE_TRASH_PILOT === "true" ? React.lazy(()=>import("./trash/TrashStudio.jsx")) : null;
-const trashPilot = import.meta.env.VITE_TRASH_PILOT === "true" || (import.meta.env.DEV && import.meta.env.VITE_TRASH_PILOT !== "false" && new URLSearchParams(globalThis.location?.search).get("trash") !== "0");
+const TrashStudio = React.lazy(()=>import("./trash/TrashStudio.jsx"));
 
 const TAB_DEFS = [
   { id: "overview", label: "Přehled & Statistiky", icon: "bar-chart-3" },
@@ -85,15 +83,6 @@ function Card({ title, subtitle, icon, children, action }) {
   );
 }
 
-function MetricCard({ label, value, hint, icon, color = "var(--accent)" }) {
-  return (
-    <Card title={label} icon={icon}>
-      <div style={{ fontSize: 30, fontWeight: 850, fontFamily: "var(--mono)", color, lineHeight: 1 }}>{value}</div>
-      {hint && <div style={{ color: "var(--text-3)", fontSize: 12.5, marginTop: 8 }}>{hint}</div>}
-    </Card>
-  );
-}
-
 function SmallButton({ children, onClick, tone = "default", disabled = false }) {
   const color = tone === "danger" ? "var(--red)" : tone === "accent" ? "var(--accent)" : "var(--text-2)";
   const background = tone === "danger" ? "var(--red-soft)" : tone === "accent" ? "var(--accent-soft)" : "var(--bg-2)";
@@ -138,12 +127,6 @@ export default function AdminPage() {
     isSystemAdmin,
     setPage,
     addTask,
-    restoreTask,
-    restoreProject,
-    restoreNote,
-    permanentlyDeleteTask,
-    permanentlyDeleteProject,
-    permanentlyDeleteNote,
   } = app;
   const toast = useToast();
   const [activeTab, setActiveTab] = useState("overview");
@@ -484,25 +467,8 @@ export default function AdminPage() {
         </div>
       )}
 
-      {activeTab === "trash" && trashPilot && TrashStudio && <React.Suspense fallback={<PageLoading label="Načítám koš…" />}><TrashStudio app={app}/></React.Suspense>}
-      {activeTab === "trash" && !trashPilot && (
-        <div style={{ display: "grid", gap: 16 }}>
-          <Card title={`Koš (${trashTotal})`} subtitle="Obnova nebo trvalé odstranění smazaných položek." icon="trash-2" />
-          <TrashSection title="Úkoly" items={trash?.tasks || []} onRestore={restoreTask} onDelete={permanentlyDeleteTask} />
-          <TrashSection title="Projekty" items={trash?.projects || []} onRestore={restoreProject} onDelete={app.canDeleteProject ? permanentlyDeleteProject : undefined} />
-          <TrashSection title="Poznámky" items={trash?.notes || []} onRestore={restoreNote} onDelete={permanentlyDeleteNote} />
-        </div>
-      )}
-    </div>
-  );
-}
+      {activeTab === "trash" && TrashStudio && <React.Suspense fallback={<PageLoading label="Načítám koš…" />}><TrashStudio app={app}/></React.Suspense>}
 
-function Progress({ label, value, total, color }) {
-  const pct = total ? Math.min(100, Math.round((value / total) * 100)) : 0;
-  return (
-    <div style={{ marginBottom: 13 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", color: "var(--text-2)", fontSize: 12.5, marginBottom: 5 }}><span>{label}</span><span style={{ color, fontFamily: "var(--mono)" }}>{value}</span></div>
-      <div style={{ height: 7, borderRadius: 4, background: "var(--bg-2)", overflow: "hidden" }}><div style={{ width: `${pct}%`, height: "100%", background: color }} /></div>
     </div>
   );
 }
@@ -530,37 +496,6 @@ function UserRow({ member }) {
       </div>
       <span style={{ color, background: `${color}12`, border: `1px solid ${color}33`, borderRadius: 999, padding: "4px 8px", fontSize: 10.5, fontFamily: "var(--mono)", fontWeight: 900, textTransform: "uppercase" }}>{member.role || "member"}</span>
     </div>
-  );
-}
-
-function TrashSection({ title, items, onRestore, onDelete }) {
-  const confirm = useConfirm();
-  const handleDelete = async (item) => {
-    const itemLabel = item.title || item.name || "Bez názvu";
-    const confirmed = await confirm(`Trvale smazat položku „${itemLabel}“? Tuto akci nepůjde vrátit.`, {
-      title: "Trvale smazat?",
-      confirmLabel: "Smazat",
-    });
-    if (!confirmed) return;
-    onDelete(item.id);
-  };
-
-  return (
-    <Card title={`${title} (${items.length})`}>
-      {!items.length ? <div style={{ color: "var(--text-3)", fontSize: 13 }}>Žádné položky.</div> : (
-        <div className="admin-trash-list">
-          {items.map((item) => (
-            <div key={item.id} className="admin-trash-row">
-              <div className="admin-trash-title">{item.title || item.name || "Bez názvu"}</div>
-              <div className="admin-trash-actions">
-                <SmallButton onClick={() => onRestore(item.id)}>Obnovit</SmallButton>
-                {onDelete && <SmallButton onClick={() => handleDelete(item)} tone="danger">Smazat</SmallButton>}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </Card>
   );
 }
 

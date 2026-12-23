@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { ChevronDown, MoreHorizontal, Pencil, Pin, Plus, Sparkles, Trash2 } from "lucide-react";
 import Icon from "../Icon.jsx";
-import { taskDetailPilot } from "../tasks/taskPilot.js";
 import { uuid4 } from "../../utils.js";
 
 /* ─────────────────────────────────────────────
@@ -61,7 +60,7 @@ export default function SubtasksSection({ task, updateTask, canEdit = true, menu
     setEditingId(null);
   };
 
-  const filtered = taskDetailPilot && showAll
+  const filtered = showAll
     ? subtasks.filter((s) => (filter === "all" || (filter === "done" ? s.done : !s.done)) && s.text.toLowerCase().includes(query.toLowerCase()))
     : subtasks;
   const ordered = [
@@ -69,7 +68,7 @@ export default function SubtasksSection({ task, updateTask, canEdit = true, menu
     ...subtasks.filter((s) => !s.done && !s.pinnedNext),
     ...subtasks.filter((s) => s.done),
   ];
-  const visible = taskDetailPilot && !showAll && subtasks.length > 6 ? ordered.slice(0, 3) : filtered;
+  const visible = !showAll && subtasks.length > 6 ? ordered.slice(0, 3) : filtered;
 
   return (
     <>
@@ -110,7 +109,7 @@ export default function SubtasksSection({ task, updateTask, canEdit = true, menu
           </button>
         </div>
       )}
-      {taskDetailPilot && showAll && subtasks.length > 6 && (
+      {showAll && subtasks.length > 6 && (
         <div className="td-sub-filter">
           <input
             className="detail-input"
@@ -162,7 +161,7 @@ export default function SubtasksSection({ task, updateTask, canEdit = true, menu
           ))}
         </div>
       )}
-      {taskDetailPilot && subtasks.length > 6 && (
+      {subtasks.length > 6 && (
         <button type="button" className="td-text-button td-show-more" onClick={() => setShowAll(!showAll)}>
           {showAll ? "Sbalit podúkoly" : `Zobrazit všech ${subtasks.length} podúkolů`}
           <ChevronDown size={16} />
@@ -219,7 +218,6 @@ function SubtaskRow({
   onPinNext,
   menuResetKey,
 }) {
-  const [hovered, setHovered] = useState(false);
   const [openKey, setOpenKey] = useState(null);
   const menuWrapRef = React.useRef(null);
   const isEditing = editingId === subtask.id;
@@ -242,9 +240,7 @@ function SubtaskRow({
 
   return (
     <label
-      className={taskDetailPilot ? "td-sub-row" : undefined}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
+      className={"td-sub-row"}
       style={{
         display: "flex", gap: 10, padding: "10px 14px",
         background: "var(--bg-2)", borderRadius: "var(--r, 14px)",
@@ -290,7 +286,7 @@ function SubtaskRow({
         </span>
       )}
 
-      {!isEditing && canEdit && taskDetailPilot && (
+      {(!isEditing && canEdit) && (
         <div className="td-sub-menu" ref={menuWrapRef}>
           <button
             aria-label={`Možnosti podúkolu ${subtask.text}`}
@@ -317,15 +313,7 @@ function SubtaskRow({
           )}
         </div>
       )}
-      {!taskDetailPilot && !isEditing && canEdit && (
-        <button
-          onClick={(e) => { e.preventDefault(); onRemove(subtask.id); }}
-          className="icon-btn"
-          style={{ opacity: hovered ? 0.6 : 0, transition: "opacity .1s" }}
-        >
-          <Icon name="x" size={12} color="var(--text-3)" strokeWidth={2} />
-        </button>
-      )}
+
     </label>
   );
 }

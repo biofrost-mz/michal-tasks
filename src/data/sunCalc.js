@@ -170,23 +170,3 @@ export function getGreeting(hour) {
   return "Dobrý večer";
 }
 
-/**
- * Vrátí emoji ikonu počasí podle hodiny (den/noc).
- * Bez API vrací jen orientační ikonu slunce/měsíce.
- * @param {Date} [date]
- * @param {number} [lat]
- * @param {number} [lng]
- * @returns {{ icon: string, label: string }}
- */
-export function getDayPhaseIcon(date = new Date(), lat = DEFAULT_LAT, lng = DEFAULT_LNG) {
-  const sun = getSunTimes(date, lat, lng);
-  if (!sun) return { icon: "sun", label: "den" };
-
-  const nowMin = date.getHours() * 60 + date.getMinutes();
-
-  if (nowMin < sun.sunriseMin - 30) return { icon: "moon", label: "noc" };
-  if (nowMin < sun.sunriseMin + 30) return { icon: "sunrise", label: "svítání" };
-  if (nowMin < sun.sunsetMin - 60) return { icon: "sun", label: "den" };
-  if (nowMin < sun.sunsetMin + 30) return { icon: "sunset", label: "soumrak" };
-  return { icon: "moon", label: "noc" };
-}

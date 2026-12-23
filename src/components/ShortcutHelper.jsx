@@ -3,25 +3,24 @@ import { DesignRoot } from "../design/DesignRoot.jsx";
 import { Dialog } from "../design/Controls.jsx";
 import { useApp } from "../context/AppContext.jsx";
 import "../feedback/feedback.css";
-import { navPilot } from "../shell/navPilot.js";
 
 const SHORTCUT_GROUPS = [
   {
     title: "Navigace",
     shortcuts: [
       { label: "Hledání a příkazy", keys: ["⌘", "K"] },
-      ...(navPilot ? [{ label: "Vyhledávání", keys: ["/"] }] : []),
+      ...([{ label: "Vyhledávání", keys: ["/"] }]),
       { label: "Přehled", keys: ["G", "H"] },
       { label: "Úkoly", keys: ["G", "T"] },
       { label: "Rychlý seznam", keys: ["G", "Q"] },
       { label: "Projekty", keys: ["G", "J"] },
       { label: "Poznámky", keys: ["G", "N"] },
       { label: "Plán", keys: ["G", "P"] },
-      ...(navPilot ? [
+      ...([
         { label: "Štítky", keys: ["G", "S"] },
         { label: "Upozornění", keys: ["G", "I"] },
         { label: "Tým", keys: ["G", "M"] },
-      ] : []),
+      ]),
     ],
   },
   {
