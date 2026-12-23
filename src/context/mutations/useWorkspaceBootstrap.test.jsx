@@ -89,6 +89,13 @@ vi.mock("../../services/onboardingService.js", () => ({
   markOnboardedDB: mocks.markOnboardedDB,
 }));
 
+const offline = vi.hoisted(() => ({ readSnapshot: vi.fn(), clearSnapshots: vi.fn() }));
+vi.mock("../../boot/offlineStart.js", async () => ({
+  ...(await vi.importActual("../../boot/offlineStart.js")),
+  readSnapshot: offline.readSnapshot,
+  clearSnapshots: offline.clearSnapshots,
+}));
+
 import { useWorkspaceBootstrap } from "./useWorkspaceBootstrap.js";
 import { markDataChange } from "../../utils/dataActivity.js";
 import { createTaskMutationTracker } from "../../utils/taskMutationTracker.js";
@@ -109,7 +116,7 @@ describe("useWorkspaceBootstrap", () => {
   let reportErrorSpy;
   let originalLocation;
 
-  function Harness() {
+  function Harness({ retryDelay }) {
     const [projects, setProjects] = useState([]);
     const [deletedProjects, setDeletedProjects] = useState([]);
     const [tasks, setTasks] = useState([]);
@@ -142,6 +149,7 @@ describe("useWorkspaceBootstrap", () => {
       setActiveWorkspaceIdRaw,
       setWorkspaceMembers,
       reportError: reportErrorSpy,
+      retryDelay,
     });
 
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -170,6 +178,8 @@ describe("useWorkspaceBootstrap", () => {
 
   beforeEach(() => {
     localStorage.clear();
+    offline.readSnapshot.mockReset().mockResolvedValue(null);
+    offline.clearSnapshots.mockReset().mockResolvedValue(true);
     loadedContextRef = { current: { userId: null, workspaceId: null } };
     trackerRef = { current: createTaskMutationTracker() };
     invalidateSpy = vi.fn();
@@ -304,6 +314,91 @@ describe("useWorkspaceBootstrap", () => {
     });
   });
 
+  it("novému účtu založí osobní prostor a doplní ukázková data", async () => {
+    mocks.fetchWorkspaces.mockResolvedValueOnce([]);
+    let seeded = false;
+    mocks.seedIfEmpty.mockImplementation(async () => { seeded = true; });
+    mocks.selectTable.mockImplementation(async (table) => ({ data: seeded && table === "projects" ? [{ id: "p-seed", name: "Ukázka", status: "active" }] : [], error: null }));
+    await act(async () => root.render(<Harness />));
+    await flushMicrotasks();
+    expect(mocks.ensurePersonalWorkspace).toHaveBeenCalledTimes(1);
+    expect(mocks.seedIfEmpty).toHaveBeenCalledWith("u-1", "ws-1");
+    expect(latest.projects.map((p) => p.id)).toEqual(["p-seed"]);
+  });
+
+  it("zavedený účet nic nezakládá a prostor bere podle data vstupu", async () => {
+    mocks.fetchWorkspaces.mockResolvedValue([{ id: "ws-2", name: "Tým", role: "viewer", joinedAt: 20 }, { id: "ws-1", name: "Osobní", role: "owner", joinedAt: 10 }]);
+    await act(async () => root.render(<Harness />));
+    await flushMicrotasks();
+    expect(latest.activeWorkspaceId).toBe("ws-1");
+    expect(mocks.ensurePersonalWorkspace).not.toHaveBeenCalled();
+    expect(mocks.seedIfEmpty).not.toHaveBeenCalled();
+  });
+
+  describe("start z posledního stavu v zařízení", () => {
+    const snapshot = {
+      userId: "u-1", workspaceId: "ws-1", savedAt: 5000, onboardedAt: "2026-01-01", workspaces: [{ id: "ws-1", name: "Osobní" }],
+      members: [{ userId: "u-1", role: "owner" }],
+      data: { projects: [], tasks: [{ id: "t-1", title: "Uložený", status: "todo", tagIds: [] }], tags: [], notes: [{ id: "n-old", title: "Stará", status: "active" }], attachments: [], quickTodos: [] },
+    };
+
+    it("ukáže ho hned a čerstvá data doplní bez načítací obrazovky", async () => {
+      offline.readSnapshot.mockResolvedValue(snapshot);
+      let release;
+      mocks.fetchWorkspaces.mockReturnValue(new Promise((r) => { release = r; }));
+      await act(async () => root.render(<Harness />));
+      await flushMicrotasks();
+      expect(latest).toMatchObject({ loaded: true, activeWorkspaceId: "ws-1", dataLoadedAt: 5000 });
+      expect(latest.tasks.map((t) => t.title)).toEqual(["Uložený"]);
+      expect(latest.onboarding).toMatchObject({ known: true, at: expect.stringMatching(/^2026-01-01/) });
+      invalidateSpy.mockClear();
+      await act(async () => release([{ id: "ws-1", name: "Osobní", role: "owner" }]));
+      await flushMicrotasks();
+      expect(latest.tasks.map((t) => t.title)).toEqual(["Aktivní WS1"]);
+      expect(latest.notes.map((n) => n.id)).toEqual(["n-ws-1"]);
+      expect(latest.dataLoadedAt).toBeGreaterThan(5000);
+      expect(invalidateSpy).not.toHaveBeenCalled();
+    });
+
+    it("bez internetu zůstane zobrazený a nic nehlásí", async () => {
+      vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+      offline.readSnapshot.mockResolvedValue(snapshot);
+      mocks.fetchWorkspaces.mockRejectedValue(new TypeError("Load failed"));
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      await act(async () => root.render(<Harness />));
+      await flushMicrotasks();
+      expect(latest).toMatchObject({ loaded: true, loadError: null, activeWorkspaceId: "ws-1", dataLoadedAt: 5000 });
+      expect(reportErrorSpy).not.toHaveBeenCalled();
+    });
+
+    it("změna během stahování nesmí zmizet: starší data se zahodí a stáhnou znovu", async () => {
+      offline.readSnapshot.mockResolvedValue(snapshot);
+      let first = true;
+      mocks.fetchTasks.mockImplementation(async () => {
+        if (first) { first = false; markDataChange(); return [{ id: "t-1", title: "Zastaralý", status: "todo" }]; }
+        return [{ id: "t-1", title: "Nový", status: "todo" }];
+      });
+      await act(async () => root.render(<Harness retryDelay={1} />));
+      await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
+      expect(mocks.fetchTasks).toHaveBeenCalledTimes(2);
+      expect(latest.tasks[0].title).toBe("Nový");
+    });
+
+    it("bez platného klíče nepřepíše data prázdnem", async () => {
+      offline.readSnapshot.mockResolvedValue(snapshot);
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      mocks.getSession
+        .mockResolvedValueOnce({ data: { session: { user: { id: "u-1" } } }, error: null })
+        .mockResolvedValue({ data: { session: null }, error: { name: "AuthRetryableFetchError", message: "Failed to fetch" } });
+      mocks.fetchTasks.mockResolvedValue([]);
+      await act(async () => root.render(<Harness />));
+      await flushMicrotasks();
+      expect(latest.tasks.map((t) => t.title)).toEqual(["Uložený"]);
+      expect(await latest.refreshSilently()).toBe(false);
+      expect(latest.tasks.map((t) => t.title)).toEqual(["Uložený"]);
+    });
+  });
+
   it("přepne workspace transakčně a zahodí pomalou odpověď ze zrušeného přepnutí", async () => {
     await act(async () => {
       root.render(<Harness />);
@@ -332,6 +427,7 @@ describe("useWorkspaceBootstrap", () => {
     await act(async () => {
       slowSwitch = latest.switchWorkspace("ws-1");
       await latest.switchWorkspace("ws-2");
+      await new Promise((r) => setTimeout(r, 0));
       resolveSlowMembers([{ userId: "u-1", role: "owner" }]);
       await slowSwitch;
     });
@@ -342,7 +438,7 @@ describe("useWorkspaceBootstrap", () => {
 
   it("při chybě úvodního načtení i přepnutí prostoru zůstává fail-closed a nepadá tiše", async () => {
     const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    mocks.ensurePersonalWorkspace.mockRejectedValueOnce(new Error("Bootstrap down"));
+    mocks.fetchWorkspaces.mockRejectedValueOnce(new Error("Bootstrap down"));
 
     await act(async () => {
       root.render(<Harness />);
@@ -398,6 +494,7 @@ describe("useWorkspaceBootstrap", () => {
       await latest.logout();
     });
     expect(mocks.signOut).toHaveBeenCalledTimes(1);
+    expect(offline.clearSnapshots).toHaveBeenCalled();
     expect(invalidateSpy).toHaveBeenCalledTimes(1);
     expect(loadedContextRef.current).toEqual({ userId: null, workspaceId: null });
     expect(localStorage.getItem("sb-test-token")).toBeNull();

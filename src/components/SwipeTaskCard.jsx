@@ -40,23 +40,7 @@ export default function SwipeTaskCard({
     try { localStorage.setItem(SWIPE_USED_KEY, "1"); } catch {}
   };
 
-  const showUndoToast = (message, onUndo) => {
-    toast(
-      <>
-        <span>{message}</span>
-        <button
-          className="toast-action"
-          onClick={(e) => {
-            e.stopPropagation();
-            onUndo?.();
-          }}
-        >
-          Zpět
-        </button>
-      </>,
-      "success"
-    );
-  };
+  const showUndoToast = (title, run) => toast({ title, action: { label: "Vrátit", run } }, "success");
 
   const snoozeToTomorrow = () => {
     const tomorrow = new Date(startOfToday().getTime() + 86400000);

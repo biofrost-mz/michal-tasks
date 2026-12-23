@@ -94,7 +94,7 @@ function QuickTodoCard({ todo, onArchive, onDelete, onPromote, isPromoting = fal
         completingRef.current = false; setExiting(false); setOffsetX(0); offsetXRef.current=0;
         return;
       }
-      toast(<div style={{display:"flex",alignItems:"center",gap:12}}><span>Položka byla dokončena</span><button type="button" className="btn" onClick={e=>{e.stopPropagation();restoreQuickTodo(todo.id);}}>Zpět</button></div>,"success");
+      toast({ title: "Dokončeno", action: { label: "Vrátit", run: () => restoreQuickTodo(todo.id, { silent: true }) } }, "success");
     }, 180);
   }, [canEdit, onArchive, todo.id, toast, restoreQuickTodo]);
 
@@ -884,7 +884,7 @@ function QuickTodosWorkspace() {
           "error",
         );
       } else {
-        toast("Úkol se nepodařilo vytvořit. Zkus to znovu.", "error");
+        toast("Úkol se nepodařilo vytvořit", "error");
       }
       if (res.ok || res.partial) setPromoteDraft(null);
       return res;
@@ -943,7 +943,7 @@ function QuickTodosWorkspace() {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter") handleAdd(); }}
-          placeholder={canEditContent ? "Co potřebuješ udělat nebo koupit…" : "V tomto workspace máš rychlý seznam jen ke čtení"}
+          placeholder={canEditContent ? "Co potřebuješ udělat nebo koupit…" : "V tomto prostoru máš rychlý seznam jen ke čtení"}
           disabled={!canEditContent}
         />
         <span className="quickadd-kbd">Enter</span>

@@ -12,7 +12,7 @@ describe("errorMessageService", () => {
     const error = { code: "42501", message: "new row violates row-level security policy" };
 
     expect(isPermissionError(error)).toBe(true);
-    expect(getFriendlyErrorMessage(error)).toBe("Na tuto akci nemáš v aktuálním workspace oprávnění.");
+    expect(getFriendlyErrorMessage(error)).toBe("Na tohle nemáš v tomto prostoru oprávnění.");
   });
 
   it("překládá auth/session chyby do použitelné hlášky", () => {
@@ -21,16 +21,22 @@ describe("errorMessageService", () => {
     );
   });
 
+  it("anglickou nebo technickou chybu neukáže, dá místo ní, co se nepovedlo", () => {
+    expect(getFriendlyErrorMessage({ message: "canceling statement due to statement timeout" }, "Úkol se nepodařilo uložit")).toBe("Úkol se nepodařilo uložit");
+    expect(getFriendlyErrorMessage("Unexpected token < in JSON", "Nešlo to")).toBe("Nešlo to");
+    expect(getFriendlyErrorMessage({ message: "Invite is invalid or expired" })).toBe("Pozvánka už neplatí.");
+  });
+
   it("zachová známé aplikační hlášky a fallback", () => {
-    expect(getFriendlyErrorMessage({ message: "Workspace může přejmenovat jen owner." })).toBe(
-      "Workspace může přejmenovat jen owner."
+    expect(getFriendlyErrorMessage({ message: "Prostor může přejmenovat jen vlastník." })).toBe(
+      "Prostor může přejmenovat jen vlastník."
     );
     expect(getFriendlyErrorMessage(null, "Něco se nepovedlo")).toBe("Něco se nepovedlo");
   });
 
   it("připojí přátelskou část k obecnému textu optimistické mutace", () => {
     expect(appendFriendlyError("Úkol se nepodařilo uložit", { code: "42501", message: "permission denied" })).toBe(
-      "Úkol se nepodařilo uložit: Na tuto akci nemáš v aktuálním workspace oprávnění."
+      "Úkol se nepodařilo uložit: Na tohle nemáš v tomto prostoru oprávnění."
     );
   });
 
@@ -52,7 +58,7 @@ describe("errorMessageService", () => {
   });
 
   it("ostatní chyby hlásí jako dosud", () => {
-    expect(reportMessage("Nejde to", { code: "42501" })).toBe("Na tuto akci nemáš v aktuálním workspace oprávnění.");
+    expect(reportMessage("Nejde to", { code: "42501" })).toBe("Na tohle nemáš v tomto prostoru oprávnění.");
     expect(reportMessage("Jen text")).toBe("Jen text");
   });
 });

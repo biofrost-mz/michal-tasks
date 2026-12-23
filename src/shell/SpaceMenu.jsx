@@ -1,3 +1,4 @@
+import { getFriendlyErrorMessage } from "../services/errorMessageService.js";
 import React, { useRef, useState } from "react";
 import { Check, Plus, Settings, Users } from "lucide-react";
 import { useApp } from "../context/AppContext.jsx";
@@ -31,9 +32,9 @@ export default function SpaceMenu({ open, close, trigger, onNavigate }) {
       setCreating(false);
       close();
       await switchWorkspace(ws.id);
-      toast("Prostor je vytvořený.", "success");
+      toast("Prostor vytvořen", "success");
     } catch (err) {
-      toast(err?.message || "Prostor se nepodařilo vytvořit.", "error");
+      toast(getFriendlyErrorMessage(err, "Prostor se nepodařilo vytvořit"), "error");
     } finally {
       setBusy(false);
     }

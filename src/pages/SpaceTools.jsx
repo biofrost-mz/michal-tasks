@@ -269,7 +269,7 @@ export function Integrations({ app, endpoint }) {
   async function copy(value) {
     try {
       await navigator.clipboard.writeText(value);
-      notify("Zkopírováno.", "success");
+      notify("Zkopírováno", "success");
     } catch {
       warn("Kopírování se nezdařilo. Označ text a zkopíruj ho ručně.");
     }
@@ -293,7 +293,7 @@ export function Integrations({ app, endpoint }) {
         }
         set((prev) => prev.filter((t) => t.id !== modal.remove.id));
         close();
-        notify("Token byl zrušen.", "success");
+        notify("Token zrušen", "success");
       } else {
         const label = name.trim() || "Shortcuts / Webhook";
         const { data, error } = demo

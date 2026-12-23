@@ -325,21 +325,26 @@
     width: 44px;
     height: 26px;
     padding: 3px;
-    background: var(--zt-muted);
+    background: var(--zt-quiet);
+    box-shadow: inset 0 0 0 1.5px var(--zt-muted);
     border-radius: var(--zr-3);
+    transition: background var(--zt-fast);
   }
   & .zt-switch > span[aria-hidden="true"]:last-child:after {
     content: "";
     width: 20px;
     height: 20px;
-    background: var(--zt-panel);
+    background: var(--zt-muted);
     border-radius: 50%;
+    transform: scale(.8);
     transition: transform var(--zt-fast);
   }
   & .zt-switch[aria-checked="true"] > span[aria-hidden="true"]:last-child {
     background: var(--zt-action);
+    box-shadow: none;
   }
   & .zt-switch[aria-checked="true"] > span[aria-hidden="true"]:last-child:after {
+    background: var(--zt-panel);
     transform: translateX(18px);
   }
   & .zt-segments {

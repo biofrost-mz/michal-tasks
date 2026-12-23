@@ -31,3 +31,16 @@
     display: none;
   }
 }
+
+/* Hlavička je ve všech sekcích stejná: nadpis vlevo, akce vpravo, bez vnějšího rámečku. */
+.ws-settings-panels [data-zt] .ws-head.ws-head.ws-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin: 0; padding: 0;
+}
+.ws-settings-panels [data-zt] > .ws-head.ws-head.ws-head,
+.ws-settings-panels [data-zt] .tm-header.ws-head.ws-head { margin-bottom: 12px; }
+.ws-settings-panels [data-zt] .ws-head.ws-head.ws-head h2 {
+  margin: 0; font: 700 var(--zf-6)/1.15 var(--zt-font); letter-spacing: -.035em; color: var(--zt-text);
+}
+.ws-settings-layout .ws-settings-panels [data-zt] :is(.pf-layout, .sp-layout, .ap-layout) {
+  padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; row-gap: 14px;
+}

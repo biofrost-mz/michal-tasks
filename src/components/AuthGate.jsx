@@ -1,8 +1,10 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { lazy, Suspense, useEffect, useRef, useState } from "react";
 import BootScreen from "../boot/BootScreen.jsx";
-import AuthScreen from "../auth/AuthScreen.jsx";
 import { cleanedAfterLogin, parseAuthUrl } from "../auth/authLogic.js";
+import { quickSession, settleSession } from "../boot/offlineStart.js";
 import { supabase } from "../supabase.js";
+
+const AuthScreen = lazy(() => import("../auth/AuthScreen.jsx"));
 
 // Vstup do aplikace (etapa 7): rozhodne mezi ověřováním přihlášení (startovací obrazovka),
 // přihlašovací obrazovkou, nastavením nového hesla a aplikací. Adresu čteme hned při
@@ -19,10 +21,11 @@ export default function AuthGate({ children }) {
 
   useEffect(() => {
     let active = true;
-    supabase.auth.getSession()
-      .then(({ data }) => { if (active) setSession(data.session ?? null); })
-      .catch(() => { if (active) setSession(null); });
+    // Výpadek sítě při ověřování klíče není odhlášení, proto ne přihlašovací formulář.
+    settleSession(supabase.auth).then(({ session: verified }) => { if (active) setSession(verified); });
+    quickSession(supabase.auth).then((known) => { if (active && known) setSession((now) => (now === undefined ? known : now)); });
     const { data: sub } = supabase.auth.onAuthStateChange((event, next) => {
+      if (event === "INITIAL_SESSION") return; // řeší settleSession, bez sítě tu přijde null
       setSession(next ?? null);
       if (event === "PASSWORD_RECOVERY") setRecovery(true);
     });
@@ -49,13 +52,13 @@ export default function AuthGate({ children }) {
   if (session === undefined && !recovery) return <BootScreen phase="auth" />;
 
   return (
-    <AuthScreen
+    <Suspense fallback={<BootScreen phase="auth" />}><AuthScreen
       recovery={recovery}
       sessionKnown={session !== undefined}
       hasSession={Boolean(session)}
       invite={Boolean(INITIAL.invite)}
       linkError={INITIAL.linkError}
       onRecoveryDone={() => setRecovery(false)}
-    />
+    /></Suspense>
   );
 }

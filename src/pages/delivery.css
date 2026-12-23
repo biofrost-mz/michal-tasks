@@ -55,7 +55,6 @@
   & .dn-label,
   & .dn-status,
   & .dn-saved,
-  & .dn-summary,
   & .dn-sender,
   & .dn-message,
   & .dn-message-meta,
@@ -67,7 +66,6 @@
   }
   & .dn-between,
   & .dn-message-meta,
-  & .dn-summary,
   & .dn-mail-task {
     justify-content: space-between;
   }
@@ -84,8 +82,7 @@
     grid-area: 1/1;
   }
   & .dn-flow,
-  & .panel > div,
-  & .dn-experiment {
+  & .panel > div {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
@@ -142,8 +139,7 @@
     flex: none;
     justify-self: center;
   }
-  & .dn-between > .zt-trigger,
-  .dn-interval .zt-trigger {
+  & .dn-between > .zt-trigger {
     width: 102px;
     min-width: 0;
     padding: 0 12px;
@@ -208,67 +204,12 @@
   & .dn-preview .dn-between .zt-segments {
     width: 175px;
   }
-  & .dn-summary {
-    font-size: var(--zf-2);
-    padding-top: 13px;
-    border-top: 1px solid var(--zt-line);
-  }
-  & .dn-summary b {
-    white-space: nowrap;
-  }
   & .dn-preview > .panel > div > small {
     text-align: center;
     margin-top: -6px;
   }
-  & .dn-lab small {
-    text-align: right;
-    font-size: var(--zf-1);
-  }
-  & .dn-lab {
-    border-top: 1px solid var(--zt-line);
-    padding-top: 8px;
-    margin-bottom: -5px;
-  }
-  & .dn-lab > .btn:first-child {
-    padding-inline: 3px;
-    color: var(--zt-action);
-  }
-  & .dn-days {
-    display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 5px;
-  }
-  & .dn-days button {
-    border: 1px solid var(--zt-line);
-    background: var(--zt-quiet);
-    color: var(--zt-text);
-    font-size: var(--zf-2);
-    padding: 0;
-    border-radius: var(--zr-2);
-    height: 42px;
-  }
-  & .dn-days button[aria-pressed="true"] {
-    color: var(--zt-action);
-    background: var(--dn-soft);
-    border-color: color-mix(in srgb, var(--zt-action) 42%, var(--zt-panel));
-  }
-  & .dn-experiment {
-    gap: 9px;
-  }
-  & .dn-interval {
-    display: grid;
-    grid-template-columns: auto 1fr auto 1fr;
-    gap: 8px;
-    align-items: center;
-  }
-  & .dn-interval .zt-trigger {
-    width: 100%;
-  }
   & button:focus-visible {
     outline: 2px solid var(--zt-focus);
-  }
-  & .dn-jump {
-    display: none;
   }
   & .dn-lock,
   & .dn-mail {
@@ -466,6 +407,7 @@ body:has(.dn-root) .shortcuts-fab {
     }
     & .dn-layout > .dn-flow {
       grid-area: auto;
+      order: -1;
     }
     & .dn-lock,
     & .dn-mail {
@@ -502,12 +444,6 @@ body:has(.dn-root) .shortcuts-fab {
     }
     & .dn-letter h3 {
       font-size: var(--zf-5);
-    }
-    & .dn-jump {
-      display: flex;
-    }
-    & .dn-preview {
-      scroll-margin-block-start: 108px;
     }
   }
 }
@@ -559,21 +495,6 @@ body:has(.dn-root) .shortcuts-fab {
     & .dn-message {
       font-size: var(--zf-2);
     }
-    & .dn-summary {
-      font-size: var(--zf-2);
-    }
-    & .dn-interval .zt-trigger {
-      padding-inline: 7px;
-    }
-  }
-}
-@container delivery (max-width:365px) {
-  .dn-root[data-zt] .dn-lab small {
-    max-width: 76px;
-  }
-  .dn-root[data-zt] .dn-lab > .btn:first-child {
-    white-space: nowrap;
-    gap: 4px;
   }
 }
 @container delivery (max-width:336px) {
@@ -581,21 +502,8 @@ body:has(.dn-root) .shortcuts-fab {
     & .dn-delivery .dn-label > span {
       display: none;
     }
-    & .dn-interval {
-      gap: 5px;
-      font-size: var(--zf-2);
-    }
-    & .dn-interval .zt-trigger {
-      font-size: var(--zf-2);
-    }
     & .dn-status svg:first-child {
       display: none;
-    }
-    & .dn-days {
-      gap: 3px;
-    }
-    & .dn-days button {
-      font-size: var(--zf-2);
     }
   }
 }

@@ -244,7 +244,8 @@ function ProjectForm({ app, p, close }) {
             onClick={async () => {
               if (
                 await confirm(
-                  "Přesunout projekt do koše? Úkoly zůstanou propojené až do trvalého odstranění projektu.",
+                  "Přesunout projekt do koše? Úkoly s ním zůstanou propojené, dokud projekt trvale nesmažeš.",
+                  { confirmLabel: "Do koše" },
                 )
               ) {
                 setBusy(true);

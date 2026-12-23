@@ -13,6 +13,7 @@ import * as taskService from "../../services/taskService.js";
 import { getNextRecurrenceDueDate, shouldCreateRecurringTask } from "../../services/recurrenceService.js";
 import { isNetworkError } from "../../services/errorMessageService.js";
 import { STATUSES } from "../../constants.js";
+import { formatDate } from "../../locale.js";
 import { listUnsavedTasks, putUnsavedTask, removeUnsavedTask } from "../../utils/unsavedTasks.js";
 
 function localDateKey(d) {
@@ -288,34 +289,33 @@ export function useTaskMutations({
       if (!silent) {
         if (initialU.status !== undefined && prevTask.status !== initialU.status) {
           const label = STATUSES[initialU.status]?.label || initialU.status;
-          toast(`Stav úkolu změněn na "${label}"`, "success");
+          toast(`Stav: ${label}`, "success");
         } else if (initialU.priority !== undefined && prevTask.priority !== initialU.priority) {
           const labels = { low: "Nízká", medium: "Střední", high: "Vysoká" };
           const label = labels[initialU.priority] || "Žádná";
-          toast(`Priorita úkolu změněna na "${label}"`, "success");
+          toast(`Priorita: ${label.toLowerCase()}`, "success");
         } else if (initialU.projectId !== undefined && prevTask.projectId !== initialU.projectId) {
           const proj = projects.find((p) => p.id === initialU.projectId);
-          const label = proj ? proj.name : "Inbox";
-          toast(`Úkol přesunut do projektu "${label}"`, "success");
+          toast(proj ? `Přesunuto do projektu ${proj.name}` : "Úkol je bez projektu", "success");
         } else if (initialU.dueDate !== undefined && prevTask.dueDate !== initialU.dueDate) {
           if (initialU.dueDate) {
-            toast(`Termín splnění nastaven na ${initialU.dueDate}`, "success");
+            toast(`Termín: ${formatDate(initialU.dueDate, { weekday: "short", day: "numeric", month: "numeric" })}`, "success");
           } else {
-            toast("Termín splnění byl odebrán", "success");
+            toast("Termín odebrán", "success");
           }
         } else if (initialU.assigneeUserId !== undefined && prevTask.assigneeUserId !== initialU.assigneeUserId) {
           const member = workspaceMembers?.find((m) => m.userId === initialU.assigneeUserId);
           const label = member?.displayName || member?.email || "nepřiřazeno";
-          toast(`Řešitel změněn na "${label}"`, "success");
+          toast(`Řešitel: ${label}`, "success");
         } else if (initialU.title !== undefined && prevTask.title !== initialU.title) {
-          toast("Název úkolu byl uložen", "success");
+          toast("Název uložen", "success");
         } else if (initialU.description !== undefined && prevTask.description !== initialU.description) {
-          toast("Popis úkolu byl uložen", "success");
+          toast("Popis uložen", "success");
         } else if (initialU.remindAt !== undefined && prevTask.remindAt !== initialU.remindAt) {
           if (initialU.remindAt) {
-            toast("Připomenutí bylo nastaveno", "success");
+            toast("Připomínka nastavena", "success");
           } else {
-            toast("Připomenutí bylo zrušeno", "success");
+            toast("Připomínka zrušena", "success");
           }
         }
       }
@@ -335,10 +335,10 @@ export function useTaskMutations({
         try {
           if (doneToday === 3 && localStorage.getItem(celebrationKey) !== "1") {
             localStorage.setItem(celebrationKey, "1");
-            setTimeout(() => toast("3 hotové dnes. Dobrá jízda.", "success"), 180);
+            setTimeout(() => toast("Dnes už 3 hotové, dobrá práce", "success"), 180);
           }
         } catch {
-          if (doneToday === 3) setTimeout(() => toast("3 hotové dnes. Dobrá jízda.", "success"), 180);
+          if (doneToday === 3) setTimeout(() => toast("Dnes už 3 hotové, dobrá práce", "success"), 180);
         }
       }
 
@@ -412,7 +412,7 @@ export function useTaskMutations({
                 onError: (msg, err) => {
                   if (mutationContextEpochRef.current === contextEpoch) reportError(msg, err);
                 },
-                errorMessage: "Úkol se nepodařilo aktualizovat",
+                errorMessage: "Úkol se nepodařilo upravit",
               });
               if (mutationContextEpochRef.current !== contextEpoch) {
                 return { ok: false, reason: "context_changed" };
@@ -489,7 +489,7 @@ export function useTaskMutations({
             onError: (msg, err) => {
               if (mutationContextEpochRef.current === contextEpoch) reportError(msg, err);
             },
-            errorMessage: "Tagy se nepodařilo synchronizovat",
+            errorMessage: "Štítky se nepodařilo uložit",
           });
         }
         return { ok: true };
@@ -513,7 +513,7 @@ export function useTaskMutations({
   );
 
   const deleteTask = useCallback(
-    async (id, { fromReview = false } = {}) => {
+    async (id, { fromReview = false, silent = false } = {}) => {
       const epoch = mutationContextEpochRef.current;
       const inScope = () => epoch === mutationContextEpochRef.current &&
         (!userId || (activeWorkspaceId && loadedContextRef.current.workspaceId === activeWorkspaceId && loadedContextRef.current.userId === userId));
@@ -541,7 +541,17 @@ export function useTaskMutations({
 
       if (!result.ok || !inScope() || fromReview) return result;
       const snapshot = { ...target };
-      pushUndo(`"${snapshot.title?.slice(0, 40) || "Bez názvu"}"`, () => inScope() && guardContentEdit() && runOptimisticMutation({
+      // Vrátit jde z hlášky i zkratkou, ale jen jednou: podruhé by byl úkol v seznamu dvakrát.
+      let undone = false;
+      const undo = async () => {
+        if (undone) return { ok: true };
+        if (!inScope() || !guardContentEdit()) return { ok: false };
+        undone = true;
+        const back = await restore();
+        if (!back.ok) undone = false;
+        return back;
+      };
+      const restore = () => runOptimisticMutation({
         apply: () => {
           setDeletedTasks((prev) => prev.filter((x) => x.id !== snapshot.id));
           setTasks((prev) => [...prev, { ...snapshot, updatedAt: Date.now() }]);
@@ -553,9 +563,11 @@ export function useTaskMutations({
           setDeletedTasks((prev) => [...prev.filter((t) => t.id !== id), updated]);
         },
         onError: reportError,
-      }));
-      toast("Úkol přesunut do koše · Cmd+Z pro vrácení", "success");
-      return result;
+        errorMessage: "Úkol se nepodařilo obnovit",
+      });
+      pushUndo(snapshot.title?.slice(0, 40) || "Bez názvu", undo);
+      if (!silent) toast({ title: "Úkol je v koši", action: { label: "Vrátit", run: undo } }, "success");
+      return { ...result, undo };
     },
     [
       taskDetail,
@@ -608,7 +620,7 @@ export function useTaskMutations({
       persist: () => taskService.deleteTaskDB(id),
       rollback: () => { if (target) setDeletedTasks((prev) => [...prev, target]); },
       onError: reportError,
-      errorMessage: "Úkol se nepodařilo permanentně smazat",
+      errorMessage: "Úkol se nepodařilo trvale smazat",
     });
   }, [deletedTasks, setDeletedTasks, reportError, guardContentEdit]);
 

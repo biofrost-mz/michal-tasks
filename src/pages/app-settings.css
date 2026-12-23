@@ -1,0 +1,24 @@
+.as-root[data-zt] {
+  min-width: 0; --zt-bottom-offset: var(--mobile-main-bottom-padding, 0px);
+  & .as-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  & .panel > div { display: grid; gap: 14px; padding: clamp(14px, 2vw, 21px); }
+  & .as-row { display: flex; align-items: center; gap: 12px; }
+  & .as-mark { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: var(--zr-2); color: var(--zt-action); background: color-mix(in srgb, var(--zt-action) 10%, var(--zt-panel)); }
+  & .as-mark svg { width: 22px; height: 22px; }
+  & .as-text { display: grid; gap: 2px; min-width: 0; }
+  & .as-text strong { font-size: var(--zf-4); font-weight: 650; }
+  & .as-text small { font-size: var(--zf-2); color: var(--zt-muted); }
+  & .as-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  & .btn svg { width: 17px; height: 17px; flex: none; }
+  & fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+  & legend { padding: 0 0 12px; font-size: var(--zf-3); font-weight: 650; }
+  & .as-pages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  & .as-pages label { position: relative; display: grid; justify-items: center; align-content: center; gap: 7px; min-height: 78px; padding: 8px 4px; border: 1px solid var(--zt-line); border-radius: var(--zr-2); font-size: var(--zf-2); font-weight: 600; text-align: center; color: var(--zt-muted); cursor: pointer; }
+  & .as-pages input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  & .as-pages svg { width: 21px; height: 21px; stroke-width: 1.75; }
+  & .as-pages label:has(:checked) { color: var(--zt-action); border-color: var(--zt-action); background: color-mix(in srgb, var(--zt-action) 8%, var(--zt-panel)); }
+  & .as-pages label:has(:focus-visible) { outline: 2px solid var(--zt-action); outline-offset: 2px; }
+  & .as-measure { margin-top: 10px; color: var(--zt-muted); }
+  @media (min-width: 900px) { & .as-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: start; } }
+}
+.as-report { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--zf-2); line-height: 1.6; user-select: text; }

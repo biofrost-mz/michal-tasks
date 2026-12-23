@@ -61,7 +61,7 @@ try {
     assert.ok(box && box.x >= -1 && box.x + box.width <= vw + 1, `${what} se nevejde do ${vw} px: ${JSON.stringify(box)}`);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${what}: vodorovné přetečení`);
   };
-  const detailBack = (page) => page.locator(".td-back");
+  const detailBack = (page) => page.getByRole("button", { name: "Zavřít detail úkolu" });
   const search = async (page, text, option) => {
     await page.evaluate(() => document.activeElement?.blur());
     await page.keyboard.press(mod);
@@ -86,7 +86,7 @@ try {
 
     await page.getByRole("button", { name: /^Upozornění/ }).first().click();
     const peek = page.getByRole("dialog", { name: "Upozornění" });
-    await peek.locator(".zs-notif-main", { hasText: "Odeslat nabídku" }).click();
+    await peek.locator(".zn-peek-main", { hasText: "Odeslat nabídku" }).click();
     await detailBack(page).waitFor();
     await detailBack(page).click();
     await detailBack(page).waitFor({ state: "detached" });
@@ -191,7 +191,7 @@ try {
     ok("390: plus v mobilní liště na stránce Úkoly založí úkol v aktivním prostoru");
     await search(page, "faktur", /Zkontrolovat faktury/);
     await detailBack(page).waitFor();
-    await fits(page, page.locator(".td-back"), "detail");
+    await fits(page, page.getByRole("button", { name: "Zavřít detail úkolu" }), "detail");
     await detailBack(page).click();
     await page.locator(".tc-entry").first().waitFor();
     ok("390: detail z hledání a návrat na Úkoly");
@@ -216,7 +216,7 @@ try {
     await page.keyboard.press("Escape");
     await search(page, "faktur", /Zkontrolovat faktury/);
     await detailBack(page).waitFor();
-    await fits(page, page.locator(".td-back"), "detail");
+    await fits(page, page.getByRole("button", { name: "Zavřít detail úkolu" }), "detail");
     await page.screenshot({ path: `${dir}/320-detail.png` });
     ok("320: filtry, zkratky a detail se vejdou; pozorovatel nemá plus");
     await context.close();

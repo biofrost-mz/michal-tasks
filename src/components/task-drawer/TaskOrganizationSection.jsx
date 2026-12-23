@@ -50,7 +50,7 @@ export default function TaskOrganizationSection({
       if (Object.keys(patch).some((field) => current[field] !== task[field])) return null;
       return { ...patch, tagIds: [...currentIds, id] };
     });
-    if (!result?.ok) toast("Změnu štítku se nepodařilo potvrdit.", "error");
+    if (!result?.ok) toast("Štítek se nepodařilo změnit", "error");
   };
 
   const handleCreateTagInline = (name) => {
@@ -70,7 +70,7 @@ export default function TaskOrganizationSection({
       const newTg = addTag({ name: trimmed, color: randomColor });
       if (newTg) {
         onUpdate({ tagIds: [...(task.tagIds || []), newTg.id] });
-        toast("Tag vytvořen a přiřazen", "success");
+        toast("Štítek vytvořen a přidán", "success");
       }
     }
     setNewTagName("");

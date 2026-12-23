@@ -126,7 +126,7 @@ try {
     // 1) Přihlášení heslem: chyby u polí, špatné heslo, úspěch a návrat na #tasks
     {
       const { context, page } = await open(size, "/#tasks");
-      await card(page).getByRole("heading", { name: "Přihlášení" }).waitFor();
+      await card(page).getByRole("heading", { name: "Vítej zpátky" }).waitFor();
       await shot(page, `${S}-1-prihlaseni`);
       await noOverflow(page, `${S} přihlášení`);
       assert.equal(await page.locator(".ag-brand").count(), S === "desktop" ? 1 : 0, "panel značky jen na desktopu");
@@ -135,7 +135,7 @@ try {
         await btn.hover();
         const st = await btn.evaluate((el) => { const c = getComputedStyle(el); return { img: c.backgroundImage, shadow: c.boxShadow }; });
         assert.equal(st.img, "none", "primární tlačítko má pod myší přechod ze starého stylu");
-        assert.equal(st.shadow, "none");
+        assert.doesNotMatch(st.shadow, /227, 168, 80/, "stín ze starého jantarového stylu");
         ok("primární tlačítko v novém stylu i pod myší (bez starého přechodu)");
         await page.mouse.move(0, 0);
       }
@@ -170,14 +170,14 @@ try {
     // 2) Odkazem e-mailem: neznámý účet, úspěch, adresa s návratem
     {
       const { context, page } = await open(size, "/#project-detail?id=p1");
-      await page.getByText("Odkazem e-mailem").click();
+      await page.getByRole("button", { name: "Přihlásit se odkazem" }).click();
       await page.getByLabel("E-mail", { exact: true }).fill("neznamy@example.invalid");
-      await page.getByRole("button", { name: "Poslat odkaz" }).click();
+      await page.getByRole("button", { name: "Poslat přihlašovací odkaz" }).click();
       await page.getByText(/nemáme účet/).waitFor();
       await page.getByRole("button", { name: "Vytvořit účet s tímto e-mailem" }).waitFor();
       ok(`${S}: odkaz na neexistující účet nabídne registraci`);
       await page.getByLabel("E-mail", { exact: true }).fill("test@example.invalid");
-      await page.getByRole("button", { name: "Poslat odkaz" }).click();
+      await page.getByRole("button", { name: "Poslat přihlašovací odkaz" }).click();
       await card(page).getByRole("heading", { name: "Zkontroluj e-mail" }).waitFor();
       await page.getByText("test@example.invalid").waitFor();
       assert.ok(await page.getByRole("button", { name: /Poslat znovu za \d+ s/ }).isDisabled());
@@ -194,17 +194,18 @@ try {
       const { context, page } = await open(size, "/?invite=tok123");
       await page.getByText("Máš pozvánku do sdíleného prostoru").waitFor();
       ok(`${S}: pozvánka v adrese ukáže vysvětlení`);
-      await page.getByRole("button", { name: "Vytvořit účet", exact: true }).click();
-      await card(page).getByRole("heading", { name: "Vytvořit účet" }).waitFor();
+      await page.getByRole("button", { name: "Zaregistrovat se", exact: true }).click();
+      await card(page).getByRole("heading", { name: "Vytvoř si účet" }).waitFor();
       await page.getByLabel("Heslo", { exact: true }).fill("kratke");
       await shot(page, `${S}-3-registrace`);
       await page.getByRole("button", { name: "Vytvořit účet", exact: true }).click();
       await page.getByText("Vyplň jméno.").waitFor();
       await page.getByText("Heslo ještě nesplňuje pravidla níže.").waitFor();
       assert.equal(await page.evaluate(() => document.activeElement?.id), "ag-name");
-      await page.getByLabel("Jméno").fill("Jan Novák");
+      await page.getByLabel("Jméno a příjmení").fill("Jan Novák");
       await page.getByLabel("E-mail", { exact: true }).fill("existuje@example.invalid");
       await page.getByLabel("Heslo", { exact: true }).fill("DostatecneDlouhe1");
+      await page.getByLabel("Heslo znovu").fill("DostatecneDlouhe1");
       assert.equal(await page.locator(".ag-rules li[data-ok]").count(), 3);
       await page.getByRole("button", { name: "Vytvořit účet", exact: true }).click();
       await page.getByText(/Účet s tímto e-mailem už existuje/).waitFor();
@@ -227,14 +228,14 @@ try {
       await card(page).getByRole("heading", { name: "Zapomenuté heslo" }).waitFor();
       await page.getByLabel("E-mail", { exact: true }).fill("test@example.invalid");
       await shot(page, `${S}-4-zapomenute`);
-      await page.getByRole("button", { name: "Poslat odkaz" }).click();
+      await page.getByRole("button", { name: "Poslat odkaz pro obnovu" }).click();
       await page.getByText(/Pokud k adrese existuje účet/).waitFor();
       const r = (await calls(page)).filter((x) => x.n === "reset").pop();
       assert.equal(new URL(r.a.o.redirectTo).searchParams.get("reset"), "1");
       await page.getByRole("button", { name: "Použít jiný e-mail" }).click();
       await card(page).getByRole("heading", { name: "Zapomenuté heslo" }).waitFor();
       await page.getByRole("button", { name: "Zpět na přihlášení" }).click();
-      await card(page).getByRole("heading", { name: "Přihlášení" }).waitFor();
+      await card(page).getByRole("heading", { name: "Vítej zpátky" }).waitFor();
       ok(`${S}: zapomenuté heslo pošle odkaz s reset=1 a jde se vrátit`);
       await context.close();
     }
@@ -242,7 +243,7 @@ try {
     // 5) Nové heslo z odkazu: platný a vypršelý
     {
       const { context, page } = await open(size, "/?reset=1", { session: true });
-      await card(page).getByRole("heading", { name: "Nastav nové heslo" }).waitFor();
+      await card(page).getByRole("heading", { name: "Nové heslo" }).waitFor();
       await page.getByLabel("Nové heslo").fill("slabe");
       await page.getByRole("button", { name: "Uložit nové heslo" }).click();
       await page.getByText("Heslo ještě nesplňuje pravidla níže.").waitFor();
@@ -255,7 +256,7 @@ try {
       ok(`${S}: nové heslo z odkazu otevře aplikaci a uklidí adresu`);
       await context.close();
       const exp = await open(size, "/?reset=1");
-      await exp.page.getByText("Odkaz pro obnovu hesla vypršel").waitFor();
+      await exp.page.getByText("Odkaz už neplatí").waitFor();
       await shot(exp.page, `${S}-5-odkaz-vyprsel`);
       await exp.page.getByRole("button", { name: "Poslat nový odkaz" }).click();
       await card(exp.page).getByRole("heading", { name: "Zapomenuté heslo" }).waitFor();
@@ -279,7 +280,7 @@ try {
     const { context, page } = await open(SIZES[0], "/", { theme: "light" });
     await card(page).waitFor();
     const bg = await page.evaluate(() => getComputedStyle(document.querySelector(".ag-root")).backgroundColor);
-    assert.equal(bg, "rgb(244, 247, 245)");
+    assert.equal(bg, "rgb(248, 250, 249)");
     await shot(page, "desktop-7-svetly");
     const m = await open(SIZES[1], "/", { theme: "light" });
     await card(m.page).waitFor();

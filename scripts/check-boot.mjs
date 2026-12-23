@@ -122,12 +122,12 @@ try {
       await page.waitForTimeout(400);
       await shot(page, `${size.name}-0-staticky`);
       const bg = await page.evaluate(() => getComputedStyle(document.querySelector(".boot")).backgroundColor);
-      assert.equal(bg, "rgb(16, 22, 20)");
+      assert.equal(bg, "rgb(20, 23, 25)");
       ok(`${size.name}: statický start před JS v tmavém motivu`);
       await context.close();
       const light = await open(size, {}, { blockApp: true, theme: "light" });
       await light.page.locator(".boot .boot-logo").waitFor();
-      assert.equal(await light.page.evaluate(() => getComputedStyle(document.querySelector(".boot")).backgroundColor), "rgb(244, 247, 245)");
+      assert.equal(await light.page.evaluate(() => getComputedStyle(document.querySelector(".boot")).backgroundColor), "rgb(248, 250, 249)");
       await light.page.waitForTimeout(300);
       await shot(light.page, `${size.name}-0-staticky-svetly`);
       ok(`${size.name}: statický start respektuje světlý motiv`);

@@ -11,7 +11,7 @@ import Button from "./ui/Button.jsx";
 import { formatDateKey } from "../locale.js";
 import { startOfToday } from "../utils.js";
 import { invokeAiTaskAssist } from "../services/aiService.js";
-import { parseAiJsonResult } from "../utils/aiErrors.js";
+import { parseAiJsonResult, aiToast } from "../utils/aiErrors.js";
 import { STALE_DAYS, VERDICTS, adviceMap, agoLabel, cleanupPayload, daysAgo, staleTasks } from "../cleanup/cleanup.js";
 import "../cleanup/cleanup.css";
 
@@ -60,15 +60,15 @@ function LegacyWeeklyCleanup({ onClose }) {
     try {
       const { data, error } = await invokeAiTaskAssist({ action: "cleanup_review", tasks: cleanupPayload(visible, openedAt) });
       if (error || data?.error) {
-        toast(data?.error || error?.message || "Doporučení AI se nepodařilo načíst.", "error");
+        toast(aiToast(error, data));
         return;
       }
       const map = adviceMap(parseAiJsonResult(data?.result || "[]"), visible.map((t) => t.id));
-      if (!map) { toast("AI vrátila odpověď v nečekaném formátu.", "error"); return; }
+      if (!map) { toast(aiToast("json")); return; }
       setAdvice(map);
       toast(Object.keys(map).length ? "Doporučení AI jsou u úkolů." : "AI nemá k těmto úkolům doporučení.", "success");
     } catch (err) {
-      toast(err?.message || "Doporučení AI se nepodařilo načíst.", "error");
+      toast(aiToast(err));
     } finally {
       busy.current = false;
       setAiLoading(false);

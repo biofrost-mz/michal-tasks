@@ -1,3 +1,4 @@
+import { getFriendlyErrorMessage } from "../services/errorMessageService.js";
 import React, { useState } from 'react'
 import { useApp } from '../context/AppContext.jsx'
 import { useToast } from '../components/Toast.jsx'
@@ -23,9 +24,9 @@ export function WorkspaceSwitcher() {
       setNewName("");
       setCreating(false);
       setOpen(false);
-      toast("Workspace vytvořen", "success");
+      toast("Prostor vytvořen", "success");
     } catch (e) {
-      toast(e.message || "Chyba", "error");
+      toast(getFriendlyErrorMessage(e, "Nepovedlo se to"), "error");
     }
   };
 
@@ -35,7 +36,7 @@ export function WorkspaceSwitcher() {
       setInviteLink(link);
       toast("Odkaz vygenerován", "success");
     } catch (e) {
-      toast(e.message || "Chyba", "error");
+      toast(getFriendlyErrorMessage(e, "Nepovedlo se to"), "error");
     }
   };
 

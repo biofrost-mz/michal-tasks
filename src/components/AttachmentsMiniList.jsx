@@ -85,11 +85,11 @@ export default function AttachmentsMiniList({ taskId, projectId }) {
       return;
     }
     if (!ALLOWED_MIME.has(file.type)) {
-      toast(`Typ souboru "${file.type || "neznámý"}" není povolen.`, "error");
+      toast("Tenhle typ souboru nejde nahrát", "error");
       return;
     }
     if (BLOCKED_EXT.test(file.name)) {
-      toast("Tento typ souboru není z bezpečnostních důvodů povolen.", "error");
+      toast("Tenhle typ souboru z bezpečnostních důvodů nejde nahrát.", "error");
       return;
     }
     setUploading(true);
@@ -97,7 +97,7 @@ export default function AttachmentsMiniList({ taskId, projectId }) {
       await uploadAttachment(file, { taskId: taskId ?? null, projectId: projectId ?? null });
       toast("Soubor nahrán", "success");
     } catch (e) {
-      toast(getFriendlyErrorMessage(e, "Chyba při nahrávání"), "error");
+      toast(getFriendlyErrorMessage(e, "Soubor se nepodařilo nahrát"), "error");
     } finally {
       setUploading(false);
     }
@@ -105,12 +105,12 @@ export default function AttachmentsMiniList({ taskId, projectId }) {
 
   const handleDelete = async (att) => {
     if(canEditContent===false)return;
-    if (!await confirm(`Smazat "${att.name}"?`)) return;
+    if (!await confirm(`Smazat soubor „${att.name}“? Nepůjde vrátit.`)) return;
     try {
       await deleteAttachment(att);
       toast("Smazáno", "success");
     } catch (e) {
-      toast(getFriendlyErrorMessage(e, "Chyba při mazání"), "error");
+      toast(getFriendlyErrorMessage(e, "Soubor se nepodařilo smazat"), "error");
     }
   };
 

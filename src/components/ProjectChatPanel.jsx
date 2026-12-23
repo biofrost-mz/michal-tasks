@@ -1,3 +1,4 @@
+import { aiToast } from "../utils/aiErrors.js";
 import React, { useState, useEffect, useRef } from 'react'
 import { useApp } from '../context/AppContext.jsx'
 import { useToast } from './Toast.jsx'
@@ -5,7 +6,7 @@ import Icon from './Icon.jsx'
 import { invokeProjectChat } from '../services/aiService.js'
 import { fetchProjectChat, insertProjectChat, clearProjectChat } from '../services/projectChatService.js'
 import { prepareProjectChatNotes } from '../services/noteRelationsService.js'
-import { renderMarkdown, sanitizeHtml } from '../utils.js'
+import { renderMarkdown, sanitizeHtml } from '../utils/richText.js'
 
 const CHAT_STORAGE_KEY = (projectId) => `mt3:chat:${projectId}`;
 const MAX_MESSAGES = 50;
@@ -113,14 +114,7 @@ export default function ProjectChatPanel({ project, tasks, notes, onClose }) {
       });
 
       if (error || !data?.reply) {
-        const msg2 = data?.error || error?.message || "Neznámá chyba";
-        if (msg2.includes("non-2xx") || msg2.includes("Unauthorized") || error?.status === 401) {
-          toast("Chyba přihlášení k AI službám. Odhlaste se a znovu přihlaste.", "error");
-        } else if (msg2.toLowerCase().includes("rate limit")) {
-          toast("Příliš mnoho zpráv — zkus to za hodinu.", "error");
-        } else {
-          toast(`Chat selhal: ${msg2}`, "error");
-        }
+        toast(aiToast(error, data));
         return;
       }
 
@@ -135,12 +129,7 @@ export default function ProjectChatPanel({ project, tasks, notes, onClose }) {
       saveMessages(project.id, withReply);
       persist("assistant", data.reply);
     } catch (err) {
-      const errMsg = err?.message || String(err);
-      if (errMsg.includes("non-2xx")) {
-        toast("Chyba přihlášení k AI službám. Odhlaste se a znovu přihlaste.", "error");
-      } else {
-        toast("Chyba chatu — zkus to znovu", "error");
-      }
+      toast(aiToast(err));
     } finally {
       setLoading(false);
       if (!isMobile) inputRef.current?.focus();
@@ -304,7 +293,7 @@ export default function ProjectChatPanel({ project, tasks, notes, onClose }) {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKey}
-            placeholder={canEditContent ? (isMobile ? "Zpráva…" : "Napiš zprávu… (Enter = odeslat)") : "Chat je v tomto workspace jen ke čtení"}
+            placeholder={canEditContent ? (isMobile ? "Zpráva…" : "Napiš zprávu… (Enter = odeslat)") : "Chat je v tomto prostoru jen ke čtení"}
             rows={1}
             disabled={loading || !canEditContent}
             style={{

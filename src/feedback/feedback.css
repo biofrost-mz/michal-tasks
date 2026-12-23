@@ -10,10 +10,20 @@
 }
 .fb-root .fb-toast { pointer-events: auto; animation: fb-in var(--zt-enter, 220ms) ease-out both; }
 .fb-root .fb-toast .zt-notice {
-  background: var(--zt-panel); border-radius: var(--zr-3); box-shadow: 0 10px 40px rgba(8, 10, 18, 0.28); padding: 12px 14px;
+  min-height: 48px; box-sizing: border-box; padding: 4px 4px 4px 14px; gap: 11px;
+  background: var(--zt-panel); border: 1px solid var(--zt-line); border-radius: var(--zr-3); box-shadow: 0 12px 34px rgba(8, 10, 18, 0.2);
 }
-.fb-root .fb-toast .zt-notice > svg { width: 20px; height: 20px; flex: none; color: var(--tone); stroke-width: 1.75; }
-.fb-root .fb-toast .zt-notice strong { font-weight: 600; font-size: var(--zf-3); line-height: 1.4; }
+.fb-root .fb-toast .zt-notice > svg { width: 20px; height: 20px; flex: none; color: var(--tone); stroke-width: 2; }
+.fb-root .fb-toast .zt-notice > div:first-of-type { padding: 7px 0; overflow-wrap: anywhere; }
+.fb-root .fb-toast .zt-notice strong { display: block; font-weight: 600; font-size: var(--zf-3); line-height: 1.35; color: var(--zt-text); }
+.fb-root .fb-toast .zt-notice strong + div { margin-top: 1px; font-size: var(--zf-2); line-height: 1.4; }
+.fb-toast-actions { display: flex; align-items: center; flex: none; }
+.fb-toast-actions button { display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--zr-2); background: none; font: 650 var(--zf-3)/1 var(--zt-font); cursor: pointer; }
+.fb-toast-actions .fb-toast-run { padding: 0 12px; color: var(--zt-action); }
+.fb-toast-actions .fb-toast-close { color: var(--zt-muted); }
+.fb-toast-actions svg { width: 17px; height: 17px; }
+.fb-toast-actions button:focus-visible { outline: 2px solid var(--zt-action); outline-offset: -3px; }
+@media (hover: hover) { .fb-toast-actions button:hover { background: var(--zt-quiet); } }
 /* Potvrzení je jediné okno, které smí ležet přes jiné. */
 .fb-root.fb-root .zt-overlay { z-index: 100000; }
 .fb-root.fb-root .zt-dialog.zt-dialog { z-index: 100001; }

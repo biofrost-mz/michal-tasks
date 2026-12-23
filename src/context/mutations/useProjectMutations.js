@@ -15,6 +15,7 @@ export function useProjectMutations({
   userId,
   activeWorkspaceId,
   reportError,
+  toast = () => {},
   guardContentEdit = () => true,
   guardProjectDelete = guardContentEdit,
 }) {
@@ -74,7 +75,7 @@ export function useProjectMutations({
       persist: () => projectService.updateProjectDB(id, payload, activeWorkspaceId),
       rollback: () => { if (scope.current === requestScope && prevProject) setProjects((p) => p.map((x) => x.id === id ? prevProject : x)); },
       onError: reportError,
-      errorMessage: "Projekt se nepodařilo aktualizovat",
+      errorMessage: "Projekt se nepodařilo upravit",
     });
   }, [projects, setProjects, reportError, guardContentEdit, guardProjectDelete, inScope, userId, activeWorkspaceId]);
 
@@ -105,9 +106,26 @@ export function useProjectMutations({
         setPage("projects");
         setSelProject(null);
       }
+      if (result.ok && scope.current === requestScope) toast({ title: "Projekt je v koši", action: { label: "Vrátit", run: () => {
+        if (scope.current !== requestScope || !guardContentEdit()) return { ok: false };
+        return runOptimisticMutation({
+          apply: () => {
+            setDeletedProjects((prev) => prev.filter((x) => x.id !== id));
+            setProjects((p) => [...p.filter((x) => x.id !== id), target]);
+          },
+          persist: () => userId ? projectService.updateProjectDB(id, { status: target.status, updated_at: new Date().toISOString() }, activeWorkspaceId) : Promise.resolve(),
+          rollback: () => {
+            if (scope.current !== requestScope) return;
+            setProjects((p) => p.filter((x) => x.id !== id));
+            setDeletedProjects((prev) => [...prev, updated]);
+          },
+          onError: reportError,
+          errorMessage: "Projekt se nepodařilo obnovit",
+        });
+      } } }, "success");
       return { ...result, contextChanged: scope.current !== requestScope };
     },
-    [selProject, projects, setProjects, setDeletedProjects, setSelProject, setPage, reportError, guardProjectDelete, inScope, userId, activeWorkspaceId]
+    [selProject, projects, setProjects, setDeletedProjects, setSelProject, setPage, reportError, toast, guardContentEdit, guardProjectDelete, inScope, userId, activeWorkspaceId]
   );
 
   const restoreProject = useCallback((id) => {
@@ -144,7 +162,7 @@ export function useProjectMutations({
       persist: () => userId ? projectService.deleteProjectDB(id, activeWorkspaceId) : Promise.resolve(),
       rollback: () => { if (scope.current === requestScope && target) setDeletedProjects((prev) => [...prev, target]); },
       onError: reportError,
-      errorMessage: "Projekt se nepodařilo permanentně smazat",
+      errorMessage: "Projekt se nepodařilo trvale smazat",
     });
   }, [deletedProjects, setDeletedProjects, reportError, guardProjectDelete, inScope, userId, activeWorkspaceId]);
 

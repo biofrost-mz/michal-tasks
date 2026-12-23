@@ -8,7 +8,7 @@ import { useConfirm } from '../components/Confirm.jsx'
 import Icon from '../components/Icon.jsx'
 import { formatDate } from '../locale.js'
 import { APP_VERSION, APP_RELEASE_DATE } from '../appMeta.js'
-import ViewportDiagnostics from '../components/ViewportDiagnostics.jsx'
+import AppSettings from './AppSettings.jsx'
 import { usePushNotifications } from '../hooks/usePushNotifications.js'
 import { supabase } from '../supabase.js'
 import {
@@ -48,15 +48,6 @@ const profilePilot = import.meta.env.VITE_PROFILE_PILOT === 'true' ||
     new URLSearchParams(location.search).get('profile') !== '0')
 
 const roleColors = { owner: '#f59e0b', admin: '#3b82f6', member: '#22c55e', viewer: '#8b95a5' }
-
-const defaultPages = [
-  { id: 'dashboard', label: 'Přehled' },
-  { id: 'tasks', label: 'Úkoly' },
-  { id: 'quick-todos', label: 'Rychlý seznam' },
-  { id: 'projects', label: 'Projekty' },
-  { id: 'timeline', label: 'Plán' },
-  { id: 'notes', label: 'Poznámky' },
-]
 
 const tabs = [
   { id: 'account', label: profilePilot ? 'Můj profil' : 'Účet', icon: 'user' },
@@ -118,8 +109,8 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
   const { workspaces, activeWorkspaceId, workspaceMembers, workspaceRole, userId,
     renameWorkspace, updateMemberRole, removeMember, leaveWorkspace,
     generateInviteLink, fetchWorkspaceInvites, revokeInvite, setPage, prevPage, isMobile,
-    userEmail, logout, updateProfileDisplayName, dk,
-    uiSettings, updateUiSettings, accentThemes, isSystemAdmin,
+    userEmail, logout, updateProfileDisplayName,
+    uiSettings, updateUiSettings, isSystemAdmin,
     tasks, projects, notes, tags, quickTodos } = preferences
   const toast = useToast()
   const confirm = useConfirm()
@@ -285,7 +276,7 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
   }
 
   const handleLogout = async () => {
-    if (!await confirm('Odhlásit se?', { confirmLabel: 'Odhlásit', confirmColor: '#3b82f6' })) return
+    if (!await confirm('Odhlásit se?', { confirmLabel: 'Odhlásit', danger: false })) return
     await logout()
   }
 
@@ -310,7 +301,7 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
   }
 
   const handleRemove = async (member, skipConfirm = false) => {
-    if (!skipConfirm && !await confirm(`Odebrat ${member.email || member.userId.slice(0, 8)} z workspace?`, { confirmLabel: 'Odebrat', confirmColor: '#f59e0b' })) return
+    if (!skipConfirm && !await confirm(`Odebrat ${member.email || member.userId.slice(0, 8)} z prostoru?`, { confirmLabel: 'Odebrat', confirmColor: '#f59e0b' })) return
     try {
       await removeMember(member.userId)
       toast('Člen odebrán', 'success')
@@ -320,11 +311,11 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
   }
 
   const handleLeave = async (skipConfirm = false) => {
-    if (!skipConfirm && !await confirm('Opravdu chceš opustit tento workspace?', { confirmLabel: 'Opustit', confirmColor: '#f59e0b' })) return
+    if (!skipConfirm && !await confirm('Opustit tento prostor? Přijdeš o přístup ke všem jeho datům.', { confirmLabel: 'Opustit', confirmColor: '#f59e0b' })) return
     try {
       await leaveWorkspace()
       setPage('dashboard')
-      toast('Opustil jsi workspace', 'success')
+      toast('Prostor je opuštěný', 'success')
     } catch (e) {
       toast(getFriendlyErrorMessage(e, 'Chyba'), 'error')
     }
@@ -420,40 +411,8 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
   }
 
   const mutedText = { fontSize: 13, color: 'var(--text-3)', lineHeight: 1.55 }
-  const segmentedButton = (active) => ({
-    padding: isMobile ? '9px 11px' : '8px 11px',
-    borderRadius: 10,
-    border: `1px solid ${active ? 'color-mix(in srgb, var(--accent) 38%, transparent)' : 'var(--border-soft)'}`,
-    background: active ? 'var(--accent-soft)' : 'var(--bg-2)',
-    color: active ? 'var(--accent)' : 'var(--text-2)',
-    fontSize: 12,
-    fontWeight: active ? 850 : 650,
-  })
-  const toggleStyle = (on) => ({
-    width: 46,
-    height: 26,
-    borderRadius: 999,
-    border: `1px solid ${on ? 'color-mix(in srgb, var(--accent) 36%, transparent)' : 'var(--border-soft)'}`,
-    background: on ? 'var(--accent-soft)' : 'var(--bg-2)',
-    position: 'relative',
-    padding: 0,
-    flexShrink: 0,
-    cursor: 'pointer',
-    transition: 'border-color .16s ease, background .16s ease',
-  })
-  const toggleKnobStyle = (on) => ({
-    position: 'absolute',
-    top: 3,
-    left: on ? 23 : 3,
-    width: 18,
-    height: 18,
-    borderRadius: '50%',
-    background: on ? 'var(--accent)' : 'var(--text-3)',
-    transition: 'left .16s ease, background .16s ease',
-  })
-
   return (
-    <div className={`content workspace-settings-page${showAppearance || showProfile || showSpace || showDelivery || showTeam ? " ws-appearance" : ""}`}>
+    <div className={`content workspace-settings-page${showAppearance || showProfile || showSpace || showDelivery || showTeam || activeTab === "app" ? " ws-appearance" : ""}`}>
       <style>{`
         body:has(.workspace-settings-page) .fab{display:none!important;}
         .workspace-settings-page{width:100%;max-width:var(--page-max-reading,1200px);margin:0;box-sizing:border-box;}
@@ -1079,7 +1038,7 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
                     <button
                       className={`btn${push.subscribed ? '' : ' primary'}`}
                       onClick={async () => {
-                        if (push.phase === 'other' && !await confirm('Přesunout odběr z jiného prostoru sem?', {confirmLabel:'Přesunout'})) return
+                        if (push.phase === 'other' && !await confirm('Přesunout odběr z jiného prostoru sem?', {confirmLabel:'Přesunout', danger: false})) return
                         const action = push.subscribed ? push.unsubscribe : push.subscribe;
                         action().catch((err) => toast(err?.message || 'Nepodařilo se změnit nastavení notifikací', 'error'));
                       }}
@@ -1142,90 +1101,7 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
               <AppearanceSettings key={userId} preferences={preferences} onDirty={setAppearanceDirty} />
             </React.Suspense>
           )}
-          {activeTab === 'app' && (
-            <>
-              <Section label="O aplikaci" title={`Zentero ${APP_VERSION}`} description={`Vydáno ${formatDate(APP_RELEASE_DATE, { day: 'numeric', month: 'long', year: 'numeric' })}`} icon="zap"
-                action={<button className="btn" onClick={() => window.dispatchEvent(new Event('app:whats-new'))}>Co je nového</button>} />
-              <ViewportDiagnostics />
-              {!APPEARANCE_PILOT && <>
-              <Section label="Vzhled" title="Vizuální režim aplikace" icon="palette">
-                <div style={{ display: 'grid', gap: 16 }}>
-                  <div>
-                    <div style={{ fontSize: 13.5, fontWeight: 800, color: 'var(--text)', marginBottom: 8 }}>Režim</div>
-                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                      {[
-                        { id: 'dark', label: 'Tmavý' },
-                        { id: 'light', label: 'Světlý' },
-                        { id: 'system', label: 'Systém' },
-                      ].map((mode) => (
-                        <button key={mode.id} onClick={() => { updateUiSettings({ themeMode: mode.id }) }} style={segmentedButton(uiSettings.themeMode === mode.id)}>
-                          {mode.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div>
-                    <div style={{ fontSize: 13.5, fontWeight: 800, color: 'var(--text)', marginBottom: 8 }}>Accent barva</div>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(132px, 1fr))', gap: 8 }}>
-                      {Object.entries(accentThemes || {}).map(([key, preset]) => {
-                        const palette = preset[dk ? 'dark' : 'light']
-                        const activePreset = uiSettings.accent === key
-                        return (
-                          <button key={key} onClick={() => updateUiSettings({ accent: key })} style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '9px 10px', borderRadius: 10, border: `1px solid ${activePreset ? palette.accent : 'var(--border-soft)'}`, background: activePreset ? 'var(--accent-soft)' : 'var(--bg-2)', color: activePreset ? 'var(--accent)' : 'var(--text-2)', fontWeight: 800, fontSize: 12, textAlign: 'left' }}>
-                            <span style={{ width: 18, height: 18, borderRadius: '50%', background: `linear-gradient(135deg, ${palette.accent}, ${palette.accent2})`, boxShadow: activePreset ? '0 0 0 3px var(--accent-soft)' : 'none', flexShrink: 0 }} />
-                            {preset.label}
-                          </button>
-                        )
-                      })}
-                    </div>
-                  </div>
-                </div>
-              </Section>
-
-              <Section label="Rozhraní" title="Hustota a animace" icon="sliders-horizontal">
-                <div style={{ display: 'grid', gap: 14 }}>
-                  <div className="ws-mobile-break">
-                    <div>
-                      <div style={{ fontSize: 13.5, fontWeight: 800, color: 'var(--text)' }}>Hustota UI</div>
-                      <div style={{ ...mutedText, fontSize: 12 }}>Kompaktní režim zmenší mezery a zrychlí skenování delších seznamů.</div>
-                    </div>
-                    <div style={{ display: 'flex', gap: 8 }}>
-                      <button onClick={() => updateUiSettings({ density: 'comfortable' })} style={segmentedButton(uiSettings.density === 'comfortable')}>Pohodlná</button>
-                      <button onClick={() => updateUiSettings({ density: 'compact' })} style={segmentedButton(uiSettings.density === 'compact')}>Kompaktní</button>
-                    </div>
-                  </div>
-
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14 }}>
-                    <div>
-                      <div style={{ fontSize: 13.5, fontWeight: 800, color: 'var(--text)' }}>Omezit animace</div>
-                      <div style={{ ...mutedText, fontSize: 12 }}>Vypne většinu přechodů a animací v rozhraní.</div>
-                    </div>
-                    <button onClick={() => updateUiSettings((prev) => ({ reducedMotion: !prev.reducedMotion }))} style={toggleStyle(uiSettings.reducedMotion)} aria-label="Omezit animace">
-                      <span style={toggleKnobStyle(uiSettings.reducedMotion)} />
-                    </button>
-                  </div>
-                </div>
-              </Section>
-
-              </>}
-              <Section label="Start aplikace" title="Výchozí stránka" description="Tahle stránka se otevře po dalším načtení aplikace." icon="home">
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  {defaultPages.map((item) => (
-                    <button key={item.id} onClick={() => updateUiSettings({ defaultPage: item.id })} style={segmentedButton(uiSettings.defaultPage === item.id)}>
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-              </Section>
-
-              <Section label="Workspace branding" title="Sdílené barvy workspace" icon="sparkles" action={
-                <span style={{ fontSize: 12, fontWeight: 650, color: 'var(--text-3)', background: 'var(--bg-2)', border: '1px solid var(--border-soft)', borderRadius: 999, padding: '3px 9px' }}>V přípravě</span>
-              }>
-                <div style={mutedText}>Logo, ikona a sdílená accent barva workspace pro celý tým — uložení na backend bude součástí dalšího vydání. Osobní barva je tvoje lokální preference a ostatní ji nevidí.</div>
-              </Section>
-            </>
-          )}
+          {activeTab === 'app' && <AppSettings settings={uiSettings} onChange={updateUiSettings} />}
         </div>
       </div>
 
@@ -1246,12 +1122,12 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
             <div style={{ width: 40, height: 4, borderRadius: 2, background: 'var(--border)', margin: '12px auto 8px' }} />
             <div style={{ padding: '12px 16px 16px' }}>
               <p style={{ fontSize: 14, color: 'var(--text)', marginBottom: 16, fontWeight: 600 }}>
-                {pendingAction.type === 'leave' ? 'Opustit workspace?' : `Odebrat ${pendingAction.member?.email || pendingAction.member?.userId?.slice(0, 8) || 'člena'}?`}
+                {pendingAction.type === 'leave' ? 'Opustit prostor?' : `Odebrat ${pendingAction.member?.email || pendingAction.member?.userId?.slice(0, 8) || 'člena'}?`}
               </p>
               <p style={{ fontSize: 13, color: 'var(--text-3)', marginBottom: 20, lineHeight: 1.5 }}>
                 {pendingAction.type === 'leave'
-                  ? 'Tato akce je nevratná. Přijdeš o přístup ke všem datům workspace.'
-                  : 'Člen ztratí přístup k workspace.'}
+                  ? 'Přijdeš o přístup ke všem jeho datům. Nepůjde to vrátit.'
+                  : 'Člen přijde o přístup k prostoru.'}
               </p>
               <button
                 onClick={async () => {

@@ -116,13 +116,13 @@ try {
       await page.keyboard.press("Escape");
       await page.locator(".nt-root .zt-dialog").waitFor({ state: "detached" });
       await page.locator(".tc-buttons button").last().click();
-      await modal.getByText("Uložené pohledy").click();
+      await modal.getByRole("button", { name: "Pohledy", exact: true }).or(modal.getByRole("radio", { name: "Pohledy" })).first().click();
       await modal.getByLabel("Název pohledu").fill("Týmový pohled");
-      await modal.getByRole("button", { name: "Uložit pohled" }).click();
+      await modal.getByRole("button", { name: "Uložit", exact: true }).click();
       await page.reload();
       await page.locator(".tc-entry").first().waitFor();
       await page.locator(".tc-buttons button").last().click();
-      await modal.getByText("Uložené pohledy").click();
+      await modal.getByRole("button", { name: "Pohledy", exact: true }).or(modal.getByRole("radio", { name: "Pohledy" })).first().click();
       await modal.getByRole("button", { name: "Týmový pohled" }).click();
       await page.getByRole("button", { name: "Vybrat", exact: true }).click();
       await page.locator(".tc-row input[type=checkbox]").first().check();

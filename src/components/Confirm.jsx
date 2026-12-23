@@ -3,6 +3,7 @@ import { DesignRoot } from '../design/DesignRoot.jsx'
 import { Dialog } from '../design/Controls.jsx'
 import Button from './ui/Button.jsx'
 import { readFeedbackSettings } from '../feedback/settings.js'
+import { confirmText } from '../feedback/toastQueue.js'
 import '../feedback/feedback.css'
 
 export const ConfirmCtx = createContext(null);
@@ -12,19 +13,18 @@ export const useConfirm = () => useContext(ConfirmCtx);
 // vlastní barvu (akcent, modrou), dostanou hlavní tlačítko.
 const isDanger = (color) => color == null || /^#?(ef4444|dc2626|b91c1c)$/i.test(String(color).trim()) || /danger|red/i.test(String(color));
 
-// Etapa 9: potvrzení v novém stylu (Dialog v DesignRoot). API confirm(zpráva, {confirmLabel, confirmColor, title}) beze změny.
+// Etapa 9: potvrzení v novém stylu (Dialog v DesignRoot). API confirm(zpráva, {confirmLabel, confirmColor, title, danger}); otázka ve zprávě je nadpis okna.
 export function ConfirmProvider({ children }) {
-  const [state, setState] = useState(null); // { msg, title, confirmLabel, danger, resolve }
+  const [state, setState] = useState(null); // { title, description, confirmLabel, danger, resolve }
   const opener = useRef(null);
   const confirm = useCallback((msg, opts = {}) => new Promise((resolve) => {
     if (typeof document !== "undefined") opener.current = document.activeElement;
     setState((current) => {
       if (current) { resolve(false); return current; } // dialog already open — reject duplicate
       return {
-        msg,
-        title: opts.title ?? "Potvrdit akci",
+        ...confirmText(msg, opts.title),
         confirmLabel: opts.confirmLabel ?? "Smazat",
-        danger: isDanger(opts.confirmColor),
+        danger: opts.danger ?? isDanger(opts.confirmColor),
         resolve,
       };
     });
@@ -45,7 +45,7 @@ export function ConfirmProvider({ children }) {
           <Dialog
             open
             title={state.title}
-            description={state.msg}
+            description={state.description}
             onClose={() => handle(false)}
             footer={
               <>

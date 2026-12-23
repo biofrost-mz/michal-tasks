@@ -71,7 +71,7 @@ import { formatDate, formatDateTime, formatDateKey } from '../locale.js'
 import { RECURRENCE_LABELS } from '../services/recurrenceService.js'
 import { projectColor, triggerConfettiBurst, startOfToday, uuid4 } from '../utils.js'
 import { invokeAiFunction } from '../services/aiService.js'
-import { parseAiJsonResult } from '../utils/aiErrors.js'
+import { parseAiJsonResult, aiToast } from '../utils/aiErrors.js'
 import {
   copyFollowupMessage,
   recordConfirmedFollowupSent,
@@ -269,6 +269,8 @@ function TaskDrawerContent() {
     }, 30);
     const onKey = (e) => {
       if (taskDetailPilot && (detailModalRef.current || e.target.closest?.(".zt-dialog,.zt-options,.td-sheet"))) return;
+      // Hledání se otevírá nad detailem: klávesy patří jemu a Esc zavře nejdřív je.
+      if (document.querySelector(".zs-palette")) return;
       if (e.key === "Escape") { e.stopPropagation(); closeRef.current?.(); return; }
       if (e.key === "Tab" && dialog) {
         const els = visible();
@@ -396,17 +398,17 @@ function TaskDrawerContent() {
       });
       if(!mountedRef.current || session!==detailSessionRef.current)return;
       if (error || data?.error) {
-        toast(data?.error || error?.message || "Nepodařilo se zpracovat e-mail pomocí AI.", "error");
+        toast(aiToast(error, data));
         return;
       }
       const parsed = parseAiJsonResult(data?.result);
       if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-        toast("AI vrátilo neplatný formát výstupu.", "error");
+        toast(aiToast("json"));
         return;
       }
       setEmailResult(parsed);
     } catch (err) {
-      if(mountedRef.current && session===detailSessionRef.current)toast(err?.message || "Chyba při analýze e-mailu", "error");
+      if(mountedRef.current && session===detailSessionRef.current)toast(aiToast(err));
     } finally {
       if(mountedRef.current && session===detailSessionRef.current)setEmailLoading(false);
     }
@@ -475,7 +477,7 @@ function TaskDrawerContent() {
     if (Object.keys(patch).length > 0) {
       s(patch);
     }
-    toast("Výsledky z e-mailu použity do úkolu", "success");
+    toast("Úkol doplněn z e-mailu", "success");
     setEmailResult(null);
     setEmailText("");
     setEmailOpen(false);
@@ -525,7 +527,7 @@ function TaskDrawerContent() {
       if (Object.keys(patch).some((field) => current[field] !== task[field])) return null;
       return { ...patch, tagIds: [...currentIds, id] };
     });
-    if (!result?.ok) toast("Změnu štítku se nepodařilo potvrdit.", "error");
+    if (!result?.ok) toast("Štítek se nepodařilo změnit", "error");
   };
   const createTagInSheet = (name, chosenColor) => {
     const trimmed = name.trim();
@@ -543,7 +545,7 @@ function TaskDrawerContent() {
     const newTg = addTag({ name: trimmed, color });
     if (newTg) {
       s({ tagIds: [...(task.tagIds || []), newTg.id] });
-      toast("Tag vytvořen a přiřazen", "success");
+      toast("Štítek vytvořen a přidán", "success");
     }
   };
   const createProjectInSheet = () => {
@@ -586,7 +588,7 @@ function TaskDrawerContent() {
     if (copy?.id) setTaskDetail(copy.id);
   };
   const removeTask = async () => {
-    if (await confirm("Smazat úkol?")) {
+    if (await confirm("Přesunout úkol do koše?", { confirmLabel: "Do koše" })) {
       setTaskDetail(null);
       deleteTask(task.id);
     }
@@ -671,7 +673,7 @@ function TaskDrawerContent() {
           </div>
   </>;
   const assistantSection = <>
-{canEditContent&&<div className="detail-sect td-ai"><AITaskAssist task={task} onTitleChange={setTitle} /></div>}
+{canEditContent&&<div className="detail-sect td-ai"><AITaskAssist task={task} onTitleChange={setTitle} flat={taskDetailPilot} /></div>}
   </>;
   const subtasksSection = <>
 <div className="detail-sect td-subtasks">

@@ -351,7 +351,7 @@ function Editor({ account, storageKey, initial }) {
         store(next);
       }
       discard();
-      toast(demo ? "Testovací profil uložen." : "Profil uložen.", "success");
+      toast(demo ? "Testovací profil uložen" : "Profil uložen", "success");
     } catch {
       warn("name");
     } finally {
@@ -373,7 +373,7 @@ function Editor({ account, storageKey, initial }) {
   return (
     <>
       <form className="pf-layout" onSubmit={save}>
-        <div className="pf-spread pf-heading">
+        <div className="pf-spread pf-heading ws-head">
           <h2>Můj profil</h2>
           <Button
             variant="ghost"

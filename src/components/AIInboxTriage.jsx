@@ -11,7 +11,7 @@ import Button from "./ui/Button.jsx";
 import { formatDateKey } from "../locale.js";
 import { startOfToday } from "../utils.js";
 import { invokeAiTaskAssist } from "../services/aiService.js";
-import { parseAiJsonResult } from "../utils/aiErrors.js";
+import { parseAiJsonResult, aiToast } from "../utils/aiErrors.js";
 import { mapTriage, missingLabel, triageCandidates, triagePayload } from "../cleanup/triage.js";
 import "../cleanup/cleanup.css";
 
@@ -35,15 +35,15 @@ export default function AIInboxTriage({ onClose }) {
       const body = triagePayload(candidates, { projects, tags, todayDate: formatDateKey(startOfToday()) });
       const { data, error } = await invokeAiTaskAssist(body);
       if (error || data?.error) {
-        toast(data?.error || error?.message || "Návrhy AI se nepodařilo načíst.", "error");
+        toast(aiToast(error, data));
         return;
       }
       const mapped = mapTriage(parseAiJsonResult(data?.result), candidates, { projects, tags });
-      if (!mapped) { toast("AI vrátila odpověď v nečekaném formátu.", "error"); return; }
+      if (!mapped) { toast(aiToast("json")); return; }
       setSuggestions(mapped);
       setSelected(new Set(mapped.filter((m) => m.hasChanges).map((m) => m.id)));
     } catch (err) {
-      toast(err?.message || "Návrhy AI se nepodařilo načíst.", "error");
+      toast(aiToast(err));
     } finally {
       busy.current = false;
       setLoading(false);

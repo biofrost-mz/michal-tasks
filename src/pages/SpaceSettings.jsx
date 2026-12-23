@@ -74,8 +74,8 @@ function Content({ app, endpoint, leave, membersPage }) {
   return (
     <>
       <div className="sp-layout">
-        <div className="sp-between">
-          <h2>Pracovní prostor</h2>
+        <div className="sp-between ws-head">
+          <h2>Prostor</h2>
           <small className="sp-role">{roles[role]}</small>
         </div>
         <div className="sp-hero">

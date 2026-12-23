@@ -47,7 +47,7 @@ function LegacyTagsPage() {
     if (!name) return;
     addTag({ name, color: newColor });
     setNewName("");
-    toast("Tag vytvořen", "success");
+    toast("Štítek vytvořen", "success");
   };
 
   const startEdit = (tag) => {
@@ -61,13 +61,13 @@ function LegacyTagsPage() {
     if (!name) return;
     updateTag(tag.id, { name, color: editColor });
     setEditingId(null);
-    toast("Tag upraven", "success");
+    toast("Štítek upraven", "success");
   };
 
   const remove = async (tag) => {
-    if (!(await confirm(`Smazat tag "${tag.name}"?`))) return;
+    if (!(await confirm(`Smazat štítek „${tag.name}“?`))) return;
     deleteTag(tag.id);
-    toast("Tag smazán", "success");
+    toast("Štítek smazán", "success");
   };
 
   return (

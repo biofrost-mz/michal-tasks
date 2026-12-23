@@ -356,11 +356,11 @@ function Editor({
   async function save(e) {
     e.preventDefault();
     if (!invalid && !editing && (await submit()))
-      toast("Vzhled je uložený v tomto prohlížeči.", "success");
+      toast("Vzhled uložen", "success");
   }
   return (
     <div className="ap-layout">
-      <div className="ap-row ap-heading">
+      <div className="ap-row ap-heading ws-head">
         <h2>Vzhled</h2>
         <Button
           variant="ghost"
@@ -544,11 +544,9 @@ function Editor({
                   value={value.material}
                   onChange={field("material")}
                 />
-                {value.material !== "plain" && (
+                {value.material !== "plain" && value.reducedTransparency && (
                   <small>
-                    {value.reducedTransparency
-                      ? "Průhlednost je vypnutá, lišta zůstane plná."
-                      : "Když máš průhlednost omezenou v systému, lišta zůstane plná."}
+                    Průhlednost je vypnutá, lišta zůstane plná.
                   </small>
                 )}
                 {!editing && (

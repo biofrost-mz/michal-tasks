@@ -113,7 +113,7 @@ try {
       await snap("form");
       if (width === 1440) {
         await page.getByLabel("Název projektu").fill("Moje zakázka");
-        await page.getByRole("button", { name: "Kniha", exact: true }).click();
+        await page.getByRole("button", { name: "Kniha", exact: true }).first().click();
         await page
           .getByRole("button", { name: "Vytvořit projekt", exact: true })
           .click();
@@ -143,8 +143,9 @@ try {
     await root.locator(".pj-panel").waitFor();
     await snap("tasks");
     if (width === 1440) {
-      await root.locator(".pj-add .pj-date").click();
-      assert.equal(await page.evaluate(() => window.datePickerCalls), 1);
+      await root.locator(".pj-add .pj-date-btn").click();
+      await root.getByRole("dialog", { name: "Vybrat termín" }).waitFor();
+      await page.keyboard.press("Escape");
       const taskRow = root.locator('[data-id="ex01"]');
       await taskRow.getByRole("button", { name: "Štítky · Publikovat web" }).click();
       const sheet = page.getByRole("dialog", { name: "Štítky", exact: true });
@@ -157,7 +158,7 @@ try {
       const due = page.getByRole("dialog", { name: "Termín závazku", exact: true });
       await due.waitFor();
       await due.getByLabel("Vybrat datum").click();
-      assert.equal(await page.evaluate(() => window.datePickerCalls), 2);
+      assert.equal(await page.evaluate(() => window.datePickerCalls), 1);
       await due.getByRole("button", { name: "Zavřít", exact: true }).click();
       await page.getByRole("button", { name: "Zavřít detail úkolu" }).click();
     }

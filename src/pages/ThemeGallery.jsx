@@ -14,6 +14,7 @@ import { Button, Input, Panel } from "../components/ui/index.js";
 import { Dialog, Field } from "../design/Controls.jsx";
 import {
   themes,
+  themeNames,
   preset,
   matchesTheme,
   visualSettings,
@@ -303,7 +304,7 @@ export default function ThemeGallery({
         <>
           <div className="ap-row">
             <strong>Motivy</strong>
-            <small>{own?.name ?? active ?? "Vlastní kombinace"}</small>
+            <small>{own?.name ?? themeNames[active] ?? "Vlastní kombinace"}</small>
           </div>
           <div className="ap-themes">
             {Object.keys(themes).map((name) => (
@@ -322,7 +323,7 @@ export default function ThemeGallery({
                     <Check />
                   </i>
                 </span>
-                {name}
+                {themeNames[name]}
               </button>
             ))}
             <button

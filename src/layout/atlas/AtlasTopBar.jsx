@@ -70,7 +70,7 @@ export default function AtlasTopBar() {
       <div className="tb-center" style={{ display: "flex", justifyContent: "center", flex: 1 }}>
         <div className="tb-search" onClick={() => setCmdOpen(true)}>
           <Icon name="search" size={13} color="currentColor" strokeWidth={1.8} />
-          <span>Hledat napříč workspace…</span>
+          <span>Hledat ve všech prostorech…</span>
           <kbd>⌘K</kbd>
         </div>
       </div>
