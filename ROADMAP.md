@@ -303,7 +303,8 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - **Synchronizace nastavení:** `src/sync/` slučuje místní nastavení s tabulkou `user_preferences` po položkách proti poslednímu společnému stavu. Obrazovky dál čtou ze zařízení, takže start ani práce bez signálu nezpomalí. V zařízení zůstává rozvržení (seznam, karty, tabulka), historie verzí poznámek, naposledy otevřené a běžící časovač.
 - **Připomínky:** `task-reminders` a `push-notify` doženou zmeškané až 12 hodin zpět.
 - **Denní souhrn:** `daily-reminders` a `push-notify` s parametrem `hourly=1` respektují zvolenou hodinu a pošlou souhrn nejvýš jednou denně. Bez parametru se chovají jako dřív.
-- **Před vydáním:** migrace `20261223120000_user_preferences.sql`, nasazení tří funkcí a hodinový plánovač. Bez migrace se synchronizace sama vypne a volba času se neukáže.
+- **Měsíční opakování:** sloupec `tasks.recurrence_day` drží původní den, jen když ho kratší měsíc zkrátil. Ručně změněný termín má přednost. Bez sloupce se úkol uloží, jen si den nepamatuje.
+- **Před vydáním:** migrace `20261223120000_user_preferences.sql` a `20261223130000_task_recurrence_day.sql`, nasazení tří funkcí a hodinový plánovač. Bez migrace se synchronizace sama vypne a volba času se neukáže.
 
 ### Verze 2.20.0 · Úklid starých obrazovek
 

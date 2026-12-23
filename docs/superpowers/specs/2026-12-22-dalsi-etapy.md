@@ -25,12 +25,12 @@ Smazat staré obrazovky za přepínači, po jedné, s kontrolou dané obrazovky.
 - **Neodesílá se:** rozvržení obrazovek (tabulka z počítače se na telefon nevejde), historie verzí poznámek, naposledy otevřené, běžící časovač a rozpracovaná relace.
 - **Bez migrace** se synchronizace sama vypne, aplikace funguje jako dosud.
 - **Připomínky:** e-mail i push doženou zmeškané až 12 hodin zpět.
+- **Měsíční opakování z 31.** si původní den pamatuje (nepovinný sloupec `tasks.recurrence_day`).
 - **Souhrn:** funkce volaná s `?hourly=1` pošle souhrn v hodinu zvolenou uživatelem, nejvýš jednou denně. Bez parametru se chová jako dosud.
 
-**Pořadí nasazení (každý krok vyžaduje souhlas):** 1. záloha databáze, 2. migrace `20261223120000_user_preferences.sql`, 3. funkce `task-reminders`, `daily-reminders` a `push-notify`, 4. plánovač souhrnu (e-mail i push) na každou celou hodinu s `hourly=1`, 5. frontend. Návrat: předchozí nasazení frontendu a funkcí, tabulka může zůstat.
+**Pořadí nasazení (každý krok vyžaduje souhlas):** 1. záloha databáze, 2. migrace `20261223120000_user_preferences.sql` a `20261223130000_task_recurrence_day.sql`, 3. funkce `task-reminders`, `daily-reminders` a `push-notify`, 4. plánovač souhrnu (e-mail i push) na každou celou hodinu s `hourly=1`, 5. frontend. Návrat: předchozí nasazení frontendu a funkcí, tabulka může zůstat.
 
 ## Později
 
-- **3.1.0:** měsíční opakování z 31., které si původní den pamatuje (nový sloupec).
-- **3.2.0:** popis databáze v repozitáři a vyzkoušená obnova ze zálohy.
+- **3.1.0:** popis databáze v repozitáři a vyzkoušená obnova ze zálohy.
 - Ověření na skutečném iPhonu: klávesnice, gesta, push.

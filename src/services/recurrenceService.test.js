@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getNextRecurrenceDueDate, shouldCreateRecurringTask } from "./recurrenceService.js";
+import { getNextRecurrenceDueDate, nextOccurrence, shouldCreateRecurringTask } from "./recurrenceService.js";
 
 describe("getNextRecurrenceDueDate", () => {
   it("spočítá další den pro denní opakování", () => {
@@ -47,6 +47,37 @@ describe("getNextRecurrenceDueDate", () => {
 
   it("ignoruje neznámé opakování", () => {
     expect(getNextRecurrenceDueDate("yearly", "2026-07-02")).toBeNull();
+  });
+});
+
+describe("nextOccurrence", () => {
+  const chain = (start, count, recurrence = "monthly") => {
+    let now = { dueDate: start, recurrenceDay: null };
+    return Array.from({ length: count }, () => (now = nextOccurrence({ recurrence, ...now })).dueDate);
+  };
+
+  it("měsíční z 31. se po krátkém měsíci vrátí na 31.", () => {
+    expect(chain("2027-01-31", 4)).toEqual(["2027-02-28", "2027-03-31", "2027-04-30", "2027-05-31"]);
+    expect(chain("2027-01-30", 2)).toEqual(["2027-02-28", "2027-03-30"]);
+  });
+
+  it("den si pamatuje, jen když ho měsíc zkrátil", () => {
+    expect(nextOccurrence({ recurrence: "monthly", dueDate: "2027-01-31" })).toEqual({ dueDate: "2027-02-28", recurrenceDay: 31 });
+    expect(nextOccurrence({ recurrence: "monthly", dueDate: "2027-02-28", recurrenceDay: 31 })).toEqual({ dueDate: "2027-03-31", recurrenceDay: null });
+    expect(nextOccurrence({ recurrence: "monthly", dueDate: "2027-02-28" })).toEqual({ dueDate: "2027-03-28", recurrenceDay: null });
+  });
+
+  it("ručně změněný termín má přednost před zapamatovaným dnem", () => {
+    expect(nextOccurrence({ recurrence: "monthly", dueDate: "2027-02-15", recurrenceDay: 31 }).dueDate).toBe("2027-03-15");
+  });
+
+  it("dohání zmeškané měsíce i se zapamatovaným dnem", () => {
+    expect(nextOccurrence({ recurrence: "monthly", dueDate: "2027-02-28", recurrenceDay: 31 }, "2027-04-10")).toEqual({ dueDate: "2027-04-30", recurrenceDay: 31 });
+  });
+
+  it("ostatní opakování den neukládají", () => {
+    expect(nextOccurrence({ recurrence: "weekly", dueDate: "2027-01-31", recurrenceDay: 31 })).toEqual({ dueDate: "2027-02-07", recurrenceDay: null });
+    expect(nextOccurrence({ recurrence: "yearly", dueDate: "2027-01-31" })).toBeNull();
   });
 });
 
