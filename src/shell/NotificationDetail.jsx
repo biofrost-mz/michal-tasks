@@ -1,9 +1,12 @@
 import React, { useState } from "react";
 import {
-  AlarmClock, ArrowRight, CalendarArrowUp, CalendarClock, Check,
-  CheckCircle2, Circle, Ellipsis, Play, SkipForward, UserPlus, X, Zap,
+  AlarmClock, ArrowLeft, ArrowRight, CalendarArrowUp, CalendarClock, CalendarDays, Check,
+  CheckCircle2, Circle, CircleDot, Ellipsis, Flag, ListChecks, Play, SkipForward, Timer, UserPlus, UserRound, X, Zap,
 } from "lucide-react";
 import { useApp } from "../context/AppContext.jsx";
+import { PRIORITIES, STATUSES } from "../constants.js";
+import { ProjectGlyph } from "../components/pickers/pickers.jsx";
+import { formatEstimate } from "../utils/taskDetailFields.js";
 import { dateKey, relativeLabel, snoozeUntil, SNOOZE_OPTIONS } from "../navigation/notifications.js";
 
 const TONE = { remind: "gold", due: "red", assigned: "green", quick: "purple" };
@@ -22,18 +25,36 @@ function formatDueShort(dueDate, now) {
   return `${d}. ${m}.`;
 }
 
+const dayMonth = (now, days) => {
+  const d = new Date(now);
+  d.setDate(d.getDate() + days);
+  return `${d.getDate()}. ${d.getMonth() + 1}.`;
+};
+const timeOf = (at) => new Date(at).toLocaleTimeString("cs-CZ", { hour: "numeric", minute: "2-digit" });
+
+/** Dny do nejbližšího pondělí (v pondělí až to příští). */
+const daysToMonday = (now) => (8 - new Date(now).getDay()) % 7 || 7;
+
+function Fact({ icon, label, children, late = false }) {
+  return (
+    <div>
+      <dt>{icon}{label}</dt>
+      <dd className={late ? "is-late" : ""}>{children}</dd>
+    </div>
+  );
+}
+
 export default function NotificationDetail({
   n,
   related = [],
   wsName,
-  wsColor,
   now,
   walk,
   onClose,
   onUpdate,
   onOpenTarget,
 }) {
-  const { tasks, projects, members, updateTask } = useApp();
+  const { tasks, projects, workspaceMembers, canEditContent, isMobile, updateTask } = useApp();
   const [menu, setMenu] = useState(null);
 
   if (!n) return null;
@@ -41,11 +62,14 @@ export default function NotificationDetail({
   const task = n.taskId ? tasks.find((t) => t.id === n.taskId) : null;
   const project = task?.projectId ? projects.find((p) => p.id === task.projectId) : null;
   const assignee = task?.assigneeUserId
-    ? members?.find((m) => m.userId === task.assigneeUserId || m.id === task.assigneeUserId)
+    ? workspaceMembers?.find((m) => m.userId === task.assigneeUserId)
     : null;
+  const status = task ? STATUSES[task.status] : null;
+  const priority = task ? PRIORITIES[task.priority] : null;
   const subtasks = Array.isArray(task?.subtasks) ? task.subtasks : [];
   const subDoneCount = subtasks.filter((s) => s.done).length;
   const tone = n.severity === "high" ? "red" : (TONE[n.kind] || "gold");
+  const KindIcon = ICON[n.kind] || CalendarClock;
   const isOverdue = task?.dueDate && String(task.dueDate).slice(0, 10) < dateKey(now) && task.status !== "done";
 
   const advanceOrClose = () => {
@@ -74,7 +98,9 @@ export default function NotificationDetail({
 
   const handleReschedule = (days) => {
     if (!task) return;
-    const targetDate = dateKey(now + days * 86400000);
+    const target = new Date(now);
+    target.setDate(target.getDate() + days);
+    const targetDate = dateKey(target);
     updateTask?.(task.id, { dueDate: targetDate });
     onUpdate([n.id], { resolved: true, read: true });
     setMenu(null);
@@ -103,7 +129,6 @@ export default function NotificationDetail({
             <button
               type="button"
               className="zn-peek-link"
-              style={{ padding: "4px 6px", fontSize: 12 }}
               onClick={walk.next}
             >
               <SkipForward size={14} /> Přeskočit
@@ -113,13 +138,9 @@ export default function NotificationDetail({
 
         <div className="zn-detail-head">
           <button type="button" className="zn-icon-btn" aria-label="Zavřít detail" onClick={onClose}>
-            <X size={19} />
+            {isMobile ? <ArrowLeft size={20} /> : <X size={19} />}
           </button>
-          <span className={`zn-pill tone-${tone}`}>{n.reason}</span>
-          <span className="zn-detail-head-meta">
-            <span className="zn-space-dot" style={{ background: wsColor }} />
-            <span>{wsName} · {relativeLabel(n.at, now)}</span>
-          </span>
+          <b className="zn-detail-head-title">Upozornění</b>
           <div className="zn-menu-anchor">
             <button
               type="button"
@@ -150,152 +171,86 @@ export default function NotificationDetail({
           </div>
         </div>
 
-        <h2 className="zn-detail-title">{n.title}</h2>
-
-        <div className="zn-detail-callout">
-          {n.kind === "quick" && (
-            <>
-              <div>{n.title}.</div>
-              {n.meta && <div style={{ color: "var(--zn-muted)", marginTop: 4 }}>{n.meta}.</div>}
-            </>
-          )}
-          {n.kind !== "quick" && (
-            <div>
-              {n.reason}
-              {task?.dueDate ? ` · Termín: ${formatDueShort(task.dueDate, now)}` : ""}
-              {project ? ` · Projekt ${project.name}` : ""}
-            </div>
-          )}
+        <div className="zn-detail-intro">
+          <span className={`zn-icon tone-${tone}`} aria-hidden="true"><KindIcon size={22} /></span>
+          <div>
+            <span className={`zn-detail-reason tone-${tone}`}>{n.reason}</span>
+            <h2 className="zn-detail-title">{n.title}</h2>
+            {!task && n.meta ? <p>{n.meta}</p> : null}
+          </div>
         </div>
 
         <div className="zn-detail-actions">
-          <button type="button" className="zn-btn-primary" onClick={handleDone}>
-            <CheckCircle2 size={17} />
-            {task ? "Hotovo" : "Roztřídit / Hotovo"}
-          </button>
-
-          {task && (
-            <div className="zn-menu-anchor" style={{ flex: "1 1 auto", display: "flex" }}>
-              <button
-                type="button"
-                className="zn-btn-ghost"
-                onClick={() => setMenu(menu === "resched" ? null : "resched")}
-              >
-                <CalendarArrowUp size={16} />
-                Posunout termín
-              </button>
-              {menu === "resched" && (
-                <div className="zn-menu-pop" role="menu">
-                  <button type="button" className="zn-menu-item" onClick={() => handleReschedule(0)}>
-                    Dnes
-                  </button>
-                  <button type="button" className="zn-menu-item" onClick={() => handleReschedule(1)}>
-                    Zítra
-                  </button>
-                  <button type="button" className="zn-menu-item" onClick={() => handleReschedule(7)}>
-                    Za týden
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-
-          <div className="zn-menu-anchor">
-            <button
-              type="button"
-              className="zn-btn-sq"
-              title="Odložit"
-              aria-label="Odložit"
-              onClick={() => setMenu(menu === "snooze" ? null : "snooze")}
-            >
-              <AlarmClock size={18} />
+          {!task ? (
+            <button type="button" className="zn-btn-primary" onClick={() => onOpenTarget(n)}>
+              <Zap size={18} aria-hidden="true" /> Roztřídit
             </button>
-            {menu === "snooze" && (
-              <div className="zn-menu-pop" role="menu">
-                {SNOOZE_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    className="zn-menu-item"
-                    onClick={() => handleSnooze(opt.id)}
-                  >
-                    <span>{opt.label}</span>
-                    {opt.when && <small>{opt.when}</small>}
+          ) : canEditContent ? (
+            <button type="button" className="zn-btn-primary" onClick={handleDone}>
+              <CheckCircle2 size={18} aria-hidden="true" /> Dokončit úkol
+            </button>
+          ) : null}
+          <div className="zn-detail-more">
+            {task && canEditContent && (
+              <button type="button" className="zn-btn-tile" aria-expanded={menu === "resched"} onClick={() => setMenu(menu === "resched" ? null : "resched")}>
+                <CalendarArrowUp size={20} aria-hidden="true" /> Posunout
+              </button>
+            )}
+            <button type="button" className="zn-btn-tile" aria-expanded={menu === "snooze"} onClick={() => setMenu(menu === "snooze" ? null : "snooze")}>
+              <AlarmClock size={20} aria-hidden="true" /> Odložit
+            </button>
+            <button type="button" className="zn-btn-tile" title="Skrýt z upozornění, úkol zůstane otevřený" onClick={handleResolve}>
+              <Check size={20} aria-hidden="true" /> Vyřízeno
+            </button>
+          </div>
+          {(menu === "resched" || menu === "snooze") && (
+            <div className="zn-choices" role="group" aria-label={menu === "resched" ? "Nový termín" : "Připomenout znovu"}>
+              {menu === "resched"
+                ? [["Dnes", 0], ["Zítra", 1], ["V pondělí", daysToMonday(now)], ["Za týden", 7]].map(([label, days]) => (
+                  <button key={label} type="button" onClick={() => handleReschedule(days)}>
+                    <span>{label}</span><small>{dayMonth(now, days)}</small>
+                  </button>
+                ))
+                : SNOOZE_OPTIONS.map((opt) => (
+                  <button key={opt.id} type="button" onClick={() => handleSnooze(opt.id)}>
+                    <span>{opt.label}</span><small>{timeOf(snoozeUntil(opt.id, now))}</small>
                   </button>
                 ))}
-              </div>
-            )}
-          </div>
-
-          <button
-            type="button"
-            className="zn-btn-sq"
-            title="Vyřízeno (skrýt z upozornění)"
-            aria-label="Vyřízeno"
-            onClick={handleResolve}
-          >
-            <Check size={18} />
-          </button>
+            </div>
+          )}
         </div>
 
         {task && (
           <div className="zn-task-card">
-            <div className="zn-task-card-head">
-              {task.status === "done"
-                ? <CheckCircle2 size={18} style={{ color: "var(--zn-accent)" }} aria-hidden="true" />
-                : <Circle size={18} style={{ color: isOverdue ? "var(--zn-red)" : "var(--zn-muted)" }} aria-hidden="true" />}
-              <b>{task.status === "done" ? "Dokončeno" : isOverdue ? "Po termínu" : "Otevřený úkol"}</b>
-              <button
-                type="button"
-                className="zn-open-task"
-                onClick={() => onOpenTarget(n)}
-              >
-                Otevřít úkol <ArrowRight size={15} />
-              </button>
-            </div>
-
             <dl className="zn-facts">
-              <div>
-                <dt>Termín</dt>
-                <dd className={isOverdue ? "is-late" : ""}>{formatDueShort(task.dueDate, now)}</dd>
-              </div>
-              <div>
-                <dt>Odhad</dt>
-                <dd>{task.estimate || "—"}</dd>
-              </div>
-              <div>
-                <dt>Řeší</dt>
-                <dd>{assignee?.name || assignee?.displayName || assignee?.email || "Já"}</dd>
-              </div>
-              <div>
-                <dt>Projekt</dt>
-                <dd>{project?.name || "Bez projektu"}</dd>
-              </div>
+              <Fact icon={<CalendarDays size={18} aria-hidden="true" />} label="Termín" late={isOverdue}>{formatDueShort(task.dueDate, now)}</Fact>
+              <Fact icon={<ProjectGlyph project={project} size={18} />} label="Projekt">{project?.name || "Bez projektu"}</Fact>
+              {status && <Fact icon={<CircleDot size={18} style={{ color: status.color }} aria-hidden="true" />} label="Stav">{status.label}</Fact>}
+              {priority && <Fact icon={<Flag size={18} style={{ color: priority.color }} aria-hidden="true" />} label="Priorita">{priority.label}</Fact>}
+              {task.estimateMinutes ? <Fact icon={<Timer size={18} aria-hidden="true" />} label="Odhad">{formatEstimate(task.estimateMinutes)}</Fact> : null}
+              {assignee && workspaceMembers.length > 1 ? <Fact icon={<UserRound size={18} aria-hidden="true" />} label="Řeší">{assignee.displayName || assignee.email || "Člen prostoru"}</Fact> : null}
             </dl>
 
             {subtasks.length > 0 && (
-              <>
+              <div className="zn-subtasks">
                 <div className="zn-subhead">
-                  <b>Podúkoly</b>
+                  <ListChecks size={18} aria-hidden="true" /> Podúkoly
                   <span>{subDoneCount} / {subtasks.length}</span>
                 </div>
-                <div className="zn-sublist">
-                  {subtasks.map((s) => (
-                    <button
-                      key={s.id}
-                      type="button"
-                      className={`zn-subitem ${s.done ? "is-done" : ""}`}
-                      onClick={() => toggleSubtask(s.id)}
-                    >
-                      {s.done
-                        ? <CheckCircle2 size={17} style={{ color: "var(--zn-accent)", flex: "0 0 auto" }} />
-                        : <Circle size={17} style={{ color: "var(--zn-muted)", flex: "0 0 auto" }} />}
-                      <span>{s.title || s.text}</span>
-                    </button>
-                  ))}
-                </div>
-              </>
+                {subtasks.map((s) => (
+                  <button key={s.id} type="button" className={`zn-subitem ${s.done ? "is-done" : ""}`} aria-pressed={Boolean(s.done)}
+                    disabled={!canEditContent} onClick={() => toggleSubtask(s.id)}>
+                    {s.done
+                      ? <CheckCircle2 size={18} style={{ color: "var(--zn-accent)", flex: "0 0 auto" }} aria-hidden="true" />
+                      : <Circle size={18} style={{ color: "var(--zn-muted)", flex: "0 0 auto" }} aria-hidden="true" />}
+                    <span>{s.title || s.text}</span>
+                  </button>
+                ))}
+              </div>
             )}
+            <button type="button" className="zn-open-task" onClick={() => onOpenTarget(n)}>
+              Otevřít úkol <ArrowRight size={18} aria-hidden="true" />
+            </button>
           </div>
         )}
 
@@ -307,7 +262,7 @@ export default function NotificationDetail({
               const rTone = r.severity === "high" ? "red" : (TONE[r.kind] || "blue");
               return (
                 <div key={r.id} className="zn-context-row">
-                  <span className={`zn-icon tone-${rTone}`} style={{ width: 30, height: 30, borderRadius: 10 }}>
+                  <span className={`zn-icon tone-${rTone}`}>
                     <Icon size={15} />
                   </span>
                   <div style={{ flex: 1, minWidth: 0 }}>

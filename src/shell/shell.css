@@ -301,7 +301,7 @@
 }
 .zs-menu-item:hover { background: var(--zt-quiet, var(--input)); }
 .zs-menu-item.danger { color: var(--zt-danger, #d92d20); }
-:root[data-theme="dark"] .zs-menu-item.danger { color: var(--zt-danger, #ff91a1); }
+:root[data-theme="dark"] :is(.zs-menu-item, .zs-more-row).danger { color: var(--zt-danger, #ff91a1); }
 .zs-user-head { display: grid; gap: 2px; padding: 8px 10px 10px; border-bottom: 1px solid var(--zt-line, var(--border)); margin-bottom: 6px; }
 .zs-user-head small { color: var(--zt-muted, var(--text-3)); overflow: hidden; text-overflow: ellipsis; }
 @keyframes zs-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
@@ -420,15 +420,6 @@
   animation: zs-up var(--zt-enter, 220ms) ease;
 }
 .zs-sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; font-size: var(--zf-5); }
-.zs-sheet-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
-.zs-sheet-grid button {
-  display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 12px; border-radius: var(--zr-2);
-  border: 1px solid var(--zt-line, var(--border)); background: var(--zt-canvas, var(--bg)); color: inherit; font: inherit; font-weight: 650; cursor: pointer;
-}
-.zs-sheet-grid button small { margin-left: auto; color: var(--zt-muted, var(--text-3)); }
-.zs-sheet-grid button[aria-current="page"] { color: var(--zt-action, var(--accent)); border-color: color-mix(in srgb, var(--zt-action, var(--accent)) 40%, transparent); }
-.zs-sheet-section { margin: 18px 4px 6px; font-size: var(--zf-2); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--zt-muted, var(--text-3)); }
-.zs-sheet-actions { display: grid; gap: 2px; margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--zt-line, var(--border)); }
 @keyframes zs-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 
 @media (prefers-reduced-motion: reduce) {
@@ -442,12 +433,44 @@
   .zs-search-pill span { display: none; }
   .zs-search-pill { flex: 0 0 auto; width: 40px; padding: 0; justify-content: center; margin: 0 0 0 auto; }
 }
-/* Hledání v nabídce Více zůstává celé i na úzkém displeji. */
-.zs-sheet .zs-search-pill.wide { flex: none; width: 100%; padding: 0 14px; justify-content: flex-start; margin: 0 0 14px; }
-.zs-sheet .zs-search-pill.wide span { display: block; }
-.zs-sheet-grid button { justify-content: flex-start; text-align: left; line-height: 1.2; }
-.zs-sheet-grid button span { min-width: 0; }
-.zs-sheet-grid button svg { flex: none; }
+/* Více: posouvá se jen obsah; končí nad spodní lištou, takže pod ní nic neprosvítá. */
+.zs-more { display: flex; flex-direction: column; overflow: hidden; padding-bottom: var(--bottom-nav-height, 64px); }
+.zs-more .zs-sheet-head { flex: none; margin-bottom: 8px; }
+.zs-more-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -16px; padding: 0 16px 16px; }
+.zs-more-body h3 { margin: 18px 4px 8px; font-size: var(--zf-2); font-weight: 700; color: var(--zt-muted, var(--text-3)); }
+.zs-more-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.zs-more-tiles button {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 80px; padding: 8px 4px;
+  border: 1px solid var(--zt-line, var(--border)); border-radius: var(--zr-3); background: var(--zt-canvas, var(--bg)); color: inherit;
+  font: inherit; font-size: var(--zf-2); font-weight: 650; line-height: 1.2; text-align: center; cursor: pointer;
+}
+.zs-more-tiles small {
+  position: absolute; top: 8px; left: calc(50% + 10px); min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: var(--zr-full);
+  display: grid; place-items: center; background: var(--zt-action, var(--accent)); color: var(--zt-on-action, #fff); font-size: var(--zf-1); font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.zs-more-tiles button[aria-current="page"], .zs-more-row[aria-current="page"] { color: var(--zt-action, var(--accent)); }
+.zs-more-tiles button[aria-current="page"] {
+  border-color: color-mix(in srgb, var(--zt-action, var(--accent)) 40%, transparent);
+  background: color-mix(in srgb, var(--zt-action, var(--accent)) 9%, var(--zt-canvas, var(--bg)));
+}
+.zs-more-group { border: 1px solid var(--zt-line, var(--border)); border-radius: var(--zr-3); background: var(--zt-canvas, var(--bg)); overflow: hidden; }
+.zs-more-row {
+  display: grid; grid-template-columns: 26px minmax(0, 1fr) auto auto; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 14px;
+  border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer;
+}
+.zs-more-row + .zs-more-row { border-top: 1px solid var(--zt-line, var(--border)); }
+.zs-more-row:disabled { cursor: default; }
+.zs-more-icon { display: grid; place-items: center; }
+.zs-more-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zs-more-row small { font-size: var(--zf-2); font-weight: 500; color: var(--zt-muted, var(--text-3)); }
+.zs-more-row > svg { grid-column: 4; color: var(--zt-muted, var(--text-3)); }
+.zs-more-row > svg.is-open { transform: rotate(180deg); }
+.zs-more-row.danger { color: var(--zt-danger, #d92d20); }
+.zs-more-switch { grid-column: 4; position: relative; width: 44px; height: 26px; border-radius: var(--zr-full); background: var(--zt-line-strong, var(--border)); color: var(--zt-action, var(--accent)); }
+.zs-more-switch::before { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
+.zs-more-switch svg { position: absolute; top: 6.5px; right: 6.5px; z-index: 1; color: #17211d; }
+.zs-more-row[aria-checked="true"] .zs-more-switch { background: var(--zt-action, var(--accent)); }
+.zs-more-row[aria-checked="true"] .zs-more-switch::before { left: 21px; }
 
 /* Hledání a příkazy (⌘K) — Varianta 1: Deep Frosted Glass */
 .zs-palette-backdrop {

@@ -34,6 +34,8 @@ jobs:
             screenshots: scratch/csp
           - suite: prilohy
             screenshots: scratch/prilohy
+          - suite: upozorneni
+            screenshots: scratch/upozorneni
           - suite: tasks
             screenshots: scratch/etapa5-tasks
           - suite: quick

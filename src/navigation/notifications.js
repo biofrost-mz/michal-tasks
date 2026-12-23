@@ -38,7 +38,7 @@ export function deriveNotifications({ tasks = [], quickTodos = [], projects = []
       if (Number.isFinite(at) && at <= now) {
         out.push({
           id: `remind:${t.id}:${t.remindAt}`, kind: "remind", group: "due", severity: "high",
-          title: t.title || "Úkol bez názvu", reason: "Připomínka", meta: project, at, taskId: t.id,
+          title: t.title || "Úkol bez názvu", reason: "Připomínka", meta: project, at, taskId: t.id, projectId: t.projectId || null,
         });
       }
     }
@@ -52,14 +52,14 @@ export function deriveNotifications({ tasks = [], quickTodos = [], projects = []
       if (reason) {
         out.push({
           id: `due:${t.id}:${key}`, kind: "due", group: "due", severity,
-          title: t.title || "Úkol bez názvu", reason, meta: project, at: keyToTime(key), taskId: t.id, dueKey: key,
+          title: t.title || "Úkol bez názvu", reason, meta: project, at: keyToTime(key), taskId: t.id, projectId: t.projectId || null, dueKey: key,
         });
       }
     }
     if (userId && t.assigneeUserId === userId && t.createdBy && t.createdBy !== userId) {
       out.push({
         id: `assigned:${t.id}:${userId}`, kind: "assigned", group: "assigned", severity: "normal",
-        title: t.title || "Úkol bez názvu", reason: "Přiřazeno tobě", meta: project, at: t.updatedAt || t.createdAt || now, taskId: t.id,
+        title: t.title || "Úkol bez názvu", reason: "Přiřazeno tobě", meta: project, at: t.updatedAt || t.createdAt || now, taskId: t.id, projectId: t.projectId || null,
       });
     }
   }

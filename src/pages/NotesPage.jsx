@@ -14,7 +14,7 @@ import { clearNoteDraft, listNoteDrafts, loadNoteDraft, saveNoteDraft } from '..
 import { isNoteUnlinked } from '../services/noteRelationsService.js'
 import { DesignRoot } from '../design/DesignRoot.jsx'
 import { Dialog } from '../design/Controls.jsx';
-import { ArrowLeft, CalendarClock, Link2, Palette, History, Sparkles, Maximize2, Minimize2, MoreHorizontal, Folder, Tag, ChevronDown } from 'lucide-react'
+import { ArrowLeft, CalendarClock, Link2, Palette, History, Sparkles, Maximize2, Minimize2, MoreHorizontal, Tag } from 'lucide-react'
 import NotesLibrary from './notes/NotesLibrary.jsx'
 import TemplateDialog from './notes/TemplateDialog.jsx'
 import ConflictDialog from './notes/ConflictDialog.jsx'
@@ -22,6 +22,7 @@ import { startFromDraft } from './notes/draftBase.js'
 import { initEditorContent, mdToHtml, nextVersions } from '../components/notes/noteContent.js'
 import { downloadNote } from '../components/notes/noteDownload.js'
 import NoteSide from './notes/NoteSide.jsx'
+import { ProjectGlyph } from '../components/pickers/pickers.jsx'
 import NoteDialogs from './notes/NoteDialogs.jsx'
 import { Cover, NoteMark, noteCover } from './notes/Cover.jsx'
 import { notesKey, readNotePrefs, relatedNotes, cleanTemplateHtml, noteWordCount, noteShortDate, wordsLabel, checklistItems, toggleChecklistItem } from './notes/model.js';
@@ -1933,6 +1934,7 @@ function NotesWorkspace() {
     if(action==="source")noteEditorRef.current?.openSource();
     if(action==="delete")handleDelete(n.id);
   };
+  const noteProject=projects.find(p=>p.id===selNote?.primaryProjectId);
   const related=relatedNotes(selNote,notes,prefs.links[selId]||[]);
   const noteTools=()=>selNote&&(
     <>
@@ -1941,15 +1943,14 @@ function NotesWorkspace() {
           <i style={{background:(NOTE_STATUSES[selNote.status]||NOTE_STATUSES.draft).color}}/>
           {(NOTE_STATUSES[selNote.status]||NOTE_STATUSES.draft).label}
         </button>
-        <button type="button" className="nl-meta-pill" onClick={()=>setNoteDialog("properties")}><Folder size={14}/>{projects.find(p=>p.id===selNote.primaryProjectId)?.name || "Bez projektu"}<ChevronDown size={12}/></button>
-        {(selNote.tags||[]).slice(0,3).map(t=>(
-          <button type="button" key={t} className="nl-meta-tag" style={{"--note-tag":getTagColor(t,globalTags)||"var(--zt-muted)"}} onClick={()=>setNoteDialog("properties")}><Tag size={12}/>{t}</button>
+        <button type="button" className="nl-meta-pill" onClick={()=>setNoteDialog("properties")}><ProjectGlyph project={noteProject} size={16}/><span>{noteProject?.name || "Bez projektu"}</span></button>
+        {(selNote.tags||[]).slice(0,1).map(t=>(
+          <button type="button" key={t} className="nl-meta-tag" style={{"--note-tag":getTagColor(t,globalTags)||"var(--zt-muted)"}} aria-label={`Štítky: ${selNote.tags.join(", ")}`} onClick={()=>setNoteDialog("properties")}><Tag size={14}/><span>{t}</span>{selNote.tags.length>1&&<b>+{selNote.tags.length-1}</b>}</button>
         ))}
         {!(selNote.tags||[]).length && <button type="button" className="nl-meta-pill" onClick={()=>setNoteDialog("properties")}><Tag size={14}/> Štítky</button>}
-        {(selNote.tags||[]).length > 3 && <button type="button" className="nl-meta-pill" onClick={()=>setNoteDialog("properties")}>+{selNote.tags.length-3}</button>}
       </div>
       <div className="nl-editor-tools nl-editor-quiet-tools">
-        <button type="button" onClick={()=>setNoteDialog("review")}><CalendarClock size={14}/>{prefs.review[selId]?`Revize ${noteShortDate(prefs.review[selId])}`:"Vrátit se"}</button>
+        <button type="button" onClick={()=>setNoteDialog("review")}><CalendarClock size={14}/>{noteShortDate(prefs.review[selId])||"Vrátit se"}</button>
         <button type="button" onClick={()=>setNoteDialog("links")}><Link2 size={14}/> Souvislosti</button>
         <button type="button" onClick={()=>setNoteDialog("cover")}><Palette size={14}/> Vzhled</button>
       </div>
@@ -1959,7 +1960,7 @@ function NotesWorkspace() {
     <NoteSide
       note={selNote}
       cover={noteCover(selNote,prefs)}
-      project={projects.find(p=>p.id===selNote.primaryProjectId)?.name}
+      project={projects.find(p=>p.id===selNote.primaryProjectId)}
       review={prefs.review[selId]}
       linked={linkedItemsForNote(selNote,projects,tasks)}
       related={related}

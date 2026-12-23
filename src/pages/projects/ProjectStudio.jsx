@@ -154,8 +154,8 @@ function ProjectForm({ app, p, close }) {
       setError("Změny se nepodařilo uložit. Zkus to znovu.");
     else {
       const targetId = p?.id || result?.id || result?.project?.id;
-      if (targetId && iconKey) saveLocalProjectIcon(targetId, iconKey);
-      else if (targetId && p) saveLocalProjectIcon(targetId, "");
+      // Piktogram je v databázi, místní kopie z dřívějška už nemá co říkat.
+      if (targetId) saveLocalProjectIcon(targetId, "");
       close(status);
     }
   }

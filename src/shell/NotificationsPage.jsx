@@ -9,15 +9,18 @@ import {
   daySection, needsAction, relativeLabel, snoozeUntil,
 } from "../navigation/notifications.js";
 import { useOpenNotification } from "./NotificationItem.jsx";
+import { requestSettingsTab } from "../navigation/settingsTab.js";
 import { useNotifications } from "./useNotifications.js";
 import { useShellNavigate } from "./useShellNavigate.js";
 import NotificationDetail from "./NotificationDetail.jsx";
+import { ProjectGlyph } from "../components/pickers/pickers.jsx";
+import { SpaceTile } from "./parts.jsx";
 import { Art } from "../pages/projects/ProjectArt.jsx";
 import "./notifications-preview.css";
 
 const TABS = [
-  { id: "todo", label: "Ke zpracování", icon: Inbox },
-  { id: "unread", label: "Nepřečtené", icon: Mail },
+  { id: "todo", label: "Ke zpracování", short: "Čeká", icon: Inbox },
+  { id: "unread", label: "Nepřečtené", short: "Nové", icon: Mail },
   { id: "all", label: "Vše", icon: Layers },
   { id: "snoozed", label: "Odložené", icon: AlarmClock },
   { id: "done", label: "Vyřízené", icon: Archive },
@@ -28,8 +31,6 @@ const CATEGORIES = [
   { id: "assigned", label: "Přiřazené mně", icon: UserPlus, color: "#60a5fa" },
   { id: "quick", label: "Rychlý seznam", icon: Zap, color: "#a78bfa" },
 ];
-
-const WS_PALETTE = ["#34d399", "#a78bfa", "#f59e0b", "#60a5fa", "#f472b6"];
 
 const ICON = { remind: AlarmClock, due: CalendarClock, assigned: UserPlus, quick: Zap };
 const TONE = { remind: "gold", due: "red", assigned: "green", quick: "purple" };
@@ -44,7 +45,7 @@ const fold = (s) =>
 /** Stránka Upozornění (#notifications): 1:1 port z zentero-navigace preview na reálných datech. */
 export default function NotificationsPage() {
   const navigate = useShellNavigate();
-  const { workspaces, activeWorkspaceId, switchWorkspace } = useApp();
+  const { workspaces, activeWorkspaceId, switchWorkspace, projects, isMobile } = useApp();
   const { items, all, unread, muted, toggleMute, update, now } = useNotifications();
   const openTarget = useOpenNotification(navigate);
 
@@ -59,7 +60,7 @@ export default function NotificationsPage() {
 
   const ws = workspaces?.find((w) => w.id === activeWorkspaceId);
   const wsName = ws?.name || "Osobní prostor";
-  const wsColor = ws?.color || "#10b981";
+  const projectById = useMemo(() => new Map(projects.map((p) => [p.id, p])), [projects]);
 
   const todoList = useMemo(() => items.filter(needsAction), [items]);
   const unreadList = useMemo(() => items.filter((n) => !n.read), [items]);
@@ -196,7 +197,7 @@ export default function NotificationsPage() {
             className="zn-hero-btn is-icon"
             title="Nastavení upozornění"
             aria-label="Nastavení upozornění"
-            onClick={() => navigate("workspace-settings")}
+            onClick={() => { navigate("workspace-settings"); requestSettingsTab("notifications"); }}
           >
             <Settings size={17} />
           </button>
@@ -229,16 +230,17 @@ export default function NotificationsPage() {
         <div className="zn-main-col">
           {/* Segmented tabs */}
           <div className="zn-tabs" role="group" aria-label="Filtr upozornění">
-            {TABS.map(({ id, label, icon: TabIcon }) => (
+            {TABS.map(({ id, label, short, icon: TabIcon }) => (
               <button
                 key={id}
                 type="button"
                 className="zn-tab"
                 aria-pressed={tab === id}
+                aria-label={label}
                 onClick={() => { setTab(id); setSelected([]); }}
               >
-                <TabIcon size={15} aria-hidden="true" />
-                {label}
+                <TabIcon size={isMobile ? 19 : 15} aria-hidden="true" />
+                {isMobile ? short || label : label}
               </button>
             ))}
           </div>
@@ -260,8 +262,8 @@ export default function NotificationsPage() {
               className={`zn-tool-btn ${bulkMode ? "is-active" : ""}`}
               onClick={() => { setBulkMode((v) => !v); setSelected([]); }}
             >
-              <SquareCheck size={16} aria-hidden="true" />
-              Vybrat
+              <SquareCheck size={18} aria-hidden="true" />
+              <span>Vybrat</span>
             </button>
             <button
               type="button"
@@ -269,8 +271,8 @@ export default function NotificationsPage() {
               disabled={!unread}
               onClick={() => update(items.filter((n) => !n.read).map((n) => n.id), { read: true })}
             >
-              <CheckCheck size={16} aria-hidden="true" />
-              Vše přečteno
+              <CheckCheck size={18} aria-hidden="true" />
+              <span>Vše přečteno</span>
             </button>
           </div>
 
@@ -335,14 +337,10 @@ export default function NotificationsPage() {
                               <span className={`zn-pill tone-${tone}`}>{n.reason}</span>
                             </span>
                             <span className="zn-row-subject">{n.title}</span>
-                            {n.meta && (
-                              <span className="zn-row-desc">
-                                {n.kind === "quick" ? `${n.meta}. Otevři a roztřiď do projektů nebo dne.` : `Projekt ${n.meta}`}
-                              </span>
-                            )}
                             <span className="zn-row-meta">
-                              <span className="zn-space-dot" style={{ background: wsColor }} />
-                              <span>{wsName} · {relativeLabel(n.at, now)}</span>
+                              {n.projectId && projectById.has(n.projectId) ? <ProjectGlyph project={projectById.get(n.projectId)} size={16} /> : null}
+                              {n.meta ? <><span className="zn-row-project">{n.meta}</span><span aria-hidden="true">·</span></> : null}
+                              <span>{relativeLabel(n.at, now)}</span>
                             </span>
                           </span>
                         </button>
@@ -417,10 +415,10 @@ export default function NotificationsPage() {
             })}
           </div>
 
-          {workspaces?.length > 0 && (
-            <div className="zn-card">
+          {workspaces?.length > 1 && (
+            <div className="zn-card is-wide-only">
               <h3 className="zn-card-title">Prostory</h3>
-              {workspaces.map((w, idx) => (
+              {workspaces.map((w) => (
                 <button
                   key={w.id}
                   type="button"
@@ -428,17 +426,14 @@ export default function NotificationsPage() {
                   aria-pressed={w.id === activeWorkspaceId}
                   onClick={() => { if (w.id !== activeWorkspaceId) switchWorkspace?.(w.id); }}
                 >
-                  <span
-                    className="zn-space-dot"
-                    style={{ background: w.color || WS_PALETTE[idx % WS_PALETTE.length], width: 9, height: 9 }}
-                  />
+                  <SpaceTile space={w} size={22} />
                   <span className="zn-side-label">{w.name}</span>
                 </button>
               ))}
             </div>
           )}
 
-          <div className="zn-card">
+          <div className="zn-card is-wide-only">
             <h3 className="zn-card-title">Odkud jich chodí nejvíc</h3>
             {breakdown.map((b) => (
               <div key={b.id} className="zn-noise-row">
@@ -460,7 +455,6 @@ export default function NotificationsPage() {
           n={activeItem}
           related={relatedItems}
           wsName={wsName}
-          wsColor={wsColor}
           now={now}
           walk={walkQueue ? { active: true, index: walkIndex, total: walkQueue.length, next: walkNext } : null}
           onClose={() => { setActiveId(null); setWalkQueue(null); }}

@@ -3,6 +3,18 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "3.2.0",
+    date: "2026-12-23",
+    title: "Přehlednější Upozornění a nabídka Více",
+    items: [
+      "Piktogram projektu se ukládá k projektu, takže je stejný na telefonu i počítači. Ty dřív vybrané se přenesou samy.",
+      "Piktogramy projektů jsou i v Upozornění, v poznámce, ve filtrech a při přesunu úkolu.",
+      "Detail upozornění má jednu hlavní akci a pod ní stejně velká tlačítka Posunout, Odložit a Vyřízeno.",
+      "Nabídka Více je rozdělená na obsah, prostor a účet.",
+      "Ozubené kolečko v Upozornění otevře rovnou nastavení upozornění.",
+    ],
+  },
+  {
     version: "3.1.0",
     date: "2026-12-23",
     title: "Přílohy a přesnější připomínky",

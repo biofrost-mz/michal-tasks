@@ -90,3 +90,27 @@ describe("project deletion roles", () => {
     expect(setPage).not.toHaveBeenCalled();
   });
 });
+
+describe("piktogram projektu", () => {
+  it("se při úpravě uloží do databáze", async () => {
+    await mount("owner");
+    service.updateProjectDB.mockResolvedValueOnce(undefined);
+    await act(async () => { await latest.updateProject("p1", { icon: "rocket" }); });
+    expect(service.updateProjectDB).toHaveBeenCalledWith("p1", { icon: "rocket" }, "ws-a");
+    expect(latest.projects[0].icon).toBe("rocket");
+  });
+
+  it("jde při úpravě i odebrat", async () => {
+    await mount("owner");
+    service.updateProjectDB.mockResolvedValueOnce(undefined);
+    await act(async () => { await latest.updateProject("p1", { icon: null }); });
+    expect(service.updateProjectDB).toHaveBeenCalledWith("p1", { icon: null }, "ws-a");
+  });
+
+  it("se uloží i u nového projektu", async () => {
+    await mount("owner");
+    service.insertProject.mockResolvedValueOnce(undefined);
+    await act(async () => { await latest.addProject({ name: "Nový", icon: "coffee" }).persistPromise; });
+    expect(service.insertProject).toHaveBeenCalledWith(expect.objectContaining({ icon: "coffee" }), "user", "ws-a");
+  });
+});

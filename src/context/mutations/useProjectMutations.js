@@ -38,6 +38,7 @@ export function useProjectMutations({
       createdAt: Date.now(),
       updatedAt: Date.now(),
       color,
+      icon: p?.icon || null,
     };
     if (!userId) {
       setProjects((prev) => [...prev, proj]);
@@ -69,6 +70,7 @@ export function useProjectMutations({
     if (u.name !== undefined) payload.name = u.name;
     if (u.description !== undefined || u.color !== undefined) payload.description = fullDesc;
     if (u.status !== undefined) payload.status = u.status;
+    if (u.icon !== undefined) payload.icon = u.icon || null;
     if (!userId || !Object.keys(payload).length) return;
 
     return runOptimisticMutation({

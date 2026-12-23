@@ -38,6 +38,22 @@ export function visibleTargets({ isSystemAdmin = false } = {}) {
   };
 }
 
+/** Stránky přímo ve spodní liště telefonu. */
+export const DOCK_IDS = ["dashboard", "tasks", "timeline"];
+const MORE_TILES = ["quick-todos", "projects", "notes", "tags", "notifications", "team"];
+const MORE_SPACE = ["workspace-settings"];
+
+/** Nabídka „Více“: obsah v mřížce 3 × 2, správa prostoru a účet zvlášť. */
+export function moreTargets({ isSystemAdmin = false } = {}) {
+  const { primary, secondary } = visibleTargets({ isSystemAdmin });
+  const rest = [...primary, ...secondary].filter((t) => !DOCK_IDS.includes(t.id));
+  return {
+    tiles: MORE_TILES.map((id) => rest.find((t) => t.id === id)),
+    space: rest.filter((t) => MORE_SPACE.includes(t.id)),
+    account: rest.filter((t) => !MORE_TILES.includes(t.id) && !MORE_SPACE.includes(t.id)),
+  };
+}
+
 /** Zkratka „g + klávesa“ → id stránky (nerozlišuje velikost písmen). */
 export function goTarget(key) {
   const k = String(key || "").toLowerCase();

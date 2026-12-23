@@ -1,5 +1,6 @@
 import { useOutbox } from "../offline/useOutbox.js";
 import { usePreferenceSync } from "../sync/usePreferenceSync.js";
+import { useProjectIconUpload } from "../sync/projectIcons.js";
 import { useSnapshotSaver } from "../boot/useSnapshotSaver.js";
 import React, {
   useState,
@@ -375,6 +376,7 @@ export function AppProvider({ children }) {
     userId, workspaceId: activeWorkspaceId, dataLoadedAt, enabled: canEditContent, retryUnsavedTasks, refreshSilently, reportError, toast,
   });
   usePreferenceSync({ userId, workspaceId: activeWorkspaceId, ready: Boolean(dataLoadedAt) });
+  useProjectIconUpload({ projects, setProjects, workspaceId: activeWorkspaceId, enabled: Boolean(userId && dataLoadedAt && canEditContent) });
 
   // CRUD — Tags (vyštěpeno do useTagMutations)
   const { addTag, updateTag, deleteTag, commitTags } = useTagMutations({
