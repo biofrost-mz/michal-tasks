@@ -36,6 +36,8 @@ jobs:
             screenshots: scratch/prilohy
           - suite: upozorneni
             screenshots: scratch/upozorneni
+          - suite: kalendar
+            screenshots: scratch/kalendar
           - suite: tasks
             screenshots: scratch/etapa5-tasks
           - suite: quick

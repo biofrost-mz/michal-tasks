@@ -35,6 +35,20 @@ describe("syncPreferences", () => {
     store = phone;
     expect((await run()).applied).toEqual([]);
   });
+  it("upozornění vyřízené na telefonu zmizí i na počítači, i když ho počítač mezitím přečetl", async () => {
+    const t = Date.now();
+    put("notifications", { a: { read: true, t: t - 9000 } });
+    await run();
+    const mac = store; store = new Map(mac);
+    put("notifications", { a: { read: true, resolved: true, t } });
+    await run();
+    store = mac;
+    put("notifications", { a: { read: false, t: t - 5000 }, b: { read: true, t } });
+    const { applied } = await run();
+    expect(read("notifications")).toEqual({ a: { read: true, resolved: true, t }, b: { read: true, t } });
+    expect(server.get(entry("notifications").key).value).toEqual(read("notifications"));
+    expect(applied).toEqual([entry("notifications").storageKey]);
+  });
   it("beze změny nic nezapisuje", async () => {
     put("tasks", { order: ["name"] });
     await run(); api.save.mockClear();

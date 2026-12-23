@@ -1,3 +1,4 @@
+import { DateField } from "../design/Calendar.jsx";
 import { usePrefsReload } from "../sync/usePreferenceSync.js";
 import React, { useState, useRef, useCallback, useEffect, useLayoutEffect } from 'react'
 import { AlarmClock, CalendarRange, Inbox, Menu, Sun, Plus, CalendarDays, Clock, Flag, Tag, AlignLeft, Search, Settings2, MoreHorizontal, Star, Pencil, ArrowUpRight, Trash2, Check, History } from 'lucide-react'
@@ -32,14 +33,6 @@ const MAX_SWIPE = 132;
 // Dokončení až po zřetelném tažení: plocha se vybarví přesně tehdy, kdy puštění něco udělá.
 const COMPLETE_THRESHOLD = 72;
 const GROUP_ICONS = { late: AlarmClock, today: Sun, later: CalendarRange, none: Inbox };
-
-function openNativeDatePicker(input) {
-  try {
-    input.showPicker?.();
-  } catch {
-    // Some browsers expose showPicker but block it outside trusted gestures.
-  }
-}
 
 /* ─────────────────────────────────────────────
    QuickTodoCard — Atlas .tcard design with swipe support
@@ -760,12 +753,7 @@ function QuickTodosWorkspace() {
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <Icon name="calendar" size={13} color="var(--text-3)" strokeWidth={2} />
             <span style={{ fontSize: 13, color: "var(--text-3)", width: 56 }}>Datum</span>
-            <input
-              type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)}
-              className="detail-input" style={{ maxWidth: 180 }}
-              onClick={(e) => openNativeDatePicker(e.target)}
-              onFocus={(e) => openNativeDatePicker(e.target)}
-            />
+            <DateField compact label="Datum" clearLabel="Bez termínu" value={dueDate} onChange={setDueDate} />
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <Icon name="tag" size={13} color="var(--text-3)" strokeWidth={2} />

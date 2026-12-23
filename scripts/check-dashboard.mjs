@@ -220,9 +220,9 @@ try {
       await click("Nový úkol");
       await novy.getByLabel("Název úkolu").fill("Nový první krok");
       await novy.getByRole("button", { name: "Termín", exact: true }).click();
-      await novy.getByRole("option", { name: /^Zítra/ }).click();
+      await novy.locator(".zt-cal").getByRole("button", { name: "Zítra", exact: true }).click();
       await novy.getByRole("button", { name: "Termín: Zítra" }).click();
-      await novy.getByRole("option", { name: "Bez termínu" }).click();
+      await novy.locator(".zt-cal").getByRole("button", { name: "Bez termínu" }).click();
       await snap("edit");
       await novy.getByRole("button", { name: "Založit úkol" }).click();
       await novy.waitFor({ state: "detached" });

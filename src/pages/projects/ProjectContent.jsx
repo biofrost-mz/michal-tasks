@@ -19,7 +19,7 @@ import {
   Tags,
 } from "lucide-react";
 import QuickAdd from "../../components/QuickAdd.jsx";
-import DueDatePicker from "./DueDatePicker.jsx";
+import { DateField } from "../../design/Calendar.jsx";
 import ProjectAssistant from "./ProjectAssistant.jsx";
 import {
   getRelatedNotes,
@@ -97,7 +97,7 @@ function Add({ app, p, status = "todo", close }) {
         disabled={busy}
         onChange={(e) => setTitle(e.target.value)}
       />
-      <DueDatePicker value={date} onChange={setDate} disabled={busy} />
+      <DateField compact label="Termín" placeholder="Termín" clearLabel="Bez termínu" value={date} onChange={setDate} disabled={busy} />
       <Button
         type="submit"
         aria-label="Přidat úkol"

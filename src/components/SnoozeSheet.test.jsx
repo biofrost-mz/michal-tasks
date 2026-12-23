@@ -12,11 +12,10 @@ it("úkol jde odložit na vlastní datum a vrátit zpět", async () => {
   const onSnoozed = vi.fn(), onClose = vi.fn();
   const root = createRoot(document.body.appendChild(document.createElement("div")));
   await act(async () => root.render(<SnoozeSheet taskId="t1" task={{ title: "Úkol", dueDate: "2027-01-01" }} onSnoozed={onSnoozed} onClose={onClose} />));
-  const input = document.querySelector('input[type="date"]');
-  await act(async () => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, "2027-03-15");
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-  });
+  const click = (name) => act(async () => [...document.querySelectorAll("button")].find((b) => (b.getAttribute("aria-label") || b.textContent) === name).click());
+  await click("Další měsíc");
+  await click("Další měsíc");
+  await click("pondělí 15. března 2027");
   expect(h.updateTask).toHaveBeenCalledWith("t1", { dueDate: "2027-03-15" }, { silent: true });
   expect(onSnoozed.mock.calls[0][0]).toMatchObject({ previousDueDate: "2027-01-01", nextDueDate: "2027-03-15" });
   expect(onClose).toHaveBeenCalledOnce();

@@ -1,3 +1,4 @@
+import { DateField } from "../../design/Calendar.jsx";
 import { useState, useRef } from "react";
 import { Check, Trash2, Pencil, Plus } from "lucide-react";
 import {
@@ -222,12 +223,7 @@ export function Editor({ row, initialTab }) {
               label="Platnost do"
               hint="Po tomto dni se štítek přesune do místního archivu. Vazby na úkoly zůstanou."
             >
-              <input
-                type="date"
-                min={today}
-                value={meta.until || ""}
-                onChange={(e) => update({ until: e.target.value })}
-              />
+              <DateField min={today} value={meta.until} clearLabel="Bez omezení" placeholder="Bez omezení" onChange={(until) => update({ until })} />
             </Field>
           </>
         )}

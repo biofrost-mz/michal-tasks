@@ -59,7 +59,7 @@ function findButton(container, text) {
   return [...container.querySelectorAll("button")].find((btn) => btn.textContent?.includes(text));
 }
 
-function selectNoteInSidebar(container, title) {
+function openNoteFromLibrary(container, title) {
   const row = [...container.querySelectorAll('[role="button"]')].find((el) => el.textContent?.includes(title));
   if (!row) throw new Error(`Note row "${title}" not found`);
   row.click();
@@ -136,7 +136,7 @@ describe("NotesPage UI reliability (Sprint 02B.1)", () => {
       root.render(<NotesPage />);
     });
     await act(async () => {
-      selectNoteInSidebar(container, "Poznámka A");
+      openNoteFromLibrary(container, "Poznámka A");
     });
 
     const titleInput = container.querySelector('input[placeholder="Nová poznámka"]');
@@ -188,7 +188,7 @@ describe("NotesPage UI reliability (Sprint 02B.1)", () => {
       root.render(<NotesPage />);
     });
     await act(async () => {
-      selectNoteInSidebar(container, "Poznámka A");
+      openNoteFromLibrary(container, "Poznámka A");
     });
 
     const titleInput = container.querySelector('input[placeholder="Nová poznámka"]');
@@ -199,8 +199,10 @@ describe("NotesPage UI reliability (Sprint 02B.1)", () => {
     });
 
     // Okamžité přepnutí na B před uplynutím 700ms -> A se musí ihned flushnout
+    // (přímo z poznámky do poznámky se přechází z vyhledávání)
+    appState.openNoteId = "note-b";
     await act(async () => {
-      selectNoteInSidebar(container, "Poznámka B");
+      root.render(<NotesPage />);
     });
 
     expect(mockUpdateNote).toHaveBeenCalledWith("note-a", expect.objectContaining({
@@ -226,7 +228,7 @@ describe("NotesPage UI reliability (Sprint 02B.1)", () => {
       root.render(<NotesPage />);
     });
     await act(async () => {
-      selectNoteInSidebar(container, "Poznámka A");
+      openNoteFromLibrary(container, "Poznámka A");
     });
 
     expect(container.querySelector('input[placeholder="Nová poznámka"]').value).toBe("Obnovený název");

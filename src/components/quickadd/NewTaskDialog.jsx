@@ -1,5 +1,6 @@
 // Okno „Nový úkol“ v novém stylu (etapa 9). Stav a ukládání zůstávají v QuickAdd.jsx,
 // tady je jen vzhled z primitiv nového designu (Dialog, Field, SegmentedControl, Button).
+import { DateField } from "../../design/Calendar.jsx";
 import React, { useRef, useState } from "react";
 import { AlignLeft, ArrowLeft, ClipboardList, GitMerge, ListChecks, Mail, Plus, SkipForward, Sparkles, TriangleAlert } from "lucide-react";
 import { DesignRoot } from "../../design/DesignRoot.jsx";
@@ -40,7 +41,7 @@ function SuggestionCard({ t, m }) {
             </Field>
           </div>
           <Field label="Termín">
-            <input type="date" className="nt-input" value={t.dueDate || ""} onChange={(e) => set({ dueDate: e.target.value })} />
+            <DateField value={t.dueDate} clearLabel="Bez termínu" placeholder="Bez termínu" onChange={(dueDate) => set({ dueDate })} />
           </Field>
           {t.duplicateOfTaskId && (
             <div className="nt-dup">

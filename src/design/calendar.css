@@ -1,0 +1,179 @@
+.zt-cal-pop {
+  z-index: 20030;
+  box-sizing: border-box;
+  width: 296px;
+  max-height: var(--radix-popover-content-available-height);
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid var(--zt-line);
+  border-radius: var(--zr-3);
+  background: var(--zt-panel);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.18);
+  outline: 0;
+}
+.zt-cal {
+  display: grid;
+  gap: 10px;
+  color: var(--zt-text);
+  font-family: var(--zt-font);
+  font-size: var(--zf-3);
+}
+.zt-cal button {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--zr-1);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.zt-cal button:focus-visible {
+  outline: 2px solid var(--zt-focus);
+  outline-offset: 1px;
+}
+.zt-cal button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.zt-cal svg {
+  width: 17px;
+  height: 17px;
+}
+.zt-cal-presets {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.zt-cal .zt-cal-presets button {
+  height: 34px;
+  border-color: var(--zt-line);
+  background: var(--zt-canvas);
+  font-size: var(--zf-3);
+  font-weight: 600;
+}
+.zt-cal-head {
+  display: grid;
+  grid-template-columns: 1fr 34px 34px;
+  align-items: center;
+  padding-left: 4px;
+  font-weight: 700;
+}
+.zt-cal .zt-cal-head button {
+  display: grid;
+  place-items: center;
+  height: 34px;
+  color: var(--zt-muted);
+}
+.zt-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  text-align: center;
+}
+.zt-cal-grid > span {
+  padding: 4px 0;
+  color: var(--zt-muted);
+  font-size: var(--zf-2);
+  font-weight: 600;
+}
+.zt-cal .zt-cal-grid button {
+  height: 34px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+.zt-cal .zt-cal-grid button[data-outside] {
+  color: var(--zt-muted);
+  opacity: 0.55;
+}
+.zt-cal .zt-cal-grid button[aria-current="date"] {
+  border-color: color-mix(in srgb, var(--zt-action) 45%, transparent);
+  color: var(--zt-action);
+  font-weight: 700;
+}
+.zt-cal .zt-cal-grid button[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--zt-action);
+  color: var(--zt-on-action);
+  font-weight: 700;
+  opacity: 1;
+}
+.zt-cal .zt-cal-grid button:disabled {
+  opacity: 0.3;
+}
+.zt-cal .zt-cal-clear {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 36px;
+  background: var(--zt-quiet);
+  color: var(--zt-muted);
+  font-weight: 600;
+}
+@media (hover: hover) {
+  .zt-cal .zt-cal-grid button:hover:not(:disabled, [aria-pressed="true"]),
+  .zt-cal .zt-cal-head button:hover {
+    background: var(--zt-quiet);
+  }
+  .zt-cal .zt-cal-presets button:hover:not(:disabled) {
+    border-color: var(--zt-action);
+    color: var(--zt-action);
+  }
+  .zt-cal .zt-cal-clear:hover {
+    color: var(--zt-danger);
+  }
+}
+@media (max-width: 767px) {
+  .zt-cal {
+    font-size: var(--zf-4);
+  }
+  .zt-cal .zt-cal-presets button,
+  .zt-cal .zt-cal-head button,
+  .zt-cal .zt-cal-grid button,
+  .zt-cal .zt-cal-clear {
+    height: 44px;
+  }
+  .zt-cal-head {
+    grid-template-columns: 1fr 44px 44px;
+  }
+}
+/* Pole s datem: v okně jako ostatní výběry, v řádku jako malá kapsle. */
+.zt-date > span[data-placeholder] {
+  color: var(--zt-muted);
+}
+.zt-date > svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  color: var(--zt-muted);
+}
+.zt-date-chip {
+  display: inline-flex;
+  flex: none;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 11px;
+  border: 1px solid var(--zt-line);
+  border-radius: var(--zr-2);
+  background: var(--zt-panel);
+  color: var(--zt-text);
+  font: 600 var(--zf-2) / 1 var(--zt-font);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.zt-date-chip[aria-expanded="true"] {
+  border-color: var(--zt-action);
+}
+.zt-date-chip[data-filled],
+.zt-date-chip[data-filled] > svg {
+  color: var(--zt-action);
+}
+.zt-date-chip[data-filled] {
+  border-color: color-mix(in srgb, var(--zt-action) 28%, transparent);
+  background: color-mix(in srgb, var(--zt-action) 10%, var(--zt-panel));
+}

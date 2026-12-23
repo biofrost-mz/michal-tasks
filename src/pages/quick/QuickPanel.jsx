@@ -1,3 +1,4 @@
+import { DateField } from "../../design/Calendar.jsx";
 import { useState } from "react";
 import {
   ArrowUp,
@@ -239,7 +240,7 @@ export default function QuickPanel({
             </div>
             {detailsOpen && <div className="qq-qp-details">
               <div className="qq-form-pair">
-                <Field label="Vlastní termín"><input type="date" className="detail-input" value={dueDate} onChange={e => setDueDate(e.target.value)}/></Field>
+                <Field label="Vlastní termín"><DateField value={dueDate} clearLabel="Bez termínu" placeholder="Bez termínu" onChange={setDueDate}/></Field>
                 <Field label="Priorita"><Select aria-label="Priorita" value={priority || "none"} onChange={value => setPriority(value === "none" ? null : value)} options={priorityOptions.map((o) => ({ ...o, value: o.value || "none" }))}/></Field>
               </div>
               <Field label="Popis"><textarea className="detail-input" rows={2} placeholder="Přidej podrobnosti nebo kontext…" value={description} onChange={e=>setDescription(e.target.value)}/></Field>

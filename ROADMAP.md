@@ -298,6 +298,13 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - Vizuální sjednocení seznamu a modálů s původním náhledem. Rychlé přidání zpřístupňuje všechny podporované vlastnosti položky a náhled chytrého zápisu.
 - Dvoufázový převod na úkol má nově výběr projektu, řešitele, stavu a odhadu. Opakování po částečném selhání nadále dokončí archivaci bez duplicitního úkolu.
 
+### Verze 3.3.0 · Jednotný kalendář a společná upozornění
+
+- **Kalendář:** `src/design/Calendar.jsx` (`Calendar`, `DateField`) nahradil systémový výběr data na všech místech. Na počítači se otevře u pole, na telefonu ve stejném okně jako ostatní výběry. Ovládá se i šipkami. Test hlídá, že se `type="date"` do aplikace nevrátí. Čas připomínky zůstává systémový.
+- **Upozornění:** přečtené, odložené, vyřízené a ztlumené se ukládá přes `user_preferences` (klíč `notifications:<prostor>`), u každého upozornění platí poslední akce. Bez migrace.
+- **Vlastní datum a Vrátit:** posunutí na libovolný den, odložení na vlastní den v 8:00 a vrácení z hlášky. U opakovaného úkolu se dokončení nevrací, protože už založilo další.
+- **Úklid Poznámek:** odstraněné nedosažitelné staré obrazovky (panel vlastností, mřížka, postranní seznam), přes 1 000 řádků.
+
 ### Verze 3.2.0 · Upozornění, nabídka Více a piktogramy
 
 - **Piktogramy projektů:** mutace projektu piktogram zahazovaly, takže zůstal jen v zařízení. Nově se ukládá do `projects.icon` a dřívější místní volby jednou přenese `src/sync/projectIcons.js`. Sdílený `ProjectGlyph` je i v Upozornění, poznámce, filtrech a výběrech projektu.

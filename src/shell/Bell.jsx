@@ -18,8 +18,8 @@ const PRIMARY_LABEL = { remind: "Hotovo", due: "Otevřít úkol", assigned: "Ote
 
 /** Zvonek: na desktopu náhled podle zentero-navigace preview, na mobilu stránka Upozornění. */
 export default function Bell({ navigate }) {
-  const { isMobile, page, activeWorkspaceId, workspaces, projects, updateTask } = useApp();
-  const { items, unread, muted, update, now } = useNotifications();
+  const { isMobile, page, activeWorkspaceId, workspaces, projects, tasks } = useApp();
+  const { items, unread, muted, update, act, now } = useNotifications();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const trigger = useRef(null);
@@ -39,8 +39,8 @@ export default function Bell({ navigate }) {
 
   const handlePrimary = (n) => {
     if (n.kind === "remind" && n.taskId) {
-      updateTask?.(n.taskId, { status: "done" });
-      update([n.id], { resolved: true, read: true });
+      const task = tasks.find((t) => t.id === n.taskId);
+      act([n.id], { resolved: true, read: true }, "Úkol dokončen", task && { task, patch: { status: "done" } });
       return;
     }
     if (!n.read) update([n.id], { read: true });

@@ -3,6 +3,17 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "3.3.0",
+    date: "2026-12-23",
+    title: "Jeden kalendář a stejná upozornění všude",
+    items: [
+      "Kalendář z projektu se otevírá všude, kde vybíráš datum: u úkolů, poznámek, štítků, v plánu i revizi.",
+      "Přečtená, odložená a vyřízená upozornění jsou stejná na telefonu i počítači.",
+      "V upozornění posuneš termín na libovolný den a odložit ho jde i na vlastní den.",
+      "Po dokončení, posunutí, odložení i vyřízení jde klepnout na Vrátit.",
+    ],
+  },
+  {
     version: "3.2.0",
     date: "2026-12-23",
     title: "Přehlednější Upozornění a nabídka Více",

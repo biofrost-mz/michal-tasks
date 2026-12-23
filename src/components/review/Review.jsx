@@ -1,3 +1,4 @@
+import { DateField } from "../../design/Calendar.jsx";
 import { duplicateSteps } from "./model.js";
 import { useState, useEffect } from "react";
 import {
@@ -216,13 +217,7 @@ function Decision({
                   </button>
                 ))}
               </div>
-              <input
-                aria-label="Vlastní termín"
-                type="date"
-                min={date(0)}
-                value={day}
-                onChange={(e) => setDay(e.target.value)}
-              />
+              <DateField label="Vlastní termín" min={date(0)} value={day} onChange={setDay} />
               {plan.dates[t.id] && (
                 <p>
                   Den práce zůstane {fmt(plan.dates[t.id].date)}. Měníš pouze

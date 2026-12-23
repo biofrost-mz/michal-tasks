@@ -1,7 +1,7 @@
 {
   "name": "michal-tasks",
   "private": true,
-  "version": "3.2.0",
+  "version": "3.3.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -55,7 +55,8 @@
     "zaloha": "bash scripts/databaze/zaloha.sh",
     "zaloha:over": "node scripts/databaze/obnova-zkouska.mjs",
     "test:prilohy": "node scripts/check-prilohy.mjs",
-    "test:upozorneni": "node scripts/check-upozorneni.mjs"
+    "test:upozorneni": "node scripts/check-upozorneni.mjs",
+    "test:kalendar": "node scripts/check-kalendar.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -66,6 +67,7 @@
     "@fontsource-variable/outfit": "^5.3.1",
     "@fontsource-variable/space-grotesk": "^5.3.1",
     "@radix-ui/react-dialog": "^1.3.5",
+    "@radix-ui/react-popover": "^1.4.0",
     "@radix-ui/react-select": "^2.5.0",
     "@supabase/supabase-js": "^2.98.0",
     "@tiptap/core": "^3.35.3",
