@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { isValidCronRequest } from "../_shared/ai.ts";
-import { digestDue, reminderSince } from "../_shared/schedule.ts";
+import { digestDue, reminderSince, reminderUntil } from "../_shared/schedule.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -159,7 +159,7 @@ Deno.serve(async (req) => {
   const now = new Date();
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Prague" }).format(now);
   const windowStart = reminderSince(now); // dohání výpadek plánovače, podruhé brání remind_push_sent_at
-  const windowEnd = new Date(Date.now() + 5 * 60 * 1000).toISOString();
+  const windowEnd = reminderUntil(now);
 
   const { data: remindTasks } = await supabase
     .from("tasks")

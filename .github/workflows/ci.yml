@@ -37,6 +37,9 @@ jobs:
       - name: Run tests
         run: npm run test
 
+      - name: Check database schema and access rules
+        run: npm run test:databaze
+
       - name: Build app
         run: npm run build
 

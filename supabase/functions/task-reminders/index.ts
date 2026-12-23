@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { isValidCronRequest } from "../_shared/ai.ts";
-import { reminderSince } from "../_shared/schedule.ts";
+import { reminderSince, reminderUntil } from "../_shared/schedule.ts";
 import {
   heroBlock,
   section,
@@ -182,7 +182,7 @@ Deno.serve(async (req) => {
     .is("remind_email_sent_at", null)
     .neq("status", "done")
     .neq("status", "deleted")
-    .lte("remind_at", now.toISOString())
+    .lte("remind_at", reminderUntil(now))
     .gte("remind_at", reminderSince(now));
 
   if (error) {

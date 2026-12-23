@@ -1,0 +1,103 @@
+// Pravidla přístupu nad skutečnou strukturou databáze, v paměti a s vymyšlenými daty.
+// Spuštění: npm run test:databaze
+process.on("uncaughtException", (e) => { console.error("✗ " + e.message); process.exit(1); });
+import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { as, createDatabase } from "./databaze/zkusebni.mjs";
+
+const { db, newer } = await createDatabase();
+const ok = (m) => console.log("✓ " + m);
+ok(`základ a ${newer.length} novějších migrací vytvoří databázi`);
+
+const id = (n) => `${String(n).padStart(8, "0")}-0000-4000-8000-000000000000`;
+const U = { owner: id(1), member: id(2), viewer: id(3), other: id(4) };
+const A = id(10), B = id(11), P = id(20), T = id(30), N = id(40), G = id(50), Q = id(60), AT = id(70);
+const file = `${U.owner}/smlouva.pdf`;
+await db.exec(`
+insert into auth.users(id, email) values ${Object.entries(U).map(([k, v]) => `('${v}','${k}@example.invalid')`).join(",")};
+insert into public.user_profiles(id, email) select id, email from auth.users on conflict (id) do nothing;
+insert into public.workspaces(id, name, created_by) values ('${A}','Prostor A','${U.owner}'),('${B}','Prostor B','${U.other}');
+insert into public.workspace_members(workspace_id, user_id, role) values ('${A}','${U.owner}','owner'),('${A}','${U.member}','member'),('${A}','${U.viewer}','viewer'),('${B}','${U.other}','owner') on conflict do nothing;
+insert into public.projects(id, name, owner, workspace_id) values ('${P}','Projekt','${U.owner}','${A}');
+insert into public.tasks(id, title, owner, created_by, workspace_id, project_id) values ('${T}','Úkol','${U.owner}','${U.owner}','${A}','${P}');
+insert into public.notes(id, title, owner, workspace_id) values ('${N}','Poznámka','${U.owner}','${A}');
+insert into public.tags(id, name, owner, workspace_id) values ('${G}','štítek','${U.owner}','${A}');
+insert into public.quick_todos(id, text, owner, workspace_id) values ('${Q}','Rychlý','${U.owner}','${A}');
+insert into public.attachments(id, name, owner, workspace_id, task_id, storage_path, size, mime_type) values ('${AT}','smlouva.pdf','${U.owner}','${A}','${T}','${file}',10,'application/pdf');
+insert into storage.objects(bucket_id, name) values ('attachments','${file}'),('attachments','${U.other}/cizi.pdf');
+`);
+
+// Aplikace smí sahat jen na tabulky, které v databázi opravdu jsou.
+const used = new Set();
+for (const dir of ["src", "supabase/functions"]) for (const f of readdirSync(dir, { recursive: true }))
+  if (/\.(jsx?|ts)$/.test(f) && !/\.test\./.test(f)) for (const m of readFileSync(`${dir}/${f}`, "utf8").matchAll(/(?<!storage)\s*\.from\(["'`](\w+)["'`]\)/g)) used.add(m[1]);
+const tables = new Set((await db.query("select tablename t from pg_tables where schemaname='public'")).rows.map((r) => r.t));
+assert.deepEqual([...used].filter((t) => !tables.has(t)), []);
+ok(`všech ${used.size} tabulek z kódu v databázi existuje`);
+
+const open = await db.query("select relname from pg_class where relnamespace='public'::regnamespace and relkind='r' and not relrowsecurity");
+assert.deepEqual(open.rows, []);
+ok("každá tabulka má zapnutou ochranu řádků");
+const loose = await db.query("select proname from pg_proc where pronamespace='public'::regnamespace and prosecdef and not coalesce(array_to_string(proconfig, ',') like '%search_path=%', false)");
+assert.deepEqual(loose.rows, []);
+ok("funkce s vyššími právy mají pevné search_path");
+
+const content = { projects: ["name", P], tasks: ["title", T], notes: ["title", N], tags: ["name", G], quick_todos: ["text", Q] };
+const count = async (who, sql, role) => { const r = await as(db, U[who], sql, role); return r.affectedRows || r.rows.length; };
+for (const [t, [col, row]] of Object.entries(content)) {
+  for (const who of ["owner", "member", "viewer"]) assert.equal(await count(who, `select 1 from public.${t} where id='${row}'`), 1, `${who} čte ${t}`);
+  assert.equal(await count("other", `select 1 from public.${t}`), 0, `cizí nečte ${t}`);
+  for (const who of ["owner", "member"]) assert.equal(await count(who, `update public.${t} set ${col}='${who}' where id='${row}' returning id`), 1, `${who} mění ${t}`);
+  for (const who of ["viewer", "other"]) {
+    assert.equal(await count(who, `update public.${t} set ${col}='x' where id='${row}' returning id`), 0, `${who} nesmí měnit ${t}`);
+    assert.equal(await count(who, `delete from public.${t} where id='${row}' returning id`), 0, `${who} nesmí mazat ${t}`);
+    await assert.rejects(as(db, U[who], `insert into public.${t}(${col}, owner, workspace_id) values ('x','${U[who]}','${A}')`), /row-level security/, `${who} nesmí vkládat do ${t}`);
+  }
+}
+ok("obsah: členové čtou a mění, pozorovatel jen čte, cizí účet nevidí nic");
+
+for (const t of tables) {
+  try { assert.equal(await count(null, `select 1 from public.${t}`, "anon"), 0, `nepřihlášený vidí ${t}`); }
+  catch (e) { assert.match(e.message, /permission denied/, t); }
+}
+ok("nepřihlášený nevidí nic v žádné tabulce");
+
+await assert.rejects(as(db, U.member, `insert into public.workspace_members(workspace_id,user_id,role) values ('${A}','${U.other}','member')`), /row-level security/);
+assert.equal(await count("member", `update public.workspace_members set role='owner' where user_id='${U.member}' returning 1`), 0);
+assert.equal(await count("viewer", `update public.workspace_members set role='admin' where user_id='${U.viewer}' returning 1`), 0);
+ok("nikdo si sám nezvýší oprávnění ani nepřidá člena");
+
+const sees = (who, name = file, role) => count(who, `select 1 from storage.objects where name='${name}'`, role);
+for (const who of ["owner", "member", "viewer"]) assert.equal(await sees(who), 1, `${who} otevře přílohu prostoru`);
+assert.equal(await sees("other"), 0, "cizí účet přílohu neotevře");
+assert.equal(await sees(null, file, "anon"), 0, "nepřihlášený přílohu neotevře");
+assert.equal(await sees("owner", `${U.other}/cizi.pdf`), 0, "vlastník neotevře soubor cizího prostoru");
+// Vymyšlený záznam přílohy s cizí cestou nesmí soubor zpřístupnit.
+await as(db, U.other, `insert into public.attachments(id,name,owner,workspace_id,storage_path) values ('${id(71)}','x','${U.owner}','${B}','${file}')`);
+assert.equal(await sees("other"), 0, "podvržený záznam přílohy cizí soubor nezpřístupní");
+await assert.rejects(as(db, U.other, `insert into storage.objects(bucket_id,name) values ('attachments','${U.owner}/podvrh.pdf')`), /row-level security/);
+assert.equal(await count("viewer", `delete from storage.objects where name='${file}' returning 1`), 0);
+assert.equal(await count("owner", `delete from storage.objects where name='${file}' returning 1`), 1, "vlastník soubor smaže");
+ok("přílohy: čte jen prostor, maže jen ten, kdo je nahrál");
+
+const token = (await as(db, U.owner, `select public.create_workspace_invite('${A}','member') t`)).rows[0].t;
+assert.ok(token);
+await assert.rejects(as(db, U.member, `select public.create_workspace_invite('${A}','member')`));
+await as(db, U.other, `select public.accept_workspace_invite('${token}')`);
+assert.equal(await count("other", `select 1 from public.tasks where id='${T}'`), 1);
+await assert.rejects(as(db, U.viewer, `select public.accept_workspace_invite('${token}')`));
+ok("pozvánka: vytvoří ji správce, funguje jednou");
+
+// Plánovač: klíč se převezme ze staré úlohy, opakované spuštění nic nezdvojí.
+const plan = readFileSync("supabase/planovac.sql", "utf8");
+await db.exec(`create schema cron; create table cron.job(jobname text primary key, schedule text, command text);
+create function cron.schedule(n text, s text, c text) returns bigint language sql as $$ insert into cron.job values (n,s,c) on conflict (jobname) do update set schedule=excluded.schedule, command=excluded.command returning 1::bigint $$;`);
+await assert.rejects(db.exec(plan), /Chybí klíč/);
+const key = "k".repeat(64);
+await db.query("insert into cron.job values ('task-reminders-job','0 * * * *',$1)", [`headers := jsonb_build_object('x-cron-secret', '${key}')`]);
+await db.exec(plan); await db.exec(plan);
+const jobs = (await db.query("select * from cron.job order by jobname")).rows;
+assert.deepEqual(jobs.map((j) => [j.jobname, j.schedule]), [["daily-reminders-job", "2 * * * *"], ["push-digest-job", "2 * * * *"], ["push-notify-hourly", "*/5 * * * *"], ["task-reminders-job", "*/5 * * * *"]]);
+assert(jobs.every((j) => j.command.includes(`'x-cron-secret', '${key}'`)));
+ok("plánovač: připomínky po 5 minutách, souhrn jednou za hodinu");
+await db.close();
