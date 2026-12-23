@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import { useRequestedSettingsTab } from '../navigation/settingsTab.js'
+import React, { useState } from 'react';
 import { useApp } from '../context/AppContext.jsx'
 import { useToast } from '../components/Toast.jsx'
 import { useConfirm } from '../components/Confirm.jsx'
@@ -80,9 +81,9 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
   const inboxWebhookUrl = `${(import.meta.env.VITE_SUPABASE_URL || 'https://kdzztkclpfgnjjqovkns.supabase.co').replace(/\/$/, '')}/functions/v1/inbox-webhook`
 
 
-  useEffect(() => {
-    setActiveTab(initialTab)
-  }, [initialTab])
+  const [shownInitial, setShownInitial] = useState(initialTab)
+  if (shownInitial !== initialTab) { setShownInitial(initialTab); setActiveTab(initialTab) }
+  useRequestedSettingsTab(setActiveTab)
 
   const requestPasswordReset = async () => {
     const { error } = await supabase.auth.resetPasswordForEmail(userEmail, {

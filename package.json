@@ -1,7 +1,7 @@
 {
   "name": "michal-tasks",
   "private": true,
-  "version": "3.1.0",
+  "version": "3.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -54,7 +54,8 @@
     "test:databaze": "node scripts/check-databaze.mjs",
     "zaloha": "bash scripts/databaze/zaloha.sh",
     "zaloha:over": "node scripts/databaze/obnova-zkouska.mjs",
-    "test:prilohy": "node scripts/check-prilohy.mjs"
+    "test:prilohy": "node scripts/check-prilohy.mjs",
+    "test:upozorneni": "node scripts/check-upozorneni.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

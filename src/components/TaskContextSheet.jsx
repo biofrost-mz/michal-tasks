@@ -3,6 +3,7 @@ import { useApp } from "../context/AppContext.jsx";
 import { CheckCircle2, Clock, Ellipsis, Folder, Pencil, Star, Sunrise, Trash2 } from "lucide-react";
 import { BottomSheet } from "./sheets/BottomSheet.jsx";
 import { ActionList, ChoiceList } from "../design/Choices.jsx";
+import { projectOptions } from "./pickers/pickers.jsx";
 import SnoozeSheet from "./SnoozeSheet.jsx";
 import { useToast } from "./Toast.jsx";
 import { formatDateKey } from "../locale.js";
@@ -49,10 +50,7 @@ export default function TaskContextSheet({ task, onClose, onEdit }) {
     return (
       <BottomSheet title="Projekt" subtitle={task.title} onClose={onClose} onBack={() => setView("main")}>
         <ChoiceList label="Projekt" value={currentProjectId || ""} onChange={move} search={active.length > 7 ? "Hledat projekt" : undefined}
-          options={[
-            { value: "", label: "Bez projektu", icon: <Folder /> },
-            ...active.map((p) => ({ value: p.id, label: p.name, icon: <Folder />, color: p.color || TONES.accent })),
-          ]} />
+          options={projectOptions(active)} />
       </BottomSheet>
     );
   }

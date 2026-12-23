@@ -26,6 +26,7 @@ import {
   personalLinks,
 } from "../../context/tagStudio.js";
 import { useStudio, Sheet, Chip, Task, Glyph, Project } from "./Elements.jsx";
+import { ProjectGlyph } from "../../components/pickers/pickers.jsx";
 import { styles } from "./Editor.jsx";
 import { packs } from "./packs.js";
 import { palette } from "./palette.js";
@@ -630,8 +631,8 @@ export function NewTask({ row }) {
           value={project}
           onChange={setProject}
           options={[
-            { value: "none", label: "Bez projektu" },
-            ...app.projects.map((p) => ({ value: p.id, label: p.name })),
+            { value: "none", label: "Bez projektu", icon: <ProjectGlyph /> },
+            ...app.projects.map((p) => ({ value: p.id, label: p.name, icon: <ProjectGlyph project={p} /> })),
           ]}
           disabled={busy}
         />

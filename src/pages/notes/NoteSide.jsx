@@ -1,12 +1,13 @@
 import { CalendarClock, CircleDot, CodeXml, Download, Folder, History, LayoutTemplate, Link2, Palette, Plus, SquareCheckBig, Tag } from "lucide-react";
+import { ProjectGlyph } from "../../components/pickers/pickers.jsx";
 import { NOTE_STATUSES } from "../../constants.js";
 import { coverNames } from "./Cover.jsx";
 import { noteShortDate, wordsLabel } from "./model.js";
 
-function Row({ icon: _Icon, label, value, onClick, disabled }) {
+function Row({ icon: _Icon, glyph, label, value, onClick, disabled }) {
   return (
     <button type="button" className="nl-side-row" aria-label={value ? `${label}: ${value}` : label} disabled={disabled} onClick={onClick}>
-      <_Icon size={17} aria-hidden="true" />
+      {glyph || <_Icon size={17} aria-hidden="true" />}
       <span>{label}</span>
       {value && <b>{value}</b>}
     </button>
@@ -20,7 +21,7 @@ export default function NoteSide({ note, cover, project, review, linked, related
     <aside className="nl-side" aria-label="Vlastnosti poznámky">
       <h2>Vlastnosti</h2>
       <Row icon={CircleDot} label="Stav" value={(NOTE_STATUSES[note.status] || NOTE_STATUSES.draft).label} onClick={() => onDialog("properties")} />
-      <Row icon={Folder} label="Projekt" value={project || "Bez projektu"} onClick={() => onDialog("properties")} />
+      <Row glyph={<ProjectGlyph project={project} size={17} />} label="Projekt" value={project?.name || "Bez projektu"} onClick={() => onDialog("properties")} />
       <Row icon={Tag} label="Štítky" value={tags.length > 2 ? `${tags.slice(0, 2).join(", ")} +${tags.length - 2}` : tags.join(", ") || "Bez štítků"} onClick={() => onDialog("properties")} />
       <Row icon={CalendarClock} label="Vrátit se" value={noteShortDate(review) || "Nenastaveno"} onClick={() => onDialog("review")} />
       <Row icon={Palette} label="Vzhled" value={coverNames[cover?.color ?? 0]} onClick={() => onDialog("cover")} />

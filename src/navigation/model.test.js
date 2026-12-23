@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  NAV_SECTIONS, buildRoute, goTarget, isTypingTarget, makeReturnPoint, navCounts,
-  parseRoute, returnPointFor, visibleTargets,
+  DOCK_IDS, NAV_SECTIONS, buildRoute, goTarget, isTypingTarget, makeReturnPoint, navCounts,
+  moreTargets, parseRoute, returnPointFor, visibleTargets,
 } from "./model.js";
 
 describe("navigační model", () => {
@@ -58,5 +58,18 @@ describe("navigační model", () => {
     expect(isTypingTarget({ tagName: "DIV", isContentEditable: true })).toBe(true);
     expect(isTypingTarget({ tagName: "BUTTON" })).toBe(false);
     expect(isTypingTarget(null)).toBe(false);
+  });
+});
+
+describe("nabídka Více na telefonu", () => {
+  it.each([false, true])("obsahuje každý cíl mimo lištu právě jednou (správce: %s)", (isSystemAdmin) => {
+    const { primary, secondary } = visibleTargets({ isSystemAdmin });
+    const expected = [...primary, ...secondary].map((t) => t.id).filter((id) => !DOCK_IDS.includes(id));
+    const { tiles, space, account } = moreTargets({ isSystemAdmin });
+    expect([...tiles, ...space, ...account].map((t) => t.id).sort()).toEqual(expected.sort());
+  });
+
+  it("má šest dlaždic, takže tři sloupce nenechají prázdné místo", () => {
+    expect(moreTargets().tiles).toHaveLength(6);
   });
 });

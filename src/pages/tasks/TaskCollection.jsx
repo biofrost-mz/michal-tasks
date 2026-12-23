@@ -58,7 +58,7 @@ import {
 } from "./collection.js";
 import { Planner, FocusTimer } from "./Planner.jsx";
 import TaskEntry from "./TaskEntry.jsx";
-import { ProjectIcon } from "../projects/ProjectArt.jsx";
+import { ProjectGlyph } from "../../components/pickers/pickers.jsx";
 import "./collection.css";
 import PageLoading from "../../components/states/PageLoading.jsx";
 
@@ -308,9 +308,7 @@ export default function TaskCollection() {
         return {
           value,
           label,
-          icon: p?.icon ? <ProjectIcon icon={p.icon} size={13} /> : undefined,
-          dot: !p?.icon ? (p?.color || "var(--zt-action)") : undefined,
-          color: p?.color || undefined,
+          icon: <ProjectGlyph project={p} size={16} />,
         };
       }
       if (key === "person") {

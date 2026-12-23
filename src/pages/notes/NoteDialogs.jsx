@@ -3,6 +3,7 @@ import { Archive, CalendarClock, ChevronRight, Copy, Download, CodeXml, LayoutTe
 import { Button } from "../../components/ui/index.js";
 import { Dialog, Field, Select } from "../../design/Controls.jsx";
 import TagsPickerSheet from "../../components/task-drawer/TagsPickerSheet.jsx";
+import { ProjectGlyph } from "../../components/pickers/pickers.jsx";
 import { NOTE_STATUSES } from "../../constants.js";
 import { getNoteProjectIds, getNoteTaskIds } from "../../services/noteRelationsService.js";
 import { Cover, hues, marks, NoteMark, noteCover } from "./Cover.jsx";
@@ -296,7 +297,7 @@ export default function NoteDialogs({
                             });
                           }}
                         >
-                          {p.name}
+                          <ProjectGlyph project={p} size={16} />{p.name}
                         </Button>
                       );
                     })}

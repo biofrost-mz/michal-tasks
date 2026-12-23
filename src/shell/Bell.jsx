@@ -6,7 +6,9 @@ import {
 import { useApp } from "../context/AppContext.jsx";
 import { needsAction, relativeLabel } from "../navigation/notifications.js";
 import { useOpenNotification } from "./NotificationItem.jsx";
+import { requestSettingsTab } from "../navigation/settingsTab.js";
 import { useNotifications } from "./useNotifications.js";
+import { ProjectGlyph } from "../components/pickers/pickers.jsx";
 import { useDismiss } from "./parts.jsx";
 import "./notifications-preview.css";
 
@@ -16,7 +18,7 @@ const PRIMARY_LABEL = { remind: "Hotovo", due: "Otevřít úkol", assigned: "Ote
 
 /** Zvonek: na desktopu náhled podle zentero-navigace preview, na mobilu stránka Upozornění. */
 export default function Bell({ navigate }) {
-  const { isMobile, page, activeWorkspaceId, workspaces, updateTask } = useApp();
+  const { isMobile, page, activeWorkspaceId, workspaces, projects, updateTask } = useApp();
   const { items, unread, muted, update, now } = useNotifications();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
@@ -26,7 +28,7 @@ export default function Bell({ navigate }) {
 
   const ws = workspaces?.find((w) => w.id === activeWorkspaceId);
   const wsName = ws?.name || "Prostor";
-  const wsColor = ws?.color || "#10b981";
+  const projectById = new Map(projects.map((p) => [p.id, p]));
 
   const waiting = items.filter(needsAction);
   const waitingIds = new Set(waiting.map((n) => n.taskId || n.id));
@@ -79,7 +81,7 @@ export default function Bell({ navigate }) {
               className="zn-icon-btn"
               title="Nastavení doručování"
               aria-label="Nastavení doručování"
-              onClick={() => { setOpen(false); navigate("workspace-settings"); }}
+              onClick={() => { setOpen(false); navigate("workspace-settings"); requestSettingsTab("notifications"); }}
             >
               <Settings size={17} />
             </button>
@@ -120,7 +122,7 @@ export default function Bell({ navigate }) {
                               <span className="zn-peek-reason">{n.reason}</span>
                               <span className="zn-peek-title">{n.title}</span>
                               <span className="zn-peek-meta">
-                                <span className="zn-space-dot" style={{ background: wsColor }} />
+                                {projectById.has(n.projectId) ? <ProjectGlyph project={projectById.get(n.projectId)} size={14} /> : null}
                                 {n.meta || wsName} · {relativeLabel(n.at, now)}
                               </span>
                             </span>

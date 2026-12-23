@@ -3,7 +3,6 @@ import {
   CalendarCheck,
   Check,
   Clock3,
-  Folder,
   Flag,
   Sparkles,
   UserRound,
@@ -16,6 +15,7 @@ import {
   SegmentedControl,
   Switch,
 } from "../design/Controls.jsx";
+import { ProjectGlyph } from "../components/pickers/pickers.jsx";
 import { Notice } from "../design/Feedback.jsx";
 import { Button, Input } from "../components/ui/index.js";
 import { Art, Mark, marks, variants } from "./WorkspaceArt.jsx";
@@ -101,7 +101,7 @@ function TaskFields({ context, s, t, patch }) {
         <strong>{t.title || "Připravit nabídku"}</strong>
         <div className="sp-sample">
           <span>
-            <Folder />
+            <ProjectGlyph project={project} size={16} />
             {project?.name || "Bez projektu"}
           </span>
           <span>
@@ -378,7 +378,7 @@ function AI({ a, projects, patch }) {
                   })
                 }
               >
-                {p.name}
+                <span className="sp-project"><ProjectGlyph project={p} size={18} />{p.name}</span>
               </Switch>
             ))}
           </div>

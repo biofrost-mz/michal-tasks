@@ -223,12 +223,15 @@ main:has(> .page-enter .nl-note-workspace)>[role=status] {flex-shrink:0}
 .nl-editor-heading>input::placeholder {color:#ffffffb8}
 .nl-editor-heading>div {flex-shrink:0;width:48px!important;height:48px!important;margin:0!important;border:0!important;background:none!important;cursor:pointer!important}
 .nl-editor-heading .nl-mark {width:48px;height:48px}
-.nl-editor-pill-row {display:flex;flex-wrap:wrap;gap:7px;padding-top:14px}
+.nl-editor-pill-row {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) minmax(0,1fr);gap:8px;padding-top:14px}
+.nl-editor-pill-row > button {justify-content:center;min-height:44px;padding:0 6px}
+.nl-editor-pill-row svg,.nl-editor-pill-row i,.nl-editor-pill-row b {flex:none}
+.nl-editor-pill-row span {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nl-meta-pill,.nl-meta-tag {position:relative;display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:36px;padding:0 12px;border:1px solid transparent;border-radius:var(--zr-2);background:var(--zt-quiet);color:var(--zt-text);font:600 var(--zf-2)/1.2 var(--zt-font);cursor:pointer}
 .nl-meta-pill::after,.nl-meta-tag::after {content:"";position:absolute;inset:-4px 0}
 .nl-meta-pill i {width:8px;height:8px;border-radius:50%}
 .nl-meta-tag {background:color-mix(in srgb,var(--note-tag) 13%,var(--zt-panel));color:color-mix(in srgb,var(--note-tag) 58%,var(--zt-text))}
-.nl-editor-quiet-tools {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 14px}
+.nl-editor-quiet-tools {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) minmax(0,1fr);gap:8px;margin:8px 0 14px}
 .nl-editor-quiet-tools button {display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:44px;padding:0 6px;border:1px solid var(--zt-line);border-radius:var(--zr-2);background:none;color:var(--zt-muted);white-space:nowrap;font:600 var(--zf-2)/1.2 var(--zt-font);cursor:pointer}
 .nl-editor-quiet-tools button:hover:not(:disabled) {color:var(--zt-text)}
 .nl-editor-quiet-tools button:disabled {opacity:.5;cursor:default}

@@ -298,6 +298,13 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - Vizuální sjednocení seznamu a modálů s původním náhledem. Rychlé přidání zpřístupňuje všechny podporované vlastnosti položky a náhled chytrého zápisu.
 - Dvoufázový převod na úkol má nově výběr projektu, řešitele, stavu a odhadu. Opakování po částečném selhání nadále dokončí archivaci bez duplicitního úkolu.
 
+### Verze 3.2.0 · Upozornění, nabídka Více a piktogramy
+
+- **Piktogramy projektů:** mutace projektu piktogram zahazovaly, takže zůstal jen v zařízení. Nově se ukládá do `projects.icon` a dřívější místní volby jednou přenese `src/sync/projectIcons.js`. Sdílený `ProjectGlyph` je i v Upozornění, poznámce, filtrech a výběrech projektu.
+- **Upozornění:** detail bez duplicitního pruhu, jedna hlavní akce a stejně velké dlaždice. Na telefonu je to celá stránka se šipkou zpět.
+- **Více:** `MoreSheet.jsx`, skupiny určuje `moreTargets` v `src/navigation/model.js`. Posouvá se jen obsah nad spodní lištou.
+- **Kontrola:** `npm run test:upozorneni`, běží i v CI. Databáze ani Edge funkce se nemění.
+
 ### Verze 3.1.0 · Obnova databáze, přílohy a přesnější připomínky
 
 - **Popis databáze:** `supabase/schema/zaklad.sql` je struktura produkce bez dat. `npm run test:databaze` ji postaví v paměti a ověří pravidla přístupu, běží i v CI.
