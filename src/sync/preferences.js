@@ -6,6 +6,7 @@ import { keyFor as profileKey } from "../context/profilePreferences.js";
 import { keyForTags } from "../context/tagStudio.js";
 import { preferenceKey as quickKey } from "../pages/quick/model.js";
 import { notesKey } from "../pages/notes/model.js";
+import { mergeNotifState, notifKey } from "../navigation/notifications.js";
 import { merge3, same } from "./merge.js";
 import { dashboardKey, projectsKey, tasksKey } from "./keys.js";
 
@@ -45,6 +46,8 @@ export function entriesFor(userId, workspaceId) {
   // Tabulka z počítače se na telefon nevejde, rozvržení si drží každé zařízení.
   add("tasks", tasksKey(userId, workspaceId), ["view", "mobile", "focus"]);
   list.push({ key: `projects:${workspaceId}`, workspaceId, storageKey: projectsKey(userId, workspaceId), ...favorites });
+  // Přečtené, odložené a vyřízené: rozhoduje čas poslední akce, ne společný základ.
+  list.push({ key: `notifications:${workspaceId}`, workspaceId, storageKey: notifKey(userId, workspaceId), out: (v) => v, into: (v) => v, merge: mergeNotifState });
   add("dashboard", dashboardKey(userId, workspaceId), ["session", "timer", "focus"]);
   return list;
 }
@@ -78,7 +81,7 @@ export async function syncPreferences({ userId, workspaceId, api, storage = loca
     const { value: stored, broken } = parse(storage.getItem(e.storageKey), e.list);
     if (broken || (row && !record(row.value)) || (!row && !stored)) continue;
     const local = stored && e.out(stored);
-    const next = !row ? local : !local ? row.value : merge3(base(e.key), local, row.value);
+    const next = !row ? local : !local ? row.value : e.merge ? e.merge(local, row.value) : merge3(base(e.key), local, row.value);
     if (!local || !same(next, local)) {
       storage.setItem(e.storageKey, JSON.stringify(e.into(next, stored)));
       applied.push(e.storageKey);

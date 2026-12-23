@@ -1,6 +1,6 @@
+import { Calendar } from "../../design/Calendar.jsx";
 import { tasksKey } from "../../sync/keys.js";
 import { usePrefsReload } from "../../sync/usePreferenceSync.js";
-import { openNativeDatePicker } from "../../utils/openNativeDatePicker.js";
 import { useEffect, useLayoutEffect, useRef, useState, useMemo } from "react";
 import {
   List,
@@ -1121,18 +1121,7 @@ export default function TaskCollection() {
           )}
           {kind === "date" && (
             <>
-              <input
-                aria-label="Termín"
-                type="date"
-                onClick={openNativeDatePicker}
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-              />
-              <div className="tc-summary">
-                <button onClick={() => setDate(today)}>Dnes</button>
-                <button onClick={() => setDate(shift(today, 1))}>Zítra</button>
-                <button onClick={() => setDate("")}>Bez termínu</button>
-              </div>
+              <Calendar value={date} onChange={setDate} clearLabel="Bez termínu" />
               <Button
                 disabled={busy}
                 onClick={() => apply({ dueDate: date || null })}

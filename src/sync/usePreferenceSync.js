@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 
-const EVENT = "zentero:prefs-applied";
+export const PREFS_APPLIED = "zentero:prefs-applied";
 const EVERY_MS = 20_000;
 
 /** Obrazovka, která drží nastavení ve stavu, ho po stažení z jiného zařízení načte znovu. */
@@ -9,14 +9,14 @@ export function usePrefsReload(storageKey, reload) {
   useEffect(() => { latest.current = reload; });
   useEffect(() => {
     const onApplied = (event) => { if (event.detail.includes(storageKey)) latest.current(); };
-    window.addEventListener(EVENT, onApplied);
-    return () => window.removeEventListener(EVENT, onApplied);
+    window.addEventListener(PREFS_APPLIED, onApplied);
+    return () => window.removeEventListener(PREFS_APPLIED, onApplied);
   }, [storageKey]);
 }
 
 function announce(applied) {
   if (!applied.length) return;
-  window.dispatchEvent(new CustomEvent(EVENT, { detail: applied }));
+  window.dispatchEvent(new CustomEvent(PREFS_APPLIED, { detail: applied }));
   for (const name of ["zentero:space-preferences", "zentero:profile-updated", "zentero:tag-preferences"]) window.dispatchEvent(new Event(name));
 }
 

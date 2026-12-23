@@ -29,7 +29,7 @@ export function IconButton({ label, icon, ...props }) {
   );
 }
 
-const FieldLabel = createContext("");
+export const FieldLabel = createContext("");
 // One controlled input per field. Preserve any description supplied by the caller.
 export function Field({ label, hint, error, children }) {
   const autoId = useId();
@@ -103,12 +103,12 @@ export function SegmentedControl({
 }
 
 const phoneQuery = "(max-width: 767px)";
-const watchPhone = (listener) => {
+export const watchPhone = (listener) => {
   const media = window.matchMedia?.(phoneQuery);
   media?.addEventListener?.("change", listener);
   return () => media?.removeEventListener?.("change", listener);
 };
-const isPhone = () => window.matchMedia?.(phoneQuery)?.matches ?? false;
+export const isPhone = () => window.matchMedia?.(phoneQuery)?.matches ?? false;
 
 // Výběr v okně se na telefonu otevře ve stejném okně, jinde jako rozbalovací nabídka.
 export function Select(props) {

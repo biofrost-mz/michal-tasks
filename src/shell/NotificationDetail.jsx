@@ -6,6 +6,8 @@ import {
 import { useApp } from "../context/AppContext.jsx";
 import { PRIORITIES, STATUSES } from "../constants.js";
 import { ProjectGlyph } from "../components/pickers/pickers.jsx";
+import { dayKey, dueText, formatMoment } from "../components/pickers/dates.js";
+import { Calendar } from "../design/Calendar.jsx";
 import { formatEstimate } from "../utils/taskDetailFields.js";
 import { dateKey, relativeLabel, snoozeUntil, SNOOZE_OPTIONS } from "../navigation/notifications.js";
 
@@ -25,11 +27,6 @@ function formatDueShort(dueDate, now) {
   return `${d}. ${m}.`;
 }
 
-const dayMonth = (now, days) => {
-  const d = new Date(now);
-  d.setDate(d.getDate() + days);
-  return `${d.getDate()}. ${d.getMonth() + 1}.`;
-};
 const timeOf = (at) => new Date(at).toLocaleTimeString("cs-CZ", { hour: "numeric", minute: "2-digit" });
 
 /** Dny do nejbližšího pondělí (v pondělí až to příští). */
@@ -52,6 +49,7 @@ export default function NotificationDetail({
   walk,
   onClose,
   onUpdate,
+  onAct,
   onOpenTarget,
 }) {
   const { tasks, projects, workspaceMembers, canEditContent, isMobile, updateTask } = useApp();
@@ -77,35 +75,16 @@ export default function NotificationDetail({
     else onClose();
   };
 
-  const handleDone = () => {
-    if (task && task.status !== "done") {
-      updateTask?.(task.id, { status: "done" });
-    }
-    onUpdate([n.id], { resolved: true, read: true });
-    advanceOrClose();
-  };
-
-  const handleResolve = () => {
-    onUpdate([n.id], { resolved: true, read: true });
-    advanceOrClose();
-  };
-
-  const handleSnooze = (optId) => {
-    onUpdate([n.id], { snoozedUntil: snoozeUntil(optId, now), read: false });
+  const finish = (patch, title, change) => {
+    onAct([n.id], patch, title, change);
     setMenu(null);
     advanceOrClose();
   };
-
-  const handleReschedule = (days) => {
-    if (!task) return;
-    const target = new Date(now);
-    target.setDate(target.getDate() + days);
-    const targetDate = dateKey(target);
-    updateTask?.(task.id, { dueDate: targetDate });
-    onUpdate([n.id], { resolved: true, read: true });
-    setMenu(null);
-    advanceOrClose();
-  };
+  const RESOLVED = { resolved: true, read: true };
+  const handleDone = () => finish(RESOLVED, "Úkol dokončen", { task, patch: { status: "done" } });
+  const handleResolve = () => finish(RESOLVED, "Vyřízeno");
+  const handleSnooze = (until) => finish({ snoozedUntil: until, read: false }, `Odloženo: ${formatMoment(until)}`);
+  const handleReschedule = (dueDate) => finish(RESOLVED, `Termín: ${dueText(dueDate)}`, { task, patch: { dueDate } });
 
   const toggleSubtask = (subId) => {
     if (!task) return;
@@ -196,26 +175,32 @@ export default function NotificationDetail({
                 <CalendarArrowUp size={20} aria-hidden="true" /> Posunout
               </button>
             )}
-            <button type="button" className="zn-btn-tile" aria-expanded={menu === "snooze"} onClick={() => setMenu(menu === "snooze" ? null : "snooze")}>
+            <button type="button" className="zn-btn-tile" aria-expanded={menu === "snooze" || menu === "snooze-day"} onClick={() => setMenu(menu === "snooze" ? null : "snooze")}>
               <AlarmClock size={20} aria-hidden="true" /> Odložit
             </button>
             <button type="button" className="zn-btn-tile" title="Skrýt z upozornění, úkol zůstane otevřený" onClick={handleResolve}>
               <Check size={20} aria-hidden="true" /> Vyřízeno
             </button>
           </div>
-          {(menu === "resched" || menu === "snooze") && (
-            <div className="zn-choices" role="group" aria-label={menu === "resched" ? "Nový termín" : "Připomenout znovu"}>
-              {menu === "resched"
-                ? [["Dnes", 0], ["Zítra", 1], ["V pondělí", daysToMonday(now)], ["Za týden", 7]].map(([label, days]) => (
-                  <button key={label} type="button" onClick={() => handleReschedule(days)}>
-                    <span>{label}</span><small>{dayMonth(now, days)}</small>
-                  </button>
-                ))
-                : SNOOZE_OPTIONS.map((opt) => (
-                  <button key={opt.id} type="button" onClick={() => handleSnooze(opt.id)}>
-                    <span>{opt.label}</span><small>{timeOf(snoozeUntil(opt.id, now))}</small>
-                  </button>
-                ))}
+          {menu === "resched" && (
+            <div className="zn-calendar" role="group" aria-label="Nový termín">
+              <Calendar value={task.dueDate} min={dayKey(0)} onChange={handleReschedule}
+                presets={[{ label: "Dnes", days: 0 }, { label: "Zítra", days: 1 }, { label: "Pondělí", days: daysToMonday(now) }, { label: "+7 dní", days: 7 }]} />
+            </div>
+          )}
+          {menu === "snooze" && (
+            <div className="zn-choices" role="group" aria-label="Připomenout znovu">
+              {SNOOZE_OPTIONS.map((opt) => (
+                <button key={opt.id} type="button" onClick={() => handleSnooze(snoozeUntil(opt.id, now))}>
+                  <span>{opt.label}</span><small>{timeOf(snoozeUntil(opt.id, now))}</small>
+                </button>
+              ))}
+              <button type="button" onClick={() => setMenu("snooze-day")}><span>Jiný den</span><small>8:00</small></button>
+            </div>
+          )}
+          {menu === "snooze-day" && (
+            <div className="zn-calendar" role="group" aria-label="Připomenout znovu">
+              <Calendar min={dayKey(1)} presets={[]} onChange={(day) => handleSnooze(new Date(`${day}T08:00`).getTime())} />
             </div>
           )}
         </div>

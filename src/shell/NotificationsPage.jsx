@@ -46,7 +46,7 @@ const fold = (s) =>
 export default function NotificationsPage() {
   const navigate = useShellNavigate();
   const { workspaces, activeWorkspaceId, switchWorkspace, projects, isMobile } = useApp();
-  const { items, all, unread, muted, toggleMute, update, now } = useNotifications();
+  const { items, all, unread, muted, toggleMute, update, act, now } = useNotifications();
   const openTarget = useOpenNotification(navigate);
 
   const [tab, setTab] = useState("todo");
@@ -158,7 +158,7 @@ export default function NotificationsPage() {
         const prev = shown[(idx - 1 + shown.length) % shown.length];
         if (prev) setActiveId(prev.id);
       } else if (e.key.toLowerCase() === "e" && activeItem) {
-        update([activeItem.id], { resolved: true, read: true });
+        act([activeItem.id], { resolved: true, read: true }, "Vyřízeno");
         if (walkQueue) walkNext();
         else setActiveId(null);
       } else if (e.key.toLowerCase() === "u" && activeItem) {
@@ -289,14 +289,14 @@ export default function NotificationsPage() {
               <button
                 type="button"
                 className="zn-tool-btn is-active"
-                onClick={() => { update(selected, { snoozedUntil: snoozeUntil("tomorrow"), read: false }); setSelected([]); }}
+                onClick={() => { act(selected, { snoozedUntil: snoozeUntil("tomorrow"), read: false }, "Odloženo na zítra"); setSelected([]); }}
               >
                 <AlarmClock size={15} /> Na zítra
               </button>
               <button
                 type="button"
                 className="zn-tool-btn is-active"
-                onClick={() => { update(selected, { resolved: true, read: true }); setSelected([]); }}
+                onClick={() => { act(selected, { resolved: true, read: true }, "Vyřízeno"); setSelected([]); }}
               >
                 <Check size={15} /> Vyřídit
               </button>
@@ -363,7 +363,7 @@ export default function NotificationsPage() {
                               className="zn-quick-btn"
                               title="Odložit na zítra 8:00"
                               aria-label="Odložit na zítra"
-                              onClick={() => update([n.id], { snoozedUntil: snoozeUntil("tomorrow"), read: false })}
+                              onClick={() => act([n.id], { snoozedUntil: snoozeUntil("tomorrow"), read: false }, "Odloženo na zítra")}
                             >
                               <AlarmClock size={16} />
                             </button>
@@ -372,7 +372,7 @@ export default function NotificationsPage() {
                               className="zn-quick-btn"
                               title="Vyřízeno"
                               aria-label="Vyřízeno"
-                              onClick={() => update([n.id], { resolved: true, read: true })}
+                              onClick={() => act([n.id], { resolved: true, read: true }, "Vyřízeno")}
                             >
                               <Check size={16} />
                             </button>
@@ -459,6 +459,7 @@ export default function NotificationsPage() {
           walk={walkQueue ? { active: true, index: walkIndex, total: walkQueue.length, next: walkNext } : null}
           onClose={() => { setActiveId(null); setWalkQueue(null); }}
           onUpdate={update}
+          onAct={act}
           onOpenTarget={(item) => { setActiveId(null); setWalkQueue(null); openTarget(item); }}
         />
       )}

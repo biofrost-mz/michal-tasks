@@ -67,10 +67,31 @@ async function projdi(width, mode) {
   assert.ok(akce.every(a => a.h >= 44 && !a.cut));
   assert.ok(await detail.locator("svg.lucide-rocket").count(), "detail má piktogram projektu");
   await detail.getByRole("button", { name: "Posunout" }).click();
+  const barvy = await detail.locator(".zt-cal").evaluate(k => { const b = e => getComputedStyle(e); return { dnes: b(k.querySelector("[aria-current=date]")).color, text: b(k).color, ram: b(k.querySelector(".zt-cal-presets button")).borderTopColor }; });
+  assert.notEqual(barvy.dnes, barvy.text, "dnešek je zvýrazněný barvou"); assert.notEqual(barvy.ram, barvy.text, "rámeček volby je jemný");
   await foto(page, `detail-${width}-${mode}`);
   await detail.getByRole("group", { name: "Nový termín" }).getByRole("button", { name: /Zítra/ }).click();
   await detail.waitFor({ state: "detached" });
   await page.waitForFunction(() => { const d = new Date(); d.setDate(d.getDate() + 1); return window.__db.tasks.find(t => t.id === "t1").due_date === `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; });
+
+  // Vrátit obnoví termín i upozornění.
+  await page.locator(".toast-item").getByRole("button", { name: "Vrátit" }).click();
+  await radek.waitFor();
+  assert.notEqual(await page.evaluate(() => window.__db.tasks.find(t => t.id === "t1").due_date), await page.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }));
+
+  // Odložení na vlastní den; stav se uloží k účtu, ne jen do zařízení.
+  await radek.click();
+  await detail.getByRole("button", { name: "Odložit" }).click();
+  await detail.getByRole("button", { name: /Jiný den/ }).click();
+  const kalendar = detail.locator(".zt-cal");
+  assert.ok(await kalendar.locator("[aria-current=date]").isDisabled(), "odložit jde nejdřív na zítra");
+  await kalendar.getByRole("button", { name: "Další měsíc" }).click();
+  await foto(page, `odlozit-${width}-${mode}`);
+  await kalendar.locator(".zt-cal-grid button:not([data-outside])", { hasText: /^15$/ }).click();
+  await detail.waitFor({ state: "detached" });
+  await radek.waitFor({ state: "detached" });
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await page.waitForFunction(() => window.__db.user_preferences?.some(r => r.key === "notifications:ws-a" && Object.values(r.value).some(s => s.snoozedUntil > Date.now() + 864e5)));
 
   if (mobil) {
     await page.getByRole("navigation", { name: "Rychlá navigace" }).getByRole("button", { name: "Více" }).click();

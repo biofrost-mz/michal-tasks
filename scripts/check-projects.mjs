@@ -142,8 +142,8 @@ try {
     await root.locator(".pj-panel").waitFor();
     await snap("tasks");
     if (width === 1440) {
-      await root.locator(".pj-add .pj-date-btn").click();
-      await root.getByRole("dialog", { name: "Vybrat termín" }).waitFor();
+      await root.locator(".pj-add .zt-date").click();
+      await page.getByRole("dialog", { name: "Termín" }).waitFor();
       await page.keyboard.press("Escape");
       const taskRow = root.locator('[data-id="ex01"]');
       await taskRow.getByRole("button", { name: "Štítky · Publikovat web" }).click();
@@ -156,8 +156,7 @@ try {
       await taskRow.getByRole("button", { name: "Termín · Publikovat web" }).click();
       const due = page.getByRole("dialog", { name: "Termín závazku", exact: true });
       await due.waitFor();
-      await due.getByLabel("Vybrat datum").click();
-      assert.equal(await page.evaluate(() => window.datePickerCalls), 1);
+      await due.locator(".zt-cal").waitFor();
       await due.getByRole("button", { name: "Zavřít", exact: true }).click();
       await page.getByRole("button", { name: "Zavřít detail úkolu" }).click();
     }

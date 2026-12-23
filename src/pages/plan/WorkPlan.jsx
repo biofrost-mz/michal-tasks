@@ -1,3 +1,4 @@
+import { DateField } from "../../design/Calendar.jsx";
 import { useEffect, useRef, useState } from "react";
 import {
   CalendarDays,
@@ -34,10 +35,9 @@ import {
   Pencil,
 } from "lucide-react";
 import { DesignRoot } from "../../design/DesignRoot.jsx";
-import { Select, Dialog } from "../../design/Controls.jsx";
+import { Select, Dialog, Field } from "../../design/Controls.jsx";
 import { STATUS_KEYS, STATUSES, PRIORITIES } from "../../constants.js";
 import { formatDateKey } from "../../locale.js";
-import { openNativeDatePicker } from "../../utils/openNativeDatePicker.js";
 import { StatusGlyph } from "../../components/tasks/TaskDetailControls.jsx";
 import { theme } from "../projects/projectTheme.js";
 import { ProjectIcon, colors } from "../projects/ProjectArt.jsx";
@@ -1136,15 +1136,9 @@ function Calendar({ app }) {
             </button>
           )}
         </div>
-        <label>
-          Jiný den práce
-          <input
-            type="date"
-            onClick={openNativeDatePicker}
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-          />
-        </label>
+        <Field label="Jiný den práce">
+          <DateField value={value} clearLabel={allowEmpty ? "Bez plánu" : undefined} onChange={onChange} />
+        </Field>
       </>
     );
   }
@@ -1687,17 +1681,9 @@ function Calendar({ app }) {
                         />
                       </label>
                     </div>
-                    <label>
-                      Termín závazku
-                      <input
-                        type="date"
-                        onClick={openNativeDatePicker}
-                        value={edit.due}
-                        onChange={(e) =>
-                          setEdit({ ...edit, due: e.target.value })
-                        }
-                      />
-                    </label>
+                    <Field label="Termín závazku">
+                      <DateField value={edit.due} clearLabel="Bez termínu" placeholder="Bez termínu" onChange={(due) => setEdit({ ...edit, due })} />
+                    </Field>
                   </>
                 )}
                 <label>Den práce · osobní rozvrh</label>

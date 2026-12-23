@@ -82,7 +82,7 @@ try {
   const capture=page.getByRole("dialog",{name:"Rychlé přidání",exact:true});
   await capture.getByRole("textbox",{name:"Co potřebuješ udělat?"}).fill("Rozšířený zápis");
   await capture.getByRole("button",{name:"Podrobnosti"}).click();
-  await capture.getByLabel("Vlastní termín").fill("2026-12-29");
+  await capture.getByLabel("Vlastní termín").click();await page.locator(".zt-cal").getByRole("button",{name:"+7 dní"}).click();
   await capture.getByLabel("Popis",{exact:true}).fill("Podrobnosti z modálu");
   await capture.getByRole("combobox",{name:"Priorita"}).click();
   await page.getByRole("option",{name:"Vysoká"}).click();
@@ -92,7 +92,7 @@ try {
   await capture.waitFor({state:"detached"});
   await root.getByText("Rozšířený zápis",{exact:true}).waitFor();
   const created=await page.evaluate(()=>window.writes.find(w=>w.create?.text==="Rozšířený zápis")?.create);
-  assert.equal(created.priority,"high");assert.equal(created.due_date,"2026-12-29");assert.equal(created.description,"Podrobnosti z modálu");
+  assert.equal(created.priority,"high");assert.equal(created.due_date,await page.evaluate(()=>{const d=new Date();d.setDate(d.getDate()+7);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}));assert.equal(created.description,"Podrobnosti z modálu");
   await root.getByRole("button",{name:"Možnosti · Rozšířený zápis"}).click();
   await page.getByRole("dialog",{name:"Možnosti položky"}).getByRole("button",{name:"Převést na úkol"}).click();
   const promote=page.getByRole("dialog",{name:"Převést na úkol"});

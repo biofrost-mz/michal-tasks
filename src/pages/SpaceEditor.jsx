@@ -1,3 +1,4 @@
+import { DateField } from "../design/Calendar.jsx";
 import { useState, useRef } from "react";
 import {
   CalendarCheck,
@@ -295,13 +296,7 @@ function Calendar({ c, patch }) {
             ["to", "Do"],
           ].map(([key, title]) => (
             <Field key={key} label={title}>
-              <Input
-                type="date"
-                min="1900-01-01"
-                max="9998-12-31"
-                value={c[key]}
-                onChange={(e) => patch({ [key]: e.target.value })}
-              />
+              <DateField value={c[key]} clearLabel="Zrušit datum" onChange={(v) => patch({ [key]: v })} />
             </Field>
           ))}
         </div>

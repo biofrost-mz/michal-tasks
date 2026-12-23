@@ -1,5 +1,6 @@
+import { Calendar } from "../../design/Calendar.jsx";
 import { useState } from "react";
-import { Archive, CalendarClock, ChevronRight, Copy, Download, CodeXml, LayoutTemplate, Link2, Pin, Search, Trash2 } from "lucide-react";
+import { Archive, ChevronRight, Copy, Download, CodeXml, LayoutTemplate, Link2, Pin, Search, Trash2 } from "lucide-react";
 import { Button } from "../../components/ui/index.js";
 import { Dialog, Field, Select } from "../../design/Controls.jsx";
 import TagsPickerSheet from "../../components/task-drawer/TagsPickerSheet.jsx";
@@ -8,13 +9,7 @@ import { NOTE_STATUSES } from "../../constants.js";
 import { getNoteProjectIds, getNoteTaskIds } from "../../services/noteRelationsService.js";
 import { Cover, hues, marks, NoteMark, noteCover } from "./Cover.jsx";
 import { downloadNote } from "../../components/notes/noteDownload.js";
-import { foldNote, noteDay, noteWordCount, relatedNotes, wordsLabel } from "./model.js";
-
-function addDaysKey(days) {
-  const d = new Date();
-  d.setDate(d.getDate() + days);
-  return noteDay(d);
-}
+import { foldNote, noteWordCount, relatedNotes, wordsLabel } from "./model.js";
 
 /** Editor modál: Vrátit se, Souvislosti, Vzhled, Historie verzí (1:1 s preview). */
 export default function NoteDialogs({
@@ -92,30 +87,8 @@ export default function NoteDialogs({
         </div>}
         {kind === "review" && (
           <>
-            <div className="nl-quick-dates">
-              <Button variant="secondary" onClick={() => savePrefs({ ...prefs, review: { ...prefs.review, [selId]: noteDay() } })}>
-                <CalendarClock size={15} /> Dnes
-              </Button>
-              <Button variant="secondary" onClick={() => savePrefs({ ...prefs, review: { ...prefs.review, [selId]: addDaysKey(1) } })}>
-                Zítra
-              </Button>
-              <Button variant="secondary" onClick={() => savePrefs({ ...prefs, review: { ...prefs.review, [selId]: addDaysKey(7) } })}>
-                Za týden
-              </Button>
-            </div>
-            <Field label="Datum revize">
-              <input
-                type="date"
-                className="detail-input"
-                value={prefs.review?.[selId] || ""}
-                onChange={(e) => savePrefs({ ...prefs, review: { ...prefs.review, [selId]: e.target.value } })}
-              />
-            </Field>
-            {prefs.review?.[selId] && (
-              <Button variant="secondary" onClick={() => savePrefs({ ...prefs, review: { ...prefs.review, [selId]: "" } })}>
-                Zrušit termín
-              </Button>
-            )}
+            <Calendar value={prefs.review?.[selId]} clearLabel="Zrušit termín"
+              onChange={(day) => savePrefs({ ...prefs, review: { ...prefs.review, [selId]: day } })} />
             <small className="nl-hint">Osobní připomenutí zobrazené v Přehledu poznámek (bez notifikací).</small>
           </>
         )}

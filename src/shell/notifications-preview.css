@@ -992,6 +992,14 @@
   display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 0 14px; border: 0; border-radius: var(--zr-2);
   background: var(--zn-quiet); color: var(--zn-text); font: inherit; font-size: var(--zf-3); font-weight: 600; cursor: pointer; white-space: nowrap;
 }
+.zn-choices button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.zn-calendar {
+  /* Rám aplikace nemá barvy z DesignRoot, sdílený kalendář je dostane odsud. */
+  --zt-panel: var(--zn-surface); --zt-canvas: var(--zn-surface); --zt-quiet: var(--zn-quiet); --zt-line: var(--zn-line);
+  --zt-text: var(--zn-text); --zt-muted: var(--zn-muted); --zt-action: var(--zn-accent); --zt-focus: var(--zn-accent);
+  --zt-on-action: light-dark(#ffffff, #101715);
+  padding: 12px; border: 1px solid var(--zn-line); border-radius: var(--zr-3);
+}
 .zn-choices button:hover { background: var(--zn-line); }
 .zn-choices small { color: var(--zn-muted); font-size: var(--zf-2); font-weight: 500; }
 .zn-btn-primary {

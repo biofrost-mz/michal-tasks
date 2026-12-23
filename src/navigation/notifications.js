@@ -1,10 +1,11 @@
 // Centrum upozornění (etapa 3): upozornění se odvozují z dat aktivního prostoru,
-// nic nového se neukládá na server. Stav (přečteno, odloženo, vyřízeno) je lokální
-// a patří vždy jednomu účtu a prostoru.
+// na server se neposílají. Ukládá se jen jejich stav (přečteno, odloženo, vyřízeno, ztlumeno):
+// v zařízení a přes src/sync/preferences.js i do účtu. Patří vždy jednomu účtu a prostoru.
 
 const DAY = 86400000;
 const VERSION = "zentero-notifications-v1";
 const KEEP_MS = 30 * DAY;
+const MUTE = "mute";
 
 
 export function dateKey(d) {
@@ -16,6 +17,9 @@ const keyToTime = (key) => {
   const [y, m, d] = String(key).slice(0, 10).split("-").map(Number);
   return new Date(y, (m || 1) - 1, d || 1).getTime();
 };
+
+// Aplikace zapisuje „…000Z“, databáze vrací „…+00:00“. Bez sjednocení by se stav připomínky ztratil.
+const momentKey = (at) => new Date(at).toISOString().replace(/(\.000)?Z$/, "+00:00");
 
 const open = (t) => t && t.status !== "done" && t.status !== "deleted";
 
@@ -37,7 +41,7 @@ export function deriveNotifications({ tasks = [], quickTodos = [], projects = []
       const at = new Date(t.remindAt).getTime();
       if (Number.isFinite(at) && at <= now) {
         out.push({
-          id: `remind:${t.id}:${t.remindAt}`, kind: "remind", group: "due", severity: "high",
+          id: `remind:${t.id}:${momentKey(at)}`, kind: "remind", group: "due", severity: "high",
           title: t.title || "Úkol bez názvu", reason: "Připomínka", meta: project, at, taskId: t.id, projectId: t.projectId || null,
         });
       }
@@ -142,6 +146,8 @@ export function muteKey(userId, workspaceId) {
 }
 
 export function readMuteUntil(userId, workspaceId, storage = globalThis.localStorage) {
+  const shared = readNotifState(userId, workspaceId, storage)[MUTE];
+  if (shared) return Number(shared.until) || 0;
   const key = muteKey(userId, workspaceId);
   if (!key || !storage) return 0;
   try {
@@ -153,12 +159,7 @@ export function readMuteUntil(userId, workspaceId, storage = globalThis.localSto
 }
 
 export function writeMuteUntil(userId, workspaceId, until, storage = globalThis.localStorage) {
-  const key = muteKey(userId, workspaceId);
-  if (!key || !storage) return 0;
-  try {
-    if (until > 0) storage.setItem(key, String(until));
-    else storage.removeItem(key);
-  } catch { /* jen pohodlí */ }
+  writeNotifState(userId, workspaceId, [MUTE], { until }, { storage });
   return until;
 }
 
@@ -201,6 +202,26 @@ export function writeNotifState(userId, workspaceId, ids, patch, { storage = glo
     try { storage.setItem(key, JSON.stringify(next)); } catch { /* jen pohodlí */ }
   }
   return next;
+}
+
+/** Vrátí upozornění do stavu `before` (výsledek readNotifState před akcí). */
+export function restoreNotifState(userId, workspaceId, ids, before, { storage = globalThis.localStorage, now = Date.now() } = {}) {
+  for (const id of ids) {
+    const { read = false, resolved = false, snoozedUntil = 0 } = before[id] || {};
+    writeNotifState(userId, workspaceId, [id], { read, resolved, snoozedUntil }, { storage, now });
+  }
+}
+
+/** Stav ze dvou zařízení: u každého upozornění platí poslední akce. */
+export function mergeNotifState(a, b, now = Date.now()) {
+  const out = {};
+  for (const side of [a, b]) {
+    for (const [id, st] of Object.entries(side)) {
+      if (!st || typeof st !== "object" || !(now - (st.t || 0) < KEEP_MS)) continue;
+      if (!out[id] || st.t > out[id].t) out[id] = st;
+    }
+  }
+  return out;
 }
 
 /** Odložení: „za hodinu“, „za 3 hodiny“, „zítra v 8:00“, nebo „v pondělí v 8:00“. */

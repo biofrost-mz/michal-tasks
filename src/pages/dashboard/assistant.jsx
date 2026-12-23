@@ -1,4 +1,4 @@
-import { openNativeDatePicker } from "../../utils/openNativeDatePicker.js";
+import { DateField } from "../../design/Calendar.jsx";
 import { scheduled } from "./today";
 import { useState } from "react";
 import {
@@ -407,15 +407,9 @@ export function Batch({ data, text, commit, active, doneToday }) {
                     />
                   </label>
                   {!mode && (
-                    <label>
-                      Termín
-                      <input
-                        type="date"
-                        onClick={openNativeDatePicker}
-                        value={t.due}
-                        onChange={(e) => update(t, { due: e.target.value })}
-                      />
-                    </label>
+                    <Field label="Termín">
+                      <DateField value={t.due} clearLabel="Bez termínu" placeholder="Bez termínu" onChange={(due) => update(t, { due })} />
+                    </Field>
                   )}
                 </div>
                 {t.tags.length > 0 && (
