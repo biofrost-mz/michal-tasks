@@ -8,13 +8,25 @@ export function inactive(task, now) {
     now - (task.updatedAt || task.createdAt) > 14 * DAY
   );
 }
+const days = (n) => `${n} ${n === 1 ? "den" : n < 5 ? "dny" : "dní"}`;
+const OPEN = ["todo", "doing", "waiting"];
+/** Proč úkol patří do revize; null = nepatří. Nové úkoly bez termínu mají týden klid. */
+export function reviewReason(task, now, today) {
+  if (!OPEN.includes(task.status)) return null;
+  const age = Math.floor((now - (task.updatedAt || task.createdAt)) / DAY);
+  if (task.dueDate && task.dueDate < today) return `${days((dt(today) - dt(task.dueDate)) / DAY)} po termínu`;
+  if (task.status === "waiting" && age >= 7) return `Čeká ${days(age)}`;
+  if (inactive(task, now)) return `${days(age)} beze změny`;
+  if (!task.dueDate && age >= 7) return "Bez termínu";
+  return null;
+}
 export function reviewRows(app, records, now, today) {
   const projects = new Map(app.projects.map((p) => [p.id, p]));
   return [...app.tasks, ...app.deletedTasks]
     .filter(
       (t) =>
         (!t.workspaceId || t.workspaceId === app.activeWorkspaceId) &&
-        (records[t.id] || inactive(t, now)),
+        (records[t.id] || reviewReason(t, now, today)),
     )
     .map((t) => {
       // Rebuild the pre-decision view when history is reopened. Undo can
@@ -37,6 +49,7 @@ export function reviewRows(app, records, now, today) {
         source: t,
         project: p?.name || "Bez projektu",
         projectData: p,
+        reason: reviewReason(t, now, today) || "",
         age: r?.age ?? Math.floor((now - (t.updatedAt || t.createdAt)) / DAY),
         minutes: t.estimateMinutes || 0,
         priority:

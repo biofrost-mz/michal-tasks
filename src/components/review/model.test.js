@@ -28,6 +28,30 @@ it("excludes fresh, completed and foreign tasks even at the 14-day boundary", ()
   };
   expect(reviewRows(app, {}, now + 1, "2026-12-17")).toHaveLength(1);
 });
+it("zahrne úkoly po termínu, bez termínu a čekající a řekne proč", () => {
+  const today = "2026-12-17", day = 86400000;
+  const open = (id, over) => ({ ...task, id, updatedAt: now - 8 * day, dueDate: "2026-12-30", ...over });
+  const app = {
+    activeWorkspaceId: "x",
+    projects: [],
+    deletedTasks: [],
+    tasks: [
+      open("po", { dueDate: "2026-12-14", updatedAt: now }),
+      open("dnes", { dueDate: today, updatedAt: now }),
+      open("bez", { dueDate: null }),
+      open("nový", { dueDate: null, updatedAt: now - day }),
+      open("čeká", { status: "waiting" }),
+      open("klid", { updatedAt: now - 20 * day }),
+      open("hotový", { status: "done", dueDate: "2026-12-01" }),
+    ],
+  };
+  expect(reviewRows(app, {}, now, today).map((r) => [r.id, r.reason])).toEqual([
+    ["po", "3 dny po termínu"],
+    ["bez", "Bez termínu"],
+    ["čeká", "Čeká 8 dní"],
+    ["klid", "20 dní beze změny"],
+  ]);
+});
 it("uses the working days chosen in the plan", () => {
   const { load } = forecast(
     [],

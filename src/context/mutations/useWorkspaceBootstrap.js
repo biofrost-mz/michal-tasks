@@ -8,6 +8,8 @@ import {
 } from "../../utils/taskMutationTracker.js";
 import { activityMark, isQuietSince, keepUnsavedNotes, reuseUnchanged } from "../../utils/dataActivity.js";
 import { clearSnapshots, quickSession, readSnapshot, requireSession, settleSession } from "../../boot/offlineStart.js";
+import { fetchAllRows } from "../../services/fetchAllRows.js";
+import { withPending } from "../../offline/outbox.js";
 import * as taskService from "../../services/taskService.js";
 import * as noteService from "../../services/noteService.js";
 import * as projectService from "../../services/projectService.js";
@@ -22,27 +24,20 @@ function hasOwn(object, key) {
    DB fetch all (uses service normalizers)
 ───────────────────────────────────────────── */
 export async function dbFetchAll(userId, workspaceId) {
-  const [
-    { data: projects, error: pErr },
-    rawTasks,
-    { data: tags, error: gErr },
-    { data: notes, error: nErr },
-    { data: atts, error: aErr },
-    { data: qts, error: qtErr },
-  ] = await Promise.all([
-    supabase.from("projects").select("*").eq("workspace_id", workspaceId).order("position", { ascending: true, nullsFirst: false }),
+  const rows = (table, column, options) =>
+    fetchAllRows(() => supabase.from(table).select("*").eq("workspace_id", workspaceId).order(column, options));
+  // Poznámky a přílohy smí selhat samostatně; volající pak nechá na obrazovce, co už tam je.
+  const orError = (promise) => promise.then((data) => ({ data, error: null }), (error) => ({ data: [], error }));
+  const [projects, rawTasks, tags, qts, { data: notes, error: nErr }, { data: atts, error: aErr }] = await Promise.all([
+    rows("projects", "position", { ascending: true, nullsFirst: false }),
     taskService.fetchTasks(workspaceId),
-    supabase.from("tags").select("*").eq("workspace_id", workspaceId).order("created_at", { ascending: true }),
-    supabase.from("notes").select("*").eq("workspace_id", workspaceId).order("updated_at", { ascending: false }),
-    supabase.from("attachments").select("*").eq("workspace_id", workspaceId).order("created_at", { ascending: false }),
-    supabase.from("quick_todos").select("*").eq("workspace_id", workspaceId).order("created_at", { ascending: false }),
+    rows("tags", "created_at", { ascending: true }),
+    rows("quick_todos", "created_at", { ascending: false }),
+    orError(rows("notes", "updated_at", { ascending: false })),
+    orError(rows("attachments", "created_at", { ascending: false })),
   ]);
-
-  if (pErr) throw pErr;
-  if (gErr) throw gErr;
   if (nErr) console.warn("notes table:", nErr.message);
   if (aErr) console.warn("attachments table:", aErr.message);
-  if (qtErr) console.warn("quick_todos table:", qtErr.message);
 
   const taskIds = rawTasks.map((t) => t.id);
   const rawTaskTags = await taskService.fetchTaskTags(taskIds);
@@ -59,6 +54,7 @@ export async function dbFetchAll(userId, workspaceId) {
     tags: (tags || []).map(tagService.normalizeTag),
     notes: (notes || []).map(noteService.normalizeNote),
     notesError: nErr || null,
+    attachmentsError: aErr || null,
     attachments: (atts || []).map((a) => ({
       id: a.id,
       taskId: a.task_id ?? null,
@@ -177,7 +173,9 @@ export function useWorkspaceBootstrap({
 
   // Jediné místo, kde se stažená data prostoru promítnou do stavu. Ve stejném prostoru
   // se zachovají rozběhnuté změny úkolů a poznámky s neuloženým textem.
-  const applyData = useCallback((data, { sameContext }) => {
+  const applyData = useCallback((loadedData, { sameContext }) => {
+    // Změny čekající na odeslání mají přednost před staženým stavem.
+    const data = withPending(loadedContextRef.current, loadedData);
     const merge = (next) => (prev) => (sameContext ? reuseUnchanged(prev, next) : next);
     const loadedProjects = data.projects || [];
     const loadedTasks = data.tasks || [];
@@ -214,9 +212,12 @@ export function useWorkspaceBootstrap({
       setDeletedNotes(merge(loadedNotes.filter((n) => n.status === "deleted")));
     }
 
-    setAttachments(merge(data.attachments ?? []));
+    if (data.attachmentsError) {
+      if (!sameContext) setAttachments([]);
+      reportError("Přílohy se nepodařilo načíst", data.attachmentsError);
+    } else setAttachments(merge(data.attachments ?? []));
     setQuickTodos(merge(data.quickTodos ?? []));
-  }, [reportError, tasksRef, taskMutationTrackerRef, setProjects, setDeletedProjects, setTasks, setDeletedTasks,
+  }, [reportError, loadedContextRef, tasksRef, taskMutationTrackerRef, setProjects, setDeletedProjects, setTasks, setDeletedTasks,
     setTags, setNotes, setDeletedNotes, setAttachments, setQuickTodos]);
 
   // Obnova na pozadí po návratu do aplikace: bez načítací obrazovky a bez hlášek.
@@ -244,7 +245,7 @@ export function useWorkspaceBootstrap({
           ]);
           if (isStale()) return false;
           if (!isQuietSince(mark)) continue;
-          if (data.notesError) return false;
+          if (data.notesError || data.attachmentsError) return false;
           setWorkspaceMembers(members);
           applyData(data, { sameContext: true });
           setDataLoadedAt(Date.now());

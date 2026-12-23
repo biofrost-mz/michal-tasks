@@ -944,7 +944,7 @@ function LegacyTimelinePage() {
       priority: payload.priority,
       projectId,
       status: "todo",
-    });
+    }, { recover: true });
     setAddingFor(null);
   };
 
@@ -957,7 +957,7 @@ function LegacyTimelinePage() {
       description: payload.description,
       status: payload.status || "todo",
       tagIds: payload.tagIds || [],
-    });
+    }, { recover: true });
     setAddingForCell(null);
   };
 

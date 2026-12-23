@@ -122,6 +122,7 @@ describe("useTaskMutations", () => {
   }
 
   beforeEach(() => {
+    vi.setSystemTime(new Date(2026, 11, 20, 12));
     localStorage.clear();
     Object.values(mocks).forEach((fn) => fn.mockReset());
     mocks.insertTask.mockResolvedValue({ ok: true, projectLinked: true });
@@ -146,6 +147,7 @@ describe("useTaskMutations", () => {
   });
 
   afterEach(async () => {
+    vi.useRealTimers();
     await act(async () => {
       root.unmount();
     });
@@ -253,11 +255,42 @@ describe("useTaskMutations", () => {
       expect(latest.unsavedTasks).toEqual([]);
     });
 
-    it("další opakování, které se nevytvoří, se ohlásí a zůstane k odeslání", async () => {
+    it("bez signálu zůstane nový úkol v seznamu, jde upravit a odešle se v nové podobě", async () => {
+      mocks.insertTask.mockRejectedValueOnce(offline);
+      await render();
+      let result;
+      await act(async () => { result = await latest.addTask({ id: "x", title: "Nápad" }, { recover: true }).persistPromise; });
+      expect(result).toMatchObject({ ok: true, data: { queued: true } });
+      expect(toastSpy).not.toHaveBeenCalled();
+      await act(async () => { await latest.updateTask("x", { title: "Lepší nápad", tagIds: ["g"] }); });
+      expect(mocks.updateTaskDB).not.toHaveBeenCalled();
+      expect(latest.tasks).toMatchObject([{ id: "x", title: "Lepší nápad", tagIds: ["g"] }]);
+      await act(async () => { await latest.retryUnsavedTasks(); });
+      expect(mocks.insertTask).toHaveBeenLastCalledWith(expect.objectContaining({ title: "Lepší nápad" }), "user-1", "ws-1");
+      expect(mocks.insertTaskTags).toHaveBeenCalledWith("x", ["g"], "user-1");
+    });
+
+    it("úprava, dokončení i smazání bez signálu se nevrátí zpět a počkají ve frontě", async () => {
+      mocks.updateTaskDB.mockRejectedValue(new TypeError("Load failed"));
+      mocks.syncTaskTags.mockRejectedValue(new TypeError("Load failed"));
+      await act(async () => { root.render(<Harness initialTasks={[makeTask({ id: "a" }), makeTask({ id: "b" })]} />); });
+      await act(async () => { await latest.updateTask("a", { title: "Nový", status: "done", tagIds: ["g"] }); });
+      let removed;
+      await act(async () => { removed = await latest.deleteTask("b"); });
+      expect(removed.ok).toBe(true);
+      expect(latest.tasks).toMatchObject([{ id: "a", title: "Nový", status: "done" }]);
+      expect(reportErrorSpy).not.toHaveBeenCalled();
+      const ops = JSON.parse(localStorage.getItem("zentero:outbox:user-1:ws-1"));
+      expect(ops.map((o) => [o.id, o.type])).toEqual([["a", "update"], ["a", "tags"], ["b", "update"]]);
+      expect(ops[0].payload).toMatchObject({ title: "Nový", status: "done" });
+    });
+
+    it("další opakování bez signálu zůstane v seznamu i k odeslání", async () => {
       mocks.insertTask.mockRejectedValue(offline);
       await act(async () => { root.render(<Harness initialTasks={[makeTask({ recurrence: "weekly" })]} />); });
       await act(async () => { await latest.updateTask("task-1", { status: "done" }); await Promise.resolve(); });
-      expect(reportErrorSpy).toHaveBeenCalledWith(expect.stringContaining("Další opakování"), offline);
+      expect(reportErrorSpy).not.toHaveBeenCalled();
+      expect(latest.tasks).toHaveLength(2);
       expect(latest.unsavedTasks).toMatchObject([{ title: "Původní úkol", dueDate: "2026-12-27", status: "todo" }]);
     });
 

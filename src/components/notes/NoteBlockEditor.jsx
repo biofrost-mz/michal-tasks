@@ -107,27 +107,20 @@ const NoteBlockEditor = forwardRef(function NoteBlockEditor({
     else command.run(editor.chain().focus()).run();
   }, [editor]);
 
-  const appendParagraphs = useCallback((text) => {
-    if (!editor) return;
-    const rows = String(text).split(/\n+/).map((line) => line.trim()).filter(Boolean);
-    if (!rows.length) return;
-    const nodes = rows.map((row) => ({ type: "paragraph", content: [{ type: "text", text: row }] }));
-    if (!editor.getText().trim() && !/<(img|table|hr|input)/.test(editor.getHTML())) editor.commands.setContent({ type: "doc", content: nodes });
-    else {
-      const last = editor.state.doc.lastChild;
-      const end = editor.state.doc.content.size;
-      const empty = last?.type.name === "paragraph" && !last.content.size;
-      editor.commands.insertContentAt(empty ? { from: end - last.nodeSize, to: end } : end, nodes);
-    }
-    editor.commands.focus("end");
+  const appendHtml = useCallback((html) => {
+    if (!editor || !html) return;
+    const last = editor.state.doc.lastChild;
+    const end = editor.state.doc.content.size;
+    const empty = last?.type.name === "paragraph" && !last.content.size;
+    editor.chain().insertContentAt(empty ? { from: end - last.nodeSize, to: end } : end, html).focus("end").run();
   }, [editor]);
 
   useImperativeHandle(ref, () => ({
-    appendParagraphs,
+    appendHtml,
     getContent: () => latest.current,
     getText: () => editor?.getText({ blockSeparator: "\n" }).trim() || "",
     openSource: () => setDialog("source"),
-  }), [appendParagraphs, editor]);
+  }), [appendHtml, editor]);
 
   const commands = slash && !slash.closed ? findCommands(slash.query) : [];
   const [picked, setPicked] = useState(0);

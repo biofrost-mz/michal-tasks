@@ -1,12 +1,12 @@
 /* Oznámení a potvrzení v novém stylu (etapa 9). Tokeny --zt-*. */
 .fb-root .fb-toasts {
   position: fixed; left: 50%; transform: translateX(-50%); z-index: 99999;
-  bottom: calc(24px + env(safe-area-inset-bottom));
+  bottom: calc(24px + env(safe-area-inset-bottom) + var(--toast-lift, 0px));
   display: flex; flex-direction: column-reverse; align-items: stretch; gap: 8px;
   width: min(440px, calc(100vw - 24px)); pointer-events: none;
 }
 @media (max-width: 767px) {
-  .fb-root .fb-toasts { bottom: calc(var(--bottom-nav-height, 64px) + 16px); } /* výška lišty už bezpečnou oblast obsahuje */
+  .fb-root .fb-toasts { bottom: calc(var(--bottom-nav-height, 64px) + 16px + var(--toast-lift, 0px)); } /* výška lišty už bezpečnou oblast obsahuje */
 }
 .fb-root .fb-toast { pointer-events: auto; animation: fb-in var(--zt-enter, 220ms) ease-out both; }
 .fb-root .fb-toast .zt-notice {

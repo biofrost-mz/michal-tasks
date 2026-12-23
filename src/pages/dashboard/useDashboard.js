@@ -209,7 +209,7 @@ export function useDashboard(app, close) {
       const result = await app.updateTask(old.id, fields, { silent: true });
       return result?.ok;
     }
-    const added = app.addTask(fields, { silent: true });
+    const added = app.addTask(fields, { silent: true, recover: true });
     const result = await added?.persistPromise;
     if (result?.data?.tagsPersisted === false)
       toast("Úkol je uložený bez některých štítků.", "error");

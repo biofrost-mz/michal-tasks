@@ -10,10 +10,11 @@ import {
   updatePendingTaskMutationPatch,
 } from "../../utils/taskMutationTracker.js";
 import * as taskService from "../../services/taskService.js";
-import { getNextRecurrenceDueDate, shouldCreateRecurringTask } from "../../services/recurrenceService.js";
+import { getNextRecurrenceDueDate, localToday, shouldCreateRecurringTask } from "../../services/recurrenceService.js";
 import { isNetworkError } from "../../services/errorMessageService.js";
 import { STATUSES } from "../../constants.js";
 import { formatDate } from "../../locale.js";
+import { saveOrQueue } from "../../offline/outbox.js";
 import { listUnsavedTasks, putUnsavedTask, removeUnsavedTask } from "../../utils/unsavedTasks.js";
 
 function localDateKey(d) {
@@ -71,7 +72,7 @@ export function useTaskMutations({
   // Neodeslané úkoly: záznam v zařízení vzniká před odesláním, takže přežije i zavření
   // aplikace. Uživateli se ukáže, až když odeslání selže nebo zůstane z minula.
   const [unsavedTasks, setUnsavedTasks] = useState([]);
-  const sendingRef = useRef(new Set());
+  const sendingRef = useRef(new Map()); // id → rozběhnuté odesílání nového úkolu
   const unsavedScopeRef = useRef("");
   const retryingRef = useRef(null);
   unsavedScopeRef.current = `${userId}:${activeWorkspaceId}`;
@@ -83,8 +84,9 @@ export function useTaskMutations({
 
   const persistNewTask = useCallback(async (task, recover) => {
     const scope = `${userId}:${activeWorkspaceId}`;
+    let finish;
     if (recover) {
-      sendingRef.current.add(task.id);
+      sendingRef.current.set(task.id, new Promise((resolve) => { finish = resolve; }));
       putUnsavedTask(userId, activeWorkspaceId, task);
     }
     try {
@@ -115,13 +117,43 @@ export function useTaskMutations({
       throw error;
     } finally {
       sendingRef.current.delete(task.id);
+      finish?.();
     }
   }, [userId, activeWorkspaceId]);
+
+  // Zápis změny úkolu. Úkol, který na serveru ještě není, se upraví rovnou v zařízení;
+  // ostatní změny bez sítě počkají ve frontě (src/offline/outbox.js).
+  const saveTaskChange = useCallback(async (type, id, payload, view, run) => {
+    if (!userId || !activeWorkspaceId) return run();
+    const creating = sendingRef.current.get(id);
+    if (creating) await creating;
+    const unsent = listUnsavedTasks(userId, activeWorkspaceId).find((t) => t.id === id);
+    if (unsent) {
+      const next = { ...unsent, ...view };
+      putUnsavedTask(userId, activeWorkspaceId, next);
+      setUnsavedTasks((p) => p.map((t) => (t.id === id ? next : t)));
+      return { queued: true };
+    }
+    return saveOrQueue({ userId, workspaceId: activeWorkspaceId }, { table: "tasks", type, id, payload, view }, run);
+  }, [userId, activeWorkspaceId]);
+
+  // Bez sítě zůstane nový úkol v seznamu i v zařízení a odešle se později.
+  const persistOrKeep = useCallback(async (task, recover) => {
+    try {
+      return await persistNewTask(task, recover);
+    } catch (error) {
+      if (recover && isNetworkError(error) && listUnsavedTasks(userId, activeWorkspaceId).some((t) => t.id === task.id)) {
+        return { id: task.id, queued: true };
+      }
+      throw error;
+    }
+  }, [userId, activeWorkspaceId, persistNewTask]);
 
   const discardUnsavedTask = useCallback((id) => {
     removeUnsavedTask(userId, activeWorkspaceId, id);
     setUnsavedTasks((p) => p.filter((t) => t.id !== id));
-  }, [userId, activeWorkspaceId]);
+    setTasks((p) => p.filter((t) => t.id !== id));
+  }, [userId, activeWorkspaceId, setTasks]);
 
   const retryUnsavedTasks = useCallback(({ silent = false } = {}) => {
     if (retryingRef.current) return retryingRef.current;
@@ -216,17 +248,12 @@ export function useTaskMutations({
     }
     const persistPromise = runOptimisticMutation({
       apply: () => setTasks((p) => [...p, tsk]),
-      persist: () => persistNewTask(tsk, Boolean(options.recover && activeWorkspaceId)),
+      persist: () => persistOrKeep(tsk, Boolean(options.recover && activeWorkspaceId)),
       rollback: () => setTasks((p) => p.filter((t) => t.id !== tsk.id)),
-      onError: (msg, err) => {
-        // Výpadek sítě oznamuje lišta neodeslaných úkolů, dvojí hláška by ji překryla.
-        const waiting = options.recover && isNetworkError(err)
-          && listUnsavedTasks(userId, activeWorkspaceId).some((t) => t.id === tsk.id);
-        if (!waiting) reportError(msg, err);
-      },
+      onError: reportError,
       errorMessage: options.recover ? "Úkol se nepodařilo odeslat, zůstal v tomto zařízení" : "Úkol se nepodařilo uložit",
     });
-    persistPromise.then((result) => { if (result.ok) announce(); });
+    persistPromise.then((result) => { if (result.ok && !result.data?.queued) announce(); });
     tsk.persistPromise = persistPromise;
     if (tsk.title && !options.skipUndo) {
       pushUndo(`"${tsk.title.slice(0, 40)}"`, async () => {
@@ -246,7 +273,7 @@ export function useTaskMutations({
       });
     }
     return tsk;
-  }, [userId, activeWorkspaceId, setTasks, reportError, toast, pushUndo, guardContentEdit, persistNewTask, discardUnsavedTask]);
+  }, [userId, activeWorkspaceId, setTasks, reportError, toast, pushUndo, guardContentEdit, persistOrKeep, discardUnsavedTask]);
 
   /**
    * Optimisticky aktualizuje úkol v UI a změnu uloží do Supabase.
@@ -368,6 +395,7 @@ export function useTaskMutations({
             baseForSideEffects = confirmedBefore;
 
             let effectiveDbPayload = dbPayload;
+            let effectiveView = optimisticPatch;
             if (isFunctionalUpdater) {
               const latestBase = confirmedBefore
                 ?? tasksRef.current.find((x) => x.id === id)
@@ -384,6 +412,7 @@ export function useTaskMutations({
               }
               effectiveU = recomputed.u;
               effectiveDbPayload = recomputed.dbPayload;
+              effectiveView = recomputed.optimisticPatch;
               committedTaskForSideEffects = { ...latestBase, ...recomputed.optimisticPatch };
               const updatedOptimistic = updatePendingTaskMutationPatch(
                 taskMutationTrackerRef.current,
@@ -401,7 +430,9 @@ export function useTaskMutations({
               // Optimistický update už proběhl výše; zde zápisy stejného úkolu běží
               // sériově ve frontě a při chybě vrátí tracker pouze neúspěšná pole.
               const res = await runOptimisticMutation({
-                persist: () => taskService.updateTaskDB(id, effectiveDbPayload, options.handoff, activeWorkspaceId),
+                persist: () => (options.handoff
+                  ? taskService.updateTaskDB(id, effectiveDbPayload, options.handoff, activeWorkspaceId)
+                  : saveTaskChange("update", id, effectiveDbPayload, effectiveView, () => taskService.updateTaskDB(id, effectiveDbPayload, undefined, activeWorkspaceId))),
                 rollback: () => {
                   if (mutationContextEpochRef.current !== contextEpoch) return;
                   const reconciled = rollbackTaskMutation(taskMutationTrackerRef.current, id, mutationSeq);
@@ -446,7 +477,7 @@ export function useTaskMutations({
         }
 
         if (shouldCreateRecurringTask(baseForSideEffects, committedTaskForSideEffects, effectiveU)) {
-          const nextDue = getNextRecurrenceDueDate(committedTaskForSideEffects.recurrence, committedTaskForSideEffects.dueDate);
+          const nextDue = getNextRecurrenceDueDate(committedTaskForSideEffects.recurrence, committedTaskForSideEffects.dueDate, undefined, localToday());
           if (nextDue) {
             const newTask = {
               id: uuid4(),
@@ -472,7 +503,7 @@ export function useTaskMutations({
             };
             runOptimisticMutation({
               apply: () => setTasks((p) => [...p, newTask]),
-              persist: () => persistNewTask(newTask, Boolean(userId && activeWorkspaceId)),
+              persist: () => persistOrKeep(newTask, Boolean(userId && activeWorkspaceId)),
               rollback: () => setTasks((p) => p.filter((t) => t.id !== newTask.id)),
               onError: (msg, err) => {
                 if (mutationContextEpochRef.current === contextEpoch) reportError(msg, err);
@@ -485,7 +516,8 @@ export function useTaskMutations({
         if (effectiveU.tagIds !== undefined) {
           // Tag sync je nekritický — žádný rollback celého updatu, jen hlášení.
           await runOptimisticMutation({
-            persist: () => taskService.syncTaskTags(id, baseForSideEffects?.tagIds || [], effectiveU.tagIds || [], userId),
+            persist: () => saveTaskChange("tags", id, { prev: baseForSideEffects?.tagIds || [], next: effectiveU.tagIds || [] }, { tagIds: effectiveU.tagIds || [] },
+              () => taskService.syncTaskTags(id, baseForSideEffects?.tagIds || [], effectiveU.tagIds || [], userId)),
             onError: (msg, err) => {
               if (mutationContextEpochRef.current === contextEpoch) reportError(msg, err);
             },
@@ -508,9 +540,15 @@ export function useTaskMutations({
       taskMutationTrackerRef,
       taskWriteQueueRef,
       mutationContextEpochRef,
-      persistNewTask,
+      persistOrKeep,
+      saveTaskChange,
     ],
   );
+
+  const saveStatus = useCallback((id, status) => {
+    const payload = { status, updated_at: new Date().toISOString() };
+    return saveTaskChange("update", id, payload, { status, updatedAt: Date.now() }, () => taskService.updateTaskDB(id, payload, null, activeWorkspaceId));
+  }, [saveTaskChange, activeWorkspaceId]);
 
   const deleteTask = useCallback(
     async (id, { fromReview = false, silent = false } = {}) => {
@@ -529,7 +567,7 @@ export function useTaskMutations({
           setDeletedTasks((prev) => [...prev, updated]);
         },
         persist: () =>
-          userId ? taskService.updateTaskDB(id, { status: "deleted", updated_at: new Date().toISOString() }, null, activeWorkspaceId) : Promise.resolve(),
+          userId ? saveStatus(id, "deleted") : Promise.resolve(),
         rollback: () => {
           if (!inScope()) return;
           setTasks((p) => [...p.filter((t) => t.id !== id), target]);
@@ -556,7 +594,7 @@ export function useTaskMutations({
           setDeletedTasks((prev) => prev.filter((x) => x.id !== snapshot.id));
           setTasks((prev) => [...prev, { ...snapshot, updatedAt: Date.now() }]);
         },
-        persist: () => userId ? taskService.updateTaskDB(snapshot.id, { status: snapshot.status, updated_at: new Date().toISOString() }, null, activeWorkspaceId) : Promise.resolve(),
+        persist: () => userId ? saveStatus(snapshot.id, snapshot.status) : Promise.resolve(),
         rollback: () => {
           if (!inScope()) return;
           setTasks((prev) => prev.filter((t) => t.id !== snapshot.id));
@@ -581,6 +619,7 @@ export function useTaskMutations({
       toast,
       pushUndo,
       guardContentEdit,
+      saveStatus,
       activeWorkspaceId,
       userId,
     ],
@@ -601,7 +640,7 @@ export function useTaskMutations({
         setTasks((prev) => [...prev, restored]);
       },
       persist: () =>
-        userId ? taskService.updateTaskDB(id, { status, updated_at: new Date().toISOString() }, null, activeWorkspaceId) : Promise.resolve(),
+        userId ? saveStatus(id, status) : Promise.resolve(),
       rollback: () => {
         if (epoch !== mutationContextEpochRef.current) return;
         setDeletedTasks((prev) => [...prev, target]);
@@ -610,7 +649,7 @@ export function useTaskMutations({
       onError: reportError,
       errorMessage: "Úkol se nepodařilo obnovit",
     });
-  }, [deletedTasks, setDeletedTasks, setTasks, mutationContextEpochRef, loadedContextRef, reportError, guardContentEdit, userId, activeWorkspaceId]);
+  }, [deletedTasks, setDeletedTasks, setTasks, mutationContextEpochRef, loadedContextRef, reportError, guardContentEdit, userId, activeWorkspaceId, saveStatus]);
 
   const hardDeleteTask = useCallback((id) => {
     if (!guardContentEdit()) return;

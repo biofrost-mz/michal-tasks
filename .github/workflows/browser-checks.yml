@@ -24,9 +24,20 @@ jobs:
             screenshots: scratch/etapa2-tags
           - suite: notes
             screenshots: scratch/etapa4-notes
+          - suite: ukladani
+            screenshots: scratch/ukladani
+          - suite: offline
+            screenshots: scratch/offline
+          - suite: tasks
+            screenshots: scratch/etapa5-tasks
+          - suite: quick
+            screenshots: scratch/etapa4-quick
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
       CI: "true"
+      # Smyšlený server: kontroly běží s vymyšlenými daty a ven nic neposílají.
+      VITE_SUPABASE_URL: https://test.invalid
+      VITE_SUPABASE_ANON_KEY: test
 
     steps:
       - name: Checkout repository

@@ -1,3 +1,4 @@
+import { useOutbox } from "../offline/useOutbox.js";
 import { useSnapshotSaver } from "../boot/useSnapshotSaver.js";
 import React, {
   useState,
@@ -368,6 +369,11 @@ export function AppProvider({ children }) {
     guardContentEdit,
   });
 
+  // Změny, které čekají na připojení
+  const { waitingChanges, flushChanges } = useOutbox({
+    userId, workspaceId: activeWorkspaceId, dataLoadedAt, enabled: canEditContent, retryUnsavedTasks, refreshSilently, reportError, toast,
+  });
+
   // CRUD — Tags (vyštěpeno do useTagMutations)
   const { addTag, updateTag, deleteTag, commitTags } = useTagMutations({
     tasksRef, taskMutationTrackerRef, mutationContextEpochRef, setDeletedTasks,
@@ -653,7 +659,8 @@ export function AppProvider({ children }) {
     restoreTask,
     hardDeleteTask,
     unsavedTasks,
-    retryUnsavedTasks,
+    waitingChanges,
+    flushChanges,
     discardUnsavedTask,
     addTag,
     updateTag,
@@ -743,7 +750,7 @@ export function AppProvider({ children }) {
     setDk, updateUiSettings, saveAppearance, settingsStatus, reloadSettings, setLoadError, setLoaded, updateProfileDisplayName, pushUndo, popUndo,
     addProject, updateProject, deleteProject, restoreProject, hardDeleteProject, reorderProjects,
     pushUndo, popUndo, undoAvailable,
-    reorderTasks, addTask, updateTask, deleteTask, restoreTask, hardDeleteTask, unsavedTasks, retryUnsavedTasks, discardUnsavedTask,
+    reorderTasks, addTask, updateTask, deleteTask, restoreTask, hardDeleteTask, unsavedTasks, waitingChanges, flushChanges, discardUnsavedTask,
     addTag, updateTag, deleteTag, commitTags, setPage, setTimelineOffsetDays, timelineOffsetDays,
     setSelProject, openProject, setTaskDetail, setSearch, setDashFilter, setTasksPageFilter,
     addNote, updateNote, retryNoteSave, resolveNoteConflict, restoreOrphanNoteDraft, deleteNote, restoreNote, hardDeleteNote, openNote, setOpenNoteId,

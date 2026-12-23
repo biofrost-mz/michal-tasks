@@ -298,6 +298,16 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - Vizuální sjednocení seznamu a modálů s původním náhledem. Rychlé přidání zpřístupňuje všechny podporované vlastnosti položky a náhled chytrého zápisu.
 - Dvoufázový převod na úkol má nově výběr projektu, řešitele, stavu a odhadu. Opakování po částečném selhání nadále dokončí archivaci bez duplicitního úkolu.
 
+### Verze 2.19.0 · Funguje i bez signálu
+
+- **Fronta změn:** `src/offline/outbox.js` drží neodeslané úpravy úkolů, štítků a Rychlého seznamu v zařízení podle účtu a prostoru, slučuje je a po připojení odešle popořadě. Stažená data je nepřepíšou. Změnu, kterou server odmítne, aplikace ohlásí. Při úpravě téhož pole na dvou zařízeních platí ta, která dorazí později. Pořadí přetažením, projekty, štítky samotné a přílohy dál potřebují připojení.
+- **Načítání bez stropu:** `src/services/fetchAllRows.js` stránkuje po 1 000 řádcích, štítky úkolů se čtou po dávkách. Výpadek části dat už neukáže prázdný seznam.
+- **Upozornění:** klepnutí předá odkaz i běžící aplikaci (`notificationLink.js`, `useTaskLink.js`).
+- **Opakování:** další termín je vždy po dnešku. Měsíční opakování z 31. si po kratším měsíci původní den nepamatuje, vyžaduje nový sloupec v databázi.
+- **Revize:** i po termínu, bez termínu a čekající déle než týden.
+- **Poznámky:** asistent volá `ai-task-assist` místo ukázkových textů.
+- **CI:** hlavní cesty v prohlížeči u každého PR. Další etapy: `docs/superpowers/specs/2026-12-22-dalsi-etapy.md`.
+
 ### Verze 2.18.0 · Spolehlivost, hlášky a Nastavení
 
 - **Start z posledního stavu:** `src/boot/offlineStart.js` drží v IndexedDB poslední načtený stav jednoho prostoru pro přihlášený účet. Zobrazí se hned, čerstvá data se dotáhnou na pozadí a nepřepíšou změnu provedenou mezitím. Výpadek sítě už neznamená odhlášení, odhlášení kopii smaže. Bez internetu jde dál jen číst.

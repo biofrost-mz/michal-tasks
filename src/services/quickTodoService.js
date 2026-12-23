@@ -56,10 +56,10 @@ export async function updateQuickTodoDB(id, payload, workspaceId) {
   return data[0];
 }
 
-export async function deleteQuickTodoDB(id, workspaceId) {
+export async function deleteQuickTodoDB(id, workspaceId, { allowMissing = false } = {}) {
   let query = supabase.from("quick_todos").delete().eq("id", id);
   if (workspaceId) query = query.eq("workspace_id", workspaceId);
   const { data, error } = await query.select("id");
   if (error) throw error;
-  if (!data?.length) throw new Error("Položku se nepodařilo smazat.");
+  if (!data?.length && !allowMissing) throw new Error("Položku se nepodařilo smazat.");
 }

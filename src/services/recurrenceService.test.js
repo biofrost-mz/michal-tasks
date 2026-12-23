@@ -26,6 +26,21 @@ describe("getNextRecurrenceDueDate", () => {
     expect(getNextRecurrenceDueDate("monthly", "2026-03-31")).toBe("2026-04-30");
   });
 
+  it("po opožděném dokončení vybere nejbližší termín po dnešku", () => {
+    expect(getNextRecurrenceDueDate("daily", "2026-07-02", undefined, "2026-07-10")).toBe("2026-07-11");
+    expect(getNextRecurrenceDueDate("weekdays", "2026-07-02", undefined, "2026-07-10")).toBe("2026-07-13");
+    expect(getNextRecurrenceDueDate("weekly", "2026-07-02", undefined, "2026-07-16")).toBe("2026-07-23");
+    expect(getNextRecurrenceDueDate("biweekly", "2026-07-02", undefined, "2026-07-17")).toBe("2026-07-30");
+  });
+
+  it("předčasné dokončení nic nepřeskočí", () => {
+    expect(getNextRecurrenceDueDate("weekly", "2026-07-20", undefined, "2026-07-16")).toBe("2026-07-27");
+  });
+
+  it("při dohánění více měsíců drží původní den, i když mezi nimi byl únor", () => {
+    expect(getNextRecurrenceDueDate("monthly", "2026-01-31", undefined, "2026-03-05")).toBe("2026-03-31");
+  });
+
   it("použije fallback datum, pokud úkol nemá termín", () => {
     expect(getNextRecurrenceDueDate("daily", null, new Date(2026, 6, 2))).toBe("2026-07-03");
   });

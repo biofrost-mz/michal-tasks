@@ -61,7 +61,8 @@ vi.mock("../../supabase.js", () => ({
       return {
         select: () => ({
           eq: (_col, wsId) => ({
-            order: async () => mocks.selectTable(table, wsId),
+            order() { return this; },
+            range: async () => mocks.selectTable(table, wsId),
           }),
         }),
       };

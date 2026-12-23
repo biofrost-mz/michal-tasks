@@ -1,4 +1,5 @@
 import { supabase } from "../supabase.js";
+import { fetchAllRows, fetchInBatches } from "./fetchAllRows.js";
 import {
   recordAiProjectTaskPersisted,
   recordAiProjectTaskTagsPersisted,
@@ -132,13 +133,11 @@ export function toTaskUpdatePayload(payload = {}) {
 }
 
 export async function fetchTasks(workspaceId) {
-  const { data, error } = await supabase
+  return fetchAllRows(() => supabase
     .from("tasks")
     .select("*")
     .eq("workspace_id", workspaceId)
-    .order("position", { ascending: true });
-  if (error) throw error;
-  return data || [];
+    .order("position", { ascending: true }));
 }
 
 /**
@@ -162,12 +161,10 @@ export async function fetchTaskById(id, workspaceId = null) {
 
 export async function fetchTaskTags(taskIds) {
   if (!taskIds.length) return [];
-  const { data, error } = await supabase
-    .from("task_tags")
-    .select("task_id, tag_id")
-    .in("task_id", taskIds);
-  if (error) throw error;
-  return data || [];
+  return fetchInBatches(taskIds, (ids) => fetchAllRows(
+    () => supabase.from("task_tags").select("task_id, tag_id").in("task_id", ids),
+    ["task_id", "tag_id"],
+  ));
 }
 
 export async function insertTask(tsk, userId, workspaceId) {
@@ -312,7 +309,13 @@ export async function syncTaskTags(taskId, prevTagIds, nextTagIds, userId) {
   if (toAdd.length) {
     const rows = toAdd.map((tagId) => ({ owner: userId, task_id: taskId, tag_id: tagId }));
     const { error } = await supabase.from("task_tags").insert(rows);
-    if (error) throw error;
+    // Vazba už existuje (ztracená odpověď na dřívější pokus): doplnit jen chybějící.
+    if (error?.code === "23505" && rows.length > 1) {
+      for (const row of rows) {
+        const { error: rowError } = await supabase.from("task_tags").insert([row]);
+        if (rowError && rowError.code !== "23505") throw rowError;
+      }
+    } else if (error && error.code !== "23505") throw error;
   }
   if (toRemove.length) {
     const { error } = await supabase.from("task_tags").delete().eq("task_id", taskId).in("tag_id", toRemove);

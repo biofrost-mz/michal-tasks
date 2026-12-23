@@ -60,6 +60,7 @@ describe("task-drawer subcomponents", () => {
   });
 
   afterEach(async () => {
+    vi.useRealTimers();
     await act(async () => {
       root.unmount();
     });
@@ -206,6 +207,7 @@ describe("task-drawer subcomponents", () => {
       expect(updateTask).toHaveBeenCalledWith("task-1", { recurrence: "weekly" });
 
       updateTask.mockClear();
+      vi.setSystemTime(new Date(2026, 11, 20, 12)); // přeskočení počítá od dneška
       await act(async () => {
         root.render(<TaskRecurrenceSection task={makeTask({ recurrence: "daily", dueDate: "2026-12-20" })} canEditContent={true} updateTask={updateTask} />);
       });

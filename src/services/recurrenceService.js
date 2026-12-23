@@ -37,24 +37,32 @@ export function shouldCreateRecurringTask(prevTask, nextTask, update) {
     && VALID_RECURRENCES.has(nextTask?.recurrence);
 }
 
-export function getNextRecurrenceDueDate(recurrence, dueDate, fallbackDate = new Date()) {
-  if (!VALID_RECURRENCES.has(recurrence)) return null;
-
-  let nextDate = getBaseDate(dueDate, fallbackDate);
+function step(recurrence, base, times) {
+  let nextDate = new Date(base);
   if (recurrence === "daily") {
-    nextDate.setDate(nextDate.getDate() + 1);
+    nextDate.setDate(nextDate.getDate() + times);
   } else if (recurrence === "weekdays") {
-    nextDate.setDate(nextDate.getDate() + 1);
+    nextDate.setDate(nextDate.getDate() + times);
     while (nextDate.getDay() === 0 || nextDate.getDay() === 6) {
       nextDate.setDate(nextDate.getDate() + 1);
     }
   } else if (recurrence === "weekly") {
-    nextDate.setDate(nextDate.getDate() + 7);
+    nextDate.setDate(nextDate.getDate() + 7 * times);
   } else if (recurrence === "biweekly") {
-    nextDate.setDate(nextDate.getDate() + 14);
+    nextDate.setDate(nextDate.getDate() + 14 * times);
   } else if (recurrence === "monthly") {
-    nextDate = addMonthsClamped(nextDate, 1);
+    nextDate = addMonthsClamped(nextDate, times);
   }
-
   return formatLocalDateKey(nextDate);
 }
+
+/** Další termín. S `after` (RRRR-MM-DD) přeskočí termíny, které už minuly, a vrátí první po něm. */
+export function getNextRecurrenceDueDate(recurrence, dueDate, fallbackDate = new Date(), after = null) {
+  if (!VALID_RECURRENCES.has(recurrence)) return null;
+  const base = getBaseDate(dueDate, fallbackDate);
+  let next = step(recurrence, base, 1);
+  for (let times = 2; after && next <= after && times < 5000; times += 1) next = step(recurrence, base, times);
+  return next;
+}
+
+export const localToday = (now = new Date()) => formatLocalDateKey(now);

@@ -485,6 +485,11 @@
   outline: 2px solid var(--zt-action);
   outline-offset: -2px;
 }
+/* Řádky mimo obrazovku se nevykreslují, dlouhý seznam se otevře a posouvá plynule. */
+.tc-items > .tc-entry {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 72px;
+}
 .tc-row {
   display: grid;
   grid-template-columns: 36px minmax(0, 3.2fr) var(--tc-cols) 34px;
