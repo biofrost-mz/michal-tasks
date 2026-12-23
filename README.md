@@ -139,6 +139,7 @@ npm run build    # Produkční build + PWA service worker (dist/sw.js)
 - [Etapa 7 · Vstup do aplikace](docs/design-system/etapa-7-vstup.md) — startovací obrazovka a stavy startu (přihlášení, data, chyba, offline); kontrola `npm run test:boot`; přístup k účtu v novém stylu (`src/auth/`), kontrola `npm run test:auth`; první spuštění (průvodce a karta První kroky, `src/onboarding/`), kontrola `npm run test:onboarding`.
 - Jednotný vzhled — společný okraj karet na telefonu a zvolená barva v celé aplikaci; kontrola `npm run test:vzhled`; mobilní spodní lišta a její piktogramy, kontrola `npm run test:lista`.
 - Jednotný kalendář `src/design/Calendar.jsx` pro každý výběr data, kontrola `npm run test:kalendar`; Upozornění a nabídka Více, kontrola `npm run test:upozorneni`.
+- Plán s časovou osou dne (`src/pages/plan/`), kontroly `npm run test:plan` a `npm run test:plan-den`.
 - Spolehlivost ukládání — neodeslané úkoly, tichá obnova po návratu a střet dvou verzí poznámky; kontrola `npm run test:ukladani`.
 - Editor poznámek — psaní, nabídka „/“, vkládání, HTML a neměnnost starých poznámek; kontrola `npm run test:editor`.
 - [Etapa 9 · Přechod na nový vzhled](docs/design-system/etapa-9-prechod.md) — co z nového vzhledu běží v produkci, pořadí zapínání pilotů, aktualizace PWA, postup návratu a úklid starých stylů.

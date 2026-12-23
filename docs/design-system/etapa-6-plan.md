@@ -27,6 +27,8 @@ Sdílený úkol a soukromý rozvrh mají samostatné zápisy. Při selhání dru
 - `npm run test:plan` spouští Chromium nad izolovanými daty. Testuje mobilní agendu, časovou osu, přetížení, vrácení, editor, oprávnění, odmítnutí zápisu a přepnutí prostoru. Snímky jsou ve `scratch/etapa6-plan/`.
 - Regrese pokrývají `test:shell`, `test:tasks` a `test:projects`. Před vydáním zbývá ověřit skutečné API po migraci a dotykové ovládání v Safari na iPhonu.
 
+> **Od 3.4.0** platí časová osa dne, ruční pořadí, pevný začátek a panel Nedokončené z minula, viz `ROADMAP.md`. Přetažení už neotevírá potvrzení a volba 30 dní je nahrazená 4 týdny.
+
 ## Plán v2 · 2.11.0 (22. 12. 2026)
 
 Rozvržení podle schváleného náhledu `zentero-plan-v2`. Úložiště, oprávnění ani zápis úkolů se nemění, nová migrace není potřeba.

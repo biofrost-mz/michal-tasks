@@ -143,10 +143,75 @@ export function balance(
   return result;
 }
 
+/* ---------- Časová osa dne ---------- */
+// Úkol bez odhadu zabere na ose půl hodiny, do kapacity se dál nepočítá.
+const GUESS = 30;
+export const clock = (m) =>
+  Math.floor((m % 1440) / 60) + ":" + String(m % 60).padStart(2, "0");
+// Pořadí určené ručně má přednost, potom rozdělané, termín a priorita.
+export const byDayOrder = (a, b) =>
+  (a.order ?? 1e6) - (b.order ?? 1e6) ||
+  (b.s === 1) - (a.s === 1) ||
+  (a.due || "z").localeCompare(b.due || "z") ||
+  priorityRank(a) - priorityRank(b) ||
+  a.id.localeCompare(b.id);
+// Úkoly s pevným začátkem stojí, ostatní je v daném pořadí obtečou. now = minuty od půlnoci u dneška.
+export function dayFlow(tasks, start, now = 0) {
+  const open = tasks.filter((t) => t.s !== 3);
+  const size = (t) => t.min || GUESS;
+  const rows = [];
+  let last = 0;
+  const fixed = open
+    .filter((t) => t.at != null)
+    .sort((a, b) => a.at - b.at || a.id.localeCompare(b.id));
+  for (const t of fixed) {
+    const to = t.at + size(t);
+    rows.push({ ...t, from: t.at, to, guess: !t.min, clash: t.at < last });
+    last = Math.max(last, to);
+  }
+  const busy = [...rows];
+  let from = Math.max(start, Math.ceil(now / 5) * 5);
+  for (const t of open.filter((x) => x.at == null).sort(byDayOrder)) {
+    for (const b of busy)
+      if (from < b.to && from + size(t) > b.from) from = b.to;
+    rows.push({ ...t, from, to: from + size(t), guess: !t.min, clash: false });
+    from += size(t);
+  }
+  rows.sort((a, b) => a.from - b.from || a.to - b.to);
+  return { rows, end: rows.length ? Math.max(...rows.map((t) => t.to)) : null };
+}
+// Vloží úkol do dne před jiný úkol (null = na konec) a přečísluje pořadí dne.
+export function placeInDay(list, t, date, beforeId) {
+  const rest = list.filter((x) => x.id !== t.id);
+  const i = rest.findIndex((x) => x.id === beforeId);
+  rest.splice(i < 0 ? rest.length : i, 0, { ...t, date });
+  return rest.map((x, order) => ({ ...x, order }));
+}
+
+/* ---------- Nedokončené z minula ---------- */
+export const carried = (tasks, today) =>
+  tasks.filter((t) => t.date && t.date < today && t.s !== 3);
+// Rozloží je do volné kapacity. Co se nevejde nebo nemá odhad, zůstane na prvním dni.
+export function spread(tasks, days, capacity, exceptions, today, weekdays = defaultWeekdays) {
+  const old = carried(tasks, today).map((t) => ({ ...t, locked: false, at: undefined, order: undefined }));
+  const free = new Map(days.map((d) => [d, available(d, capacity, exceptions, weekdays) - load(tasks, d)]));
+  return old
+    .sort((a, b) => (a.due || "z").localeCompare(b.due || "z") || (b.s === 1) - (a.s === 1) || priorityRank(a) - priorityRank(b))
+    .map((t) => {
+      const date = (t.min && days.find((d) => (!t.due || t.due < today || d <= t.due) && free.get(d) >= t.min)) || days[0];
+      free.set(date, free.get(date) - t.min);
+      return { ...t, date };
+    });
+}
+
 export function assign(plan, changes) {
   const dates = { ...plan.dates };
   for (const t of changes) {
-    if (t.date) dates[t.id] = { date: t.date, locked: !!t.locked };
+    if (t.date) {
+      dates[t.id] = { date: t.date, locked: !!t.locked };
+      if (t.at != null) dates[t.id].at = t.at;
+      if (t.order != null) dates[t.id].order = t.order;
+    }
     else delete dates[t.id];
   }
   return { ...plan, dates };
@@ -174,7 +239,10 @@ export function normalizePlan(value) {
     };
   }
   for (const [id, t] of Object.entries(value?.dates || {})) {
-    if (valid(t?.date)) dates[id] = { date: t.date, locked: t.locked === true };
+    if (!valid(t?.date)) continue;
+    dates[id] = { date: t.date, locked: t.locked === true };
+    if (Number.isInteger(t.at) && t.at >= 0 && t.at < 1440) dates[id].at = t.at;
+    if (Number.isInteger(t.order) && t.order >= 0) dates[id].order = t.order;
   }
   const capacity =
     Number.isInteger(value?.capacity) &&
@@ -189,5 +257,9 @@ export function normalizePlan(value) {
         ),
       ]
     : defaultWeekdays;
-  return { capacity, exceptions, dates, weekdays };
+  const start =
+    Number.isInteger(value?.start) && value.start >= 0 && value.start <= 1200
+      ? value.start
+      : 480;
+  return { capacity, exceptions, dates, weekdays, start };
 }

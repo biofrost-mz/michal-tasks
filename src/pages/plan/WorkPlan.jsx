@@ -8,13 +8,11 @@ import {
   List,
   ListChecks,
   Check,
-  CheckCircle2,
   Scale,
   Clock,
   Plus,
   ChevronLeft,
   ChevronRight,
-  ChevronUp,
   ChevronDown,
   SlidersHorizontal,
   GripVertical,
@@ -33,6 +31,12 @@ import {
   Flag,
   ArrowDownUp,
   Pencil,
+  Ellipsis,
+  Sunrise,
+  ArrowUp,
+  ArrowDown,
+  CalendarArrowUp,
+  Pin,
 } from "lucide-react";
 import { DesignRoot } from "../../design/DesignRoot.jsx";
 import { Select, Dialog, Field } from "../../design/Controls.jsx";
@@ -51,16 +55,25 @@ import {
   suggest,
   balance,
   assign,
+  carried,
+  clock,
+  dayFlow,
+  placeInDay,
+  spread,
   priorityRank,
   plural,
   tasksCount,
 } from "./model.js";
 import { Day, Balance } from "./Capacity.jsx";
+import { Hero } from "./Hero.jsx";
+import { DayFlow } from "./DayFlow.jsx";
+import { Carried } from "./Carried.jsx";
 import { drag } from "./drag.js";
 import { usePlan } from "./usePlan.js";
 import PageLoading from "../../components/states/PageLoading.jsx";
 import "./plan.css";
 import "./plan-v2.css";
+import "./plan-day.css";
 
 const states = STATUS_KEYS.map((key) => STATUSES[key].label);
 const norm = (value) =>
@@ -92,12 +105,19 @@ function initialRange(key) {
     const n = Number(
       localStorage.getItem(key) || localStorage.getItem("mt3:timeline_days"),
     );
-    if ([7, 14, 30].includes(n)) return n;
+    if ([7, 14, 28].includes(n)) return n;
+    if (n === 30) return 28; // starší volba „30 dní“
   } catch {
     /* optional preference */
   }
   return 7;
 }
+function minutesNow() {
+  const d = new Date();
+  return d.getHours() * 60 + d.getMinutes();
+}
+const toMinutes = (v) => (v ? Number(v.slice(0, 2)) * 60 + Number(v.slice(3, 5)) : undefined);
+const toInput = (m) => (m == null ? "" : clock(m).padStart(5, "0"));
 function Seg({ options, value, onChange, className = "" }) {
   return (
     <div className={"seg " + className}>
@@ -181,17 +201,17 @@ export default function WorkPlan({ app }) {
 function Calendar({ app }) {
   const { plan, apply, ready, busy, error, reload, undo, estimate } =
     usePlan(app);
-  const { capacity, exceptions, weekdays } = plan;
+  const { capacity, exceptions, weekdays, start: dayStart } = plan;
   const can = app.canEditContent && ready;
   const mobile = app.isMobile;
   const key =
     "zt:plan-range:" + JSON.stringify([app.userId, app.activeWorkspaceId]);
   const [today, setToday] = useState(() => formatDateKey(new Date()));
+  const [now, setNow] = useState(minutesNow);
   const [n, setRange] = useState(() => initialRange(key));
   const [view, setView] = useState("week");
   const [tab, setTab] = useState("plan");
   const [mobileView, setMobileView] = useState("day");
-  const [expanded, setExpanded] = useState(false);
   const [selectedDay, setSelectedDay] = useState(today);
   const [completed, setCompleted] = useState({});
   const [modal, show] = useState("");
@@ -223,7 +243,7 @@ function Calendar({ app }) {
     last = days.at(-1);
   const day = days.includes(selectedDay) ? selectedDay : start;
   useEffect(() => {
-    const timer = setInterval(() => setToday(formatDateKey(new Date())), 30000);
+    const timer = setInterval(() => { setToday(formatDateKey(new Date())); setNow(minutesNow()); }, 30000);
     return () => {
       clearInterval(timer);
       cleanup.current?.();
@@ -279,6 +299,8 @@ function Calendar({ app }) {
       p: indexes.get(t.projectId || "inbox"),
       date: plan.dates[t.id]?.date || "",
       locked: !!plan.dates[t.id]?.locked,
+      at: plan.dates[t.id]?.at,
+      order: plan.dates[t.id]?.order,
       due: t.dueDate || "",
       min: t.estimateMinutes || 0,
       s: STATUS_KEYS.indexOf(t.status),
@@ -324,8 +346,12 @@ function Calendar({ app }) {
     )
     .sort(sortTasks);
   const outside = visible.filter(
-    (t) => late(t) && t.date && !days.includes(t.date),
+    (t) => late(t) && t.date >= today && !days.includes(t.date),
   );
+  const unfinished = days.includes(today) ? carried(visible, today).sort(sortTasks) : [];
+  const flowOf = (d, list = visible) =>
+    dayFlow(list.filter((t) => t.date === d), dayStart, d === today ? now : 0);
+  const doneOn = (d) => visible.filter((t) => t.date === d && t.s === 3);
   const dueFor = (d) =>
     visible
       .filter((t) => t.due === d && t.date !== d && t.s !== 3)
@@ -356,6 +382,7 @@ function Calendar({ app }) {
     setSettingsDraft({
       capacity,
       weekdays: [...weekdays],
+      start: dayStart,
       hide: filters.hide,
       empty: filters.empty,
     });
@@ -411,19 +438,24 @@ function Calendar({ app }) {
       !can ||
       busy ||
       t.locked ||
-      e.target.closest(".pv-status,.pv-select") ||
+      e.target.closest(".pv-status,.pv-select,.pv-flow-tools button") ||
       (mobile && e.target.closest(".pv-move"))
     )
       return;
     cleanup.current?.();
-    cleanup.current = drag(
-      e,
-      t,
-      board,
-      free,
-      (value) => open(value, "schedule"),
-      commit,
-    );
+    cleanup.current = drag(e, t, board, moveTo, place);
+  }
+  // Přesun na jiný den zruší ruční pořadí, pevný začátek zůstane.
+  function moveTo(t, date) {
+    commit([{ ...t, date, order: undefined, ...(date ? {} : { at: undefined, locked: false }) }]);
+  }
+  function place(t, date, beforeId) {
+    commit(placeInDay(flowOf(date, tasks).rows, t, date, beforeId));
+  }
+  function step(k) {
+    const target = shift(day, k);
+    if (!days.includes(target)) app.setTimelineOffsetDays((v) => v + k * n);
+    setSelectedDay(target);
   }
   function toggleSelection(id) {
     setSelection((ids) =>
@@ -519,6 +551,11 @@ function Calendar({ app }) {
             {t.title}
           </button>
         </div>
+        {t.at != null && t.s !== 3 && (
+          <div className="pv-at">
+            <Pin aria-label="Pevný začátek" /> {clock(t.at)}
+          </div>
+        )}
         {!wide && (
           <div className="pv-project-label">
             <i style={{ background: hues[t.p] }} />
@@ -601,15 +638,19 @@ function Calendar({ app }) {
     );
   }
   function weekBoard() {
-    const compact = (d) => !limitFor(d) && !visible.some((t) => t.date === d);
+    // Volný den se zúží jen tehdy, když je volný ve všech týdnech pod sebou.
+    const week = days.slice(0, 7);
+    const compact = (d) => {
+      const i = days.indexOf(d) % 7;
+      return days.every((x, j) => j % 7 !== i || (!limitFor(x) && !visible.some((t) => t.date === x)));
+    };
     return (
       <div
         className="pv-week"
         style={{
-          gridTemplateColumns: days
-            .map((d) => (compact(d) ? "70px" : "minmax(122px,1fr)"))
+          gridTemplateColumns: week
+            .map((d) => (compact(d) ? "62px" : "minmax(118px,1fr)"))
             .join(" "),
-          minWidth: days.reduce((a, d) => a + (compact(d) ? 70 : 122), 0),
         }}
       >
         {days.map((d) => (
@@ -625,7 +666,7 @@ function Calendar({ app }) {
           >
             {dayHeader(d)}
             <div className="pv-day-list">
-              {visible.filter((t) => t.date === d).map((t) => task(t))}
+              {[...flowOf(d).rows, ...doneOn(d)].map((t) => task(t))}
               {deadlineButton(d)}
               {!visible.some((t) => t.date === d) && !dueFor(d).length && (
                 <p className="pv-empty-day">
@@ -702,54 +743,11 @@ function Calendar({ app }) {
       </>
     );
   }
-  function dayFocus(d, list) {
-    const done = list.filter((t) => t.s === 3).length;
-    return (
-      <div className="pv-day-focus">
-        <div className="pv-three">
-          <div>
-            <small>{free(d) < 0 ? "Nad kapacitou" : "Volná kapacita"}</small>
-            <strong className={free(d) < 0 ? "red" : ""}>
-              {time(Math.abs(free(d)))}
-            </strong>
-          </div>
-          <div>
-            <small>Hotovo</small>
-            <strong>
-              {done}
-              <small> / {list.length}</small>
-            </strong>
-          </div>
-          <div>
-            <small>Bez odhadu</small>
-            <strong>{list.filter((t) => t.s !== 3 && !t.min).length}</strong>
-          </div>
-        </div>
-        <div className="pv-actions">
-          {can && (
-            <button
-              className="pv-secondary"
-              disabled={busy}
-              onClick={() => openFill(d)}
-            >
-              <Inbox /> Přidat ze zásobníku
-            </button>
-          )}
-          <IconButton
-            icon={SlidersHorizontal}
-            label="Upravit kapacitu dne"
-            onClick={() => openDay(d)}
-          />
-        </div>
-      </div>
-    );
-  }
-  function agendaBoard(single) {
+  function agendaBoard() {
     return (
       <div className="agenda">
-        {(single ? [day] : days).map((d) => {
-          const list = visible.filter((t) => t.date === d),
-            done = list.filter((t) => t.s === 3);
+        {days.map((d) => {
+          const list = [...flowOf(d).rows, ...doneOn(d)];
           return (
             <section key={d} data-day={d}>
               <div className="daytitle">
@@ -760,7 +758,7 @@ function Calendar({ app }) {
                     <small>{list.length ? tasksCount(list.length) : "Bez úkolů"}</small>
                   </span>
                 </button>
-                {!single && meter(d)}
+                {meter(d)}
                 {can && (
                   <IconButton
                     icon={Plus}
@@ -769,41 +767,65 @@ function Calendar({ app }) {
                   />
                 )}
               </div>
-              {single &&
-                dayFocus(
-                  d,
-                  tasks.filter((t) => t.date === d),
-                )}
-              {(single ? list.filter((t) => t.s !== 3) : list).map((t) =>
-                task(t, true),
-              )}
-              {single && done.length > 0 && (
-                <>
-                  <button
-                    className="pv-completed"
-                    aria-expanded={!!completed[d]}
-                    onClick={() =>
-                      setCompleted({ ...completed, [d]: !completed[d] })
-                    }
-                  >
-                    <CheckCircle2 /> Hotovo · {done.length}
-                    {completed[d] ? <ChevronUp /> : <ChevronDown />}
-                  </button>
-                  {completed[d] && done.map((t) => task(t, true))}
-                </>
-              )}
+              {list.map((t) => task(t, true))}
               {deadlineButton(d)}
               {!list.length && !dueFor(d).length && (
                 <p className="pv-empty-day">
                   {limitFor(d) ? "Zatím není nic naplánováno." : "Volný den"}
                 </p>
               )}
-              {!single && addDay(d)}
+              {addDay(d)}
             </section>
           );
         })}
       </div>
     );
+  }
+  function dayBoard() {
+    return (
+      <>
+        <DayFlow
+          key={day}
+          date={day}
+          flow={flowOf(day)}
+          done={doneOn(day)}
+          now={day === today ? now : null}
+          empty={limitFor(day) ? "Zatím nic naplánovaného" : "Volný den"}
+          {...{ hues, projects, can, busy }}
+          showDone={!!completed[day]}
+          onShowDone={() => setCompleted({ ...completed, [day]: !completed[day] })}
+          status={statusButton}
+          late={(t) => (t.s !== 3 && (late(t) || (t.due && t.date > t.due)) ? dueLabel(t) : "")}
+          onOpen={open}
+          onMenu={(t) => {
+            setEdit(t);
+            show("menu");
+          }}
+          onAdd={() => add(day)}
+          onDrag={begin}
+          onSwipe={step}
+        />
+        <div className="pv-flow-foot">{deadlineButton(day)}</div>
+      </>
+    );
+  }
+  // Nabídka úkolu v časové ose: nejčastější přesuny na jedno klepnutí.
+  function menuItems(t) {
+    const rows = flowOf(t.date, tasks).rows;
+    const free = rows.filter((x) => x.at == null), i = free.findIndex((x) => x.id === t.id);
+    const go = (_Icon, label, run, disabled) => (
+      <button type="button" key={label} disabled={disabled} onClick={run}><_Icon aria-hidden="true" /> {label}</button>
+    );
+    return [
+      go(CalendarArrowUp, "Na dnes", () => moveTo(t, today), t.date === today),
+      go(Sunrise, "Na zítra", () => moveTo(t, shift(today, 1)), t.date === shift(today, 1)),
+      go(ArrowUp, "Výš", () => place(t, t.date, free[i - 1]?.id), i < 1),
+      go(ArrowDown, "Níž", () => place(t, t.date, free[i + 2]?.id ?? null), i < 0 || i >= free.length - 1),
+      go(CalendarPlus, "Jiný den a čas", () => open(t, "schedule")),
+      go(Inbox, "Do zásobníku", () => moveTo(t, "")),
+      go(Pencil, "Upravit", () => open(t)),
+      go(ArrowRight, "Celý detail", () => { close(); app.setTaskDetail(t.id); }),
+    ];
   }
   function dayStrip() {
     return (
@@ -925,6 +947,11 @@ function Calendar({ app }) {
           <h2>
             Bez plánu <small>{allPending.length}</small>
           </h2>
+          {can && missing > 0 && (
+            <button className="pv-secondary" onClick={() => editEstimate(selected)}>
+              <Clock /> Odhady
+            </button>
+          )}
           {can && (
             <IconButton
               icon={Plus}
@@ -933,19 +960,6 @@ function Calendar({ app }) {
             />
           )}
         </div>
-        {can && (
-          <div className="pv-backlog-actions">
-            <button className="pv-soft" onClick={() => openProposal("plan")}>
-              <Sparkles /> Navrhnout rozvrh
-            </button>
-            <button
-              className="pv-secondary"
-              onClick={() => editEstimate(selected)}
-            >
-              <Clock /> Odhady
-            </button>
-          </div>
-        )}
         <div className="pv-backlog-filter">
           <label className="pv-search">
             <Search />
@@ -1172,6 +1186,7 @@ function Calendar({ app }) {
   const caption = {
     task: edit?.id ? "Upravit úkol" : "Nový úkol",
     schedule: "Naplánovat úkol",
+    menu: "Možnosti úkolu",
     status: "Změnit stav",
     settings: "Nastavení plánu",
     filter: "Filtry plánu",
@@ -1189,6 +1204,7 @@ function Calendar({ app }) {
     {
       task: edit?.id ? Pencil : Plus,
       schedule: CalendarPlus,
+      menu: Ellipsis,
       status: ListChecks,
       settings: SlidersHorizontal,
       filter: ListFilter,
@@ -1203,74 +1219,16 @@ function Calendar({ app }) {
       batch: CalendarPlus,
     }[modal] || CalendarRange;
   const currentView = mobile ? mobileView : view;
-  function metrics() {
-    return (
-      <div className="pv-metrics">
-        <button className="pv-metric" onClick={() => show("capacity")}>
-          <span
-            className="pv-ring"
-            style={{
-              "--fill": Math.min(100, limit ? (count / limit) * 100 : 0) + "%",
-            }}
-          >
-            <b>{limit ? Math.round((count / limit) * 100) : 0}%</b>
-          </span>
-          <span>
-            <small>Naplánováno</small>
-            <strong>{time(count)}</strong>
-            <small>
-              z {time(limit)} · {time(Math.max(0, limit - count))} volno
-            </small>
-          </span>
-        </button>
-        {[
-          [
-            Inbox,
-            "Bez plánu",
-            tasksCount(allPending.length),
-            "v " +
-              plural(
-                new Set(allPending.map((t) => t.p)).size,
-                "projektu",
-                "projektech",
-                "projektech",
-              ),
-            "all",
-          ],
-          [Clock, "Bez odhadu", missing, "Úkoly k upřesnění", "missing"],
-          [
-            CalendarClock,
-            "Po termínu",
-            overdue,
-            "Bez osobního rozvrhu",
-            "overdue",
-          ],
-        ].map(([_Icon, label, num, detail, mode]) => (
-          <button
-            key={mode}
-            className={"pv-metric " + mode}
-            onClick={() => focusBacklog(mode)}
-          >
-            <span className="pv-metric-icon">
-              <_Icon />
-            </span>
-            <span>
-              <small>{label}</small>
-              <strong>{num}</strong>
-              <small>{detail}</small>
-            </span>
-          </button>
-        ))}
-      </div>
-    );
-  }
+  const single = currentView === "day";
+  const backlogOnly = mobile && tab === "backlog";
+  const range = fmt(start) + " – " + fmt(last, { day: "numeric", month: "long", year: "numeric" });
   function period() {
     return (
       <Seg
         options={[
           [7, "7 dní"],
           [14, "14 dní"],
-          [30, "30 dní"],
+          [28, "4 týdny"],
         ]}
         value={n}
         onChange={span}
@@ -1293,163 +1251,122 @@ function Calendar({ app }) {
         }
         aria-busy={busy}
       >
-        <div className="heading">
-          <div>
-            <h1>Plán</h1>
-            {!mobile && <small>Osobní rozvrh</small>}
-          </div>
-          {!mobile && (
-            <Seg
-              options={[
-                ["week", "Týden", CalendarDays],
-                ["projects", "Projekty", Layers],
-                ["agenda", "Agenda", List],
-              ]}
-              value={view}
-              onChange={setView}
-            />
-          )}
-          <IconButton
-            icon={SlidersHorizontal}
-            label="Nastavení plánu"
-            onClick={settings}
-          />
-          {can && !mobile && (
-            <button className="primary" onClick={() => add(day)}>
-              <Plus /> Nový úkol
-            </button>
-          )}
-        </div>
+        <Hero
+          compact={mobile && !backlogOnly}
+          title={single && !backlogOnly ? (day === today ? "Dnes · " : "") + longDay(day) : `Vytížení na ${plural(n, "den", "dny", "dní")}`}
+          used={single && !backlogOnly ? load(tasks, day) : count}
+          limit={single && !backlogOnly ? limitFor(day) : limit}
+          end={single && !backlogOnly ? flowOf(day, tasks).end : null}
+          counts={{ all: allPending.length, missing, overdue }}
+          action={
+            can
+              ? single && !backlogOnly
+                ? mobile && day >= today && free(day) < 0
+                  ? { label: "Vyrovnat", name: "Vyrovnat plán", icon: Scale, run: () => openProposal("balance"), disabled: busy }
+                  : { label: "Doplnit den", icon: Inbox, run: () => openFill(day), disabled: busy }
+                : { label: "Navrhnout rozvrh", icon: Sparkles, run: () => openProposal("plan"), disabled: busy }
+              : null
+          }
+          onLoad={() => show("capacity")}
+          onCount={focusBacklog}
+          filtered={activeFilters}
+          onFilter={openFilter}
+          onSettings={settings}
+        />
         {mobile && (
           <div className="pv-switch">
             <Seg
               options={[
-                ["plan", "Rozvrh", CalendarDays],
-                [
-                  "backlog",
-                  <>
-                    Bez plánu <small>{allPending.length}</small>
-                  </>,
-                  Inbox,
-                ],
+                ["day", "Den", CalendarClock],
+                ["agenda", "Agenda", List],
+                ["backlog", <>Bez plánu <small>{allPending.length}</small></>, Inbox],
               ]}
-              value={tab}
+              value={backlogOnly ? "backlog" : mobileView}
               onChange={(value) => {
                 const scroll = (board.current || inbox.current)?.closest(
                   ".workspace-scroll, .main",
                 );
-                setTab(value);
+                setTab(value === "backlog" ? "backlog" : "plan");
+                if (value !== "backlog") setMobileView(value);
                 scroll?.scrollTo({ top: 0 });
               }}
             />
-            <IconButton
-              icon={ListFilter}
-              label="Filtry plánu"
-              className={activeFilters ? "active" : ""}
-              onClick={openFilter}
-            />
           </div>
         )}
-        {(!mobile || tab === "plan") && (
-          <>
-            <div className="toolbar">
-              <div className="arrows">
-                <IconButton
-                  icon={ChevronLeft}
-                  label="Zpět"
-                  onClick={() => app.setTimelineOffsetDays((v) => v - n)}
-                />
-                <IconButton
-                  icon={ChevronRight}
-                  label="Vpřed"
-                  onClick={() => app.setTimelineOffsetDays((v) => v + n)}
-                />
-              </div>
-              <h2>
-                {fmt(start)} –{" "}
-                {fmt(last, { day: "numeric", month: "long", year: "numeric" })}
-              </h2>
-              <button
-                className="now"
-                onClick={() => {
-                  app.setTimelineOffsetDays(0);
-                  setSelectedDay(today);
-                }}
-              >
-                Dnes
-              </button>
-              {!mobile && (
-                <>
-                  <div className="pv-spacer" />
-                  {period()}
-                  <button className="pv-secondary" onClick={openFilter}>
-                    <ListFilter /> Filtry
-                  </button>
-                </>
-              )}
+        {!backlogOnly && (
+          <div className="toolbar">
+            <div className="arrows">
+              <IconButton
+                icon={ChevronLeft}
+                label="Zpět"
+                onClick={() => app.setTimelineOffsetDays((v) => v - n)}
+              />
+              <IconButton
+                icon={ChevronRight}
+                label="Vpřed"
+                onClick={() => app.setTimelineOffsetDays((v) => v + n)}
+              />
             </div>
-            {mobile && (
-              <button
-                className="pv-week-summary"
-                aria-expanded={expanded}
-                onClick={() => setExpanded(!expanded)}
-              >
-                <span className="pv-metric-icon">
-                  <ChartNoAxesCombined />
-                </span>
-                <span>
-                  <b>{n === 7 ? "Kapacita týdne" : "Kapacita období"}</b>
-                  <small>
-                    {time(count)} / {time(limit)} ·{" "}
-                    {time(Math.max(0, limit - count))} volno
-                  </small>
-                </span>
-                {excess.length > 0 && (
-                  <em>
-                    <AlertTriangle /> {excess.length}
-                  </em>
-                )}
-                {expanded ? <ChevronUp /> : <ChevronDown />}
+            <h2>{range}</h2>
+            <button
+              className="now"
+              onClick={() => {
+                app.setTimelineOffsetDays(0);
+                setSelectedDay(today);
+              }}
+            >
+              Dnes
+            </button>
+            {!mobile && (
+              <>
+                <div className="pv-spacer" />
+                {period()}
+                <Seg
+                  options={[
+                    ["day", "Den", CalendarClock],
+                    ["week", "Týden", CalendarDays],
+                    ["projects", "Projekty", Layers],
+                    ["agenda", "Agenda", List],
+                  ]}
+                  value={view}
+                  onChange={setView}
+                />
+              </>
+            )}
+          </div>
+        )}
+        <div className="pv-alerts">
+        {!backlogOnly && !(mobile && single) && excess.length > 0 && (
+          <div className="warning">
+            <AlertTriangle />
+            <span>
+              <b>
+                {excess.length === 1
+                  ? fmt(excess[0], { weekday: "long", day: "numeric", month: "numeric" })
+                  : plural(excess.length, "den", "přetížené dny", "přetížených dnů")}
+              </b>{" "}
+              · {time(excess.reduce((a, d) => a - free(d), 0))} navíc
+            </span>
+            {can && (
+              <button onClick={() => openProposal("balance")}>
+                <Scale /> Vyrovnat plán
               </button>
             )}
-            {(!mobile || expanded) && (
-              <div className="pv-summary">
-                {metrics()}
-                {excess.length > 0 && (
-                  <div className="warning">
-                    <AlertTriangle />
-                    <span>
-                      <b>
-                        {excess.length === 1
-                          ? longDay(excess[0])
-                          : plural(excess.length, "den", "přetížené dny", "přetížených dnů")}
-                      </b>{" "}
-                      · chybí {time(excess.reduce((a, d) => a - free(d), 0))}
-                    </span>
-                    {can && (
-                      <button onClick={() => openProposal("balance")}>
-                        <Scale /> Vyrovnat plán
-                      </button>
-                    )}
-                  </div>
-                )}
-                {mobile && (
-                  <div className="pv-actions">
-                    {period()}
-                    {can && (
-                      <button
-                        className="pv-soft"
-                        onClick={() => openProposal("plan")}
-                      >
-                        <Sparkles /> Navrhnout rozvrh
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-          </>
+          </div>
         )}
+        {!backlogOnly && unfinished.length > 0 && (
+          <Carried
+            tasks={unfinished}
+            {...{ hues, can, busy }}
+            onOpen={(t) => open({ ...t, date: today, at: undefined }, "schedule")}
+            onToday={() => commit(unfinished.map((t) => ({ ...t, date: today, locked: false, at: undefined, order: undefined })))}
+            onSpread={() => commit(spread(
+              tasks.filter((t) => t.date >= today || unfinished.some((x) => x.id === t.id)),
+              days.filter((d) => d >= today), capacity, exceptions, today, weekdays,
+            ))}
+          />
+        )}
+        </div>
         {!modal && feedback}
         {activeFilters && (
           <div className="pv-chips">
@@ -1508,50 +1425,15 @@ function Calendar({ app }) {
         <div className="pv-planner">
           {(!mobile || tab === "plan") && (
             <section className="pv-board-panel">
-              <div className="pv-panel-head">
-                <h2>
-                  {currentView === "day"
-                    ? "Můj den"
-                    : currentView === "agenda"
-                      ? "Agenda"
-                      : currentView === "projects"
-                        ? "Rozvrh podle projektů"
-                        : n === 7
-                          ? "Můj týden"
-                          : "Rozvrh · " + n + " dní"}
-                </h2>
-                {mobile ? (
-                  <Seg
-                    options={[
-                      ["day", "Den"],
-                      ["agenda", "Agenda"],
-                    ]}
-                    value={mobileView}
-                    onChange={setMobileView}
-                  />
-                ) : (
-                  <div className="pv-legend">
-                    <span>● Den práce</span>
-                    <span>● Termín závazku</span>
-                  </div>
-                )}
-                {currentView === "projects" && (
-                  <button
-                    onClick={() =>
-                      setFilters({ ...filters, empty: !filters.empty })
-                    }
-                  >
-                    {filters.empty ? "Skrýt prázdné" : "Zobrazit prázdné"}
-                  </button>
-                )}
-              </div>
-              {currentView === "day" && dayStrip()}
+              {single && dayStrip()}
               <div ref={board} className="pv-board-scroll">
                 {currentView === "week"
                   ? weekBoard()
                   : currentView === "projects"
                     ? projectBoard()
-                    : agendaBoard(currentView === "day")}
+                    : single
+                      ? dayBoard()
+                      : agendaBoard()}
               </div>
             </section>
           )}
@@ -1686,7 +1568,7 @@ function Calendar({ app }) {
                     </Field>
                   </>
                 )}
-                <label>Den práce · osobní rozvrh</label>
+                <label>Den práce</label>
                 {dayChoices(edit.date, (date) =>
                   setEdit({
                     ...edit,
@@ -1695,6 +1577,14 @@ function Calendar({ app }) {
                   }),
                 )}
                 {warnings(edit.date, [edit])}
+                {edit.date && (
+                  <Field label="Začátek">
+                    <div className="pv-time">
+                      <input type="time" aria-label="Začátek" value={toInput(edit.at)} onChange={(e) => setEdit({ ...edit, at: toMinutes(e.target.value) })} />
+                      <button type="button" className="pv-secondary" aria-pressed={edit.at == null} onClick={() => setEdit({ ...edit, at: undefined })}>Podle pořadí</button>
+                    </div>
+                  </Field>
+                )}
                 <EstimateFields
                   value={edit.min}
                   onChange={(min) => setEdit({ ...edit, min })}
@@ -1710,7 +1600,6 @@ function Calendar({ app }) {
                     {edit.locked ? "Den je zamčený" : "Zamknout den práce"}
                   </button>
                 )}
-                <p>Den práce je soukromý. Termín závazku zůstává samostatný.</p>
                 {edit.id && (
                   <button
                     type="button"
@@ -1728,7 +1617,7 @@ function Calendar({ app }) {
                       type="button"
                       title="Zrušit den práce, termín zůstane"
                       onClick={() =>
-                        commit([{ ...edit, date: "", locked: false }])
+                        moveTo(edit, "")
                       }
                     >
                       <Undo2 /> Do zásobníku
@@ -1747,6 +1636,12 @@ function Calendar({ app }) {
                   </button>
                 </div>
               </form>
+            )}
+            {modal === "menu" && (
+              <>
+                {context(edit)}
+                <div className="pv-menu">{menuItems(edit)}</div>
+              </>
             )}
             {modal === "status" && (
               <>
@@ -1946,6 +1841,11 @@ function Calendar({ app }) {
                     }
                   />
                 </label>
+                <Field label="Začátek dne">
+                  <input type="time" aria-label="Začátek dne" disabled={!can} value={toInput(settingsDraft.start)}
+                    onChange={(e) => e.target.value && setSettingsDraft({ ...settingsDraft, start: Math.min(1200, toMinutes(e.target.value)) })} />
+                </Field>
+                {mobile && <><label>Období</label>{period()}</>}
                 <label>Pracovní dny</label>
                 <div className="pv-options days">
                   {[1, 2, 3, 4, 5, 6, 0].map((d) => (
@@ -2009,6 +1909,7 @@ function Calendar({ app }) {
                             ...plan,
                             capacity: settingsDraft.capacity,
                             weekdays: settingsDraft.weekdays,
+                            start: settingsDraft.start,
                           },
                           after,
                         );
@@ -2225,7 +2126,7 @@ function Calendar({ app }) {
                     disabled={!can || !picked.length || !dialogDay}
                     onClick={() =>
                       commit(
-                        picked.map((t) => ({ ...t, date: dialogDay })),
+                        picked.map((t) => ({ ...t, date: dialogDay, order: undefined })),
                         () => {
                           setSelection((ids) =>
                             ids.filter((id) => !pickIds.includes(id)),

@@ -4,44 +4,11 @@ import { chromium } from "playwright";
 import { createServer } from "vite";
 
 import { fixture } from "./task-fixture.mjs";
+import { planFixture } from "./plan-fixture.mjs";
 import appPackage from "../package.json" with { type: "json" };
 const APP_VERSION = appPackage.version;
 const stress = process.env.PLAN_STRESS === "1";
-const extra = `
-window.inserts=[]
-const day=i=>{const d=new Date();d.setDate(d.getDate()+i);return d.toLocaleDateString('sv-SE')}
-const space=data["ws-a"]
-space.projects=["Studio Forma","Edice Sever","Kavárna Vlnka","Zentero"].map((name,i)=>({...space.projects[0],name,id:"p"+(i+1),description:"[color:"+["#00855d","#7552cf","#c36028","#2869ce"][i]+"]"}))
-const titles=["Mobilní verze","Návrh obálky","Focení menu","Testování","Revize návrhu","Kontrola sazby","Výběr fotek","Kalendář","Předání webu","Odeslat do tisku","Nové menu","Úprava ikon","Doplnit reference","Podklady k tisku","Ověřit notifikace","Schválit ceník"]
-space.tasks=titles.map((title,i)=>({...space.tasks[0],title,id:"t"+i,project_id:"p"+(i%4+1),due_date:i===15?"2020-01-01":i===12?day(5):null,estimate_minutes:i===14?null:[120,90,180,60,90,60,60,60,60,60,90,60,45,60,0,45][i],status:i===0?"doing":i===3?"done":i===4?"waiting":"todo"}))
-const dates=Object.fromEntries([0,0,1,0,1,4,4,1,5,6,6,5].map((n,i)=>["t"+i,{date:day(n)}]))
-if (${stress}) {
-  const names=["Osobní","Web Nimbus","Marketing Q1","Fotografie","CRM","Retail studio","Vizuální identita","Spolupráce","Interní projekty","Videoprodukce","Obsah a blog","Domov"];
-  const colors=["#cc477b","#157d83","#b07b08","#a45a79","#526aca","#5c8e32","#a655d7","#3a9172","#527695","#a66c23","#4e8094","#73913c"];
-  names.forEach((name,i)=>space.projects.push({...space.projects[0],name,id:"p"+(i+5),description:"[color:"+colors[i]+"]"}));
-  const actions=["Připravit návrh","Doplnit reference","Prověřit mobilní verzi","Domluvit schůzku","Zkontrolovat podklady","Ověřit přístupnost","Zpracovat připomínky","Předat klientovi","Připravit rozpočet","Zkontrolovat výstup","Doplnit dokumentaci","Poslat ke schválení","Vyhodnotit výsledky","Navrhnout další kroky"];
-  for(let i=16;i<72;i++){
-    const p=space.projects[(i-4)%16];
-    space.tasks.push({...space.tasks[0],id:"t"+i,title:actions[(i-16)%actions.length]+" · "+p.name,project_id:p.id,estimate_minutes:i%2?null:30+(i%4)*15,due_date:i%5===0?day(-1):i%3===0?day(i%11):null,status:i%9===0?"waiting":i%7===0?"doing":"todo",priority:i%4===0?"high":"medium"});
-    if(i<20) dates["t"+i]={date:day(2+i%3)};
-  }
-}
-const initial={dates,capacity:360,exceptions:Object.fromEntries([0,1,4,5,6].map(i=>[day(i),{minutes:i===0?240:360}]))}
-const original=supabase.from
-supabase.from=(table)=>{
- if(table!=="personal_work_plans")return new Proxy(original(table),{get(target,key){if(key==="insert")return row=>{window.inserts.push({table,row});return {error:null}};return target[key]}})
- let payload,owner,rev
- const chain={select(){return chain},match(v){owner=v;return chain},eq(k,v){rev=v;return chain},insert(v){owner=payload=v;return chain},update(v){payload=v;return chain},async maybeSingle(){
- if(!owner?.workspace_id||owner.user_id!==user.id)throw Error("scope")
- const key="plan-"+owner.workspace_id
- const old=JSON.parse(localStorage.getItem(key))||(owner.workspace_id==="ws-a"?{revision:"original",plan:initial}:null)
- if(!payload)return {data:old}
- if(window.reject||old&&rev!==old.revision)return {data:null}
- localStorage.setItem(key,JSON.stringify(payload));return {data:payload}
- }}
- return chain
-}
-`;
+const extra = planFixture({ stress });
 const dir = "scratch/etapa6-plan";
 await mkdir(dir, { recursive: true });
 const server = await createServer({
@@ -117,15 +84,6 @@ try {
       page.evaluate(() => JSON.parse(localStorage.getItem("plan-ws-a"))?.plan);
     await snap(stress ? "stress-plan" : "plan");
     const isMobile = width < 768;
-    const showSummary = async () => {
-      if (
-        isMobile &&
-        (await root
-          .locator(".pv-week-summary")
-          .getAttribute("aria-expanded")) === "false"
-      )
-        await root.locator(".pv-week-summary").click();
-    };
     const showBacklog = async () => {
       if (isMobile)
         await root
@@ -134,7 +92,7 @@ try {
           .click();
     };
     const showSchedule = async () => {
-      if (isMobile) await click("Rozvrh");
+      if (isMobile) await root.locator(".pv-switch").getByRole("button", { name: "Den", exact: true }).click();
     };
     if (stress) {
       await showBacklog();
@@ -165,7 +123,7 @@ try {
         0,
       );
       assert.equal(
-        await root.getByRole("button", { name: "Přidat ze zásobníku" }).count(),
+        await root.getByRole("button", { name: "Doplnit den" }).count(),
         0,
       );
       await showBacklog();
@@ -174,28 +132,31 @@ try {
     } else {
       if (isMobile) {
         await root.locator(".pv-completed").click();
-        await root.locator('.agenda [data-task-id="t3"]').waitFor();
+        await root.locator('.pv-flow [data-task-id="t3"]').waitFor();
         await root.locator(".pv-completed").click();
-        await click("Přidat ze zásobníku");
+        await root.locator(".pv-switch").getByRole("button", { name: "Agenda" }).click();
+        await showSchedule();
+        await root.locator(".pv-day-strip button").nth(2).click();
+        await click("Doplnit den");
         await modal.getByRole("button", { name: "Všechny úkoly" }).click();
         await modal
           .getByLabel("Hledat úkol pro tento den")
           .fill("Doplnit reference");
         await modal.getByRole("button", { name: /Doplnit reference/ }).click();
-        await modal.getByText(/Překročení kapacity/).waitFor();
         await snap("fill");
         await modal.getByRole("button", { name: "Přidat · 1" }).click();
         await modal.waitFor({ state: "detached" });
         assert((await saved()).dates.t12);
         await click("Vrátit rozvržení");
         assert(!(await saved()).dates.t12);
-        await click("Přesunout Návrh obálky");
+        await root.locator(".pv-day-strip button").first().click();
+        await click("Možnosti · Návrh obálky");
+        await modal.getByRole("button", { name: "Jiný den a čas" }).click();
         await modal.locator(".pv-options.days button").nth(1).click();
         await modal.getByText(/Překročení kapacity/).waitFor();
         await page.keyboard.press("Escape");
         await modal.waitFor({ state: "detached" });
       }
-      await showSummary();
       await click("Vyrovnat plán");
       await snap("balance");
       await click("Použít přesuny · 1");
@@ -219,8 +180,7 @@ try {
       assert(!(await saved()).dates.t15);
       await click("Vrátit rozvržení");
       await showSchedule();
-      await showSummary();
-      await root.locator(".pv-metric").first().click();
+      await root.locator(".pv-load").click();
       await modal.locator(".usage").first().click();
       await snap("day");
       await click("8 h");
@@ -238,11 +198,10 @@ try {
       assert((await saved()).dates[inserted.id]);
       if (!isMobile) await click("Agenda");
       await snap("second");
-      await showSummary();
-      await click("30 dní");
+      if (!isMobile) await click("4 týdny");
       await click("Vpřed");
       await click("Dnes");
-      await click("7 dní");
+      if (!isMobile) await click("7 dní");
       await showBacklog();
       const search = root.getByLabel("Hledat v zásobníku");
       await search.fill("notifikace");
@@ -317,7 +276,7 @@ try {
           await click("Navrhnout rozvrh");
           await modal.waitFor();
           await page.keyboard.press("Escape");
-          await root.locator(".pv-metric").first().click();
+          await root.locator(".pv-load").click();
           await modal.locator(".usage").first().click();
           await click("8 h");
           await click("Uložit den");
