@@ -3,7 +3,12 @@ import {
   assign,
   available,
   balance,
+  carried,
+  clock,
+  dayFlow,
   load,
+  placeInDay,
+  spread,
   normalizePlan,
   seq,
   suggest,
@@ -98,5 +103,70 @@ it("prioritizes higher priority tasks sharing a deadline without exceeding daily
   const high = { ...task, id: "z", due: tue, priority: "high" };
   expect(suggest([low, high], [mon], 60, {}, mon)).toEqual([
     { ...high, date: mon },
+  ]);
+});
+
+it("lays the day out from order and estimates and finishes at a real time", () => {
+  const list = [
+    { ...task, id: "b", order: 1, min: 90 },
+    { ...task, id: "a", order: 0 },
+    { ...task, id: "done", s: 3 },
+    { ...task, id: "c", min: 0, order: 2 },
+  ];
+  const day = dayFlow(list, 480);
+  expect(day.rows.map((t) => [t.id, clock(t.from), clock(t.to), t.guess])).toEqual([
+    ["a", "8:00", "9:00", false],
+    ["b", "9:00", "10:30", false],
+    ["c", "10:30", "11:00", true],
+  ]);
+  expect(clock(day.end)).toBe("11:00");
+});
+it("flows around tasks with a fixed start and reports their collisions", () => {
+  const day = dayFlow(
+    [
+      { ...task, id: "call", at: 540, min: 30 },
+      { ...task, id: "clash", at: 555, min: 30 },
+      { ...task, id: "long", order: 0, min: 90 },
+      { ...task, id: "short", order: 1, min: 30 },
+    ],
+    480,
+  );
+  expect(day.rows.map((t) => [t.id, t.from, t.clash])).toEqual([
+    ["call", 540, false],
+    ["clash", 555, true],
+    ["long", 585, false],
+    ["short", 675, false],
+  ]);
+});
+it("never plans remaining work into hours that have already passed", () => {
+  const day = dayFlow([task, { ...task, id: "fixed", at: 480 }], 480, 613);
+  expect(day.rows.map((t) => [t.id, t.from])).toEqual([["fixed", 480], ["a", 615]]);
+  expect(dayFlow([], 480).end).toBe(null);
+});
+it("orders a day by hand and keeps the order and fixed start when saved", () => {
+  const list = ["a", "b", "c"].map((id) => ({ ...task, id, date: mon }));
+  expect(placeInDay(list, list[2], mon, "a").map((t) => [t.id, t.order])).toEqual([["c", 0], ["a", 1], ["b", 2]]);
+  expect(placeInDay(list, list[0], mon, null).map((t) => t.id)).toEqual(["b", "c", "a"]);
+  const other = { ...task, id: "x", date: tue };
+  const plan = assign({ dates: {} }, placeInDay(list, { ...other, at: 600 }, mon, "b"));
+  expect(plan.dates.x).toEqual({ date: mon, locked: false, at: 600, order: 1 });
+  expect(normalizePlan(plan).dates.x).toEqual(plan.dates.x);
+  expect(normalizePlan({ dates: { x: { date: mon, at: 2000, order: -1 } } }).dates.x).toEqual({ date: mon, locked: false });
+  expect([normalizePlan({}).start, normalizePlan({ start: 540 }).start, normalizePlan({ start: "9" }).start]).toEqual([480, 540, 480]);
+});
+it("finds unfinished work from past days and spreads it into free capacity", () => {
+  const old = [
+    { ...task, id: "due", date: mon, due: mon, locked: true },
+    { ...task, id: "doing", date: mon, s: 1 },
+    { ...task, id: "done", date: mon, s: 3 },
+    { ...task, id: "today", date: tue },
+    { ...task, id: "nocost", date: mon, min: 0 },
+  ];
+  expect(carried(old, tue).map((t) => t.id)).toEqual(["due", "doing", "nocost"]);
+  const moves = spread(old, [tue, wed], 120, {}, tue);
+  expect(moves.map((t) => [t.id, t.date, t.locked])).toEqual([
+    ["due", tue, false],
+    ["doing", wed, false],
+    ["nocost", tue, false],
   ]);
 });

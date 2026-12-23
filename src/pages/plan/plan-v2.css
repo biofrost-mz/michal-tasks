@@ -29,21 +29,9 @@
   flex-direction: column;
   gap: 14px;
 }
-.pv-wrap .heading,
 .pv-wrap .toolbar {
   margin: 0;
   gap: 10px;
-}
-.pv-wrap .heading > div:first-child {
-  margin-right: auto;
-}
-.pv-wrap .heading h1 {
-  font-size: var(--zf-7);
-  line-height: 1.15;
-  letter-spacing: -1.6px;
-}
-.pv-wrap .heading small {
-  font-size: var(--zf-1);
 }
 .pv-wrap .toolbar h2 {
   font-size: var(--zf-4);
@@ -53,8 +41,7 @@
   flex: 1;
 }
 .pv-ui .pv-icon,
-.pv-ui .pv-secondary,
-.pv-ui .pv-soft {
+.pv-ui .pv-secondary {
   border: 1px solid var(--line);
   background: var(--surface);
   min-height: 37px;
@@ -69,11 +56,6 @@
 }
 .pv-ui .pv-icon.active {
   color: var(--accent);
-}
-.pv-ui .pv-soft {
-  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
-  color: var(--accent);
-  border-color: transparent;
 }
 .pv-ui .primary {
   min-height: 38px;
@@ -92,78 +74,8 @@
   font-size: var(--zf-2);
   flex: 1;
 }
-.pv-summary {
-  display: grid;
-  gap: 12px;
-}
 .pv-ui .warning {
   margin: 0;
-}
-.pv-metrics {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-}
-.pv-ui button.pv-metric {
-  justify-content: flex-start;
-  text-align: left;
-  min-height: 79px;
-  padding: 12px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--zr-2);
-  gap: 9px;
-}
-.pv-metric > span:last-child,
-.pv-week-summary > span:nth-child(2) {
-  min-width: 0;
-  display: grid;
-  gap: 2px;
-}
-.pv-metric small {
-  line-height: 1.2;
-  font-size: var(--zf-1);
-}
-.pv-metric strong {
-  display: block;
-  font-size: var(--zf-6);
-  line-height: 1.1;
-}
-.pv-metric-icon {
-  width: 34px;
-  height: 34px;
-  display: grid;
-  place-items: center;
-  flex: none;
-  background: var(--soft);
-  border-radius: var(--zr-1);
-  color: var(--accent);
-}
-.pv-metric.missing .pv-metric-icon {
-  color: var(--pv-gold);
-  background: color-mix(in srgb, var(--pv-gold) 12%, var(--surface));
-}
-.pv-metric.overdue .pv-metric-icon {
-  color: var(--red);
-  background: color-mix(in srgb, var(--red) 12%, var(--surface));
-}
-.pv-ring {
-  width: 41px;
-  height: 41px;
-  display: grid;
-  place-items: center;
-  flex: none;
-  background: conic-gradient(var(--accent) var(--fill), var(--soft) 0);
-  border-radius: 50%;
-}
-.pv-ring b {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  font-size: 9px;
-  border-radius: 50%;
-  background: var(--surface);
 }
 .pv-planner {
   display: grid;
@@ -206,15 +118,6 @@
 }
 .pv-panel-head > svg {
   color: var(--muted);
-}
-.pv-legend {
-  display: flex;
-  gap: 12px;
-  font-size: var(--zf-1);
-  color: var(--accent);
-}
-.pv-legend span:last-child {
-  color: var(--pv-gold);
 }
 .pv-board-scroll {
   overflow: auto;
@@ -452,19 +355,6 @@
 .pv-backlog .pv-panel-head {
   border: 0;
 }
-.pv-backlog-actions,
-.pv-actions {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-.pv-backlog-actions {
-  padding: 0 11px 9px;
-}
-.pv-backlog-actions .pv-soft,
-.pv-actions .pv-secondary {
-  flex: 1;
-}
 .pv-backlog-filter {
   display: grid;
   gap: 8px;
@@ -677,12 +567,6 @@
 .pv-ui .daytitle .pv-icon {
   margin-left: auto;
 }
-.pv-day-focus {
-  display: grid;
-  gap: 7px;
-  padding: 6px 0 10px;
-}
-.pv-three,
 .pv-two {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -691,7 +575,6 @@
 .pv-two {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.pv-three > div,
 .pv-two > div {
   background: var(--soft);
   border-radius: var(--zr-2);
@@ -699,11 +582,9 @@
   display: grid;
   gap: 3px;
 }
-.pv-three small,
 .pv-two small {
   font-size: var(--zf-1);
 }
-.pv-three strong,
 .pv-two strong {
   display: block;
   font-size: var(--zf-5);
@@ -930,29 +811,6 @@
 .pv-dialog {
   overflow: hidden;
 }
-.pv-ui .pv-week-summary {
-  display: flex;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  justify-content: start;
-  padding: 7px 10px;
-  text-align: left;
-  font-size: var(--zf-2);
-  border-radius: var(--zr-2);
-}
-.pv-week-summary > span:nth-child(2) {
-  flex: 1;
-}
-.pv-week-summary small {
-  font-size: var(--zf-1);
-}
-.pv-week-summary em {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  color: var(--pv-gold);
-  background: transparent;
-}
 .pv-switch {
   display: flex;
   align-items: center;
@@ -968,28 +826,15 @@
   .pv-wrap .toolbar {
     flex-wrap: wrap;
   }
-  .pv-ui button.pv-metric {
-    padding: 9px;
-    gap: 6px;
-  }
-  .pv-metric strong {
-    font-size: var(--zf-4);
-  }
 }
 @container (max-width: 760px) {
   .pv-wrap:not(.pv-mobile) .pv-planner {
     grid-template-columns: minmax(0, 1fr);
   }
-  .pv-wrap:not(.pv-mobile) .pv-metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 .pv-wrap.pv-mobile {
   padding-inline: var(--page-pad-x, 12px);
   gap: 10px;
-}
-.pv-mobile .heading h1 {
-  font-size: var(--zf-7);
 }
 .pv-mobile .toolbar {
   display: flex;
@@ -1033,38 +878,6 @@
 .pv-mobile .pv-backlog-list {
   overflow: visible;
 }
-.pv-mobile .pv-metrics {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 7px;
-}
-.pv-mobile .pv-metric {
-  min-height: 62px;
-}
-.pv-mobile .pv-metric:nth-child(n + 3) {
-  min-height: 43px;
-}
-.pv-mobile .pv-metric:nth-child(n + 3) > span:last-child {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  gap: 3px;
-}
-.pv-mobile .pv-metric:nth-child(n + 3) small:last-child {
-  display: none;
-}
-.pv-mobile .pv-metric-icon {
-  width: 29px;
-  height: 29px;
-}
-.pv-mobile .pv-ring {
-  width: 32px;
-  height: 32px;
-}
-.pv-mobile .pv-ring b {
-  width: 25px;
-  height: 25px;
-}
 .pv-mobile .pv-backlog-row .pv-title {
   font-size: var(--zf-2);
 }
@@ -1094,18 +907,6 @@
   min-width: 32px;
   min-height: 30px;
 }
-.pv-mobile .pv-three > div {
-  padding: 8px 6px;
-}
-.pv-mobile .pv-three strong {
-  font-size: var(--zf-5);
-}
-.pv-mobile .pv-actions .seg {
-  flex: 1;
-}
-.pv-mobile .pv-actions {
-  flex-wrap: wrap;
-}
 @container (max-width: 350px) {
   .pv-mobile .pv-switch .seg button {
     padding-inline: 5px;
@@ -1113,15 +914,6 @@
   }
   .pv-mobile .toolbar h2 {
     font-size: var(--zf-2);
-  }
-  .pv-mobile .pv-three small {
-    font-size: 9px;
-  }
-  .pv-mobile .pv-three strong {
-    font-size: var(--zf-4);
-  }
-  .pv-mobile .pv-metric strong {
-    font-size: var(--zf-3);
   }
   .pv-ui .pv-pick-row {
     padding-inline: 6px;

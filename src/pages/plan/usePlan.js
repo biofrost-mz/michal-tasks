@@ -91,12 +91,14 @@ export function usePlan(app) {
         if (!live.current) return;
         if (
           (plan.dates[taskId]?.date || "") === edit.date &&
-          !!plan.dates[taskId]?.locked === !!(edit.date && edit.locked)
+          !!plan.dates[taskId]?.locked === !!(edit.date && edit.locked) &&
+          (plan.dates[taskId]?.at ?? null) === (edit.date ? (edit.at ?? null) : null)
         ) {
           after();
           return;
         }
-        next = assign(plan, [{ ...edit, id: taskId }]);
+        const stays = plan.dates[taskId]?.date === edit.date;
+        next = assign(plan, [{ ...edit, id: taskId, order: stays ? edit.order : undefined }]);
       }
       const saved = userId
         ? await savePlan({ userId, activeWorkspaceId }, record.revision, next)

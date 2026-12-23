@@ -298,6 +298,14 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - Vizuální sjednocení seznamu a modálů s původním náhledem. Rychlé přidání zpřístupňuje všechny podporované vlastnosti položky a náhled chytrého zápisu.
 - Dvoufázový převod na úkol má nově výběr projektu, řešitele, stavu a odhadu. Opakování po částečném selhání nadále dokončí archivaci bez duplicitního úkolu.
 
+### Verze 3.4.0 · Nový Plán s časovou osou
+
+- **Den:** `src/pages/plan/DayFlow.jsx` kreslí osu dne. `dayFlow` v `model.js` skládá úkoly podle ručního pořadí a odhadů, obtéká pevné začátky a neplánuje do hodin, které už uplynuly. Úkol bez odhadu zabere na ose 30 minut, do kapacity se nepočítá.
+- **Nedokončené z minula:** úkol z minulého dne bez termínu dřív z Plánu zmizel. Teď ho panel nabídne přesunout na dnes, nebo rozložit do volné kapacity.
+- **Uložení:** osobní plán má u úkolu navíc `order` a `at` (minuty od půlnoci) a pro celý plán `start`. Bez migrace. Starší verze aplikace pole nezná a při uložení plánu je odstraní.
+- **Přetažení** se uloží hned a jde vrátit, okno s potvrzením odpadlo. Překročená kapacita zůstává vidět.
+- **Období:** 30 dní nahradily 4 týdny, týdny jsou pod sebou místo posouvání do strany.
+
 ### Verze 3.3.0 · Jednotný kalendář a společná upozornění
 
 - **Kalendář:** `src/design/Calendar.jsx` (`Calendar`, `DateField`) nahradil systémový výběr data na všech místech. Na počítači se otevře u pole, na telefonu ve stejném okně jako ostatní výběry. Ovládá se i šipkami. Test hlídá, že se `type="date"` do aplikace nevrátí. Čas připomínky zůstává systémový.

@@ -3,6 +3,17 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "3.4.0",
+    date: "2026-12-23",
+    title: "Nový Plán s časovou osou",
+    items: [
+      "Den v Plánu má časovou osu: z pořadí a odhadů vidíš, kdy na co přijde řada a kdy budeš hotový.",
+      "Nedokončené úkoly z minulých dní už nezmizí. Přesuneš je na dnes, nebo je Plán rozloží do volných dní.",
+      "Úkoly během dne seřadíš přetažením, důležitým dáš pevný začátek.",
+      "Na telefonu přejdeš na další den přejetím prstu. Na počítači je celý týden vidět najednou.",
+    ],
+  },
+  {
     version: "3.3.0",
     date: "2026-12-23",
     title: "Jeden kalendář a stejná upozornění všude",
