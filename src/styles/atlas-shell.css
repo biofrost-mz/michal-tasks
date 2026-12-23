@@ -1,6 +1,5 @@
 /* === ATLAS v2 — merged direction (Cortex precision + Atlas premium) === */
-@import url('https://api.fontshare.com/v2/css?f[]=satoshi@300,400,500,600,700,900&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+@import './mono-font.css';
 
 :root {
   /* dark — slightly warmer than pure black */

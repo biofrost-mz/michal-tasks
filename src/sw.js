@@ -17,7 +17,9 @@ cleanupOutdatedCaches()
 /* Nová verze čeká, dokud ji uživatel nepotvrdí (zpráva SKIP_WAITING). Dřív se
    aktivovala hned a otevřená okna se sama načetla znovu: rozepsaný text se ztratil. */
 
-self.addEventListener('activate', (event) => event.waitUntil(caches.delete('navigation')))
+self.addEventListener('activate', (event) => event.waitUntil(
+  Promise.all(['navigation', 'cache-fonts-google-css', 'cache-fonts-gstatic'].map((name) => caches.delete(name))),
+))
 
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'SKIP_WAITING') {
@@ -32,30 +34,6 @@ registerRoute(
     cacheName: 'cache-fonts-fontshare',
     plugins: [
       new ExpirationPlugin({ maxEntries: 10, maxAgeSeconds: 365 * 24 * 60 * 60 }),
-      new CacheableResponsePlugin({ statuses: [0, 200] }),
-    ],
-  }),
-)
-
-/* Fonts — Google CSS */
-registerRoute(
-  ({ url }) => url.origin === 'https://fonts.googleapis.com',
-  new StaleWhileRevalidate({
-    cacheName: 'cache-fonts-google-css',
-    plugins: [
-      new ExpirationPlugin({ maxEntries: 10, maxAgeSeconds: 365 * 24 * 60 * 60 }),
-      new CacheableResponsePlugin({ statuses: [0, 200] }),
-    ],
-  }),
-)
-
-/* Fonts — Google static */
-registerRoute(
-  ({ url }) => url.origin === 'https://fonts.gstatic.com',
-  new CacheFirst({
-    cacheName: 'cache-fonts-gstatic',
-    plugins: [
-      new ExpirationPlugin({ maxEntries: 30, maxAgeSeconds: 365 * 24 * 60 * 60 }),
       new CacheableResponsePlugin({ statuses: [0, 200] }),
     ],
   }),

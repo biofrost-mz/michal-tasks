@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { CLAUDE_MODELS, GEMINI_MODELS, THINKING_ROOM, claudeBody, readClaude, readGemini } from "./aiModels.ts";
 
 const DEFAULT_ALLOWED_ORIGINS = [
   "https://tasks.zichmichal.cz",
@@ -142,15 +143,9 @@ export interface CallAiResult {
   errorDetails: string;
 }
 
-const GEMINI_MODELS: Record<AiTier, string[]> = {
-  flash: ["gemini-2.5-flash", "gemini-2.5-flash-lite"],
-  pro: ["gemini-2.5-pro", "gemini-2.5-flash"],
-};
-
-const CLAUDE_MODELS: Record<AiTier, { id: string; label: string }> = {
-  flash: { id: "claude-haiku-4-5-20251001", label: "Claude Haiku 4.5" },
-  pro: { id: "claude-sonnet-4-5-20250929", label: "Claude Sonnet 4.5" },
-};
+// Dva pokusy u Googlu a jeden u záložního modelu se musí vejít do limitu Edge funkce.
+const GEMINI_TIMEOUT_MS = 45_000;
+const CLAUDE_TIMEOUT_MS = 50_000;
 
 export async function callAi(options: CallAiOptions): Promise<CallAiResult> {
   const {
@@ -176,7 +171,7 @@ export async function callAi(options: CallAiOptions): Promise<CallAiResult> {
 
     const generationConfig: Record<string, unknown> = {
       temperature,
-      maxOutputTokens,
+      maxOutputTokens: maxOutputTokens + THINKING_ROOM,
     };
     if (jsonMode || responseSchema) {
       generationConfig.responseMimeType = "application/json";
@@ -201,18 +196,19 @@ export async function callAi(options: CallAiOptions): Promise<CallAiResult> {
               systemInstruction: { parts: [{ text: system }] },
               generationConfig,
             }),
+            signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
           },
         );
 
         if (resp.ok) {
           const data = await resp.json();
-          const text = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "";
+          const { text, problem } = readGemini(data);
           if (text) {
             console.log(`${logPrefix}: Google Gemini API (${modelName}) úspěšně odpověděl.`);
             return { text, model: modelName, provider: "gemini", errorDetails };
           }
-          console.warn(`${logPrefix}: Gemini (${modelName}) vrátil prázdnou odpověď.`);
-          errorDetails += `[Gemini ${modelName}: prázdná odpověď] `;
+          console.warn(`${logPrefix}: Gemini (${modelName}) nevrátil použitelnou odpověď: ${problem}.`);
+          errorDetails += `[Gemini ${modelName}: ${problem}] `;
         } else {
           const errText = await resp.text();
           console.warn(`${logPrefix}: Gemini (${modelName}) chyba ${resp.status}: ${errText.slice(0, 300)}`);
@@ -238,11 +234,6 @@ export async function callAi(options: CallAiOptions): Promise<CallAiResult> {
   const claudeModel = CLAUDE_MODELS[tier];
   console.log(`${logPrefix}: Spouštím záložní volání Anthropic Claude (${claudeModel.id})...`);
 
-  const claudeMessages = messages.map((m) => ({
-    role: m.role === "model" ? "assistant" : "user",
-    content: m.text,
-  }));
-
   const claudeResp = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: {
@@ -250,12 +241,11 @@ export async function callAi(options: CallAiOptions): Promise<CallAiResult> {
       "anthropic-version": "2023-06-01",
       "content-type": "application/json",
     },
-    body: JSON.stringify({
-      model: claudeModel.id,
-      max_tokens: claudeMaxTokens,
-      system,
-      messages: claudeMessages,
-    }),
+    body: JSON.stringify(claudeBody(tier, { system, messages, maxTokens: claudeMaxTokens })),
+    signal: AbortSignal.timeout(CLAUDE_TIMEOUT_MS),
+  }).catch((err) => {
+    const msg = err instanceof Error ? err.message : String(err);
+    throw new Error(`AI není dostupné. Detaily chyb: ${errorDetails}[Claude výjimka: ${msg}]`);
   });
 
   if (!claudeResp.ok) {
@@ -266,9 +256,9 @@ export async function callAi(options: CallAiOptions): Promise<CallAiResult> {
   }
 
   const claudeData = await claudeResp.json();
-  const claudeText = claudeData.content?.[0]?.text?.trim() || "";
+  const { text: claudeText, problem } = readClaude(claudeData);
   if (!claudeText) {
-    errorDetails += "[Claude: prázdná odpověď]";
+    errorDetails += `[Claude: ${problem}]`;
     throw new Error(`AI není dostupné. Detaily chyb: ${errorDetails}`);
   }
 
