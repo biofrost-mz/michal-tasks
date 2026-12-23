@@ -441,7 +441,7 @@ export default function AuthScreen({ recovery = false, sessionKnown = true, hasS
   const showLinkError = linkError && (view === "signin" || view === "magic");
 
   return (
-    <DesignRoot settings={{ ...uiSettings, mode: isDark ? "dark" : "light" }} className="ag-root">
+    <DesignRoot settings={{ ...uiSettings, font: "space", mode: isDark ? "dark" : "light" }} className="ag-root">
       <header className="ag-topbar">
         <Brand compact={isMobile} />
         <button

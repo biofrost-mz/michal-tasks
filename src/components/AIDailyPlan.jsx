@@ -57,7 +57,7 @@ const EMPTY_PLAN_STATE = {
   scopeKey: null,
   plan: null,
   generatedAt: null,
-  activeModel: "Gemini 2.5 Pro",
+  activeModel: "AI",
   error: null,
 };
 
@@ -92,7 +92,7 @@ export default function AIDailyPlan() {
   const isScopeSynced = Boolean(scopeKey) && planState.scopeKey === scopeKey;
   const plan = isScopeSynced ? planState.plan : null;
   const generatedAt = isScopeSynced ? planState.generatedAt : null;
-  const activeModel = isScopeSynced ? planState.activeModel : "Gemini 2.5 Pro";
+  const activeModel = isScopeSynced ? planState.activeModel : "AI";
   const error = isScopeSynced ? planState.error : null;
 
   const handleCopy = useCallback((e) => {
@@ -169,7 +169,7 @@ export default function AIDailyPlan() {
     const nextScopeKey = `${userId}:${activeWorkspaceId}`;
     const cached = loadCachedPlan(userId, activeWorkspaceId);
     if (cached && cached.plan) {
-      const model = cached.activeModel || "Gemini 2.5 Pro";
+      const model = cached.activeModel || "AI";
       setPlanState({
         scopeKey: nextScopeKey,
         plan: cached.plan,
@@ -234,7 +234,7 @@ export default function AIDailyPlan() {
         return;
       }
 
-      const model = data.meta?.model || "Gemini 2.5 Pro";
+      const model = data.meta?.model || "AI";
       setPlanState({
         scopeKey: reqScopeKey,
         plan: data.plan,

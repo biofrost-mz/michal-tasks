@@ -28,6 +28,8 @@ jobs:
             screenshots: scratch/ukladani
           - suite: offline
             screenshots: scratch/offline
+          - suite: csp
+            screenshots: scratch/csp
           - suite: tasks
             screenshots: scratch/etapa5-tasks
           - suite: quick

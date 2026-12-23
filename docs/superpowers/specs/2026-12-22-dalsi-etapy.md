@@ -16,6 +16,10 @@ Pořadí je podle přínosu pro každodenní používání na telefonu. Každá 
 
 Smazat staré obrazovky za přepínači, po jedné, s kontrolou dané obrazovky. Menší balík a jedno místo pro každou úpravu.
 
+## 2.21.0 · AI modely, písma a ochrana stránky (bez změny databáze)
+
+Aktuální modely AI s časovým limitem, písma bez cizích serverů, vynucená pravidla ochrany stránky a aktualizované vývojové balíčky. Frontend a pět AI funkcí jde nasadit nezávisle na sobě.
+
 ## 3.0.0 · Stejné nastavení všude (vyžaduje migraci a nasazení funkcí)
 
 Osobní nastavení, pohledy a šablony v databázi, čas denního souhrnu podle volby, dohánění zmeškaných připomínek, popis databáze a vyzkoušená obnova.
