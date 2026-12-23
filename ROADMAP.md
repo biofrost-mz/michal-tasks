@@ -306,6 +306,13 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - **Měsíční opakování:** sloupec `tasks.recurrence_day` drží původní den, jen když ho kratší měsíc zkrátil. Ručně změněný termín má přednost. Bez sloupce se úkol uloží, jen si den nepamatuje.
 - **Před vydáním:** migrace `20261223120000_user_preferences.sql` a `20261223130000_task_recurrence_day.sql`, nasazení tří funkcí a hodinový plánovač. Bez migrace se synchronizace sama vypne a volba času se neukáže.
 
+### Verze 2.21.0 · AI modely, písma a ochrana stránky
+
+- **AI:** seznam modelů i čtení odpovědí je v `_shared/aiModels.ts`. Test hlídá, že se nepoužívá vyřazený model. Každé volání má časový limit a useknutou nebo odmítnutou odpověď zkusí další model. Projeví se až po nasazení funkcí `ai-daily-plan`, `ai-project-planner`, `ai-task-assist`, `gemini-project-chat` a `gemini-task-optimize`, frontend na nich nezávisí.
+- **Písma:** JetBrains Mono je přibalené, Satoshi se stáhne jen při použití nebo v ukázce písem, Google Fonts zrušené.
+- **CSP** je vynucené (`vercel.json`), kontrola `npm run test:csp` běží nad produkčním buildem i v CI.
+- **Vývojové balíčky** aktualizované v rámci stávajících hlavních verzí.
+
 ### Verze 2.20.0 · Úklid starých obrazovek
 
 - **Jedna podoba každé obrazovky:** pryč jsou původní Přehled, Úkoly, Projekty, Plán, týdenní úklid, Koš, Štítky, sekce Nastavení, starý detail úkolu, Poznámky a Rychlý seznam i starý obal. S nimi přes 12 000 řádků kódu a styly, které už nic nepoužívalo.

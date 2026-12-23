@@ -31,6 +31,7 @@ import { useToast } from "../components/Toast.jsx";
 import { Button, Badge, Panel } from "../components/ui/index.js";
 import { forest, appearanceOf, sameAppearance } from "../context/appearance.js";
 import { accents, fonts } from "../design/theme.js";
+import { loadSatoshi } from "../design/satoshi.js";
 import ThemeGallery from "./ThemeGallery.jsx";
 import {
   patterns,
@@ -351,6 +352,10 @@ function Editor({
   useEffect(() => {
     if (failure) actions.current?.scrollIntoView?.({ block: "nearest" });
   }, [failure]);
+  // Ukázka písma Satoshi ve výběru.
+  useEffect(() => {
+    if (tab === "font") loadSatoshi();
+  }, [tab]);
   const colorLabel = colorNames[value.accent];
   const field = (key) => (v) => change({ ...value, [key]: v });
   async function save(e) {

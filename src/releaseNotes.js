@@ -15,6 +15,16 @@ export const RELEASES = [
     ],
   },
   {
+    version: "2.21.0",
+    date: "2026-12-23",
+    title: "Rychlejší otevření a lepší ochrana",
+    items: [
+      "Přihlášení i běžné obrazovky už nečekají na písma z cizích serverů.",
+      "Aplikace odmítne spustit cizí kód nebo poslat data jinam.",
+      "Písmo Satoshi zůstává v nabídce Vzhledu a stáhne se, jen když ho používáš.",
+    ],
+  },
+  {
     version: "2.20.0",
     date: "2026-12-23",
     title: "Úklid uvnitř aplikace",

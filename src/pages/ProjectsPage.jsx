@@ -22,7 +22,7 @@ function AIProjectGeneratorModal({ onClose }) {
   const [projectColor, setProjectColor] = useState("#3b82f6");
   const [tasksList, setTasksList] = useState([]);
   const [expandedTasks, setExpandedTasks] = useState({});
-  const [activeModel, setActiveModel] = useState("Gemini 2.5 Pro");
+  const [activeModel, setActiveModel] = useState("AI");
 
   // Loading text sequence
   useEffect(() => {
@@ -65,7 +65,7 @@ function AIProjectGeneratorModal({ onClose }) {
           selected: true, // defaults to checked
         }))
       );
-      setActiveModel(data.meta?.model || "Gemini 2.5 Pro");
+      setActiveModel(data.meta?.model || "AI");
       setStep("preview");
     } catch (err) {
       console.error(err);

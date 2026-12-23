@@ -30,6 +30,8 @@ jobs:
             screenshots: scratch/offline
           - suite: sync
             screenshots: scratch/sync
+          - suite: csp
+            screenshots: scratch/csp
           - suite: tasks
             screenshots: scratch/etapa5-tasks
           - suite: quick

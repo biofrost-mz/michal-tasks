@@ -14,6 +14,7 @@ import {
   persistSettings,
 } from "./appearance.js";
 import { accentVars } from "../design/themeOptions.js";
+import { loadSatoshi } from "../design/satoshi.js";
 
 const darkQuery = "(prefers-color-scheme: dark)";
 function subscribe(listener) {
@@ -62,8 +63,11 @@ function applySettings(settings, dk) {
     root.style.removeProperty("--ui-size");
     root.style.removeProperty("--ui-intensity");
   }
-  if (settings.font === "original") delete root.dataset.uiFont;
-  else {
+  if (settings.font === "original") {
+    delete root.dataset.uiFont;
+    // Před načtením účtu je „original“ jen dočasný stav, ne volba.
+    if (settings.pilotActive) loadSatoshi();
+  } else {
     root.dataset.uiFont = settings.font;
     void import("../design/fonts.css");
   }
