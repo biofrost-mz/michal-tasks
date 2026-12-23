@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { isValidCronRequest } from "../_shared/ai.ts";
+import { reminderSince } from "../_shared/schedule.ts";
 import {
   heroBlock,
   section,
@@ -172,9 +173,8 @@ Deno.serve(async (req) => {
   }
 
   const now = new Date();
-  const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
 
-  // Najdi úkoly s remind_at v uplynulé hodině, které ještě nemají odeslaný e-mail
+  // Najdi úkoly s remind_at v posledních 12 hodinách (dohání výpadek plánovače), které ještě nemají odeslaný e-mail
   const { data: tasks, error } = await supabase
     .from("tasks")
     .select("id, title, description, due_date, priority, project_id, workspace_id, created_by, assignee_user_id, remind_at")
@@ -183,7 +183,7 @@ Deno.serve(async (req) => {
     .neq("status", "done")
     .neq("status", "deleted")
     .lte("remind_at", now.toISOString())
-    .gte("remind_at", oneHourAgo.toISOString());
+    .gte("remind_at", reminderSince(now));
 
   if (error) {
     console.error("task-reminders: tasks query failed:", error);

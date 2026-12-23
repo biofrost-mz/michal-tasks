@@ -122,11 +122,14 @@ export function useUiPreferences(
     function sync(event) {
       if (event.key === key || event.key === null) void reload();
     }
+    const applied = (event) => { if (event.detail.includes(key)) void reload(); };
     window.addEventListener("storage", sync);
+    window.addEventListener("zentero:prefs-applied", applied);
     return () => {
       active = false;
       request.id++;
       window.removeEventListener("storage", sync);
+      window.removeEventListener("zentero:prefs-applied", applied);
     };
   }, [key, reload]);
 

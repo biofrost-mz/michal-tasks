@@ -23,8 +23,7 @@ function getBaseDate(dueDate, fallbackDate) {
   return new Date(fallbackDate);
 }
 
-function addMonthsClamped(date, months) {
-  const originalDay = date.getDate();
+function addMonthsClamped(date, months, originalDay = date.getDate()) {
   const target = new Date(date.getFullYear(), date.getMonth() + months, 1);
   const lastDayOfTargetMonth = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
   target.setDate(Math.min(originalDay, lastDayOfTargetMonth));
@@ -37,7 +36,7 @@ export function shouldCreateRecurringTask(prevTask, nextTask, update) {
     && VALID_RECURRENCES.has(nextTask?.recurrence);
 }
 
-function step(recurrence, base, times) {
+function step(recurrence, base, times, day) {
   let nextDate = new Date(base);
   if (recurrence === "daily") {
     nextDate.setDate(nextDate.getDate() + times);
@@ -51,17 +50,37 @@ function step(recurrence, base, times) {
   } else if (recurrence === "biweekly") {
     nextDate.setDate(nextDate.getDate() + 14 * times);
   } else if (recurrence === "monthly") {
-    nextDate = addMonthsClamped(nextDate, times);
+    nextDate = addMonthsClamped(nextDate, times, day);
   }
   return formatLocalDateKey(nextDate);
 }
 
+const lastDayOfMonth = (date) => new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+
+/** Den, na který měsíční opakování míří. Zapamatovaný platí, jen dokud termín nikdo ručně neposunul. */
+function monthlyDay(base, remembered) {
+  const day = base.getDate();
+  return remembered > day && day === lastDayOfMonth(base) ? remembered : day;
+}
+
+/**
+ * Další výskyt opakovaného úkolu: termín a den, který si má pamatovat (jen když ho kratší měsíc zkrátil).
+ * S `after` (RRRR-MM-DD) přeskočí termíny, které už minuly.
+ */
+export function nextOccurrence({ recurrence, dueDate, recurrenceDay = null }, after = null, fallbackDate = new Date()) {
+  const next = getNextRecurrenceDueDate(recurrence, dueDate, fallbackDate, after, recurrenceDay);
+  if (!next) return null;
+  const day = recurrence === "monthly" ? monthlyDay(getBaseDate(dueDate, fallbackDate), recurrenceDay) : null;
+  return { dueDate: next, recurrenceDay: day > Number(next.slice(8)) ? day : null };
+}
+
 /** Další termín. S `after` (RRRR-MM-DD) přeskočí termíny, které už minuly, a vrátí první po něm. */
-export function getNextRecurrenceDueDate(recurrence, dueDate, fallbackDate = new Date(), after = null) {
+export function getNextRecurrenceDueDate(recurrence, dueDate, fallbackDate = new Date(), after = null, remembered = null) {
   if (!VALID_RECURRENCES.has(recurrence)) return null;
   const base = getBaseDate(dueDate, fallbackDate);
-  let next = step(recurrence, base, 1);
-  for (let times = 2; after && next <= after && times < 5000; times += 1) next = step(recurrence, base, times);
+  const day = monthlyDay(base, remembered);
+  let next = step(recurrence, base, 1, day);
+  for (let times = 2; after && next <= after && times < 5000; times += 1) next = step(recurrence, base, times, day);
   return next;
 }
 

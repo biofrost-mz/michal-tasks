@@ -1,4 +1,5 @@
 import { useOutbox } from "../offline/useOutbox.js";
+import { usePreferenceSync } from "../sync/usePreferenceSync.js";
 import { useSnapshotSaver } from "../boot/useSnapshotSaver.js";
 import React, {
   useState,
@@ -373,6 +374,7 @@ export function AppProvider({ children }) {
   const { waitingChanges, flushChanges } = useOutbox({
     userId, workspaceId: activeWorkspaceId, dataLoadedAt, enabled: canEditContent, retryUnsavedTasks, refreshSilently, reportError, toast,
   });
+  usePreferenceSync({ userId, workspaceId: activeWorkspaceId, ready: Boolean(dataLoadedAt) });
 
   // CRUD — Tags (vyštěpeno do useTagMutations)
   const { addTag, updateTag, deleteTag, commitTags } = useTagMutations({

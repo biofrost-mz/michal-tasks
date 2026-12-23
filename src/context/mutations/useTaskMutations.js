@@ -10,7 +10,7 @@ import {
   updatePendingTaskMutationPatch,
 } from "../../utils/taskMutationTracker.js";
 import * as taskService from "../../services/taskService.js";
-import { getNextRecurrenceDueDate, localToday, shouldCreateRecurringTask } from "../../services/recurrenceService.js";
+import { localToday, nextOccurrence, shouldCreateRecurringTask } from "../../services/recurrenceService.js";
 import { isNetworkError } from "../../services/errorMessageService.js";
 import { STATUSES } from "../../constants.js";
 import { formatDate } from "../../locale.js";
@@ -231,6 +231,7 @@ export function useTaskMutations({
       completedAt: task?.status === "done" ? Date.now() : null,
       starred: !!task?.starred,
       recurrence: task?.recurrence ?? null,
+      recurrenceDay: task?.recurrenceDay ?? null,
       remindAt: task?.remindAt ?? null,
       assigneeUserId: task?.assigneeUserId ?? null,
       waitingFor: task?.waitingFor ?? null,
@@ -477,8 +478,8 @@ export function useTaskMutations({
         }
 
         if (shouldCreateRecurringTask(baseForSideEffects, committedTaskForSideEffects, effectiveU)) {
-          const nextDue = getNextRecurrenceDueDate(committedTaskForSideEffects.recurrence, committedTaskForSideEffects.dueDate, undefined, localToday());
-          if (nextDue) {
+          const next = nextOccurrence(committedTaskForSideEffects, localToday());
+          if (next) {
             const newTask = {
               id: uuid4(),
               title: committedTaskForSideEffects.title,
@@ -486,7 +487,8 @@ export function useTaskMutations({
               description: committedTaskForSideEffects.description,
               status: "todo",
               priority: committedTaskForSideEffects.priority,
-              dueDate: nextDue,
+              dueDate: next.dueDate,
+              recurrenceDay: next.recurrenceDay,
               projectId: committedTaskForSideEffects.projectId,
               tagIds: committedTaskForSideEffects.tagIds || [],
               phases: [],

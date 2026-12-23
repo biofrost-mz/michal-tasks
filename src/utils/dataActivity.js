@@ -19,7 +19,9 @@ export function isQuietSince(mark) {
 export function trackWrites(fetchImpl) {
   return async (input, init) => {
     const method = (init?.method || input?.method || "GET").toUpperCase();
-    if (method === "GET" || method === "HEAD" || !String(input?.url || input).includes("/rest/v1/")) {
+    const url = String(input?.url || input);
+    // Osobní nastavení s úkoly nesouvisí, jeho odeslání nesmí zahodit stahovaná data.
+    if (method === "GET" || method === "HEAD" || !url.includes("/rest/v1/") || url.includes("/rest/v1/user_preferences")) {
       return fetchImpl(input, init);
     }
     writing += 1;

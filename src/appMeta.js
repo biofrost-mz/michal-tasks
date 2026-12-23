@@ -2,7 +2,7 @@ import { tagsTitle } from "./context/tagPilot.js";
 import { APP_LANGUAGE } from "./locale.js";
 
 export const APP_NAME = "Zentero";
-export const APP_VERSION = "2.21.0";
+export const APP_VERSION = "3.0.0";
 export const APP_RELEASE_DATE = "2026-12-23";
 
 export const PAGE_TITLES = {

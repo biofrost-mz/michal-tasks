@@ -1,3 +1,4 @@
+import { usePrefsReload } from "../../sync/usePreferenceSync.js";
 import { useState, useRef, useEffect, useLayoutEffect, useMemo } from "react";
 import { useTagAssignment } from "../../hooks/useTagAssignment.js";
 import {
@@ -33,15 +34,16 @@ export function useDashboard(app, close) {
   const toast = useToast();
   const key = preferenceKey(userId, space),
     tagKey = keyForTags(userId, space);
-  const [prefs, setPrefs] = useState(() =>
+  const readPrefs = () =>
     preferences(
       key,
       members
         ?.find((m) => m.userId === userId)
         ?.displayName?.trim()
         .split(/\s/)[0] || "",
-    ),
-  );
+    );
+  const [prefs, setPrefs] = useState(readPrefs);
+  usePrefsReload(key, () => setPrefs(readPrefs()));
   const [error, warn] = useState(""),
     [busy, setBusy] = useState(false);
   const lock = useRef(false),

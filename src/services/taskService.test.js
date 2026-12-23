@@ -144,6 +144,28 @@ describe("normalizeTask", () => {
   });
 });
 
+describe("insertTask — původní den měsíčního opakování", () => {
+  const task = { id: "t-r", title: "Nájem", status: "todo", phases: [], subtasks: [], recurrence: "monthly", dueDate: "2027-02-28", recurrenceDay: 31 };
+
+  it("uloží den a načte ho zpět", async () => {
+    mockInsert.mockReset().mockResolvedValueOnce({ error: null });
+    await insertTask(task, "u", "ws");
+    expect(mockInsert.mock.calls[0][0].recurrence_day).toBe(31);
+    expect(normalizeTask({ id: "t-r", recurrence_day: 31 }).recurrenceDay).toBe(31);
+  });
+
+  it("bez nového sloupce uloží úkol i tak", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const sent = [];
+    mockInsert.mockReset().mockImplementation(async (row) => { sent.push({ ...row }); return { error: "recurrence_day" in row ? { code: "PGRST204" } : null }; });
+    expect((await insertTask(task, "u", "ws")).ok).toBe(true);
+    expect(sent).toHaveLength(2);
+    expect(sent[1]).toMatchObject({ id: "t-r", recurrence: "monthly", due_date: "2027-02-28" });
+    mockInsert.mockReset();
+    warn.mockRestore();
+  });
+});
+
 describe("insertTask — smoke test", () => {
   beforeEach(() => {
     mockInsert.mockReset();

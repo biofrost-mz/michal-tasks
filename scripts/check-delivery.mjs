@@ -17,6 +17,7 @@ export const supabase = {
    if(table==="notification_preferences")return {
      select(){return this},eq(field,id){if(field!=="user_id"||id!==user.id)throw Error("wrong account");return this},
      async single(){return window.failLoad?{error:{code:"offline"}}:{data:JSON.parse(localStorage.getItem("mock-prefs"))}},
+     async limit(){return {error:innerWidth===390?null:{code:"42703"}}},
      async upsert(data,options){
        if(data.user_id!==user.id||options.onConflict!=="user_id")throw Error("wrong account");
        if(window.failSave)return {error:{message:"test"}};
@@ -153,8 +154,19 @@ try {
     await ready();
     assert.equal(await dig.getAttribute("aria-checked"), "false");
     assert.equal(await privacy.getAttribute("aria-checked"), "true");
-    // Hodinu souhrnu server zatím neumí, proto ji nastavení nenabízí.
-    assert.equal(await root.getByRole("combobox").count(), 0);
+    // Hodinu souhrnu nastavení nabídne, až ji server po migraci umí.
+    const hour = root.getByRole("combobox", { name: "Čas souhrnu", exact: true });
+    if (width === 390) {
+      await page.evaluate(() => localStorage.setItem("mock-prefs", JSON.stringify({ ...JSON.parse(localStorage.getItem("mock-prefs")), email_daily_digest: true, digest_email_sent_on: null })));
+      await page.reload(); await tab(); await ready();
+      await hour.click();
+      await page.getByRole("option", { name: "18:00", exact: true }).click();
+      await page.waitForFunction(() => window.patch?.digest_hour === 18);
+      await hour.scrollIntoViewIfNeeded();
+      await snap("hour");
+      await dig.click();
+      await page.waitForFunction(() => window.patch?.email_daily_digest === false);
+    } else assert.equal(await hour.count(), 0);
     await radio("E-mail");
     await root.locator(".dn-mail").waitFor();
     await snap("preview");

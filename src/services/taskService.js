@@ -56,6 +56,7 @@ export function normalizeTask(t, tagIds = []) {
     subtasks: Array.isArray(t.subtasks) ? t.subtasks : [],
     starred: !!t.starred,
     recurrence: t.recurrence ?? null,
+    recurrenceDay: t.recurrence_day ?? null,
     assigneeUserId: t.assignee_user_id ?? null,
     createdBy: t.created_by ?? t.owner ?? null,
     remindAt: t.remind_at ?? null,
@@ -190,10 +191,16 @@ export async function insertTask(tsk, userId, workspaceId) {
     phases: tsk.phases,
     subtasks: tsk.subtasks,
     ...(tsk.recurrence != null ? { recurrence: tsk.recurrence } : {}),
+    ...(tsk.recurrenceDay != null ? { recurrence_day: tsk.recurrenceDay } : {}),
     completed_at: tsk.status === "done" ? new Date().toISOString() : null,
   };
 
-  const result = await runWithRetry(() => supabase.from("tasks").insert(payload), "insertTask");
+  let result = await runWithRetry(() => supabase.from("tasks").insert(payload), "insertTask");
+  // Databáze bez migrace 20261223130000: úkol je důležitější než zapamatovaný den.
+  if (!result.ok && "recurrence_day" in payload && ["PGRST204", "42703"].includes(result.error?.code)) {
+    delete payload.recurrence_day;
+    result = await runWithRetry(() => supabase.from("tasks").insert(payload), "insertTask:withoutDay");
+  }
   if (result.ok) {
     const saveResult = { ok: true, projectLinked: true };
     recordAiProjectTaskPersisted(tsk, saveResult);

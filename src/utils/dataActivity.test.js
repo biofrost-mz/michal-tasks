@@ -34,4 +34,10 @@ describe("dataActivity", () => {
     expect(next[0]).toBe(a);
     expect(next[1]).toEqual({ id: "b", v: 2 });
   });
+
+  it("odeslání osobního nastavení nezahodí právě stahované úkoly", async () => {
+    const mark = activityMark();
+    await trackWrites(async () => "ok")("https://x.test/rest/v1/user_preferences?select=revision", { method: "POST" });
+    expect(isQuietSince(mark)).toBe(true);
+  });
 });

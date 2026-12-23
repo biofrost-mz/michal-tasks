@@ -46,6 +46,11 @@ export async function fetchNotificationPreferences(userId) {
     .single();
 
   if (error && error.code !== "PGRST116") throw error;
+  if (!data) {
+    // Účet bez uložených předvoleb: podle sloupce poznat, jestli server umí čas souhrnu.
+    const { error: old } = await supabase.from("notification_preferences").select("digest_email_sent_on").limit(1);
+    return old ? { ...DEFAULT_NOTIFICATION_PREFS } : { ...DEFAULT_NOTIFICATION_PREFS, digest_email_sent_on: null };
+  }
   return { ...DEFAULT_NOTIFICATION_PREFS, ...(data || {}) };
 }
 

@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { DesignRoot } from "../design/DesignRoot.jsx";
 import { Panel, Button } from "../components/ui/index.js";
-import { Switch, Dialog } from "../design/Controls.jsx";
+import { Switch, Dialog, Select } from "../design/Controls.jsx";
 import { Notice } from "../design/Feedback.jsx";
 import { useDelivery } from "../hooks/useDelivery.js";
 import { DeliveryPreview } from "./DeliveryPreview.jsx";
@@ -22,6 +22,7 @@ import "./settingsLayout.css";
 import "./delivery.css";
 import PageLoading from "../components/states/PageLoading.jsx";
 
+const HOURS = Array.from({ length: 24 }, (_, h) => ({ value: String(h), label: `${h}:00` }));
 const phases = {
   checking: [
     "Ověřuji zařízení",
@@ -272,6 +273,22 @@ function Content({ userId, service, push, workspace }) {
                 </div>
               ))}
             </div>
+            {/* Sloupec přidává migrace 20261223120000; bez ní server čas souhrnu nerespektuje. */}
+            {"digest_email_sent_on" in prefs && (prefs.push_daily_digest || prefs.email_daily_digest) && (
+              <div className="dn-between">
+                <Label icon={AlarmClock} tone="warning" title="Čas souhrnu" />
+                <Select
+                  aria-label="Čas souhrnu"
+                  value={String(prefs.digest_hour)}
+                  options={HOURS}
+                  disabled={saving}
+                  onChange={(hour) => {
+                    setType("daily_digest");
+                    change({ digest_hour: Number(hour) });
+                  }}
+                />
+              </div>
+            )}
           </Panel>
           <Panel>
             <div className="dn-between">

@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { isValidCronRequest } from "../_shared/ai.ts";
+import { digestDue } from "../_shared/schedule.ts";
 import {
   heroBlock,
   section,
@@ -244,6 +245,8 @@ Deno.serve(async (req) => {
   }
 
   const now = new Date();
+  // Hodinový plánovač (?hourly=1) respektuje zvolenou hodinu, bez parametru se posílá všem hned.
+  const hourly = new URL(req.url).searchParams.get("hourly") === "1";
   const todayStr = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Prague" }).format(now);
   const todayNoonUtc = new Date(todayStr + "T12:00:00Z");
   const tomorrowStr = new Date(todayNoonUtc.getTime() + 86400000).toISOString().slice(0, 10);
@@ -301,12 +304,17 @@ Deno.serve(async (req) => {
   (profiles ?? []).forEach((p) => { if (p.email) emailMap[p.id] = p.email; });
 
   // Fetch notification preferences
-  const { data: prefs } = await supabase
+  const { data: prefs, error: prefsError } = await supabase
     .from("notification_preferences")
-    .select("user_id, email_daily_digest")
+    .select(hourly ? "user_id, email_daily_digest, digest_hour, digest_email_sent_on" : "user_id, email_daily_digest")
     .in("user_id", userIds);
-  const prefsMap: Record<string, boolean> = {};
-  (prefs ?? []).forEach((p) => { prefsMap[p.user_id] = p.email_daily_digest; });
+  // Bez předvoleb by hodinový režim posílal souhrn opakovaně.
+  if (hourly && prefsError) {
+    console.error("daily-reminders: preferences query failed:", prefsError);
+    return new Response(JSON.stringify({ error: "Database query failed" }), { status: 500, headers: { "Content-Type": "application/json" } });
+  }
+  type Pref = { user_id: string; email_daily_digest: boolean; digest_hour?: number; digest_email_sent_on?: string | null };
+  const prefsMap = new Map(((prefs ?? []) as unknown as Pref[]).map((p) => [p.user_id, p]));
 
   // Group tasks per user and send
   const byUser: Record<string, typeof tasks> = {};
@@ -314,7 +322,9 @@ Deno.serve(async (req) => {
     const targetUserId = recipientUserId(task);
     if (!targetUserId || !emailMap[targetUserId]) continue;
     // Default: true (send if no preference record exists)
-    if (prefsMap[targetUserId] === false) continue;
+    const pref = prefsMap.get(targetUserId);
+    if (pref?.email_daily_digest === false) continue;
+    if (hourly && !digestDue(pref, pref?.digest_email_sent_on, now)) continue;
     if (!byUser[targetUserId]) byUser[targetUserId] = [];
     byUser[targetUserId].push(task);
   }
@@ -322,7 +332,14 @@ Deno.serve(async (req) => {
   let sent = 0;
   for (const [userId, userTasks] of Object.entries(byUser)) {
     const ok = await sendDailyEmail(emailMap[userId], userTasks, projectMap, workspaceMap, todayStr, tomorrowStr);
-    if (ok) sent++;
+    if (!ok) continue;
+    sent++;
+    if (hourly) {
+      const { error: markError } = await supabase
+        .from("notification_preferences")
+        .upsert({ user_id: userId, digest_email_sent_on: todayStr }, { onConflict: "user_id" });
+      if (markError) console.error("daily-reminders: digest mark failed:", markError);
+    }
   }
 
   try {

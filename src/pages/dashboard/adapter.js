@@ -10,8 +10,7 @@ import { widgets } from "./model.js";
 import { fold } from "./catalog.mjs";
 import { uuid4 } from "../../utils.js";
 
-export const preferenceKey = (user, space) =>
-  "zt:dashboard:v1:" + JSON.stringify([user, space]);
+export { dashboardKey as preferenceKey } from "../../sync/keys.js";
 export function preferences(key, name) {
   let saved;
   try {
