@@ -148,10 +148,12 @@ export function balance(
 const GUESS = 30;
 export const clock = (m) =>
   Math.floor((m % 1440) / 60) + ":" + String(m % 60).padStart(2, "0");
-// Pořadí určené ručně má přednost, potom rozdělané, termín a priorita.
+// Pořadí určené ručně má přednost, potom rozdělané, vysoká priorita a nejbližší termín.
+// Stejně řadí Moje úkoly, aby „Na řadě“ a časy vyšly na obou stránkách stejně.
 export const byDayOrder = (a, b) =>
   (a.order ?? 1e6) - (b.order ?? 1e6) ||
   (b.s === 1) - (a.s === 1) ||
+  (b.priority === "high") - (a.priority === "high") ||
   (a.due || "z").localeCompare(b.due || "z") ||
   priorityRank(a) - priorityRank(b) ||
   a.id.localeCompare(b.id);
