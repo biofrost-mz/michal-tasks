@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
 import { createServer } from "vite";
+import { cast, celyDetail } from "./ukoly-pomocne.mjs";
 import { fixture as base } from "./task-fixture.mjs";
 
 // AI pomocník v detailu úkolu (etapa 9). Izolovaná falešná Supabase a falešná AI.
@@ -51,8 +52,7 @@ try {
     await page.goto(origin + "/#tasks", { waitUntil: "domcontentloaded", timeout: 90000 });
     await page.locator(".boot").waitFor({ state: "detached" });
     const openDetail = async (title) => {
-      await page.locator(".tc-entry", { hasText: title }).first().getByText(title, { exact: true }).click();
-      await page.getByRole("button", { name: "Zavřít detail úkolu" }).waitFor();
+      await cast(await celyDetail(page, title), "Více");
     };
     const ai = page.getByRole("region", { name: "AI pomocník" });
     const openAi = async () => { await page.getByRole("button", { name: "AI asistent", exact: true }).first().click(); await ai.waitFor(); };

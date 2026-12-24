@@ -1,7 +1,7 @@
 {
   "name": "michal-tasks",
   "private": true,
-  "version": "3.4.0",
+  "version": "3.5.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -57,6 +57,7 @@
     "test:prilohy": "node scripts/check-prilohy.mjs",
     "test:upozorneni": "node scripts/check-upozorneni.mjs",
     "test:plan-den": "node scripts/check-plan-den.mjs",
+    "test:moje-ukoly": "node scripts/check-moje-ukoly.mjs",
     "test:kalendar": "node scripts/check-kalendar.mjs"
   },
   "dependencies": {

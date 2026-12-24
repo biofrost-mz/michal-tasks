@@ -108,10 +108,16 @@ function createTask(id, overrides = {}) {
   };
 }
 
+// Lidé, komunikace, AI a organizace jsou od 3.5.0 v záložce Více.
+async function openTab(name) {
+  const input = [...document.querySelectorAll(".td-tabs label")].find((l) => l.textContent.startsWith(name))?.querySelector("input");
+  await act(async () => { input.click(); });
+}
 async function openPeopleFold(container = document.body) {
   // Nový detail rozbalí Lidé inline a follow-up / čekání otevře v in-drawer DetailSheetu.
   const existingDialog = findSheet("Lidé");
   if (existingDialog) return;
+  await openTab("Více");
   const row = container.querySelector(".td-row-people");
   if (row && row.getAttribute("aria-expanded") !== "true") {
     await act(async () => { row.click(); });
@@ -284,14 +290,14 @@ describe("TaskDrawer follow-up (R01 & R04 session token)", () => {
     expect(appState.taskDetail).toBeNull();
   });
 
-  it("nezobrazuje duplicitní pole Termín a zachovává jediný řádek Termín závazku", async () => {
+  it("ukáže termín jen jednou, v dlaždicích", async () => {
     await act(async () => {
       root.render(<TaskDrawer />);
     });
 
-    const deadlineButtons = [...container.querySelectorAll(".td-deadline > button")];
+    const deadlineButtons = [...container.querySelectorAll(".to-tiles button")].filter((b) => b.textContent.includes("Termín"));
     expect(deadlineButtons).toHaveLength(1);
-    expect(deadlineButtons[0].textContent).toContain("Termín závazku");
+    expect(deadlineButtons[0].textContent).toContain("20. 12.");
     expect(container.querySelectorAll(".td-quick-meta")).toHaveLength(0);
   });
 
@@ -304,6 +310,7 @@ describe("TaskDrawer follow-up (R01 & R04 session token)", () => {
       root.render(<TaskDrawer />);
     });
 
+    await openTab("Více");
     const tagsRow = findButtonByText(document.body, "Štítky");
     expect(tagsRow).toBeTruthy();
     await act(async () => {
@@ -328,6 +335,7 @@ describe("TaskDrawer follow-up (R01 & R04 session token)", () => {
       root.render(<TaskDrawer />);
     });
 
+    await openTab("Více");
     const aiRow = container.querySelector(".td-ai-row");
     expect(aiRow).toBeTruthy();
     await act(async () => {
@@ -339,22 +347,15 @@ describe("TaskDrawer follow-up (R01 & R04 session token)", () => {
     expect(aiSheet.textContent).toContain("Analyzovat e-mail");
   });
 
-  it("rozbalí Popis inline a otevře Upravit popis v DetailSheet", async () => {
+  it("ukáže popis a klepnutím otevře Upravit popis v DetailSheet", async () => {
     await act(async () => {
       root.render(<TaskDrawer />);
     });
 
-    const descRow = container.querySelector(".td-row-desc");
-    expect(descRow).toBeTruthy();
+    const desc = container.querySelector(".td-desc");
+    expect(desc.textContent).toBe(appState.tasks[0].description || "Přidat popis");
     await act(async () => {
-      descRow.click();
-    });
-    expect(descRow.getAttribute("aria-expanded")).toBe("true");
-
-    const editLink = findButtonByText(document.body, "Upravit popis");
-    expect(editLink).toBeTruthy();
-    await act(async () => {
-      editLink.click();
+      desc.click();
     });
 
     const descSheet = findSheet("Upravit popis");
@@ -368,6 +369,7 @@ describe("TaskDrawer follow-up (R01 & R04 session token)", () => {
       root.render(<TaskDrawer />);
     });
 
+    await openTab("Více");
     const commRow = container.querySelector(".td-row-comm");
     expect(commRow).toBeTruthy();
     await act(async () => {
@@ -424,6 +426,7 @@ describe("TaskDrawer follow-up (R01 & R04 session token)", () => {
       root.render(<TaskDrawer />);
     });
 
+    await openTab("Více");
     const commRow = container.querySelector(".td-row-comm");
     await act(async () => {
       commRow.click();
@@ -445,6 +448,7 @@ describe("TaskDrawer follow-up (R01 & R04 session token)", () => {
       root.render(<TaskDrawer />);
     });
 
+    await openTab("Více");
     const peopleRow = container.querySelector(".td-row-people");
     await act(async () => {
       peopleRow.click();

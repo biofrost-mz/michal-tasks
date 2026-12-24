@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
 import { createServer } from "vite";
+import { celyDetail, zobrazeni } from "./ukoly-pomocne.mjs";
 
 import { fixture } from "./task-fixture.mjs";
 import { extra } from "./project-chat-fixture.mjs";
@@ -107,9 +108,7 @@ space.tasks.push({...space.tasks[0],id:"t4",title:long,status:"todo"})
     const row = page.locator('[data-task="t1"]');
     await row.waitFor();
     await snap("tasks");
-    await row.locator(".tc-title").click();
-    const drawer = page.getByRole("dialog", { name: /Detail úkolu:/ });
-    await drawer.waitFor();
+    const drawer = await celyDetail(page, "Odeslat návrh kampaně");
     await snap("detail");
     const title = drawer.getByPlaceholder("Název úkolu");
     if (
@@ -126,7 +125,7 @@ space.tasks.push({...space.tasks[0],id:"t4",title:long,status:"todo"})
       window.writes.some((w) => w.patch.title === "Nový návrh pro klienta"),
     );
     await drawer.getByRole("button", { name: "Zavřít detail úkolu" }).click();
-    await page.locator(".tc-modes button").nth(1).click();
+    await zobrazeni(page, "Karty");
     await snap("cards");
     await go("projects");
     await page.locator(".pj-title").first().waitFor();

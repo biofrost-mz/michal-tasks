@@ -99,7 +99,7 @@ try {
     await snap("grid");
     if (width === 1440) {
       await root.locator(".pj-next").getByRole("button", { name: /^Termín ·/ }).first().click();
-      const due = page.getByRole("dialog", { name: "Termín závazku", exact: true });
+      const due = page.getByRole("dialog", { name: "Termín", exact: true });
       await due.waitFor();
       await due.getByRole("button", { name: "Zavřít", exact: true }).click();
       await page.getByRole("button", { name: "Zavřít detail úkolu" }).click();
@@ -154,7 +154,7 @@ try {
       await sheet.getByRole("button", { name: "Hotovo" }).click();
       await page.getByRole("button", { name: "Zavřít detail úkolu" }).click();
       await taskRow.getByRole("button", { name: "Termín · Publikovat web" }).click();
-      const due = page.getByRole("dialog", { name: "Termín závazku", exact: true });
+      const due = page.getByRole("dialog", { name: "Termín", exact: true });
       await due.waitFor();
       await due.locator(".zt-cal").waitFor();
       await due.getByRole("button", { name: "Zavřít", exact: true }).click();

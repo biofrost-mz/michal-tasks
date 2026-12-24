@@ -220,7 +220,7 @@ export function WindowActions({ children }) {
   return foot && createPortal(children, foot);
 }
 
-function WindowHeading({ title, titleId, subtitle, icon, onBack, heading }) {
+function WindowHeading({ title, titleId, subtitle, icon, onBack, heading, action }) {
   const Icon = icon || windowIcons[title];
   const Title = heading;
   return (
@@ -236,6 +236,7 @@ function WindowHeading({ title, titleId, subtitle, icon, onBack, heading }) {
         <Title id={titleId}>{title}</Title>
         {subtitle && <span className="zt-title-context" title={subtitle}>{subtitle}</span>}
       </div>
+      {action}
       <Modal.Close asChild>
         <button type="button" className="zt-close" aria-label="Zavřít" title="Zavřít"><X aria-hidden="true" /></button>
       </Modal.Close>
@@ -253,7 +254,7 @@ export function Dialog(props) {
   return props.open ? <WindowPage {...props} pages={pages} /> : null;
 }
 
-function WindowPage({ onClose, title, subtitle, description, icon, className = "", children, footer, initialFocus, pages }) {
+function WindowPage({ onClose, title, subtitle, description, icon, className = "", children, footer, initialFocus, action, pages }) {
   const id = useId();
   const node = useRef(null);
   const latest = useRef(onClose);
@@ -282,7 +283,7 @@ function WindowPage({ onClose, title, subtitle, description, icon, className = "
   }, [shown, initialFocus]);
   return slot && createPortal(
     <section className={`zt-page ${className}`} hidden={!shown} ref={node} tabIndex={-1} aria-labelledby={id}>
-      <WindowHeading title={title} titleId={id} subtitle={subtitle} icon={icon} onBack={onClose} heading="h2" />
+      <WindowHeading title={title} titleId={id} subtitle={subtitle} icon={icon} onBack={onClose} heading="h2" action={action} />
       <div className="zt-body">
         {description && <p>{description}</p>}
         <WindowFoot.Provider value={foot}>{children}</WindowFoot.Provider>
@@ -325,6 +326,7 @@ function Window({
   footer,
   initialFocus,
   returnFocus,
+  action, // tlačítko v hlavičce vedle zavření
 }) {
   const host = useWindowHost(open);
   const previous = useRef(null);
@@ -396,7 +398,7 @@ function Window({
           >
             <WindowPages.Provider value={pages}>
               <div className="zt-page" hidden={covered}>
-                <WindowHeading title={title} titleId={titleId} subtitle={subtitle} icon={icon} onBack={onBack} heading={Modal.Title} />
+                <WindowHeading title={title} titleId={titleId} subtitle={subtitle} icon={icon} onBack={onBack} heading={Modal.Title} action={action} />
                 <div className="zt-body" ref={body}>
                   {description && (
                     <Modal.Description>{description}</Modal.Description>

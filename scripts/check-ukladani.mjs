@@ -110,8 +110,7 @@ const scenarios = {
   async "úpravy, hotovo, smazání i Rychlý seznam bez signálu přežijí zavření a odešlou se"() {
     const page = await open("#tasks");
     await page.getByText("Odeslat nabídku").first().waitFor();
-    const complete = (p, title) => p.locator(`button[aria-label^="Stav"][aria-label$="· ${title}"]:visible`).last().click()
-      .then(() => p.locator('[role^=menuitem]:visible,[role=option]:visible,[role=radio]:visible').filter({ hasText: "Hotovo" }).first().click());
+    const complete = (p, title) => p.getByRole("button", { name: `Označit jako hotové · ${title}` }).last().click();
     await offline(page, true);
     await complete(page, "Zkontrolovat faktury");
     await page.getByText("1 změna čeká na odeslání").waitFor();
@@ -167,8 +166,7 @@ const scenarios = {
   async "nevytvořené opakování zůstane v zařízení a doplní se"() {
     const page = await open("#tasks", { width: 1440 });
     await page.evaluate(() => { window.__net.fail = (op, table) => op === "insert" && table === "tasks"; });
-    await page.locator('button[aria-label^="Stav"][aria-label$="· Odeslat nabídku"]:visible').last().click();
-    await page.locator('[role^=menuitem]:visible,[role=option]:visible,[role=radio]:visible').filter({ hasText: "Hotovo" }).first().click();
+    await page.getByRole("button", { name: "Označit jako hotové · Odeslat nabídku" }).last().click();
     await page.getByText("1 úkol čeká na odeslání").waitFor();
     assert.doesNotMatch(await toasts(page), /Failed to fetch|nepodařilo/);
     await offline(page, false);

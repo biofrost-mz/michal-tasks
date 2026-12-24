@@ -9,8 +9,8 @@
   .fb-root .fb-toasts { bottom: calc(var(--bottom-nav-height, 64px) + 16px + var(--toast-lift, 0px)); } /* výška lišty už bezpečnou oblast obsahuje */
 }
 .fb-root .fb-toast { pointer-events: auto; animation: fb-in var(--zt-enter, 220ms) ease-out both; }
-.fb-root .fb-toast .zt-notice {
-  min-height: 48px; box-sizing: border-box; padding: 4px 4px 4px 14px; gap: 11px;
+.fb-root.fb-root .fb-toast .zt-notice {
+  flex-wrap: nowrap; min-height: 48px; box-sizing: border-box; padding: 4px 4px 4px 14px; gap: 11px;
   background: var(--zt-panel); border: 1px solid var(--zt-line); border-radius: var(--zr-3); box-shadow: 0 12px 34px rgba(8, 10, 18, 0.2);
 }
 .fb-root .fb-toast .zt-notice > svg { width: 20px; height: 20px; flex: none; color: var(--tone); stroke-width: 2; }

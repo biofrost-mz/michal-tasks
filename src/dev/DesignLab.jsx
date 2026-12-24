@@ -60,7 +60,7 @@ const projects = {
   }),
 };
 const statuses = options({
-  todo: "To do",
+  todo: "K řešení",
   doing: "Rozpracováno",
   waiting: "Čekám",
   done: "Hotovo",

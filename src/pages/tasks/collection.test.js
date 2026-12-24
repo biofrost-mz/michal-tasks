@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { defaults, groupsFor, matches, nextStep, shift } from "./collection.js";
+import { columnOrder, columns, defaults, matches, nextStep, shift } from "./collection.js";
 const today = "2026-03-29";
 const task = {
   title: "Úpravy",
@@ -32,17 +32,13 @@ describe("Moje úkoly", () => {
     expect(shift(today, 1)).toBe("2026-03-30");
     expect(shift("2026-12-31", 1)).toBe("2027-01-01");
   });
-  it("neskupuje dokončené se zpožděnými", () => {
-    const late = { ...task, dueDate: "2026-03-28" };
-    expect(
-      groupsFor(
-        [task, late, { ...late, status: "done" }],
-        today,
-        "date",
-        "default",
-        lookup,
-      ).map(([label]) => label),
-    ).toEqual(["Po termínu", "Dnes", "Hotovo"]);
+  it("doplní nové sloupce k dříve uloženému pořadí", () => {
+    const all = Object.keys(columns);
+    expect(columnOrder(["priority", "date", "steps", "tags", "project", "person"])).toEqual(all);
+    expect(columnOrder(undefined)).toEqual(all);
+    const own = columnOrder(["person", "priority", "neznámý"]);
+    expect(own.slice(0, 2)).toEqual(["person", "priority"]);
+    expect([...own].sort()).toEqual([...all].sort());
   });
   it("upřednostní připnutý nedokončený krok", () => {
     expect(

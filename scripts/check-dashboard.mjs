@@ -178,7 +178,7 @@ try {
 
     if (width === 1440) {
       await root.locator(".row .metaAction.due").first().click();
-      const due = page.getByRole("dialog", { name: "Termín závazku", exact: true });
+      const due = page.getByRole("dialog", { name: "Termín", exact: true });
       await due.waitFor();
       await due.getByRole("button", { name: "Zavřít", exact: true }).click();
       await page.getByRole("button", { name: "Zavřít detail úkolu" }).click();
@@ -346,7 +346,7 @@ try {
         .waitFor({ state: "detached" });
       await page.evaluate(() => (window.reject = true));
       await click(/Stav · Mobilní verze/);
-      await modal.getByText("To do", { exact: true }).click();
+      await modal.getByText("K řešení", { exact: true }).click();
       await modal.getByRole("alert").waitFor();
       await close();
       await page.evaluate(() => (window.reject = false));

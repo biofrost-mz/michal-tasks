@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
 import { createServer } from "vite";
+import { celyDetail } from "./ukoly-pomocne.mjs";
 import fixture from "./ukladani-fixture.mjs";
 
 const OKRAJ = 12; // vzor je Přehled
@@ -87,7 +88,7 @@ await soubezne([320, 390, 430].flatMap(width => STRANKY.map(stranka => () => zko
 // zůstat původní zelená značky. Stavové, prioritní a vlastní barvy se nemění.
 const PODLE_VOLBY = {
   dashboard: [".taskToolbarIndicator", ".panel.focus"],
-  tasks: [".tc-hero", ".tc-tabs [aria-pressed=true] small"],
+  tasks: [".mu-hero", ".mu-tabs [aria-pressed=true] b"],
   notifications: [".zn-hero", ".zn-tab[aria-selected=true], .zn-tab.is-on, .zn-tab[aria-pressed=true]", ".zn-unread-dot"],
   "quick-todos": [".qq-hero", ".qq-add", ".qq-tabs [aria-pressed=true]"],
   "user-profile": [".ws-tab.active span"],
@@ -148,7 +149,7 @@ await soubezne(["light", "dark"].flatMap(mode => [
   () => zkontroluj(`tlačítko Dokončit ${mode}`, async () => {
     const page = await otevri("tasks", { mode, accent: "amber" });
     try {
-      await page.locator(".tc-entry").first().getByText("Odeslat nabídku").click();
+      await celyDetail(page, "Odeslat nabídku");
       const [text, podklad] = await page.locator(".td-bar-done").evaluate((e, fn) => { new Function(`(${fn})()`)(); const s = getComputedStyle(e); return [window.__jas(s.color), window.__jas(s.backgroundColor)]; }, jas.toString());
       const kontrast = (Math.max(text, podklad) + 0.05) / (Math.min(text, podklad) + 0.05);
       assert.ok(kontrast >= 4.5, `kontrast ${kontrast.toFixed(2)}`);

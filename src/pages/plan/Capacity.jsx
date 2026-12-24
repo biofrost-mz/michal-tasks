@@ -147,7 +147,7 @@ export function Balance({
     <>
       <p className="hint">
         <LockKeyhole />
-        Přesouvají se jen nezamčené úkoly ve stavu To do. Termíny odevzdání
+        Přesouvají se jen nezamčené úkoly ve stavu K řešení. Termíny odevzdání
         zůstávají stejné.
       </p>
       {moves.map((t) => (

@@ -1,11 +1,13 @@
 export const STATUSES = {
-  todo:    { label: "To do",         color: "#8b95a5", icon: "circle",       bg: "#8b95a515" },
+  todo:    { label: "K řešení",         color: "#8b95a5", icon: "circle",       bg: "#8b95a515" },
   doing:   { label: "Rozpracováno",  color: "#3b82f6", icon: "play-circle",  bg: "#3b82f615" },
   waiting: { label: "Čekám",         color: "#f59e0b", icon: "pause-circle", bg: "#f59e0b15" },
   done:    { label: "Hotovo",        color: "#22c55e", icon: "check-circle", bg: "#22c55e15" },
 };
 
 export const STATUS_KEYS = Object.keys(STATUSES);
+// Krátká podoba pro štítky a přepínače, kam se „Rozpracováno“ nevejde.
+export const STATUS_SHORT = { todo: "K řešení", doing: "Dělám", waiting: "Čekám", done: "Hotovo" };
 
 
 export const PRIORITIES = {

@@ -36,6 +36,8 @@ jobs:
             screenshots: scratch/prilohy
           - suite: upozorneni
             screenshots: scratch/upozorneni
+          - suite: moje-ukoly
+            screenshots: scratch/moje-ukoly
           - suite: plan-den
             screenshots: scratch/plan-den
           - suite: kalendar

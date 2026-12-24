@@ -43,7 +43,7 @@ import {
 import { ProjectIcon, colors as projectColors } from '../pages/projects/ProjectArt.jsx'
 import { theme as projectTheme } from '../pages/projects/projectTheme.js'
 import { STATUSES, PRIORITIES } from '../constants.js'
-import { readWaitingContext, formatEstimate, dueUrgency } from '../utils/taskDetailFields.js'
+import { readWaitingContext } from '../utils/taskDetailFields.js'
 import './tasks/detail.css'
 import { allowed, useSpaceSettings } from '../context/workspacePreferences.js';
 import { useApp } from '../context/AppContext.jsx'
@@ -55,6 +55,11 @@ import AITaskAssist from './AITaskAssist.jsx'
 import AssigneeSelector from './task-drawer/AssigneeSelector.jsx'
 import { ActionList, ChoiceList } from '../design/Choices.jsx'
 import { DueChoice, ProjectChoice, ReminderChoice, priorityOptions, recurrenceOptions, statusOptions } from './pickers/pickers.jsx'
+import { SegmentedControl } from '../design/Controls.jsx'
+import { StatusSwitch, TaskTiles } from './tasks/TaskOverview.jsx'
+import { PlanPicker } from '../pages/tasks/PlanPicker.jsx'
+import { usePlanner } from '../pages/plan/usePlanner.js'
+import { getRelatedNotes } from '../services/noteRelationsService.js'
 import DetailSheet from './task-drawer/DetailSheet.jsx'
 import FollowupSheetBody from './task-drawer/FollowupSheetBody.jsx'
 import TagsPickerSheet from './task-drawer/TagsPickerSheet.jsx'
@@ -85,11 +90,14 @@ export default function TaskDrawer() {
 }
 
 function TaskDrawerContent() {
-  const { tasks, projects, tags, addTag, updateTask, deleteTask, addTask, addProject, taskDetail, taskDetailSection, setTaskDetail, isMobile, canEditContent, userId, activeWorkspaceId, workspaceMembers } = useApp();
+  const app = useApp();
+  const { tasks, projects, tags, addTag, updateTask, deleteTask, addTask, addProject, taskDetail, taskDetailSection, setTaskDetail, isMobile, canEditContent, userId, activeWorkspaceId, workspaceMembers } = app;
   const {value:space} = useSpaceSettings(userId,activeWorkspaceId);
   const toast = useToast();
   const confirm = useConfirm();
   const prepareTagAssignment = useTagAssignment(userId,activeWorkspaceId,tags,workspaceMembers);
+
+  const planner = usePlanner(app);
 
   // ── All hooks must be declared before any early return ──
   const [title, setTitle] = useState("");
@@ -116,7 +124,7 @@ function TaskDrawerContent() {
   const openFromSheet=(name) => setSheet((s) => ({ name, from: s.name }));
   const sheetBack=sheet.from ? () => setDetailModal(sheet.from) : undefined;
   const [scrolled,setScrolled]=useState(false);
-  const [descExpanded,setDescExpanded]=useState(false);
+  const [tab,setTab]=useState(taskDetailSection === "notes" ? "notes" : "task");
   const [commExpanded,setCommExpanded]=useState(false);
   const [peopleExpanded,setPeopleExpanded]=useState(false);
   const [selectedPerson,setSelectedPerson]=useState(null);
@@ -158,7 +166,6 @@ function TaskDrawerContent() {
     setFollowupLoading(false);
     setFollowupDraft(null);
     setRecordingFollowup(false);
-    setDescExpanded(false);
     setCommExpanded(false);
     setPeopleExpanded(false);
     setSelectedPerson(null);
@@ -452,20 +459,6 @@ function TaskDrawerContent() {
     const idx = projectTheme(proj);
     return <ProjectIcon project={proj} fallbackIndex={idx} size={size} strokeWidth={1.85} style={{ color: projectColors[idx] || "var(--zt-action)", flexShrink: 0 }} />;
   };
-  const tomorrow = startOfToday();
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  const todayKey = formatDateKey(startOfToday());
-  const tomorrowKey = formatDateKey(tomorrow);
-  const urgency = dueUrgency(task, todayKey, tomorrowKey);
-  const dueLabel = !task.dueDate
-    ? "Nastavit"
-    : urgency === "late"
-      ? `Po termínu · ${formatDate(task.dueDate, { day: "numeric", month: "numeric" })}`
-      : urgency === "today"
-        ? `Dnes · ${formatDate(task.dueDate, { day: "numeric", month: "long" })}`
-        : urgency === "soon"
-          ? `Zítra · ${formatDate(task.dueDate, { day: "numeric", month: "long" })}`
-          : formatDate(task.dueDate, { weekday: "short", day: "numeric", month: "long" });
   const selectedTags = tags.filter((tg) => (task.tagIds || []).includes(tg.id));
   const toggleTagInSheet = async (id) => {
     if (!canEditContent) return;
@@ -555,6 +548,8 @@ function TaskDrawerContent() {
     }
   };
   const isDone = task.status === "done";
+  const attached = getRelatedNotes(app.notes, { taskId: task.id, workspaceId: activeWorkspaceId }).length
+    + (app.attachments || []).filter((a) => a.taskId === task.id).length;
   const toggleDone = (e) => {
     if (!isDone) triggerConfettiBurst(e);
     s({ status: isDone ? "todo" : "done" });
@@ -563,12 +558,9 @@ function TaskDrawerContent() {
   const peopleNames = [assigneeName ? (assigneeName.displayName || assigneeName.email) : null, ...(task.collaborators || [])].filter(Boolean);
   const peopleSummary = peopleNames.length ? (assigneeName ? `Řeší ${peopleNames[0]}${peopleNames.length > 1 ? ` + ${peopleNames.length - 1}` : ""}` : peopleNames.join(", ")) : "Nikdo nepřiřazen";
   const lastPhase = (task.phases || []).at(-1);
-  const descSummary = desc.trim() ? desc.trim().replace(/\s+/g, " ") : "Zatím prázdné";
   const phaseSummary = lastPhase ? `${formatDate(new Date(lastPhase.date).toISOString(), { day: "numeric", month: "numeric" })} · ${lastPhase.text}` : "Zatím prázdné";
   const reminderSummary = task.remindAt ? formatDate(new Date(task.remindAt).toISOString(), { weekday: "short", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "Vypnuto";
   const recurrenceSummary = task.recurrence ? (RECURRENCE_LABELS[task.recurrence] || task.recurrence) : "Žádné";
-  const statusMeta = STATUSES[task.status] || STATUSES.todo;
-  const priorityMeta = task.priority ? PRIORITIES[task.priority] : null;
 
   const assistantSection = <>
 {canEditContent&&<div className="detail-sect td-ai"><AITaskAssist task={task} onTitleChange={setTitle} flat={true} /></div>}
@@ -636,13 +628,13 @@ function TaskDrawerContent() {
 
   const attachmentsSection = <>
 <div className="detail-sect td-attachments">
-            <div className="detail-h">Přílohy</div>
+            <h3 className="td-sect-title">Přílohy</h3>
             <AttachmentsMiniList taskId={task.id} />
           </div>
   </>;
   const notesSection = <>
 <div className="detail-sect td-notes">
-            <div className="detail-h">Poznámky</div>
+            <h3 className="td-sect-title">Poznámky</h3>
             <NotesMiniList taskId={task.id} />
           </div>
   </>;
@@ -794,47 +786,19 @@ function TaskDrawerContent() {
                 </div>
               )}
 
-              <div className="td-props">
-                <button
-                  type="button"
-                  className="td-prop-btn"
-                  data-status={task.status}
-                  disabled={!canEditContent}
-                  aria-label={`Stav · ${statusMeta.label}`}
-                  onClick={() => setDetailModal("status")}
-                >
-                  <StatusGlyph status={task.status} size={17} />
-                  <span>{statusMeta.label}</span>
-                  <ChevronDown size={14} aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className="td-prop-btn"
-                  data-priority={task.priority || "none"}
-                  disabled={!canEditContent}
-                  aria-label={`Priorita · ${priorityMeta ? priorityMeta.label : "Bez priority"}`}
-                  onClick={() => setDetailModal("priority")}
-                >
-                  <PriorityGlyph priority={task.priority} size={15} />
-                  <span>{priorityMeta ? priorityMeta.label : "Bez priority"}</span>
-                  <ChevronDown size={14} aria-hidden="true" />
-                </button>
+              <div className="td-tabs">
+                <SegmentedControl label="Části úkolu" value={tab} onChange={setTab} options={[
+                  { value: "task", label: "Úkol" },
+                  { value: "notes", label: "Poznámky" + (attached ? " · " + attached : "") },
+                  { value: "more", label: "Více" },
+                ]} />
               </div>
 
-              <div className="td-deadline" data-urgency={urgency}>
-                <button
-                  type="button"
-                  disabled={!canEditContent}
-                  onClick={() => setDetailModal("due")}
-                >
-                  <CalendarClock size={18} aria-hidden="true" />
-                  <span className="td-deadline-label">Termín závazku</span>
-                  <strong>{dueLabel}</strong>
-                  <ChevronRight size={16} className="td-chev" aria-hidden="true" />
-                </button>
-              </div>
-
-              {subtasksSection}
+              {tab === "task" && <>
+              <StatusSwitch status={task.status} disabled={!canEditContent}
+                onChange={(status, e) => (status === "done" ? toggleDone(e) : s({ status }))} />
+              <TaskTiles task={task} entry={planner.plan.dates[task.id]} today={formatDateKey(new Date())} disabled={!canEditContent}
+                onPick={(key) => setDetailModal(key === "date" ? "due" : key)} />
 
               <WaitingBox
                 task={task}
@@ -845,58 +809,20 @@ function TaskDrawerContent() {
               />
 
               <section className="td-sect">
-                <h3 className="td-sect-title">Kontext</h3>
+                <h3 className="td-sect-title">Popis</h3>
+                <button type="button" className="td-desc" disabled={!canEditContent && !desc.trim()} aria-label="Upravit popis"
+                  onClick={() => { setDescPreview(!canEditContent); setDetailModal("description"); }}>
+                  {desc.trim() ? <span className="td-inline-desc">{renderMarkdown(desc)}</span> : <span className="td-inline-muted">{canEditContent ? "Přidat popis" : "Bez popisu"}</span>}
+                </button>
+              </section>
+              {subtasksSection}
+              </>}
+
+              {tab === "notes" && <>{notesSection}{attachmentsSection}</>}
+
+              {tab === "more" && <>
+              <section className="td-sect">
                 <div className="td-card">
-                  <div className="td-inline-group">
-                    <button
-                      type="button"
-                      className="td-row td-row-desc"
-                      aria-expanded={descExpanded}
-                      onClick={() => setDescExpanded((v) => !v)}
-                    >
-                      <AlignLeft size={19} className="td-row-icon" aria-hidden="true" />
-                      <span className="td-row-text">
-                        <strong>Popis</strong>
-                        {!descExpanded && <small>{descSummary}</small>}
-                      </span>
-                      {descExpanded
-                        ? <ChevronDown size={16} className="td-chev" aria-hidden="true" />
-                        : <ChevronRight size={16} className="td-chev" aria-hidden="true" />}
-                    </button>
-                    {descExpanded && (
-                      <div className="td-inline-panel">
-                        {desc.trim()
-                          ? <div className="td-inline-desc">{renderMarkdown(desc)}</div>
-                          : <p className="td-inline-muted">Zatím bez popisu</p>}
-                        {canEditContent && (
-                          <button
-                            type="button"
-                            className="td-inline-edit-link"
-                            onClick={() => { setDescPreview(false); setDetailModal("description"); }}
-                          >
-                            <Pencil size={14} aria-hidden="true" />
-                            Upravit popis
-                          </button>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                  <button type="button" className="td-row" onClick={() => setDetailModal("notes")}>
-                    <NotebookPen size={19} className="td-row-icon" aria-hidden="true" />
-                    <span className="td-row-text">
-                      <strong>Poznámky</strong>
-                      <small>Související poznámky k úkolu</small>
-                    </span>
-                    <ChevronRight size={16} className="td-chev" aria-hidden="true" />
-                  </button>
-                  <button type="button" className="td-row" onClick={() => setDetailModal("attachments")}>
-                    <Paperclip size={19} className="td-row-icon" aria-hidden="true" />
-                    <span className="td-row-text">
-                      <strong>Přílohy</strong>
-                      <small>Soubory do 10 MB</small>
-                    </span>
-                    <ChevronRight size={16} className="td-chev" aria-hidden="true" />
-                  </button>
                   <div className="td-inline-group">
                     <button
                       type="button"
@@ -1096,14 +1022,15 @@ function TaskDrawerContent() {
                     <span className="td-row-val">{recurrenceSummary}</span>
                     <ChevronRight size={16} className="td-chev" aria-hidden="true" />
                   </button>
-                  <button type="button" className="td-row td-row-inline" disabled={!canEditContent} onClick={() => setDetailModal("estimate")}>
-                    <Clock size={18} className="td-row-icon" aria-hidden="true" />
-                    <strong>Odhad práce</strong>
-                    <span className="td-row-val">{formatEstimate(task.estimateMinutes)}</span>
-                    <ChevronRight size={16} className="td-chev" aria-hidden="true" />
-                  </button>
+                  {canEditContent && (
+                    <button type="button" className="td-row td-row-inline is-danger" onClick={removeTask}>
+                      <Trash2 size={18} className="td-row-icon" aria-hidden="true" />
+                      <strong>Přesunout do koše</strong>
+                    </button>
+                  )}
                 </div>
               </section>
+              </>}
             </>
           {/* ── Footer metadata ── */}
 
@@ -1146,7 +1073,7 @@ function TaskDrawerContent() {
                 onChange={(priority) => { s({ priority: priority || null }); setDetailModal(""); }} />
             </DetailSheet>
 
-            <DetailSheet open={detailModal === "due"} title="Termín závazku" onClose={() => setDetailModal("")}>
+            <DetailSheet open={detailModal === "due"} title="Termín" onClose={() => setDetailModal("")}>
               <DueChoice value={task.dueDate} disabled={!canEditContent} onChange={(dueDate) => { s({ dueDate: dueDate || null }); setDetailModal(""); }} />
             </DetailSheet>
 
@@ -1208,14 +1135,6 @@ function TaskDrawerContent() {
                   />
                 )}
               </div>
-            </DetailSheet>
-
-            <DetailSheet open={detailModal === "notes"} title="Poznámky" onClose={() => setDetailModal("")}>
-              {notesSection}
-            </DetailSheet>
-
-            <DetailSheet open={detailModal === "attachments"} title="Přílohy" onClose={() => setDetailModal("")}>
-              {attachmentsSection}
             </DetailSheet>
 
             <DetailSheet open={detailModal === "person" && !!selectedPerson} title="Osoba" onClose={() => { setSelectedPerson(null); setDetailModal(""); }}>
@@ -1407,6 +1326,7 @@ function TaskDrawerContent() {
             </DetailSheet>
           </>
 
+        {detailModal==="plan" && canEditContent && <PlanPicker tasks={[task]} planner={planner} today={formatDateKey(new Date())} onClose={()=>setDetailModal("")}/>}
         {detailModal==="estimate" && canEditContent && <EstimateDialog task={task} onClose={()=>setDetailModal("")} onSave={saveDetailField}/>}
       </div>
     </div>

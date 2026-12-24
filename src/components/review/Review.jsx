@@ -43,7 +43,7 @@ const actions = {
   keep: ["Ponechat", "Ponecháno", Pin],
   trash: ["Přesunout do koše", "V koši", Trash2],
 };
-const states = { todo: "To do", doing: "Rozpracováno", wait: "Čekám" };
+const states = { todo: "K řešení", doing: "Rozpracováno", wait: "Čekám" };
 function date(n) {
   const d = new Date();
   d.setDate(d.getDate() + n);
