@@ -1,9 +1,9 @@
 // Logika stránky Moje úkoly: kam úkol v čase patří, skupiny, řazení „co teď“ a dnešní den.
 // Den práce bere z Plánu, a když chybí, rozhoduje termín.
 import { formatDateKey } from "../../locale.js";
-import { STATUSES, STATUS_KEYS } from "../../constants.js";
-import { available, clock, dayFlow, fmt, priorityRank, suggest } from "../plan/model.js";
-import { shift } from "./collection.js";
+import { STATUS_KEYS, STATUS_SHORT } from "../../constants.js";
+import { available, clock, dayFlow, fmt, plural, priorityRank, suggest } from "../plan/model.js";
+import { shift, waitingDays } from "./collection.js";
 
 const steps = (t) => t.subtasks || [];
 export const stepsDone = (t) => steps(t).filter((s) => s.done).length;
@@ -29,13 +29,14 @@ export function inTab(t, tab, at) {
   return t.status === tab;
 }
 
-export const nowOrder = (a, b) =>
+const byNow = (dayOf) => (a, b) =>
   (b.status === "doing") - (a.status === "doing") ||
   (b.priority === "high") - (a.priority === "high") ||
-  (a.dueDate || "9999").localeCompare(b.dueDate || "9999") ||
+  (dayOf(a) || "9999").localeCompare(dayOf(b) || "9999") ||
   priorityRank(a) - priorityRank(b) ||
   (a.position ?? 0) - (b.position ?? 0) ||
   String(a.id).localeCompare(String(b.id));
+export const nowOrder = byNow((t) => t.dueDate);
 
 const forPlan = (t, plan) => {
   const entry = plan.dates[t.id];
@@ -102,8 +103,10 @@ export function spreadOut(tasks, plan, today) {
 
 const collator = new Intl.Collator("cs", { numeric: true });
 function sorter(sort, ctx) {
-  if (!sort || sort === "default") return nowOrder;
   const { lookup = {}, plan, today } = ctx;
+  // Rozhoduje dřívější ze dne práce a termínu, aby nedokončené z minula nezapadlo.
+  const now = byNow((t) => [plan.dates[t.id]?.date, t.dueDate].filter(Boolean).sort()[0]);
+  if (!sort || sort === "default") return now;
   const when = (t) => {
     const at = place(t, plan, today);
     return { done: "z2", wait: "z1", none: "z0", late: "0" + at.date }[at.kind] || at.date + String(at.at ?? 0).padStart(4, "0");
@@ -122,15 +125,15 @@ function sorter(sort, ctx) {
     person: (t) => lookup.person?.[t.assigneeUserId] || "",
     newest: (t) => -(t.updatedAt || 0),
   }[sort.replace(/^-/, "")];
-  if (!key) return nowOrder;
+  if (!key) return now;
   const dir = sort.startsWith("-") ? -1 : 1;
   return (a, b) => {
     const x = key(a), y = key(b);
-    return dir * (typeof x === "number" ? x - y : collator.compare(x, y)) || nowOrder(a, b);
+    return dir * (typeof x === "number" ? x - y : collator.compare(x, y)) || now(a, b);
   };
 }
 
-const stateGroups = STATUS_KEYS.map((key) => [key, STATUSES[key].label, (t) => t.status === key]);
+const stateGroups = STATUS_KEYS.map((key) => [key, STATUS_SHORT[key], (t) => t.status === key]);
 const priorityGroups = [["high", "Vysoká priorita"], ["medium", "Střední priorita"], ["low", "Nízká priorita"], ["none", "Bez priority"]]
   .map(([key, label]) => [key, label, (t) => (t.priority || "none") === key]);
 const whenGroups = [["late", "Po termínu"], ["today", "Dnes"], ["tomorrow", "Zítra"], ["next", "Další dny"], ["wait", "Čekám"], ["none", "Bez plánu"], ["done", "Hotovo"]];
@@ -191,7 +194,7 @@ export const planChoices = (today) => Array.from({ length: 6 }, (_, i) => shift(
 export function whenLabel(t, at, today, start) {
   const short = (d) => (d === shift(today, 1) ? "Zítra" : fmt(d, { weekday: "short", day: "numeric" }));
   if (at.kind === "done" || at.kind === "none") return "";
-  if (at.kind === "wait") return at.date >= today ? (at.date === today ? "Dnes" : short(at.date)) : "";
+  if (at.kind === "wait") return waitingDays(t) ? plural(waitingDays(t), "den", "dny", "dní") : "";
   if (at.kind === "late") return fmt(at.date);
   if (at.kind === "today") return at.at != null ? clock(at.at) : start != null ? clock(start) : "Dnes";
   return at.at != null ? `${short(at.date)} ${clock(at.at)}` : at.date > shift(today, 6) ? fmt(at.date) : short(at.date);

@@ -3,6 +3,19 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "3.5.0",
+    date: "2026-12-24",
+    title: "Nové Moje úkoly",
+    items: [
+      "Nahoře vidíš, kolik máš dnes hotovo, kolik času zbývá a co je na řadě. Odtud spustíš i 25 minut soustředění.",
+      "Úkoly jsou seřazené podle toho, co teď: nedokončené, dnes, zítra a další dny. Den se bere z Plánu.",
+      "Vyber si seznam, karty, nástěnku nebo tabulku. Kartu na nástěnce přetáhneš myší i prstem.",
+      "Den práce změníš přímo u úkolu. Nedokončené přesuneš na dnes jedním klepnutím a přeplněný den vyrovnáš.",
+      "Klepnutí na úkol ukáže to hlavní. Celý detail má záložky Úkol, Poznámky a Více.",
+      "Úkoly s vysokou prioritou řadí Plán před termíny, stejně jako Moje úkoly.",
+    ],
+  },
+  {
     version: "3.4.0",
     date: "2026-12-23",
     title: "Nový Plán s časovou osou",

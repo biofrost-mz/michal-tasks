@@ -22,6 +22,8 @@ export default function SwipeTaskCard({
   onMouseEnter,
   focused,
   hintTarget,
+  onMenu, // podržení otevře vlastní nabídku stránky
+  onPlan, // Moje úkoly: přejetí doleva otevře plánování místo odložení termínu.
   children,
 }) {
   const { updateTask } = useApp();
@@ -70,6 +72,7 @@ export default function SwipeTaskCard({
   const handleSwipeLeft = ({ distance } = {}) => {
     markSwipeUsed();
     navigator.vibrate?.([15, 20]);
+    if (onPlan) { onPlan(); return; }
     if (distance >= LONG_LEFT_SWIPE_THRESHOLD) {
       snoozeToTomorrow();
       return;
@@ -160,9 +163,9 @@ export default function SwipeTaskCard({
         <div className="swipe-bg-left" aria-hidden="true">
           <div className="swipe-action swipe-action-left">
             <div className="swipe-icon swipe-icon-left">
-              <Icon name="clock" size={16} color="#fde68a" strokeWidth={2} />
+              <Icon name={onPlan ? "calendar" : "clock"} size={16} color="#fde68a" strokeWidth={2} />
             </div>
-            <span>Odložit</span>
+            <span>{onPlan ? "Naplánovat" : "Odložit"}</span>
           </div>
         </div>
 
@@ -182,7 +185,7 @@ export default function SwipeTaskCard({
             longPressTimerRef.current = setTimeout(() => {
               navigator.vibrate?.([15, 20]);
               longPressDidFireRef.current = true;
-              setContextOpen(true);
+              if (onMenu) onMenu(); else setContextOpen(true);
               longPressStartRef.current = null;
             }, LONG_PRESS_MS);
           },

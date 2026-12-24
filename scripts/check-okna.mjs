@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
 import { createServer } from "vite";
+import { cast, celyDetail, zobrazeni } from "./ukoly-pomocne.mjs";
 import fixture from "./ukladani-fixture.mjs";
 
 const snimky = process.env.ZT_SHOTS;
@@ -44,8 +45,8 @@ const v = (page, name, exact = false) => okno(page).getByRole("button", { name, 
 
 // Jak se ke kterému oknu dostat. Klíč je název snímku.
 const novyUkol = async page => { await page.locator(".quickadd-container").first().waitFor({ state: "attached" }); await page.evaluate(() => window.dispatchEvent(new CustomEvent("openQuickAddModal", { detail: { title: "Natřít plot u chaty" } }))); await okno(page).waitFor(); };
-const detail = async page => { await page.getByText("Odeslat nabídku", { exact: true }).first().click(); await page.locator(".td-design").first().waitFor(); };
-const zDetailu = (radek) => async page => { await detail(page); await page.locator(".td-design").getByRole("button", { name: radek }).first().click(); await okno(page).waitFor(); };
+const detail = async page => { await celyDetail(page, "Odeslat nabídku"); };
+const zDetailu = (radek, zalozka) => async page => { await detail(page); if (zalozka) await cast(page.locator(".td-design"), zalozka); await page.locator(".td-design").getByRole("button", { name: radek }).first().click(); await okno(page).waitFor(); };
 const zPrehledu = (name, exact = typeof name === "string") => async page => { const b = page.locator(".zd-page").getByRole("button", { name, exact }).filter({ visible: true }).first(); await b.waitFor({ timeout: 20000 }); await b.click(); await okno(page).waitFor(); };
 const revize = async page => { await page.locator(".zd-page").waitFor({ timeout: 20000 }); await page.evaluate(() => window.dispatchEvent(new CustomEvent("openWeeklyCleanup"))); await okno(page).waitFor(); await okno(page).locator(".weekly").waitFor(); };
 const OKNA = {
@@ -58,9 +59,11 @@ const OKNA = {
   "novy-ukol-projekt": ["tasks", async page => { await novyUkol(page); await v(page, "Projekt").click(); }],
   "novy-ukol-termin": ["tasks", async page => { await novyUkol(page); await v(page, "Termín").click(); }],
   "novy-ukol-stitky": ["tasks", async page => { await novyUkol(page); await v(page, "Štítky").click(); }],
-  "detail-stav": ["tasks", zDetailu(/^Stav/)],
+  "ukol-stav": ["tasks", async page => { await zobrazeni(page, "Karty"); await page.getByRole("button", { name: /^Stav .*Odeslat nabídku/ }).click(); await okno(page).waitFor(); }],
+  "ukol-naplanovat": ["tasks", async page => { await page.getByRole("button", { name: /^Naplánovat · Odeslat nabídku/ }).click(); await okno(page).waitFor(); }],
+  "detail-plan": ["tasks", zDetailu(/^V plánu/)],
   "detail-priorita": ["tasks", zDetailu(/^Priorita/)],
-  "detail-stitky": ["tasks", zDetailu(/^Štítky/)],
+  "detail-stitky": ["tasks", zDetailu(/^Štítky/, "Více")],
   "detail-moznosti": ["tasks", zDetailu(/^(Možnosti|Další možnosti)/)],
   "filtry-ukoly": ["tasks", async page => { await page.getByRole("button", { name: /^Filtr/ }).first().click(); }],
   "filtry-poznamky": ["notes", async page => { await page.getByRole("button", { name: /^Filtr/ }).first().click(); }],

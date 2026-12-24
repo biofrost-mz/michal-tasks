@@ -24,7 +24,7 @@ export const duration = (m) =>
     ? Math.floor(m / 60) + " h" + (m % 60 ? " " + (m % 60) + " min" : "")
     : m + " min";
 export const labels = {
-  todo: "To do",
+  todo: "K řešení",
   doing: "Rozpracováno",
   waiting: "Čekám",
   done: "Hotovo",

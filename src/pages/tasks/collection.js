@@ -1,14 +1,24 @@
 import { formatDateKey } from "../../locale.js";
-import { STATUSES } from "../../constants.js";
 
 export const columns = {
-  priority: "Priorita",
+  project: "Projekt",
+  when: "Kdy",
   date: "Termín",
+  estimate: "Odhad",
+  priority: "Priorita",
   steps: "Podúkoly",
   tags: "Štítky",
-  project: "Projekt",
   person: "Řešitel",
 };
+// Dříve uložené pořadí sloupců neznalo Kdy a Odhad. Původní výchozí pořadí nahradí nové.
+export function columnOrder(saved) {
+  const all = Object.keys(columns);
+  const known = Array.isArray(saved) ? saved.filter((k) => all.includes(k)) : [];
+  if (!known.length || known.join() === "priority,date,steps,tags,project,person") return all;
+  return [...known, ...all.filter((k) => !known.includes(k))];
+}
+// Dříve uložené pohledy měly seskupení uvnitř filtru.
+export const oldGroups = { date: "when", project: "project", status: "state" };
 export const defaults = {
   status: "active",
   priority: "all",
@@ -18,7 +28,6 @@ export const defaults = {
   person: "all",
   minutes: "all",
   sort: "default",
-  group: "auto",
   stale: false,
 };
 export const shift = (key, n) => {
@@ -87,75 +96,4 @@ export function matches(t, f, today, query, lookup) {
       ...t.subtasks.map((s) => s.text),
     ].join(" "),
   ).includes(fold(query.trim()));
-}
-export function fitsStatus(t, status, today) {
-  if (status === "all") return true;
-  if (status === "active") return t.status !== "done";
-  if (status === "today") return t.dueDate === today && t.status !== "done";
-  return t.status === status;
-}
-export function groupsFor(tasks, today, group, sort, lookup) {
-  const labels = [
-    "Po termínu",
-    "Dnes",
-    "Zítra",
-    "Do týdne",
-    "Příští týden",
-    "Později",
-    "Bez termínu",
-    "Hotovo",
-  ];
-  const due = (t) => (!t.dueDate ? "9999" : t.dueDate);
-  const priority = (t) => ["high", "medium", "low", null].indexOf(t.priority);
-  const keys = {
-    title: (t) => t.title,
-    priority,
-    date: due,
-    "due-asc": due,
-    steps: (t) => t.subtasks.filter((s) => !s.done).length,
-    tags: (t) => lookup.tag[t.tagIds[0]] || "",
-    project: (t) => lookup.project[t.projectId] || "",
-    person: (t) => lookup.person[t.assigneeUserId] || "",
-    newest: (t) => -t.updatedAt,
-    default: (t) => t.position,
-  };
-  const key = keys[sort.replace(/^-/, "")] || keys.default;
-  const tomorrow = shift(today, 1);
-  const weekEnd = shift(today, 6);
-  const nextWeekEnd = shift(today, 13);
-  function dateGroup(t) {
-    if (t.status === "done") return labels[7];
-    if (!t.dueDate) return labels[6];
-    if (t.dueDate < today) return labels[0];
-    if (t.dueDate === today) return labels[1];
-    if (t.dueDate === tomorrow) return labels[2];
-    if (t.dueDate <= weekEnd) return labels[3];
-    if (t.dueDate <= nextWeekEnd) return labels[4];
-    return labels[5];
-  }
-  const result = new Map();
-  for (const t of tasks) {
-    let label = "";
-    if (group === "date") {
-      label = dateGroup(t);
-    } else if (group === "project")
-      label = lookup.project[t.projectId] || "Bez projektu";
-    else if (group === "status") label = STATUSES[t.status]?.label || t.status;
-    if (!result.has(label)) result.set(label, []);
-    result.get(label).push(t);
-  }
-  const collator = new Intl.Collator("cs", { numeric: true });
-  for (const rows of result.values())
-    rows.sort((a, b) => {
-      const x = key(a),
-        y = key(b);
-      return (
-        (sort.startsWith("-") ? -1 : 1) *
-        (typeof x === "number" ? x - y : collator.compare(x, y))
-      );
-    });
-  const entries = [...result];
-  if (group === "date")
-    entries.sort(([a], [b]) => labels.indexOf(a) - labels.indexOf(b));
-  return entries;
 }

@@ -28,7 +28,7 @@ const kinds = {
   tasks: {
     label: "Úkol",
     plural: "Úkoly",
-    target: "To do",
+    target: "K řešení",
     icon: CheckCircle2,
     tone: "info",
   },

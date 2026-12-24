@@ -4,6 +4,7 @@ import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
 import { createServer } from "vite";
 import { fixture } from "./task-fixture.mjs";
+import { cast, celyDetail } from "./ukoly-pomocne.mjs";
 
 const dir = "scratch/prilohy"; await mkdir(dir, { recursive: true });
 const withFiles = fixture
@@ -31,10 +32,9 @@ try {
     const errors = []; page.on("pageerror", (e) => errors.push(e.message));
     await page.goto(origin + "/#tasks", { waitUntil: "domcontentloaded", timeout: 90000 });
     await page.locator(".boot").waitFor({ state: "detached" });
-    await page.getByText("Odeslat nabídku", { exact: true }).first().click();
-    const drawer = page.getByRole("dialog", { name: /Detail úkolu:/ }); await drawer.waitFor();
-    await drawer.locator("button.td-row", { hasText: "Přílohy" }).click();
-    const sheet = page.getByRole("dialog", { name: "Přílohy", exact: true });
+    const drawer = await celyDetail(page, "Odeslat nabídku");
+    await cast(drawer, "Poznámky");
+    const sheet = drawer.locator(".td-attachments");
     await sheet.getByText("Soubor teď nejde otevřít.").waitFor();
     assert.equal(await sheet.getByRole("link").count(), 0);
     await page.evaluate(() => { window.filesDown = false; });

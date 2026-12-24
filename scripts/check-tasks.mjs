@@ -4,6 +4,7 @@ import { chromium } from "playwright";
 import { createServer } from "vite";
 
 import { fixture } from "./task-fixture.mjs";
+import { zobrazeni } from "./ukoly-pomocne.mjs";
 const extra = `
 data["ws-a"].tasks[0].estimate_minutes=45;
 for(let i=0;i<7;i++)data["ws-a"].tasks.push({...data["ws-a"].tasks[0],id:"ex"+i,title:["Schválit fotografie pro web","Připravit návrh nového webu","Vybrat titulní fotografii","Poslat návrh ke schválení","Připravit podklady pro tisk","Potvrdit termín tisku","Kontrola nemovitosti"][i],starred:i===1,due_date:i===0?"2020-01-01":today,status:["waiting","doing","todo","done"][i%4],priority:["medium","high","low"][i%3],assignee_user_id:user.id});
@@ -60,7 +61,7 @@ try {
       timeout: 90000,
     });
     await page.locator(".boot").waitFor({ state: "detached" });
-    await page.locator(".tc-entry").first().waitFor();
+    await page.locator(".mu-page [data-task]").first().waitFor();
     const snap = async (mode) => {
       await page.evaluate(() => document.fonts.ready);
       await page.screenshot({
@@ -77,27 +78,34 @@ try {
     assert(!(await page.locator("input:focus").count()));
     const row = page.locator('[data-task="t1"]');
     if (width !== 320) {
-      await row.getByRole("combobox").click();
-      await page.getByRole("option", { name: "Rozpracováno" }).click();
+      await zobrazeni(page, "Tabulka");
+      await row.getByRole("button", { name: /^Stav / }).click();
+      await page.getByRole("option", { name: "Dělám" }).click();
       await page.waitForFunction(() =>
         window.writes.some((w) => w.patch.status === "doing"),
       );
-    } else assert(await row.getByRole("combobox").isDisabled());
-    await page.getByRole("button", { name: "Karty", exact: true }).click();
+    } else {
+      await zobrazeni(page, "Tabulka");
+      assert(await row.getByRole("button", { name: /^Stav / }).isDisabled());
+    }
+    await row.locator("[data-cell=steps] button").click();
+    await page.locator(".tc-steps-list label").first().waitFor();
+    await page.keyboard.press("Escape");
+    await page.getByRole("dialog").waitFor({ state: "detached" });
+    await zobrazeni(page, "Karty");
     await snap("cards");
-    assert.equal(
-      await page
-        .locator(".tc-entry")
-        .evaluateAll((nodes) => new Set(nodes.map((n) => n.offsetHeight)).size),
-      1,
-    );
-    await row.locator("[data-cell=steps]").click();
-    await row.locator(".tc-steps").waitFor();
-    await page.getByRole("button", { name: "Tabulka", exact: true }).click();
-    await page.locator(".tc-heading button").first().click();
-    await page.getByRole("button", { name: "Řadit vzestupně" }).click();
+    // Karty vedle sebe jsou stejně vysoké a nic v nich není uříznuté napůl.
+    const karty = await page.locator(".mu-card").evaluateAll((nodes) => nodes.map((n) => {
+      const r = n.getBoundingClientRect(), meta = n.querySelector(".mu-meta").getBoundingClientRect();
+      return { top: Math.round(r.top), vyska: Math.round(r.height), napul: [...n.querySelectorAll(".mu-meta > *")].some((e) => { const b = e.getBoundingClientRect(); return b.top < meta.bottom - 1 && (b.bottom > meta.bottom + 1 || b.right > meta.right + 1); }) };
+    }));
+    assert(karty.length && karty.every((k) => karty.every((d) => d.top !== k.top || d.vyska === k.vyska)), "karty v řadě lícují");
+    assert(!karty.some((k) => k.napul), "údaje na kartě nejsou uříznuté");
+    await zobrazeni(page, "Tabulka");
+    await page.getByRole("columnheader", { name: "Název" }).getByRole("button").click();
+    assert.equal(await page.getByRole("columnheader", { name: "Název" }).getAttribute("aria-sort"), "ascending");
     await snap("table");
-    await page.locator(".tc-buttons button").last().click();
+    await page.getByRole("button", { name: /^Filtry/ }).click();
     await page.getByRole("dialog", { name: "Filtry a zobrazení" }).waitFor();
     await snap("filters");
     await page.keyboard.press("Escape");
@@ -105,30 +113,30 @@ try {
     await modal.waitFor({ state: "detached" });
     if (width === 1440) {
       await page.getByRole("button", { name: "Seznam", exact: true }).click();
-      await page.getByRole("button", { name: "Rychle přidat" }).click();
+      await page.evaluate(() => window.dispatchEvent(new CustomEvent("focusQuickAdd")));
       await page.waitForFunction(
         () => document.activeElement?.name === "quick-add-task",
       );
       await page.getByRole("button", { name: "Skrýt rychlé přidání" }).click();
-      await page.locator(".tc-new").click();
+      await page.getByRole("button", { name: "Nový úkol" }).first().click();
       await page.locator(".nt-root .zt-dialog").waitFor();
       await page.keyboard.press("Escape");
       await page.locator(".nt-root .zt-dialog").waitFor({ state: "detached" });
-      await page.locator(".tc-buttons button").last().click();
+      await page.getByRole("button", { name: /^Filtry/ }).click();
       await modal.getByRole("button", { name: "Pohledy", exact: true }).or(modal.getByRole("radio", { name: "Pohledy" })).first().click();
       await modal.getByLabel("Název pohledu").fill("Týmový pohled");
       await modal.getByRole("button", { name: "Uložit", exact: true }).click();
       await page.reload();
-      await page.locator(".tc-entry").first().waitFor();
-      await page.locator(".tc-buttons button").last().click();
+      await page.locator(".mu-page [data-task]").first().waitFor();
+      await page.getByRole("button", { name: /^Filtry/ }).click();
       await modal.getByRole("button", { name: "Pohledy", exact: true }).or(modal.getByRole("radio", { name: "Pohledy" })).first().click();
       await modal.getByRole("button", { name: "Týmový pohled" }).click();
       await page.getByRole("button", { name: "Vybrat", exact: true }).click();
-      await page.locator(".tc-row input[type=checkbox]").first().check();
-      await page.locator(".tc-row input[type=checkbox]").nth(1).check();
+      await page.locator(".mu-row input[type=checkbox]").first().check();
+      await page.locator(".mu-row input[type=checkbox]").nth(1).check();
       await page.getByRole("button", { name: /Upravit výběr/ }).click();
       await modal.getByRole("button", { name: "Priorita" }).click();
-      await modal.getByRole("button", { name: "Nízká" }).click();
+      await page.getByRole("option", { name: "Nízká" }).click();
       await page.waitForFunction(
         () =>
           window.writes.filter(

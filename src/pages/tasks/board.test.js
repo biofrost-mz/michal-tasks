@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { normalizePlan } from "../plan/model.js";
 import {
-  boardColumns, cardContext, dayBoard, dropOn, groupBy, inTab, levelDay, nowOrder, place, planChoices, spreadOut,
+  boardColumns, cardContext, dayBoard, dropOn, groupBy, inTab, levelDay, nowOrder, place, planChoices, spreadOut, whenLabel,
 } from "./board.js";
 
 const today = "2026-12-23"; // středa
@@ -54,6 +54,14 @@ describe("řazení co teď", () => {
       task("vysoka", { priority: "high" }), task("vysoka-termin", { priority: "high", dueDate: "2026-12-30" }), task("delam", { status: "doing", priority: "low" }),
     ];
     expect(ids([...list].sort(nowOrder))).toEqual(["delam", "vysoka-termin", "vysoka", "termin", "pozdeji", "bez"]);
+  });
+});
+
+describe("řazení mimo skupiny podle dne", () => {
+  it("nedokončené z minula jde před pozdější termín", () => {
+    const list = [task("pozdeji", { priority: "high", dueDate: "2026-12-28" }), task("vcera", { priority: "high" })];
+    const p = plan({ vcera: { date: "2026-12-22" }, pozdeji: { date: "2026-12-28" } });
+    expect(ids(groupBy(list, "state", { plan: p, today })[0].items)).toEqual(["vcera", "pozdeji"]);
   });
 });
 
@@ -163,5 +171,18 @@ describe("souvislost na kartě", () => {
     expect(cardContext(task("a", { description: "**Popis**\n- bod" }))).toEqual({ kind: "text", text: "Popis bod" });
     expect(cardContext(task("a"))).toBe(null);
     expect(cardContext(task("a", { status: "done", description: "Popis" }))).toBe(null);
+  });
+});
+
+describe("údaj kdy", () => {
+  const label = (t, dates, start) => { const p = plan(dates); return whenLabel(t, place(t, p, today), today, start); };
+  it("dnes ukáže čas, jinak den a u čekání dobu", () => {
+    expect(label(task("a"), { a: { date: today, at: 780 } }, 620)).toBe("13:00");
+    expect(label(task("a"), { a: { date: today } }, 620)).toBe("10:20");
+    expect(label(task("a"), { a: { date: today } })).toBe("Dnes");
+    expect(label(task("a"), { a: { date: "2026-12-24", at: 540 } })).toBe("Zítra 9:00");
+    expect(label(task("a", { dueDate: "2026-12-20" }))).toBe("20. 12.");
+    expect(label(task("a", { status: "waiting", updatedAt: Date.now() - 3 * 86400000 }))).toBe("3 dny");
+    expect(label(task("a"))).toBe("");
   });
 });

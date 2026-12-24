@@ -287,7 +287,7 @@ export default function Dashboard({ app }) {
   if (data.group === "Stav" && list[0]?.status !== "done") {
     const parts = partitionDashboardTasks(list);
     Object.values(parts).forEach((items, i) =>
-      groups.set(["Po termínu", "Rozpracováno", "Čekám", "To do"][i], items),
+      groups.set(["Po termínu", "Rozpracováno", "Čekám", "K řešení"][i], items),
     );
   } else
     for (const t of list) {

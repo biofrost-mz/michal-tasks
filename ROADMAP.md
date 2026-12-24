@@ -298,6 +298,15 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - Vizuální sjednocení seznamu a modálů s původním náhledem. Rychlé přidání zpřístupňuje všechny podporované vlastnosti položky a náhled chytrého zápisu.
 - Dvoufázový převod na úkol má nově výběr projektu, řešitele, stavu a odhadu. Opakování po částečném selhání nadále dokončí archivaci bez duplicitního úkolu.
 
+### Verze 3.5.0 · Nové Moje úkoly
+
+- **Skládání stránky:** `src/pages/tasks/board.js` spojuje úkoly s osobním plánem. Den práce z Plánu má přednost před termínem, skupiny jdou podle dne, stavu, projektu nebo priority. Časy dneška počítá stejný `dayFlow` jako Plán.
+- **Plánování mimo Plán:** `usePlanner.js` ukládá změny dne postupně za sebou a umí je vrátit. Stránka i detail úkolu si uloženou verzi předávají. Bez migrace.
+- **Zobrazení:** seznam (na širokém okně s náhledem vedle), karty, nástěnka přes `@dnd-kit` a tabulka s řazením v záhlaví. Uložené pohledy a pořadí sloupců ze starší verze se převezmou.
+- **Detail:** `TaskOverview.jsx` sdílí stav a dlaždice mezi rychlým oknem a celým detailem. Ten má záložky Úkol, Poznámky a Více.
+- **Řazení:** Plán nově dává vysokou prioritu před termín. Stav „To do“ se jmenuje „K řešení“.
+- **Odpadlo:** týdenní proužek, ruční Hlavní úkol a samostatné okno Soustředění na stránce úkolů.
+
 ### Verze 3.4.0 · Nový Plán s časovou osou
 
 - **Den:** `src/pages/plan/DayFlow.jsx` kreslí osu dne. `dayFlow` v `model.js` skládá úkoly podle ručního pořadí a odhadů, obtéká pevné začátky a neplánuje do hodin, které už uplynuly. Úkol bez odhadu zabere na ose 30 minut, do kapacity se nepočítá.

@@ -94,7 +94,7 @@ try {
     ok("1440: detail z upozornění a návrat");
 
     await search(page, "Klient", /Klient/);
-    await page.locator(".tc-entry").first().waitFor();
+    await page.locator(".mu-page [data-task]").first().waitFor();
     await page.locator('[data-task="t2"]').first().waitFor();
     assert.equal(await page.locator('[data-task="t1"]').count(), 0, "filtr štítku z hledání");
     await page.getByRole("button", { name: /^Filtry/ }).click();
@@ -131,8 +131,8 @@ try {
     // Přepnutí prostoru během pomalého zápisu
     await page.evaluate(() => { window.slowWrite = 1500; window.writes.length = 0; });
     const row = page.locator('[data-task="t2"]').first();
-    await row.getByRole("combobox").click();
-    await page.getByRole("option", { name: "Rozpracováno" }).click();
+    await row.locator(".mu-main").click();
+    await page.locator(".mu-panel").getByRole("button", { name: "Dělám", exact: true }).click();
     await page.getByRole("button", { name: /Studio Forma/ }).first().click();
     await page.getByRole("dialog", { name: "Pracovní prostory" }).getByRole("button", { name: /Domácnost/ }).click();
     await page.getByRole("button", { name: /Domácnost/ }).first().waitFor();
@@ -177,14 +177,14 @@ try {
   // ── Mobil 390: plus v liště a detail z hledání ────────────────────────────
   {
     const { context, page } = await open({ width: 390, height: 844, path: "/#tasks" });
-    await page.locator(".tc-entry").first().waitFor();
+    await page.locator(".mu-page [data-task]").first().waitFor();
     await page.getByRole("navigation", { name: "Rychlá navigace" }).getByRole("button", { name: "Přidat úkol" }).click();
     const modal = page.locator(".nt-root .zt-dialog");
     await modal.waitFor();
     await fits(page, modal, "okno nového úkolu");
     await modal.locator('input[name="task-title"]').fill("Z mobilu");
     await modal.locator('input[name="task-title"]').press("Enter");
-    await page.locator(".tc-entry", { hasText: "Z mobilu" }).first().waitFor();
+    await page.locator(".mu-page [data-task]", { hasText: "Z mobilu" }).first().waitFor();
     const ins = await page.evaluate(() => window.inserts.filter((i) => i.table === "tasks").flatMap((i) => [].concat(i.row)));
     assert.ok(ins.some((r) => r.title === "Z mobilu" && r.workspace_id === "ws-a"), `insert úkolu ${JSON.stringify(ins)}`);
     await page.screenshot({ path: `${dir}/390-plus.png` });
@@ -193,7 +193,7 @@ try {
     await detailBack(page).waitFor();
     await fits(page, page.getByRole("button", { name: "Zavřít detail úkolu" }), "detail");
     await detailBack(page).click();
-    await page.locator(".tc-entry").first().waitFor();
+    await page.locator(".mu-page [data-task]").first().waitFor();
     ok("390: detail z hledání a návrat na Úkoly");
     await context.close();
   }
@@ -201,7 +201,7 @@ try {
   // ── 320 px (pozorovatel ws-a): okna se vejdou, bez zápisu ─────────────────
   {
     const { context, page } = await open({ width: 320, height: 700, path: "/#tasks" });
-    await page.locator(".tc-entry").first().waitFor();
+    await page.locator(".mu-page [data-task]").first().waitFor();
     assert.equal(await page.locator(".zs-dock-plus").count(), 0, "pozorovatel nemá plus");
     await page.getByRole("button", { name: /^Filtry/ }).click();
     const fd = page.getByRole("dialog", { name: "Filtry a zobrazení" });
