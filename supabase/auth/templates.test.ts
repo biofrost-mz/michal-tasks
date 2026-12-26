@@ -7,6 +7,8 @@ describe("Zentero e-maily", () => {
   for (const type of ["confirmation","magic_link","recovery"] as const) {
     it(type+" zachová jediný ověřovací odkaz a platnost v patičce",()=>{
       const {html} = renderAuth(type);
+      expect(html).not.toContain("#user-profile");
+      expect(html).toContain("mail-ShieldCheck");
       expect(html.match(/{{ .ConfirmationURL }}/g)).toHaveLength(1);
       expect(html).toContain('href="{{ .ConfirmationURL }}"');
       expect(html.indexOf("mail-Clock3")).toBeGreaterThan(html.indexOf("ConfirmationURL"));
@@ -18,6 +20,8 @@ describe("Zentero e-maily", () => {
   it("oddělí úkoly z různých prostorů a escapuje obsah",()=>{
     const tasks = ["a","b"].map(id=>({id,workspace_id:id,status:"doing",title:"A & B",description:"<img>"}));
     const html = reminderHtml(tasks,{}, {a:"Studio",b:"Tým"},"https://example.invalid","","Dnes");
+    expect(html.match(/Otevřít úkol/g)).toHaveLength(2);
+    expect(html).toContain("mail-SlidersHorizontal.png");
     for(const text of ["Studio","Tým","?task=a","?task=b","Rozpracováno","A &amp; B","&lt;img&gt;","Nastavení připomínek"]) expect(html).toContain(text);
   });
 });

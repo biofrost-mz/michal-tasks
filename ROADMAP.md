@@ -300,6 +300,8 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 
 ### Verze 3.6.0 · E-maily Zentero
 
+- Patička A pro denní přehled a připomínky má vlevo logo a vpravo nastavení. Přehled odkazuje přímo na úkoly, připomínky zachovávají tlačítka jednotlivých úkolů. Patičky Auth mají jen bezpečnostní informace a logo.
+
 - Sdílené záhlaví a patička pro oba druhy připomínek, registraci, přihlášení a obnovu hesla. Před nasazením zálohovat šablony Auth a obě verze Edge funkcí pro případ návratu.
 
 - Připravená šablona pro `daily-reminders` používá vlny z Přehledu, tři počty podle termínu a odkazy na úkoly. Náhled najdeš v Nastavení → Upozornění.

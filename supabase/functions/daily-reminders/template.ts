@@ -1,4 +1,4 @@
-import { action, card, footer, hero, message, status, table } from "../_shared/brand.ts";
+import { card, notificationFooter, hero, message, status, table } from "../_shared/brand.ts";
 import { escHtml } from "../_shared/email.ts";
 
 const SECTION_LIMIT = 5;
@@ -114,7 +114,7 @@ export function renderDailyDigest(digest: Digest) {
         return `- ${title} (${project}, ${workspace}, priorita: ${priority})\n  ${url}`;
       }),
     ].join("\n")),
-    `Otevřít Zentero: ${appUrl}`,
+    `Nastavení přehledu: ${appUrl}/#user-profile`,
   ].join("\n\n");
 
   const app = escHtml(appUrl);
@@ -132,8 +132,7 @@ export function renderDailyDigest(digest: Digest) {
   const workspace = tasks.every(t=>t.workspace_id===tasks[0].workspace_id) ? digest.workspaceMap[tasks[0].workspace_id] : "";
   const body = hero(appUrl,"Denní přehled",ring,dateLabel,workspace,stats,logoUrl)
     + active.map(group=>taskGroup(group,digest)).join("")
-    + `<tr><td style="padding-top:16px">${action(appUrl,"Otevřít Zentero")}</td></tr>`
-    + footer(appUrl,"Čas přehledu můžeš změnit nebo odběr vypnout na záložce Upozornění.","Nastavení denního přehledu");
+    + notificationFooter(appUrl,"Čas doručení můžeš změnit nebo přehled vypnout v nastavení na záložce Upozornění.","Nastavení přehledu");
   const html = message("Denní přehled · Zentero",dateLabel+" · "+summary,body);
   return { subject: `${summary} · Zentero`, html, text };
 }
