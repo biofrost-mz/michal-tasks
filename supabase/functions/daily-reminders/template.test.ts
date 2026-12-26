@@ -24,6 +24,10 @@ describe("Denní přehled", () => {
       { ...task, id: "3", due_date: digest.tomorrowStr },
     ];
     const email = renderDailyDigest({ ...digest, tasks })!;
+    expect(email.html).not.toContain("Otevřít Zentero");
+    expect(email.html).toContain("Nastavení přehledu");
+    expect(email.html).toContain('href="https://example.invalid/#user-profile"');
+    expect(email.text).toContain("/#user-profile");
     expect(email.subject).toBe("1 po termínu, 1 dnes, 1 zítra · Zentero");
     expect(email.html).toContain("1 den po termínu");
     expect(email.html).toContain("&lt;test&gt;");

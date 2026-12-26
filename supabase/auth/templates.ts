@@ -1,4 +1,4 @@
-import { action, badge, card, footer, hero, message } from "../functions/_shared/brand.ts";
+import { action, badge, card, authFooter, hero, message } from "../functions/_shared/brand.ts";
 
 const app = "https://tasks.zichmichal.cz";
 const templates = {
@@ -35,6 +35,6 @@ export function renderAuth(type: keyof typeof templates) {
   const t = templates[type];
   const body = hero(app,t.heading,badge(app,t.icon)) +
     card(`<p style="font-size:16px;line-height:1.5;margin:0 0 20px">${t.text}</p>`+action("{{ .ConfirmationURL }}",t.button)) +
-    footer(app,t.note,"",t.expiry);
+    authFooter(app,t.note,t.expiry);
   return {subject:t.subject, html:message(t.subject,t.text,body)};
 }

@@ -53,10 +53,10 @@ async function sendReminderEmail(
       const workspace = workspaceMap[task.workspace_id] ?? "Workspace";
       const project = projectMap[task.project_id] ?? "Bez projektu";
       const priority = task.priority ? PRIORITY_LABELS[task.priority] ?? task.priority : "Normální";
-      return `- ${task.title || "Bez názvu"} (${workspace}, ${project}, termín: ${formatDate(task.due_date)}, priorita: ${priority})`;
+      return `- ${task.title || "Bez názvu"} (${workspace}, ${project}, termín: ${formatDate(task.due_date)}, priorita: ${priority})\n  ${APP_URL}/?task=${encodeURIComponent(task.id)}`;
     }),
     "",
-    `Otevřít aplikaci: ${APP_URL}`,
+    `Nastavení připomínek: ${APP_URL}/#user-profile`,
   ].join("\n");
 
   const html = reminderHtml(tasks, projectMap, workspaceMap, APP_URL, EMAIL_LOGO_URL, dateLabel);

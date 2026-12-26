@@ -28,13 +28,25 @@ export function action(url: string, label: string) {
   return `${table}<tr><td bgcolor="#00783d" align="center" style="border-radius:13px;mso-padding-alt:15px 20px"><a href="${esc(url)}" style="display:block;padding:15px 10px;color:#fff;text-decoration:none;font-size:15px;font-weight:bold">${esc(label)} &nbsp;→</a></td></tr></table>`;
 }
 
-export function footer(app: string, note: string, settings = "", expiry = "") {
+export function notificationFooter(app: string, note: string, settings: string) {
+  return `<tr><td style="padding:23px 4px 0">
+    ${table}<tr><td class="em-bd" style="border-top:1px solid #ceded5;padding:17px 3px 0">
+      ${table}<tr>
+        <td width="108"><a class="em-strong" style="color:#163c2a;font-weight:bold;font-size:19px;letter-spacing:-.7px;text-decoration:none" href="${esc(app)}">${icon(app,"Logo",27)} zentero</a></td>
+        <td align="right"><a class="digest-link" style="color:#00733d;font-size:13px;font-weight:600;text-decoration:none;line-height:1.6" href="${esc(app)}/#user-profile">${icon(app,"SlidersHorizontal",16)} ${esc(settings)}</a></td>
+      </tr></table>
+      <div class="em-muted" style="margin-top:9px;color:#516960;font-size:13px;line-height:1.5">${esc(note)}</div>
+    </td></tr></table>
+  </td></tr>`;
+}
+
+export function authFooter(app: string, note: string, expiry: string) {
   return `<tr><td style="padding:26px 8px 0">
     ${table}<tr><td class="em-muted em-bd" align="center" style="border-top:1px solid #d5e1db;padding:18px 4px 0;color:#526760;font-size:13px;line-height:1.55">
     ${expiry ? `<div style="margin-bottom:7px">${icon(app,"Clock3",16)} ${esc(expiry)}</div>` : ""}
     <div>${expiry ? icon(app,"ShieldCheck",16)+" " : ""}${esc(note)}</div>
     <div style="margin-top:14px"><a style="text-decoration:none;font-size:17px;font-weight:bold;color:#23543d" class="em-strong" href="${esc(app)}">${icon(app,"Logo",22)} zentero</a>
-    ${settings ? ` &nbsp; · &nbsp; <a href="${esc(app)}/#user-profile" class="em-muted" style="color:#526760">${esc(settings)}</a>` : ""}</div></td></tr></table>
+    </div></td></tr></table>
   </td></tr>`;
 }
 

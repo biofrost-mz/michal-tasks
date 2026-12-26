@@ -1,5 +1,5 @@
 import { escHtml as esc } from "../_shared/email.ts";
-import { action, badge, card, footer, hero, icon, message, status, table } from "../_shared/brand.ts";
+import { action, badge, card, notificationFooter, hero, icon, message, status, table } from "../_shared/brand.ts";
 
 type Fields = Record<string,string>;
 const priorities: Fields = {critical:"Kritická", high:"Vysoká", medium:"Střední", low:"Nízká"};
@@ -34,5 +34,5 @@ export function reminderHtml(tasks: Fields[], projects: Fields, workspaces: Fiel
   }).join("");
   return message(title+" · Zentero",title+" · "+dateLabel,
     hero(app,title,badge(app,"BellRing"),multiple ? dateLabel : date(tasks[0].remind_at,true),shared ? workspaces[tasks[0].workspace_id] : "","",logo)
-    +items+footer(app,"Tento e-mail ti přišel podle času připomínky u úkolu.","Nastavení připomínek"));
+    +items+notificationFooter(app,"Čas připomínky upravíš přímo u úkolu. E-maily můžeš vypnout na záložce Upozornění.","Nastavení připomínek"));
 }
