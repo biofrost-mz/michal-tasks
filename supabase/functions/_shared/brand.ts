@@ -57,13 +57,13 @@ export function authFooter(app: string, note: string, expiry: string) {
   </td></tr>`;
 }
 
-export function message(title: string, preheader: string, body: string) {
+export function message(title: string, preheader: string, body: string, extraStyles = "") {
   return emailShell({title,preheader,body,background:"#f3f7f5",styles:`
     u + .em-bg .gmail-screen { display:inline-block;max-width:100%;background:#000;mix-blend-mode:screen; }
     u + .em-bg .gmail-difference { display:block;color:#fff;background:#000;mix-blend-mode:difference; }
     @media only screen and (max-width:628px){.em-container{width:100%!important}.em-outer{padding:14px 8px!important}.badge{width:50px!important;line-height:50px!important}.badge img{width:26px!important;height:26px!important}.metric{font-size:22px!important}.metric img{width:19px!important;height:19px!important}}
     @media(prefers-color-scheme:dark){body,.em-bg{background:#101614!important}.em-card{background:#1b2521!important;color:#eef6f2!important}.em-card,.em-bd{border-color:#35463d!important}.em-muted{color:#b0bfb7!important}.digest-link{color:#65e8a1!important}.digest-late{color:#ff9dac!important}}
-  `});
+  ` + extraStyles});
 }
 
 export function status(app: string, value: string) {
