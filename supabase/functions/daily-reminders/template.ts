@@ -1,4 +1,4 @@
-import { card, notificationFooter, hero, message, status, table } from "../_shared/brand.ts";
+import { card, notificationFooter, hero, heroText, message, status, table } from "../_shared/brand.ts";
 import { escHtml } from "../_shared/email.ts";
 
 const SECTION_LIMIT = 5;
@@ -121,14 +121,14 @@ export function renderDailyDigest(digest: Digest) {
   const colors = ["#ffa2af","#7bf0af","#9bc5ff"];
   const stats = `<div style="padding-top:21px">${table}<tr>${groups.map(({id,label,items},i)=>`
     ${i ? '<td width="8"></td>' : ""}
-    <td class="metric" align="center" bgcolor="#073529" style="border:1.5px solid ${colors[i]};border-radius:15px;padding:12px 0;color:#fff;font-size:28px;font-weight:bold">
-      <img src="${app}/mail-${id}.png" width="25" height="25" style="vertical-align:middle" alt="${label}"> ${items.length}
+    <td class="metric" align="center" bgcolor="#073529" style="background-image:linear-gradient(#073529,#073529);border:1.5px solid ${colors[i]};border-radius:15px;padding:12px 0;color:#fff;font-size:28px;font-weight:bold">
+      <img src="${app}/mail-${id}.png" width="25" height="25" style="vertical-align:middle" alt="${label}"> ${heroText(String(items.length))}
     </td>`).join("")}</tr></table></div>`;
   const count = active.reduce((sum,g)=>sum+g.items.length,0);
   const a = groups[0].items.length/count*100;
   const b = a+groups[1].items.length/count*100;
   const ring = `<div style="background:#73eca6;background:conic-gradient(${colors[0]} ${a}%,${colors[1]} ${a}% ${b}%,${colors[2]} ${b}%);padding:5px;border-radius:50%;width:66px">
-    <div style="border-radius:50%;background:#063828;text-align:center;padding:11px 0;color:white;font-size:26px;font-weight:bold;line-height:28px">${count}<div style="font-size:12px;line-height:16px">${plUkol(count)}</div></div></div>`;
+    <div style="border-radius:50%;background:#063828;background-image:linear-gradient(#063828,#063828);text-align:center;padding:11px 0;color:white;font-size:26px;font-weight:bold;line-height:28px">${heroText(String(count))}<div style="font-size:12px;line-height:16px">${heroText(plUkol(count))}</div></div></div>`;
   const workspace = tasks.every(t=>t.workspace_id===tasks[0].workspace_id) ? digest.workspaceMap[tasks[0].workspace_id] : "";
   const body = hero(appUrl,"Denní přehled",ring,dateLabel,workspace,stats,logoUrl)
     + active.map(group=>taskGroup(group,digest)).join("")

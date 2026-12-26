@@ -24,6 +24,8 @@ describe("Denní přehled", () => {
       { ...task, id: "3", due_date: digest.tomorrowStr },
     ];
     const email = renderDailyDigest({ ...digest, tasks })!;
+    expect(email.html).toContain('class="gmail-difference">Denní přehled');
+    expect(email.html.match(/class="gmail-difference">1<\/span>/g)).toHaveLength(3);
     expect(email.html).not.toContain("Otevřít Zentero");
     expect(email.html).toContain("Nastavení přehledu");
     expect(email.html).toContain('href="https://example.invalid/#user-profile"');
