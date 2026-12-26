@@ -349,6 +349,20 @@
     margin-bottom: 16px;
     color: var(--zt-muted);
   }
+  .dn-digest-heading {
+    margin: -19px -19px 6px;
+    padding: 18px 19px;
+    border-radius: var(--zr-3) var(--zr-3) 0 0;
+    background: #0b3828 url("/digest-waves.png") left center / cover no-repeat;
+    color: #fff;
+    font-size: var(--zf-2);
+  }
+  .dn-digest-heading .dn-date {
+    color: #d4f5e1;
+  }
+  .dn-digest-heading h3 {
+    color: #fff;
+  }
   .dn-mail-task {
     padding: 10px 0;
     font-size: var(--zf-3);
@@ -437,6 +451,10 @@ body:has(.dn-root :is(.zt-dialog, .zt-options)) .mobile-nav-bar {
     }
     & .dn-letter {
       padding: 13px;
+    }
+    & .dn-digest-heading {
+      margin: -13px -13px 6px;
+      padding: 14px 13px;
     }
     & .dn-letter h3 {
       font-size: var(--zf-5);

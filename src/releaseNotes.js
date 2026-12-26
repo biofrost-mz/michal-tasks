@@ -3,6 +3,16 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "3.6.0",
+    date: "2026-12-26",
+    title: "Nový vzhled e-mailů",
+    items: [
+      "Každý úkol v připomínce má vlastní tlačítko. U e-mailů k účtu najdeš informace o platnosti odkazu v patičce.",
+      "V záhlaví hned vidíš, kolik úkolů je po termínu, kolik máš na dnes a kolik na zítra.",
+      "Pod názvem úkolu najdeš popis, projekt a prioritu. Klepnutím na název otevřeš detail.",
+    ],
+  },
+  {
     version: "3.5.0",
     date: "2026-12-24",
     title: "Nové Moje úkoly",

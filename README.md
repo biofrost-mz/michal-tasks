@@ -80,7 +80,7 @@ supabase/
     ├── gemini-project-chat/       # Kontextový chat nad projektem
     ├── gemini-task-optimize/      # Optimalizace názvu a podúkolů úkolu
     ├── inbox-webhook/             # Apple Shortcuts / webhook endpoint (x-api-key)
-    ├── daily-reminders/           # Cron denního e-mailu + volání cleanup_stale_backend_records()
+    ├── daily-reminders/           # Cron denního e-mailu, šablona template.ts a volání cleanup_stale_backend_records()
     ├── task-reminders/            # Cron e-mailových připomínek
     ├── push-notify/               # Cron Web Push notifikací
     ├── admin-users/               # Admin správa uživatelů
@@ -114,6 +114,7 @@ npm run build    # Produkční build + PWA service worker (dist/sw.js)
 - **Supabase Edge funkce:**
   - Funkce s vlastní autentizací (token / `x-cron-secret` / `x-api-key`):
     ```bash
+    # Pro oba druhy připomínek a Supabase Auth ověř obrázky digest-*.png a mail-*.png na APP_URL. Viz supabase/auth_email_templates.md.
     supabase functions deploy daily-reminders task-reminders push-notify inbox-webhook --no-verify-jwt --project-ref kdzztkclpfgnjjqovkns
     ```
   - Funkce chráněné Supabase JWT uživatele:

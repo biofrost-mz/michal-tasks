@@ -1,0 +1,46 @@
+import { describe, expect, it } from "vitest";
+import { renderDailyDigest } from "./template.ts";
+
+const digest = {
+  todayStr: "2026-03-29",
+  tomorrowStr: "2026-03-30",
+  projectMap: { p: "Web & design" },
+  workspaceMap: { w: "Studio" },
+  appUrl: "https://example.invalid",
+  logoUrl: "https://example.invalid/logo.png",
+};
+const task = { id: "1", title: "Test", project_id: "p", workspace_id: "w", due_date: digest.todayStr };
+
+describe("Denní přehled", () => {
+  it("přeskočí prázdnou zprávu a vzdálenější termíny", () => {
+    expect(renderDailyDigest({ ...digest, tasks: [] })).toBeNull();
+    expect(renderDailyDigest({ ...digest, tasks: [{ ...task, due_date: "2026-03-31" }] })).toBeNull();
+  });
+
+  it("řadí termíny i při přechodu na letní čas a chrání obsah HTML", () => {
+    const tasks = [
+      { ...task, title: "<test>", description: "A & B" },
+      { ...task, id: "2", due_date: "2026-03-28" },
+      { ...task, id: "3", due_date: digest.tomorrowStr },
+    ];
+    const email = renderDailyDigest({ ...digest, tasks })!;
+    expect(email.subject).toBe("1 po termínu, 1 dnes, 1 zítra · Zentero");
+    expect(email.html).toContain("1 den po termínu");
+    expect(email.html).toContain("&lt;test&gt;");
+    expect(email.html).toContain("A &amp; B");
+    expect(email.html).toContain("Web &amp; design");
+    expect(email.text).toContain("Web & design");
+    expect(email.html.indexOf("?task=2")).toBeLessThan(email.html.indexOf("?task=1"));
+  });
+
+  it("omezí HTML na pět úkolů v každé sekci a v textu zachová všechny", () => {
+    const tasks = Array.from({ length: 7 }, (_, index) => ({ ...task, id: String(index) }));
+    tasks.push({ ...task, id: "tomorrow", due_date: digest.tomorrowStr });
+    const email = renderDailyDigest({ ...digest, tasks })!;
+    expect(email.subject).toBe("7 dnes, 1 zítra · Zentero");
+    expect(email.html).toContain("Zobrazit další 2 úkoly");
+    expect(email.html).not.toContain("?task=5");
+    expect(email.html).toContain("?task=tomorrow");
+    expect(email.text).toContain("?task=6");
+  });
+});

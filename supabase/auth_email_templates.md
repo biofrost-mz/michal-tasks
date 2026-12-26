@@ -10,6 +10,16 @@ Supabase variables reference:
 - `{{ .RedirectTo }}` - redirect passed from the client
 - `{{ .Email }}` - user's email
 
+## Aktuální šablony
+
+Zdroj je v `auth/templates.ts`. Po publikaci PNG obrázků na tasks.zichmichal.cz vygeneruj z kořene repozitáře předmět a HTML (Node 24). Před výměnou ulož předchozí hodnoty pro návrat. Zachovej proměnnou `{{ .ConfirmationURL }}`.
+
+```sh
+node --input-type=module -e 'import {renderAuth} from "./supabase/auth/templates.ts"; for (const type of ["confirmation","magic_link","recovery"]) { const m=renderAuth(type); console.log(type,m.subject,m.html) }'
+```
+
+## Historické šablony
+
 ## Confirm Sign Up
 
 Subject:
