@@ -97,11 +97,13 @@ export function MailPreview({ digest, date, time }) {
         <time>{time}</time>
       </div>
       <div className="dn-letter">
-        <span className="dn-date">{date}</span>
-        <h3>{digest ? "Tvůj denní souhrn" : "Připomínka úkolu"}</h3>
+        <div className={digest ? "dn-digest-heading" : undefined}>
+          <span className="dn-date">{date}</span>
+          <h3>{digest ? "Denní přehled" : "Připomínka úkolu"}</h3>
+          {digest && <div>1 po termínu · 3 dnes · 0 zítra</div>}
+        </div>
         {digest ? (
           <>
-            <p>Na dnešek máš 3 úkoly. Jeden další je po termínu.</p>
             {[
               ["Po termínu", "Schválit podobu menu"],
               ["Dnes", "Připravit návrh nového webu"],

@@ -1,17 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { isValidCronRequest } from "../_shared/ai.ts";
 import { reminderSince, reminderUntil } from "../_shared/schedule.ts";
-import {
-  heroBlock,
-  section,
-  ctaCard,
-  contentRow,
-  footer,
-  emailShell,
-  type Chip,
-  type ChipTone,
-  type TaskRow,
-} from "../_shared/email.ts";
+import { reminderHtml } from "./template.ts";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY")!;
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -20,7 +10,7 @@ const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
 const APP_URL = Deno.env.get("APP_URL") ?? "https://tasks.zichmichal.cz";
-const EMAIL_LOGO_URL = Deno.env.get("EMAIL_LOGO_URL") ?? `${APP_URL}/icon-zentero.png`;
+const EMAIL_LOGO_URL = Deno.env.get("EMAIL_LOGO_URL") ?? `${APP_URL}/mail-Logo.png`;
 
 function recipientUserId(t: Record<string, string>): string | null {
   return t.assignee_user_id || t.created_by || null;
@@ -33,17 +23,6 @@ const PRIORITY_LABELS: Record<string, string> = {
   low: "Nízká",
 };
 
-function formatDateTime(value?: string): string {
-  if (!value) return "Bez termínu";
-  return new Date(value).toLocaleString("cs-CZ", {
-    timeZone: "Europe/Prague",
-    day: "numeric",
-    month: "long",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
 function formatDate(value?: string): string {
   if (!value) return "Bez termínu";
   return new Date(value + "T12:00:00Z").toLocaleDateString("cs-CZ", {
@@ -51,31 +30,6 @@ function formatDate(value?: string): string {
     day: "numeric",
     month: "long",
   });
-}
-
-function prioChip(priority?: string): Chip | null {
-  if (!priority) return null;
-  const label = PRIORITY_LABELS[priority] ?? priority;
-  const tone: ChipTone = priority === "critical" || priority === "high" ? "red" : priority === "low" ? "green" : "amber";
-  return { text: label, tone };
-}
-
-function toRow(t: Record<string, string>, projectMap: Record<string, string>, workspaceMap: Record<string, string>): TaskRow {
-  const chips: Chip[] = [
-    { text: workspaceMap[t.workspace_id] ?? "Workspace", tone: "neutral" },
-    { text: projectMap[t.project_id] ?? "Bez projektu", tone: "neutral" },
-  ];
-  if (t.due_date) chips.push({ text: `Termín: ${formatDate(t.due_date)}`, tone: "amber" });
-  const p = prioChip(t.priority);
-  if (p) chips.push(p);
-  return {
-    title: t.title || "Bez názvu",
-    url: `${APP_URL}/?task=${t.id}`,
-    desc: t.description || undefined,
-    chips,
-    accent: "#f59e0b",
-    prominent: true,
-  };
 }
 
 async function sendReminderEmail(
@@ -105,36 +59,7 @@ async function sendReminderEmail(
     `Otevřít aplikaci: ${APP_URL}`,
   ].join("\n");
 
-  const body =
-    heroBlock({
-      dateLabel,
-      title: single ? "Připomínka úkolu" : "Připomínka úkolů",
-      subtitle: "Tuhle připomínku sis nastavil u konkrétního úkolu.",
-      extraLine: `Nastaveno na ${formatDateTime(tasks[0]?.remind_at)}`,
-      logoUrl: EMAIL_LOGO_URL,
-    }) +
-    contentRow(
-      section({
-        label: single ? "Připomínaný úkol" : "Připomínané úkoly",
-        dotColor: "#f59e0b",
-        countPill: { text: String(tasks.length), tone: "amber" },
-        tasks: tasks.map((t) => toRow(t, projectMap, workspaceMap)),
-      }) +
-        ctaCard({
-          title: "Otevřít připomínaný úkol",
-          text: "Zkontroluj detail, posuň termín, nebo úkol rovnou dokonči.",
-          buttonText: "Otevřít úkol",
-          url: single ? `${APP_URL}/?task=${tasks[0].id}` : APP_URL,
-        }),
-    ) +
-    footer({
-      note: "Automatická připomínka ze Zentero — chodí podle času, který sis nastavil u úkolu. Upravíš ji v",
-      settingsUrl: APP_URL,
-      host: APP_URL.replace(/^https?:\/\//, ""),
-      logoUrl: EMAIL_LOGO_URL,
-    });
-
-  const html = emailShell({ preheader: `${taskLabel} čeká na kontrolu.`, title: "Připomínka úkolu — Zentero", body });
+  const html = reminderHtml(tasks, projectMap, workspaceMap, APP_URL, EMAIL_LOGO_URL, dateLabel);
 
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -177,7 +102,7 @@ Deno.serve(async (req) => {
   // Najdi úkoly s remind_at v posledních 12 hodinách (dohání výpadek plánovače), které ještě nemají odeslaný e-mail
   const { data: tasks, error } = await supabase
     .from("tasks")
-    .select("id, title, description, due_date, priority, project_id, workspace_id, created_by, assignee_user_id, remind_at")
+    .select("id, status, title, description, due_date, priority, project_id, workspace_id, created_by, assignee_user_id, remind_at")
     .not("remind_at", "is", null)
     .is("remind_email_sent_at", null)
     .neq("status", "done")

@@ -233,6 +233,8 @@ export function footer(o: FooterOpts): string {
 }
 
 export interface ShellOpts {
+  styles?: string;
+  background?: string;
   preheader: string;
   title: string;
   body: string; // <tr> bloky (hero + contentRow + footer)
@@ -274,12 +276,13 @@ export function emailShell(o: ShellOpts): string {
     .em-hero, .em-hero * { color:#ffffff !important; }
     .em-hero-white { color:#ffffff !important; }
   }
+  ${o.styles ?? ""}
 </style>
 </head>
 <body class="em-bg" style="margin:0;padding:0;background:transparent;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">${escHtml(o.preheader)}</div>
-<table role="presentation" class="em-bg" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:transparent">
- <tr><td align="center" style="padding:30px 14px">
+<table role="presentation" class="em-bg" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${o.background ?? "transparent"}">
+ <tr><td align="center" class="em-outer" style="padding:30px 14px">
   <table role="presentation" class="em-container" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
    ${o.body}
   </table>

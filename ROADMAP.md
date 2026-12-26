@@ -298,6 +298,13 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - Vizuální sjednocení seznamu a modálů s původním náhledem. Rychlé přidání zpřístupňuje všechny podporované vlastnosti položky a náhled chytrého zápisu.
 - Dvoufázový převod na úkol má nově výběr projektu, řešitele, stavu a odhadu. Opakování po částečném selhání nadále dokončí archivaci bez duplicitního úkolu.
 
+### Verze 3.6.0 · E-maily Zentero
+
+- Sdílené záhlaví a patička pro oba druhy připomínek, registraci, přihlášení a obnovu hesla. Před nasazením zálohovat šablony Auth a obě verze Edge funkcí pro případ návratu.
+
+- Připravená šablona pro `daily-reminders` používá vlny z Přehledu, tři počty podle termínu a odkazy na úkoly. Náhled najdeš v Nastavení → Upozornění.
+- Při vydání nejprve zpřístupnit obrázky `digest-*.png` a `mail-*.png` na webu. Návrat umožní předchozí verze funkce. Datový model i plán doručování jsou stejné.
+
 ### Verze 3.5.0 · Nové Moje úkoly
 
 - **Skládání stránky:** `src/pages/tasks/board.js` spojuje úkoly s osobním plánem. Den práce z Plánu má přednost před termínem, skupiny jdou podle dne, stavu, projektu nebo priority. Časy dneška počítá stejný `dayFlow` jako Plán.
