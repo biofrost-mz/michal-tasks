@@ -1,3 +1,4 @@
+import { expandedHistory, historyTerms } from "./czechHistory.js";
 import {
   foldTag,
   matchesRule,
@@ -54,6 +55,7 @@ export function entryIndex(tasks, projects, tags, user, workspace) {
         task,
         title,
         tokens: words(title),
+        terms: historyTerms(title, useful),
         mine: Boolean(user && task.createdBy === user),
       };
     });
@@ -80,14 +82,14 @@ function rank(index, title) {
 }
 
 // Count a given signal only once per task. Never infer defaults from a single example.
-function common(rows, get) {
+function common(rows, get, minimum = 2) {
   const counts = new Map();
   for (const { task } of rows) {
     for (const key of new Set(get(task).filter(Boolean)))
       counts.set(key, (counts.get(key) || 0) + 1);
   }
   return [...counts]
-    .filter(([, n]) => n >= 2 && n > rows.length / 2)
+    .filter(([, n]) => n >= minimum && n > rows.length / 2)
     .sort((a, b) => b[1] - a[1])
     .map(([key]) => key);
 }
@@ -132,7 +134,7 @@ export function suggest(index, space, form) {
       (!form.projectId || h.task.projectId === form.projectId) &&
       (h.title === title ||
         (h.shared.length >= 2 &&
-          h.similarity >= 0.78 &&
+          (h.similarity || 0) >= 0.78 &&
           h.title.match(/\d+/g)?.join() === title.match(/\d+/g)?.join())),
   )?.task;
   const history = hits
@@ -158,7 +160,18 @@ export function suggest(index, space, form) {
       rules.map((r) => r.projectId).filter((id) => projectIds.has(id)),
     ),
   ];
-  const inferred = common(history, (t) => [t.projectId])[0];
+  const expanded = expandedHistory(
+    index.rows,
+    historyTerms(title, useful),
+    form.projectId,
+    12,
+  );
+  const projectFrom = (rows, minimum) =>
+    common(rows, (t) => [t.projectId], minimum)[0];
+  const inferred =
+    projectFrom(history) ||
+    projectFrom(expanded.phrase) ||
+    projectFrom(expanded.variants, 3);
   const projectId =
     form.projectId ||
     (ruleProjects.length
@@ -166,9 +179,17 @@ export function suggest(index, space, form) {
       : direct.length
         ? direct.length === 1 && direct[0].id
         : inferred || (related.length === 1 && related[0].id));
-  const relevant = history.filter(
-    (h) => (h.task.projectId || null) === (projectId || null),
-  );
+  const forProject = (rows) =>
+    rows.filter((h) => (h.task.projectId || null) === (projectId || null));
+  const exact = forProject(history);
+  const byPhrase = forProject(expanded.phrase);
+  const byVariant = forProject(expanded.variants);
+  const relevant =
+    exact.length >= 2 ? exact : byPhrase.length >= 2 ? byPhrase : byVariant;
+  const exactOrPhrase = (get) => {
+    const direct = common(exact, get);
+    return direct.length ? direct : common(byPhrase, get);
+  };
   const ids = new Set([
     ...rules
       .filter((r) => !r.projectId || r.projectId === projectId)
@@ -180,8 +201,8 @@ export function suggest(index, space, form) {
           (t.meta.rule === "text" && matchesRule(t.meta, form)),
       )
       .map((t) => t.id),
-    ...common(relevant, (t) => t.tagIds || []),
-    ...(!rules.length && !relevant.length
+    ...exactOrPhrase((t) => t.tagIds || []),
+    ...(!rules.length && !exact.length
       ? index.tags
           .filter((t) =>
             topicsFound.some((topic) =>
@@ -195,13 +216,13 @@ export function suggest(index, space, form) {
     .map((id) => index.tags.find((t) => t.id === id))
     .filter(Boolean)
     .slice(0, 5);
-  const repeated = common(relevant, steps)
+  const repeated = exactOrPhrase(steps)
     .filter((s) => s.length <= 240)
     .slice(0, 6);
   const keyword = form.title.match(/[\p{L}\p{N}]+/gu)?.find((raw) => {
     const w = normalize(raw);
     return (
-      useful(w) && relevant.filter((h) => h.shared.includes(w)).length >= 2
+      useful(w) && relevant.filter((h) => h.shared?.includes(w)).length >= 2
     );
   });
   return {
@@ -216,7 +237,7 @@ export function suggest(index, space, form) {
       space.features.templates &&
       relevant.length >= 2 &&
       (repeated.length ||
-        relevant.filter((h) => h.similarity >= 0.7).length >= 2) &&
+        relevant.filter((h) => (h.similarity || 0) >= 0.7).length >= 2) &&
       !space.templates.some((t) => normalize(t.title) === title),
   };
 }

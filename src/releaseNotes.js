@@ -3,6 +3,15 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "3.12.0",
+    date: "2026-12-27",
+    title: "Našeptávání lépe rozumí češtině",
+    items: [
+      "Doporučení při psaní zohledňují různé tvary českých slov.",
+      "Opakující se fráze z otevřených i hotových úkolů pomáhají najít vhodný projekt, štítky a kroky.",
+    ],
+  },
+  {
     version: "3.11.0",
     date: "2026-12-27",
     title: "Chytřejší zadávání úkolů",
