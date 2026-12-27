@@ -9,7 +9,7 @@ import { keyForTags, readTags } from "../../context/tagStudio.js";
 import { uuid4 } from "../../utils.js";
 import { useToast } from "../../components/Toast.jsx";
 import { usePlan } from "../plan/usePlan.js";
-import { assign, available } from "../plan/model.js";
+import { assign, available, nextFreeDay } from "../plan/model.js";
 import { theme } from "../projects/projectTheme.js";
 import { colors } from "../projects/ProjectArt.jsx";
 import { noteCover } from "../notes/Cover.jsx";
@@ -22,7 +22,7 @@ import {
   planChanges,
   taskPatch,
 } from "./adapter.js";
-import { day } from "./model.js";
+import { day, fmt } from "./model.js";
 
 export function useDashboard(app, close) {
   const {
@@ -105,6 +105,9 @@ export function useDashboard(app, close) {
       ),
     [app.tasks, app.tags, schedule.plan.dates, prefs.skipped, today, space],
   );
+  const activeProjectIds = new Set(app.projects.filter((project) => project.status === "active").map((project) => project.id));
+  const plannedTasks = tasks.filter((task) => !task.p || activeProjectIds.has(task.p));
+  const nextDayFor = (task) => schedule.ready ? nextFreeDay(schedule.plan, plannedTasks, task, today) : null;
   const data = {
     ...prefs,
     tasks,
@@ -233,6 +236,31 @@ export function useDashboard(app, close) {
       else finish();
       return saved;
     });
+  const moveTask = (id, destination) => run(async () => {
+    const task = tasks.find((item) => item.id === id);
+    if (!task || task.status === "done" || !schedule.ready) return false;
+    let date = null;
+    const saved = await schedule.apply((plan) => {
+      if (plan.dates[id]?.locked) throw Error("Den úkolu je zamčený.");
+      date = destination === "today" ? today
+        : destination === "next" ? nextFreeDay(plan, plannedTasks, task, today)
+        : null;
+      if (destination === "next" && !date) throw Error("Žádný den s volnou kapacitou.");
+      // Preserve time and order if another view has already moved the task.
+      if ((plan.dates[id]?.date ?? null) === date) return plan;
+      return assign(plan, [{ id, date }]);
+    });
+    if (!saved || !live.current) return false;
+    setPrefs((old) => {
+      const skipped = { ...old.skipped };
+      if (date) delete skipped[id];
+      else skipped[id] = today;
+      return { ...old, skipped };
+    });
+    close();
+    toast(date ? `Přesunuto na ${fmt(date)}` : "Přesunuto do zásobníku", "success");
+    return true;
+  });
   const update = (t, part) => {
     return run(async () => {
       if (!(await write(part, t))) return false;
@@ -302,6 +330,8 @@ export function useDashboard(app, close) {
     remove,
     update,
     commit,
+    moveTask,
+    nextDayFor,
     batch,
     busy: busy || schedule.busy,
     schedule,

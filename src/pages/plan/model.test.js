@@ -8,6 +8,7 @@ import {
   dayFlow,
   load,
   placeInDay,
+  nextFreeDay,
   spread,
   normalizePlan,
   seq,
@@ -169,4 +170,17 @@ it("finds unfinished work from past days and spreads it into free capacity", () 
     ["doing", wed, false],
     ["nocost", tue, false],
   ]);
+});
+
+it("finds the first future day with capacity, accounting for reservations and existing bookings", () => {
+  const plan = normalizePlan({
+    capacity: 120,
+    dates: { a: { date: wed }, other: { date: tue } },
+    exceptions: { [wed]: { block: 75 } },
+  });
+  const tasks = [task, { id: "other", min: 90 }];
+  expect(nextFreeDay(plan, tasks, task, mon)).toBe("2026-04-02");
+  expect(nextFreeDay(plan, tasks, { ...task, min: 0 }, mon)).toBe(tue);
+  expect(nextFreeDay(plan, tasks, { ...task, min: 180 }, mon)).toBeNull();
+  expect(nextFreeDay(normalizePlan({ capacity: 120 }), tasks, task, "2026-04-03")).toBe("2026-04-06");
 });

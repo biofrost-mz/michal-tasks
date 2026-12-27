@@ -27,12 +27,12 @@ import {
   Sparkles,
   Copy,
 } from "lucide-react";
-import { parse, labels, priorities, duration, when } from "./model.js";
+import { parse, labels, priorities, duration, fmt, when } from "./model.js";
 import { buildTaskSuggestionReason } from "../../services/dashboardService";
 export function Dot({ status }) {
   return <i data-status={status}>{status === "done" && <Check />}</i>;
 }
-export function Row({ t, data, open, update }) {
+export function Row({ t, data, open, update, carry = false }) {
   const p = data.projects.find((p) => p.id === t.p),
     ref = useRef();
   const more = () => {
@@ -71,6 +71,14 @@ export function Row({ t, data, open, update }) {
           {t.desc && <small>{t.desc}</small>}
         </button>
         <div className="meta">
+          {carry && (
+            <button type="button" className="metaAction" disabled={!data.can}
+              aria-label={`Přesunout v Plánu · ${t.title}`}
+              onClick={() => open("Přesunout v Plánu", t.id)}>
+              <CalendarDays />
+              Plán · {fmt(t.planDay)}
+            </button>
+          )}
           {p && (
             <button type="button" className="metaAction" title={p.name} style={{ "--tone": p.color }}
               onClick={() => data.detail(t.id, "project")} aria-label={"Projekt · " + t.title}>
@@ -130,7 +138,7 @@ export function Row({ t, data, open, update }) {
     </div>
   );
 }
-export function Group({ list, name, ctx }) {
+export function Group({ list, name, ctx, carry = false }) {
   const [expand, toggle] = useState(false);
   if (!list.length) return null;
   return (
@@ -151,7 +159,7 @@ export function Group({ list, name, ctx }) {
         )}
       </div>
       {list.slice(0, expand ? undefined : 3).map((t) => (
-        <Row key={t.id} t={t} {...ctx} />
+        <Row key={t.id} t={t} carry={carry} {...ctx} />
       ))}
     </section>
   );

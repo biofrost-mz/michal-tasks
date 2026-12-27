@@ -3,6 +3,15 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "3.8.0",
+    date: "2026-12-27",
+    title: "Přesun úkolů přímo z Přehledu",
+    items: [
+      "Nedokončené úkoly z minulých dnů najdeš pohromadě. Přesuň je na dnes, na nejbližší volný den nebo zpět do zásobníku.",
+      "Při hledání volného dne Zentero započítá už naplánovanou práci a rezervace. Termín odevzdání úkolu zůstává stejný.",
+    ],
+  },
+  {
     version: "3.7.0",
     date: "2026-12-27",
     title: "Z Rychlého seznamu rovnou do Plánu",

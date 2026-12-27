@@ -206,6 +206,17 @@ export function spread(tasks, days, capacity, exceptions, today, weekdays = defa
     });
 }
 
+export function nextFreeDay(plan, tasks, task, today) {
+  const booked = tasks
+    .filter((entry) => entry.id !== task.id)
+    .map((entry) => ({ date: plan.dates[entry.id]?.date, min: entry.min }));
+  // Like the daily timeline, allow 30 minutes when the task has no estimate.
+  const required = task.min || GUESS;
+  return seq(shift(today, 1), 28).find((date) =>
+    available(date, plan.capacity, plan.exceptions, plan.weekdays) - load(booked, date) >= required,
+  ) || null;
+}
+
 export function assign(plan, changes) {
   const dates = { ...plan.dates };
   for (const t of changes) {
