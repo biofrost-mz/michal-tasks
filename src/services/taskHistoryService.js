@@ -8,3 +8,13 @@ export async function fetchTaskHistory(workspaceId, taskId) {
   if (error) throw error;
   return data;
 }
+
+// One bounded workspace query for the dashboard. RLS follows access to each task.
+export async function fetchStatusHistory(workspaceId) {
+  const { data, error } = await supabase.from("task_field_events")
+    .select("task_id,new_value,occurred_at")
+    .match({ workspace_id: workspaceId, field: "status" })
+    .order("id", { ascending: false }).limit(500);
+  if (error) throw error;
+  return data;
+}

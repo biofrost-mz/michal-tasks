@@ -16,9 +16,12 @@ export async function fetchPlan(scope) {
 }
 // Compare revisions to avoid overwriting a newer plan from another device.
 // 3.9 checks each original entry inside the RPC so unrelated edits can coexist.
-export async function savePlan(scope, changes) {
+export async function savePlan(scope, changes, proposalRevision) {
   const { workspace_id, user_id } = identity(scope);
-  const { data, error } = await supabase.rpc("patch_work_plan", {
+  // null means the preview started without a plan. undefined is an ordinary edit.
+  const proposal = proposalRevision !== undefined;
+  const { data, error } = await supabase.rpc(proposal ? "accept_schedule_proposal" : "patch_work_plan", {
+    ...(proposal ? { p_revision: proposalRevision } : {}),
     p_workspace: workspace_id,
     p_user: user_id,
     p_changes: changes,

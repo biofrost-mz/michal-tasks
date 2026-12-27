@@ -1,4 +1,4 @@
-import { initialPicks } from "./model.js";
+import { bookedMinutes, initialPicks } from "./model.js";
 import { Chip, allTags } from "./tags";
 import { ProjectGlyph } from "./library";
 import { ArrowUpRight, AlarmClock } from "lucide-react";
@@ -361,9 +361,7 @@ export function Recommendations({ ctx, plan = false }) {
       hasSubtasks: t.steps.length,
       doneSubtasks: t.steps.filter((s) => s.done).length,
     });
-  const usedMins =
-    planned.reduce((a, b) => a + (b.min || 0), 0) +
-    ctx.doneToday.reduce((a, b) => a + (b.min || 0), 0);
+  const usedMins = bookedMinutes(planned) + bookedMinutes(ctx.doneToday);
   const capMins = data.capacity || 0;
   const capPct = capMins > 0 ? Math.min(100, Math.round((usedMins / capMins) * 100)) : 0;
   const freeMins = Math.max(0, capMins - usedMins);

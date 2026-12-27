@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eligibleDayAddition, fillDayCapacity } from "./model.js";
+import { bookedMinutes, initialPicks, eligibleDayAddition, fillDayCapacity } from "./model.js";
 
 const today = "2026-12-20";
 const task = (id, fields = {}) => ({
@@ -44,4 +44,11 @@ describe("Doplnění volného času v Mém dni", () => {
       remaining: 0,
     });
   });
+});
+
+it("rezervuje půl hodiny za otevřený úkol bez odhadu i v předvýběru dne", () => {
+  const planned = [task("a", {min:0}), task("b", {status:"done", min:0}), task("c", {status:"done", min:15})];
+  expect(bookedMinutes(planned)).toBe(45);
+  expect(initialPicks([task("d")], planned, 60)).toEqual([]);
+  expect(planned[0].min).toBe(0);
 });

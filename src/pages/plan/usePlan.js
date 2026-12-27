@@ -65,7 +65,7 @@ export function usePlan(app) {
     const timer = setTimeout(() => remember(null), 10000);
     return () => clearTimeout(timer);
   }, [undo]);
-  async function apply(next, after, edit = null, reverting = false) {
+  async function apply(next, after, edit = null, reverting = false, checkCapacity = false) {
     // A prepared plan belongs to the render it came from. A callback can use the latest snapshot.
     const base = typeof next === "function" ? latest.current : record;
     if (!base || !canEditContent || lock.current || live.current !== scope) return false;
@@ -127,8 +127,9 @@ export function usePlan(app) {
         after?.();
         return true;
       }
+      // The preview also depends on reservations and tasks outside the patch.
       const saved = userId
-        ? snapshot(await savePlan({ userId, activeWorkspaceId }, changes))
+        ? snapshot(await savePlan({ userId, activeWorkspaceId }, changes, checkCapacity ? base.revision : undefined))
         : snapshot({ plan: next });
       window.dispatchEvent(new CustomEvent(SAVED, { detail: { from: latest, scope, saved } }));
       if (live.current !== scope) return true;
@@ -142,7 +143,9 @@ export function usePlan(app) {
       fail(
         (taskSaved ? "Úkol je uložený. " : "") +
           (err?.code === "PT409"
-            ? "Stejná položka se mezitím změnila. Načti aktuální plán a zkontroluj změnu."
+            ? checkCapacity
+              ? "Plán se mezitím změnil. Načti ho znovu a nech si navrhnout aktuální rozvrh."
+              : "Stejná položka se mezitím změnila. Načti aktuální plán a zkontroluj změnu."
             : "Změnu plánu se nepodařilo potvrdit. Načti aktuální plán a zkontroluj den práce."),
       );
       if (taskSaved) after();

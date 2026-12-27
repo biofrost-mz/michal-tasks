@@ -1,0 +1,12 @@
+.pv-ui .schedule-day { display: grid; gap: 8px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; }
+.pv-ui .schedule-day header { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; font-weight: 650; }
+.pv-ui .schedule-day header strong { color: var(--accent); margin-left: auto; font-size: var(--zf-2); }
+.schedule-bar { display: flex; border-radius: 8px; overflow: hidden; background: var(--line); height: 7px; }
+.schedule-bar i { background: light-dark(#838f9f, #94a4b9); }
+.schedule-bar b { background: var(--accent); }
+.pv-ui .schedule-day > small, .pv-ui .schedule-skipped small { color: var(--muted); font-size: var(--zf-2); }
+.pv-ui .schedule-day .proposal { width: 100%; }
+.pv-ui .schedule-day .proposal small svg { vertical-align: middle; }
+.schedule-skipped summary { cursor: pointer; font-weight: 600; padding: 10px 0; }
+.schedule-skipped div { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.schedule-skipped small { flex: none; max-width: 46%; }

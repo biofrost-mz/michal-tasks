@@ -1,3 +1,4 @@
+import { AdviceHub } from "./AdviceHub.jsx";
 import { Batch } from "./assistant";
 import { ProjectList, Notes, NoteEditor, NewProject } from "./library";
 import { Activity, Filters, Sorting } from "./panels";
@@ -14,7 +15,6 @@ import { DesignRoot } from "../../design/DesignRoot.jsx";
 import { useDashboard } from "./useDashboard.js";
 import GettingStartedCard from "../../components/GettingStartedCard.jsx";
 import QuickAdd from "../../components/QuickAdd.jsx";
-import AIDailyPlan from "../../components/AIDailyPlan.jsx";
 import { fetchWeather, getCachedWeather } from "../../data/weather.js";
 import "./dashboard.css";
 import "./dashboard-ux.css";
@@ -35,8 +35,6 @@ import {
   SlidersHorizontal,
   X,
   Star,
-  Sparkles,
-  ArrowRight,
   Trash2,
   Timer,
   Pencil,
@@ -94,7 +92,6 @@ export default function Dashboard({ app }) {
   const [view, filter] = useState("Aktivní"),
     [stack, push] = useState([]),
     [q, search] = useState(""),
-    [showAI, expand] = useState(false),
     [weather, setWeather] = useState(() => getCachedWeather()),
     [time, budget] = useState(15),
     [inputText, type] = useState(""),
@@ -111,6 +108,7 @@ export default function Dashboard({ app }) {
     commit,
     moveTask,
     nextDayFor,
+    plannedTasks,
     batch,
     busy,
     schedule: personal,
@@ -233,6 +231,7 @@ export default function Dashboard({ app }) {
         ...t.tags,
       ].join(" "),
     ).includes(norm(term.trim()));
+  // The day picker also needs candidates outside today's three focus tasks.
   const suggestions = active
     .filter((t) => matches(t))
     .sort((a, b) => score(b) - score(a))
@@ -251,6 +250,7 @@ export default function Dashboard({ app }) {
       choose("Top");
   }
   const ctx = {
+    settings,
     agendaDate: agendaDate || day(),
     selectDate,
     commit,
@@ -390,52 +390,11 @@ export default function Dashboard({ app }) {
             }
           >
             <div className="feed">
-              {!data.hideAI && (
-                <section className="ai">
-                  <div className="bar">
-                    <span className="spark">
-                      <Sparkles />
-                    </span>
-                    <button
-                      className="suggest"
-                      aria-expanded={showAI}
-                      onClick={() => expand(!showAI)}
-                    >
-                      Doporučení na dnes
-                      <small>
-                        {suggestions.length}{" "}
-                        {suggestions.length === 1
-                          ? "návrh"
-                          : suggestions.length
-                            ? "návrhy"
-                            : "návrhů"}{" "}
-                        · podle priority <ChevronDown />
-                      </small>
-                    </button>
-                    <button
-                      hidden={!data.can}
-                      className="plan"
-                      onClick={() => open("Plán dne")}
-                    >
-                      Naplánovat den <ArrowRight />
-                    </button>
-                  </div>
-                  {showAI && <Recommendations ctx={ctx} />}
-                </section>
-              )}
               {data.can && <Quick ctx={ctx} quick={quick} />}
-              {!data.hideAI &&
-                showAI &&
-                data.can &&
-                settings.features.ai &&
-                (settings.ai.excluded.length ? (
-                  <p>
-                    AI plán pracuje s celým prostorem. Kvůli vyloučeným
-                    projektům jsou dostupná jen místní doporučení.
-                  </p>
-                ) : (
-                  <AIDailyPlan />
-                ))}
+              {!data.hideAI && data.planReady && (
+                <AdviceHub key={JSON.stringify([app.userId,app.activeWorkspaceId])} app={app} schedule={personal}
+                  tasks={plannedTasks} ctx={ctx} busy={busy} />
+              )}
               {data.planReady && <Group name="Nedokončené z minula" list={carried} ctx={ctx} carry />}
               <TaskToolbar
                 anchor={anchor}

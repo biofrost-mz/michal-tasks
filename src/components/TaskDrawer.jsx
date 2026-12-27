@@ -115,7 +115,7 @@ function TaskDrawerContent() {
   const [followupDraft, setFollowupDraft] = useState(null);
   const [recordingFollowup, setRecordingFollowup] = useState(false);
   const [sheet,setSheet]=useState(() => {
-    const name = ["tags", "due", "estimate", "project"].includes(taskDetailSection)
+    const name = ["tags", "due", "estimate", "project", "followup", "waiting"].includes(taskDetailSection)
       && (taskDetailSection === "tags" || canEditContent) ? taskDetailSection : "";
     return { name, from: "" };
   });
@@ -227,10 +227,10 @@ function TaskDrawerContent() {
 
     const tid = setTimeout(() => {
       if (detailModalRef.current) return;
-      if (taskDetailSection === "subtasks") {
+      if (taskDetailSection === "subtasks" || taskDetailSection === "next-step") {
         const subtasks = dialog?.querySelector(".td-subtasks");
         subtasks?.scrollIntoView({ block: "start" });
-        subtasks?.querySelector("button")?.focus({ preventScroll: true });
+        subtasks?.querySelector(taskDetailSection === "next-step" ? ".td-sub-add-form input" : "button")?.focus({ preventScroll: true });
         return;
       }
       // Hledání otevřené hned po detailu si kurzor nechá.
@@ -573,6 +573,7 @@ function TaskDrawerContent() {
               task={task}
               updateTask={updateTask}
               canEdit={canEditContent}
+              startAdding={taskDetailSection === "next-step" && canEditContent}
               menuResetKey={detailModal}
               onOpenAi={canEditContent ? () => setDetailModal("ai") : undefined}
             />

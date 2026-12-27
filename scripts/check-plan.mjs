@@ -176,7 +176,30 @@ try {
       );
       await showBacklog();
       await click("Navrhnout rozvrh");
+      const proposal = modal.locator(".schedule-day .proposal").first();
+      await proposal.waitFor();
+      await modal.getByText(/^Zbývá /).first().waitFor();
       await snap("suggest");
+      const remaining = await modal.locator(".schedule-day header strong").first().innerText();
+      await proposal.click();
+      assert.notEqual(await modal.locator(".schedule-day header strong").first().innerText(),remaining);
+      await proposal.click();
+      assert.equal(await modal.locator(".schedule-day header strong").first().innerText(),remaining);
+      if (width === 1440) {
+        await page.evaluate(() => {
+          const saved = JSON.parse(localStorage.getItem("plan-ws-a"));
+          saved.revision = crypto.randomUUID();
+          saved.plan.capacity = 300;
+          localStorage.setItem("plan-ws-a", JSON.stringify(saved));
+        });
+        await modal.getByRole("button", { name: /Použít návrh/ }).click();
+        await modal.getByText(/Plán se mezitím změnil/).waitFor();
+        assert.equal((await saved()).capacity, 300);
+        assert(!(await saved()).dates.t12);
+        await click("Načíst znovu");
+        await click("Navrhnout rozvrh");
+        await proposal.waitFor();
+      }
       await modal.getByRole("button", { name: /Použít návrh/ }).click();
       await modal.waitFor({ state: "detached" });
       assert((await saved()).dates.t12);

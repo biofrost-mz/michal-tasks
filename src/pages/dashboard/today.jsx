@@ -1,3 +1,4 @@
+import { GUESS } from "../plan/model.js";
 import { WindowActions } from "../../design/Controls.jsx";
 import Button from "../../components/ui/Button.jsx";
 import { useState } from "react";
@@ -17,6 +18,7 @@ import {
   day,
   duration,
   when,
+  bookedMinutes as minutes,
   eligibleDayAddition,
   fillDayCapacity,
 } from "./model.js";
@@ -25,7 +27,6 @@ export const schedule = (include) =>
   include
     ? { planDay: day(), skipDay: null }
     : { skipDay: day(), planDay: null };
-const minutes = (items) => items.reduce((sum, t) => sum + t.min, 0);
 function Gauge({ done, total }) {
   const pc = total ? Math.round((done / total) * 100) : 0;
   return (
@@ -93,12 +94,10 @@ export function DailyCard({
           </b>
           <small>
             {left
-              ? "Zbývá práce na " + duration(left)
-              : list.length
-                ? "Zbývají úkoly bez odhadu"
-                : total
-                  ? "Nic dalšího na dnes"
-                  : "Vyber úkoly, až budeš připraven."}
+              ? (list.some((t) => !t.min) ? "Zbývá přibližně " : "Zbývá práce na ") + duration(left)
+              : total
+                ? "Nic dalšího na dnes"
+                : "Vyber úkoly, až budeš připraven."}
           </small>
         </span>
         <ChevronRight />
@@ -250,7 +249,7 @@ export function DayPicker({ ctx }) {
           <b>Využít volný čas</b>
           <small>
             {unknown
-              ? unknown + " bez odhadu · kapacita je orientační"
+              ? unknown + " bez odhadu · počítám " + GUESS + " min na úkol"
               : free <= 0
                 ? "Denní kapacita je využitá."
                 : additions.length

@@ -6,9 +6,9 @@ import { uuid4 } from "../../utils.js";
 /* ─────────────────────────────────────────────
    SubtasksSection — unchanged production logic
 ───────────────────────────────────────────── */
-export default function SubtasksSection({ task, updateTask, canEdit = true, menuResetKey, onOpenAi }) {
+export default function SubtasksSection({ task, updateTask, canEdit = true, menuResetKey, onOpenAi, startAdding = false }) {
   const [input, setInput] = useState("");
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState(startAdding);
   const [editingId, setEditingId] = useState(null);
   const [editText, setEditText] = useState("");
   const [showAll, setShowAll] = useState(false);

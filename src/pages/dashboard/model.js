@@ -1,3 +1,4 @@
+import { GUESS } from "../plan/model.js";
 import {
   getPragueDateKey,
   shiftDateKey,
@@ -72,9 +73,13 @@ export const widgets = {
   notes: "Nedávné poznámky",
 };
 
+// Only budget a placeholder for open work. Never write the guess to the task.
+export const budgetMinutes = (t) => t.min || (t.status === "done" ? 0 : GUESS);
+export const bookedMinutes = (tasks) => tasks.reduce((sum, t) => sum + budgetMinutes(t), 0);
+
 // Do not move a planned task or assume an unknown estimate fits without explicit selection.
 export function initialPicks(suggestions, committed, capacity) {
-  let remaining = capacity - committed.reduce((total, t) => total + t.min, 0);
+  let remaining = capacity - bookedMinutes(committed);
   const ids = [];
   for (const t of suggestions) {
     if (ids.length === 3) break;

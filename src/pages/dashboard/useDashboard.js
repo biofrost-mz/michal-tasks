@@ -332,6 +332,7 @@ export function useDashboard(app, close) {
     commit,
     moveTask,
     nextDayFor,
+    plannedTasks,
     batch,
     busy: busy || schedule.busy,
     schedule,
