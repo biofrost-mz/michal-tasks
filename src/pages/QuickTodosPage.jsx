@@ -12,6 +12,8 @@ import { Button } from '../components/ui/index.js'
 import { Silk } from './TeamArt.jsx'
 import QuickPanel from './quick/QuickPanel.jsx'
 import QuickPromoteDialog from './quick/QuickPromoteDialog.jsx'
+import { usePlanner } from './plan/usePlanner.js'
+import { available, fmt } from './plan/model.js'
 import { fold, localDay, labelDate, parseCapture, groupByDue, captureSummary, uniqueTags, shortcut, preferenceKey, readPreferences } from './quick/model.js';
 import './quick/quick.css'
 import { useApp } from '../context/AppContext.jsx'
@@ -380,7 +382,7 @@ function QuickTodoCard({ todo, onArchive, onDelete, onPromote, isPromoting = fal
                 ...(isPartialPromote ? { borderColor: "rgba(245, 158, 11, 0.45)", color: "#f59e0b" } : {}),
               }}
             >
-              {isPromoting ? "Převádím…" : isPartialPromote ? "Dokončit archivaci" : "→ Úkol"}
+              {isPromoting ? "Převádím…" : isPartialPromote ? "Dokončit převod" : "→ Úkol"}
             </button>
           )}
 
@@ -390,7 +392,7 @@ function QuickTodoCard({ todo, onArchive, onDelete, onPromote, isPromoting = fal
         <ActionList actions={[
           { label: "Upravit položku", icon: Pencil, onClick: () => { setMenu(false); setIsEditing(true); } },
           { label: favorite ? "Odebrat z oblíbených" : "Přidat do oblíbených", icon: Star, onClick: () => { onFavorite?.(todo); setMenu(false); } },
-          { label: isPartialPromote ? "Dokončit archivaci" : "Převést na úkol", icon: ArrowUpRight, disabled: isPromoting, onClick: () => { setMenu(false); onPromote?.(todo); } },
+          { label: isPartialPromote ? "Dokončit převod" : "Převést na úkol", icon: ArrowUpRight, disabled: isPromoting, onClick: () => { setMenu(false); onPromote?.(todo); } },
           { label: "Dokončit", icon: Check, onClick: () => { setMenu(false); triggerArchive(); } },
           { label: "Smazat", icon: Trash2, danger: true, onClick: async () => { setMenu(false); if (await confirm(`Smazat položku „${todo.text}“?`)) onDelete(todo.id); } },
         ]} />
@@ -431,7 +433,9 @@ export default function QuickTodosPage() {
 }
 
 function QuickTodosWorkspace() {
-  const { isMobile, quickTodos, projects = [], workspaceMembers = [], addQuickTodo, archiveQuickTodo, restoreQuickTodo, deleteQuickTodo, clearArchivedQuickTodos, addTask, tags, addTag, setTaskDetail, canEditContent, loaded, userId, activeWorkspaceId } = useApp();
+  const app = useApp();
+  const { isMobile, quickTodos, projects = [], workspaceMembers = [], addQuickTodo, archiveQuickTodo, restoreQuickTodo, deleteQuickTodo, clearArchivedQuickTodos, addTask, tags, addTag, setTaskDetail, canEditContent, loaded, userId, activeWorkspaceId } = app;
+  const { plan, schedule, ready: planReady } = usePlanner(app);
   const confirm = useConfirm();
   const toast = useToast();
   const [input, setInput] = useState("");
@@ -633,6 +637,7 @@ function QuickTodosWorkspace() {
         canEditContent,
         addTask,
         archiveQuickTodo,
+        scheduleTask: (id, date) => (planReady && plan.dates[id]?.date === date) || schedule([{ id, date }]),
         findTaskById: userId ? fetchTaskById : null,
         inFlightSet: promoteInFlightRef.current,
         isStillActive: () => scopeTokenRef.current === reqScopeToken,
@@ -645,8 +650,10 @@ function QuickTodosWorkspace() {
         toast(
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <span>
-              {res.resumedFromPartial
-                ? "Archivace položky dokončena"
+              {res.planDate
+                ? `Úkol je v Plánu na ${fmt(res.planDate)}${res.tagsSynced === false ? " (bez štítků)" : ""}`
+                : res.resumedFromPartial
+                ? "Převod položky dokončen"
                 : res.tagsSynced === false
                   ? "Převedeno na úkol (štítky se nepodařilo připojit)"
                   : "Převedeno na úkol"}
@@ -674,13 +681,17 @@ function QuickTodosWorkspace() {
         );
       } else if (res.partial) {
         toast(
-          "Úkol byl vytvořen, ale položku se nepodařilo archivovat. Klikni na „Dokončit archivaci“ bez vzniku duplicity.",
+          res.stage === "schedule_task"
+            ? "Úkol je uložený. Den práce se nepodařilo potvrdit. Zkus dokončit převod znovu."
+            : "Úkol je uložený, archivaci položky se nepodařilo potvrdit. Zkus dokončit převod znovu.",
           "error",
         );
       } else {
         toast("Úkol se nepodařilo vytvořit", "error");
       }
-      if (res.ok || res.partial) setPromoteDraft(null);
+      if (res.ok || (res.partial && loadPromotedQuickTodoRecord(userId, activeWorkspaceId, todo.id))) {
+        setPromoteDraft(null);
+      }
       return res;
     } finally {
       setPromotingIds((prev) => {
@@ -690,7 +701,19 @@ function QuickTodosWorkspace() {
         return next;
       });
     }
-  }, [addTask, archiveQuickTodo, activeWorkspaceId, canEditContent, setTaskDetail, tags, toast, userId]);
+  }, [addTask, archiveQuickTodo, activeWorkspaceId, canEditContent, plan.dates, planReady, schedule, setTaskDetail, tags, toast, userId]);
+
+  function freeMinutes(date) {
+    if (!planReady) return null;
+    const activeProjectIds = new Set(projects.filter(project => project.status === "active").map(project => project.id));
+    const used = app.tasks.reduce((minutes, task) => {
+      if (task.workspaceId && task.workspaceId !== activeWorkspaceId) return minutes;
+      if (task.status === "deleted" || plan.dates[task.id]?.date !== date) return minutes;
+      if (task.projectId && !activeProjectIds.has(task.projectId)) return minutes;
+      return minutes + (Number(task.estimateMinutes) || 0);
+    }, 0);
+    return available(date, plan.capacity, plan.exceptions, plan.weekdays) - used;
+  }
 
   const panelBorder = "var(--border-soft)";
   return (
@@ -1003,7 +1026,7 @@ function QuickTodosWorkspace() {
       )}
       {tab === "archive" && !archived.length && <EmptyState type="todos" title="Archiv je prázdný" description="Dokončené položky najdeš tady."/>}
       {canEditContent && <button className="qq-shortcuts-btn" onClick={()=>setPanel("favorites")}><History size={16}/> Zkratky, historie a vlastní sady</button>}
-      {promoteDraft && canEditContent && <QuickPromoteDialog key={promoteDraft.id} todo={promoteDraft} tags={tags} userId={userId} projects={projects.filter(p=>!p.archived && (!p.status || p.status==="active"))} members={workspaceMembers} busy={promotingIds.has(promoteDraft.id)} onClose={()=>setPromoteDraft(null)} onPromote={handlePromoteToTask}/>}
+      {promoteDraft && canEditContent && <QuickPromoteDialog key={promoteDraft.id} todo={promoteDraft} tags={tags} userId={userId} projects={projects.filter(p=>!p.archived && (!p.status || p.status==="active"))} members={workspaceMembers} freeMinutes={freeMinutes} busy={promotingIds.has(promoteDraft.id)} onClose={()=>setPromoteDraft(null)} onPromote={handlePromoteToTask}/>}
       {panel && canEditContent && (
         <QuickPanel
           value={panel}

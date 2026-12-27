@@ -298,7 +298,13 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - Vizuální sjednocení seznamu a modálů s původním náhledem. Rychlé přidání zpřístupňuje všechny podporované vlastnosti položky a náhled chytrého zápisu.
 - Dvoufázový převod na úkol má nově výběr projektu, řešitele, stavu a odhadu. Opakování po částečném selhání nadále dokončí archivaci bez duplicitního úkolu.
 
+### Verze 3.7.0 · Rychlý seznam do Plánu
+
+- Při převodu lze vybrat osobní den práce a ověřit kapacitu. Původní položka se archivuje až po uložení úkolu i plánu. Po výpadku převod naváže na uložený úkol.
+
 ### Verze 3.6.0 · E-maily Zentero
+
+- Kruhová statistika v denním přehledu má vlastní PNG vložené do zprávy. Stejné počty zůstávají i v boxech a v textové verzi. Ověřit doručený e-mail v tmavém režimu Gmailu na iPhonu.
 
 - Denní přehled ve variantě A má stav vlevo, termín vpravo, ikonu projektu, popis a legendu. Před aktualizací daily-reminders ověřit dostupnost mail-dg-*.png. Návrat přes zálohu verze 33.
 

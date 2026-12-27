@@ -15,6 +15,7 @@ const tasks=[{id:"task1",title:"Předat návrh",status:"todo",workspace_id:"demo
 const projects=[{id:"p1",name:"Studio Forma",status:"active",workspace_id:"demo"}];
 const tags=[{id:"blue",name:"Návrhy",color:"#2563eb",workspace_id:ws.id},{id:"red",name:"Revize",color:"#f00a45",workspace_id:ws.id}];
 const quick=[{id:"q1",text:"Zkontrolovat fakturu",done:false,workspace_id:"demo",priority:"high",due_date:"2026-01-01",tags:["Finance"]},{id:"q2",text:"Zavolat Evě",done:false,workspace_id:"demo"},{id:"q3",text:"Objednat kávu",done:true,workspace_id:"demo"}];
+const plans=[];
 const links=[{task_id:"task1",tag_id:"blue",owner:user.id}];
 window.writes=[]
 export const supabase = {
@@ -32,12 +33,12 @@ export const supabase = {
    tags.splice(tags.indexOf(source),1);return {data};
  },
  from(table) {
-   const rows = ({workspace_members:members,user_profiles:profiles,tasks,projects,tags,task_tags:links,quick_todos:quick})[table]||[];
+   const rows = ({workspace_members:members,user_profiles:profiles,tasks,projects,tags,task_tags:links,quick_todos:quick,personal_work_plans:plans})[table]||[];
    const filters={}
    let patch,remove,create
    function result(){
      const selected=rows.filter(row=>Object.entries(filters).every(([key,v])=>row[key]===v))
-     if ((patch||remove||create)&&["tasks","tags","task_tags","quick_todos"].includes(table)){
+     if ((patch||remove||create)&&["tasks","tags","task_tags","quick_todos","personal_work_plans"].includes(table)){
        window.writes.push({table,filters,patch,remove,create})
        if(window.reject||["tags","quick_todos"].includes(table)&&!create&&filters.workspace_id!==ws.id)return {data:[],error:{code:"denied"}}
        if(create){const items=[].concat(create);rows.push(...items);return {data:items}}
@@ -46,6 +47,7 @@ export const supabase = {
      return {data:selected,count:1,error:null}
    }
    return new Proxy({}, {get(target,key,chain){
+     if(key==="match")return data=>{Object.assign(filters,data);return chain};
      if(key==="eq")return (k,v)=>{filters[k]=v;return chain};
      if(key==="update")return data=>{patch=data;return chain};
      if(key==="insert")return data=>{create=data;return chain};
@@ -108,10 +110,20 @@ try {
   await page.getByRole("option",{name:"Eva Malá"}).click();
   await page.locator(".toast-item").first().waitFor({state:"detached"});
   await page.screenshot({path:`${dir}/promote-${width}.png`});
+  await promote.getByRole("button",{name:"Den práce v Plánu",exact:true}).click();
+  await page.locator(".zt-cal").getByRole("button",{name:"Zítra",exact:true}).click();
+  await promote.getByText(/volné kapacity|přes kapacitu/).waitFor();
+  await page.screenshot({path:`${dir}/promote-plan-${width}.png`});
   await promote.getByRole("button",{name:"Vytvořit úkol"}).click();
   await promote.waitFor({state:"detached"});
   await root.getByText("Rozšířený zápis",{exact:true}).waitFor({state:"detached"});
   const task=await page.evaluate(()=>window.writes.find(w=>w.table==="tasks"&&w.create?.title==="Rozšířený zápis")?.create);
+  const planned = await page.evaluate(id=>window.writes.find(w=>w.table==="personal_work_plans"&&w.create?.plan?.dates[id])?.create, task.id);
+  const tomorrow = await page.evaluate(()=>{const d=new Date();d.setDate(d.getDate()+1);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`});
+  assert.equal(planned.plan.dates[task.id].date,tomorrow);
+  assert.equal(planned.user_id,"local-test");
+  assert.equal(planned.workspace_id,"demo");
+  assert.equal(task.due_date,created.due_date);
   assert.equal(task.project_id,"p1");assert.equal(task.estimate_minutes,45);assert.equal(task.assignee_user_id,"eva");assert.equal(task.status,"doing");
   assert.deepEqual(await root.locator(".qq-group-title").evaluateAll(els=>els.map(e=>e.textContent.replace(/\d+/g,"").trim())),["Po termínu","Naplánované","Bez termínu"]);
   const target=root.locator(".quick-todo-swipe-card").filter({hasText:"Zavolat Evě"});

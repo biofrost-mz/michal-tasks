@@ -72,5 +72,5 @@ export function usePlanner(app) {
     } } }, "success");
     return true;
   }
-  return { plan, schedule };
+  return { plan, schedule, ready: api.ready };
 }

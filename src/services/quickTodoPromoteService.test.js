@@ -178,6 +178,29 @@ describe("quickTodoPromoteService (Sprint 02B.2 / Z05)", () => {
     expect(loadPromotedQuickTodoRecord("user-1", "ws-1", "qt-1")).toBeNull();
   });
 
+  it("dokončí plánování po výpadku před archivací a nevytvoří druhý úkol", async () => {
+    const planDate = "2026-12-29";
+    const addTask = vi.fn(() => ({ id: "task-planned", persistPromise: Promise.resolve({ ok: true }) }));
+    const scheduleTask = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    const archiveQuickTodo = vi.fn().mockResolvedValueOnce({ ok: false }).mockResolvedValueOnce({ ok: true });
+    const input = {
+      todo: sampleTodo, userId: "user-1", activeWorkspaceId: "ws-1",
+      canEditContent: true, addTask, scheduleTask, archiveQuickTodo,
+    };
+    expect(await promoteQuickTodoToTask({ ...input, taskOptions: { planDate } })).toMatchObject({
+      partial: true, stage: "schedule_task",
+    });
+    expect(archiveQuickTodo).not.toHaveBeenCalled();
+    expect(loadPromotedQuickTodoRecord("user-1", "ws-1", sampleTodo.id)).toMatchObject({ planDate, planSaved: false });
+
+    expect(await promoteQuickTodoToTask(input)).toMatchObject({ partial: true, stage: "archive_quick_todo" });
+    expect(scheduleTask).toHaveBeenLastCalledWith("task-planned", planDate);
+    expect(await promoteQuickTodoToTask(input)).toMatchObject({ ok: true, planDate });
+    expect(scheduleTask).toHaveBeenCalledTimes(2);
+    expect(addTask).toHaveBeenCalledTimes(1);
+    expect(addTask.mock.calls[0][0].dueDate).toBe(sampleTodo.dueDate);
+  });
+
   it("dvojklik nespustí dvě paralelní konverze a respektuje práva viewer i změnu workspace", async () => {
     const inFlightSet = new Set();
     let resolveCreate;

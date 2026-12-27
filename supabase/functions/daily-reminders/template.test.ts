@@ -31,6 +31,14 @@ describe("Denní přehled", () => {
     expect(email.html).toContain('href="https://example.invalid/#user-profile"');
     expect(email.text).toContain("/#user-profile");
     expect(email.subject).toBe("1 po termínu, 1 dnes, 1 zítra · Zentero");
+    expect(email.html).toContain('src="cid:zentero-digest-ring"');
+    expect(email.html).toContain('alt="3 úkoly"');
+    expect(email.html).not.toContain("conic-gradient");
+    expect(email.attachments).toEqual([expect.objectContaining({
+      content_id: "zentero-digest-ring",
+      content_type: "image/png",
+      content: expect.stringMatching(/^iVBORw0KGgo/),
+    })]);
     expect(email.html).toContain("1 den po termínu");
     expect(email.html).toContain("&lt;test&gt;");
     expect(email.html).toContain("A &amp; B");
