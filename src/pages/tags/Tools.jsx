@@ -470,6 +470,10 @@ export function Merge({ row }) {
         <>
           <Chip row={dest} />
           <small>Výsledek mimo koš · až {count} úkolů.</small>
+          <details>
+            <summary>Dotčené úkoly · {row.tasks.length}</summary>
+            {row.tasks.map(task=><p key={task.id}>{task.title}</p>)}
+          </details>
         </>
       )}
       <small>

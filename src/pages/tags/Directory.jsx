@@ -1,0 +1,610 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  Building2,
+  Users,
+  UserRound,
+  ChevronRight,
+  BookUser,
+  Plus,
+  ClipboardList,
+  Undo2,
+  Square,
+  SquareCheck,
+} from "lucide-react";
+import {
+  Dialog,
+  Field,
+  Select,
+  SegmentedControl,
+} from "../../design/Controls.jsx";
+import { Button, Input } from "../../components/ui/index.js";
+import {
+  fetchDirectory,
+  saveDirectory,
+} from "../../services/directoryService.js";
+import { uuid4 } from "../../utils.js";
+import { foldTag } from "../../context/tagStudio.js";
+import {
+  agenda,
+  connections,
+  fromTag,
+  developerCandidate,
+  kinds,
+} from "./directory.js";
+import "./directory.css";
+
+const icons = { company: Building2, person: UserRound, team: Users };
+const options = Object.entries(kinds).map(([value, label]) => ({
+  value,
+  label,
+}));
+const title = (item) => item.title || "Bez názvu";
+
+export default function Directory({ app, rows, archive }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        className="dir-launch"
+        type="button"
+        onClick={() => setOpen(true)}
+      >
+        <BookUser size={20} />
+        <strong>Lidé a firmy</strong>
+        <ChevronRight size={17} />
+      </button>
+      {open && (
+        <DirectoryBrowser
+          app={app}
+          rows={rows}
+          archive={archive}
+          close={() => setOpen(false)}
+        />
+      )}
+    </>
+  );
+}
+
+export function DirectoryBrowser({ app, rows = [], archive, close, task }) {
+  const [entries, setEntries] = useState(null);
+  const [current, view] = useState(null);
+  const [draft, edit] = useState(null);
+  const [source, setSource] = useState(null);
+  const [query, search] = useState("");
+  const [error, warn] = useState("");
+  const [undo, setUndo] = useState(null);
+  const [busy, wait] = useState(false);
+  const [reload, retry] = useState(0);
+  const lock = useRef(false);
+  const space = app.activeWorkspaceId;
+  const writable = app.canEditContent && !app.demo;
+  useEffect(() => {
+    let live = true;
+    fetchDirectory(space)
+      .then((list) => {
+        if (live) setEntries(list);
+      })
+      .catch(() => {
+        if (live) warn("Adresář se nepodařilo načíst.");
+      });
+    return () => {
+      live = false;
+    };
+  }, [space, reload]);
+  const selected = entries?.find((e) => e.id === current);
+  const begin = (entry, tag = null) => {
+    warn("");
+    setSource(tag);
+    edit(entry);
+  };
+  async function commit(before, next, reverse = false) {
+    if (lock.current || !writable) return;
+    lock.current = true;
+    wait(true);
+    warn("");
+    try {
+      const row = await saveDirectory(space, before, next);
+      const rest = entries.filter((item) => item.id !== before?.id);
+      setEntries(row ? [row, ...rest] : rest);
+      setUndo(reverse ? null : { before, after: row });
+      view(row?.id || null);
+      edit(null);
+      setSource(null);
+    } catch (e) {
+      warn(
+        e.code === "23505"
+          ? "Tento název už v adresáři je."
+          : e.message === "directory_conflict"
+            ? "Záznam se mezitím změnil. Otevři adresář znovu."
+            : "Uložení selhalo. Zkontroluj vazby a připojení.",
+      );
+    } finally {
+      lock.current = false;
+      wait(false);
+    }
+  }
+  function back() {
+    if (busy) return;
+    warn("");
+    if (draft) {
+      edit(null);
+      setSource(null);
+    } else if (selected) view(null);
+    else close();
+  }
+  const eligible = rows
+    .filter(
+      (t) =>
+        !t.archived &&
+        !entries?.some((e) =>
+          [e.name, ...e.aliases].some((n) => foldTag(n) === foldTag(t.name)),
+        ),
+    )
+    .sort(
+      (a, b) =>
+        Number(developerCandidate(b, rows)) -
+          Number(developerCandidate(a, rows)) ||
+        b.tasks.length - a.tasks.length,
+    );
+  const save = () =>
+    commit(selected, {
+      ...draft,
+      id: draft.id || uuid4(),
+      name: draft.name.trim(),
+      email: draft.email.trim(),
+      aliases: draft.aliases.map((a) => a.trim()).filter(Boolean),
+    });
+  const matches = (row) =>
+    [row.name, row.role_label, ...(row.aliases || [])].some((n) =>
+      foldTag(n || "").includes(foldTag(query)),
+    );
+  return (
+    <Dialog
+      open
+      className="dir-window"
+      title={
+        draft
+          ? source
+            ? "Převést štítek"
+            : selected
+              ? "Upravit kontakt"
+              : "Nový kontakt"
+          : selected?.name || "Lidé a firmy"
+      }
+      icon={BookUser}
+      onBack={draft || selected ? back : undefined}
+      onClose={() => {
+        if (!busy) close();
+      }}
+      footer={
+        draft ? (
+          <>
+            <Button variant="secondary" disabled={busy} onClick={back}>
+              Zrušit
+            </Button>
+            <Button disabled={!draft.name.trim() || busy} onClick={save}>
+              {source ? "Vytvořit a propojit" : "Uložit"}
+            </Button>
+          </>
+        ) : null
+      }
+    >
+      <div className="dir-stack">
+        {error && <p role="alert">{error}</p>}
+        {!entries ? (
+          error ? (
+            <Button
+              onClick={() => {
+                warn("");
+                retry(reload + 1);
+              }}
+            >
+              Zkusit znovu
+            </Button>
+          ) : (
+            <p>Načítám adresář…</p>
+          )
+        ) : draft ? (
+          <Editor {...{ app, entries, draft, edit, source, busy }} />
+        ) : (
+          <>
+            {undo && writable && (
+              <Button
+                variant="secondary"
+                disabled={busy}
+                onClick={() => commit(undo.after, undo.before, true)}
+              >
+                <Undo2 size={16} />
+                Vrátit {undo.before ? "úpravu" : "vytvoření"} ·{" "}
+                {undo.after.name}
+              </Button>
+            )}
+            {selected ? (
+              <>
+                <Detail
+                  entry={selected}
+                  {...{ entries, app, view, close, rows, archive }}
+                  change={writable ? begin : null}
+                />
+                {task && writable && !selected.tasks.includes(task.id) && (
+                  <Button
+                    disabled={busy}
+                    onClick={() =>
+                      commit(selected, {
+                        ...selected,
+                        tasks: [...selected.tasks, task.id],
+                      })
+                    }
+                  >
+                    Propojit s úkolem „{task.title}“
+                  </Button>
+                )}
+              </>
+            ) : (
+              <>
+                <Input
+                  aria-label="Hledat kontakt nebo štítek"
+                  placeholder="Hledat jméno, firmu nebo štítek"
+                  value={query}
+                  onChange={(e) => search(e.target.value)}
+                />
+                {task && <small>Úkol · {task.title}</small>}
+                {writable && (
+                  <Button
+                    onClick={() =>
+                      begin({
+                        ...fromTag(null, []),
+                        tasks: task ? [task.id] : [],
+                      })
+                    }
+                  >
+                    <Plus size={16} />
+                    Nový kontakt
+                  </Button>
+                )}
+                {entries.filter(matches).map((e) => {
+                  const Icon = icons[e.kind];
+                  return (
+                    <button
+                      className="dir-row"
+                      key={e.id}
+                      onClick={() => view(e.id)}
+                    >
+                      <Icon />
+                      <span>
+                        <strong>{e.name}</strong>
+                        <small>
+                          {e.role_label || kinds[e.kind]} ·{" "}
+                          {task && e.tasks.includes(task.id)
+                            ? "Propojeno s úkolem"
+                            : "Úkoly " + e.tasks.length}
+                        </small>
+                      </span>
+                      <ChevronRight />
+                    </button>
+                  );
+                })}
+                {!entries.filter(matches).length && (
+                  <small>
+                    {query
+                      ? "Žádný odpovídající kontakt."
+                      : "Adresář je zatím prázdný."}
+                  </small>
+                )}
+                {writable && eligible.length > 0 && (
+                  <>
+                    <h3>Převod ze štítků</h3>
+                    <small>
+                      Vyber štítek osoby, firmy nebo týmu. Před uložením
+                      zkontroluješ vazby.
+                    </small>
+                    {eligible.filter(matches).map((t) => (
+                      <button
+                        className="dir-row"
+                        key={t.id}
+                        onClick={() =>
+                          begin(
+                            fromTag(
+                              t,
+                              app.tasks.filter((a) => a.status !== "deleted"),
+                              rows,
+                            ),
+                            t,
+                          )
+                        }
+                      >
+                        <span>
+                          <strong>{t.name}</strong>
+                          <small>
+                            {developerCandidate(t, rows)
+                              ? "Firma · Dodavatel vývoje · "
+                              : ""}
+                            Úkoly {t.tasks.length}
+                          </small>
+                        </span>
+                        <ChevronRight />
+                      </button>
+                    ))}
+                  </>
+                )}
+              </>
+            )}
+          </>
+        )}
+      </div>
+    </Dialog>
+  );
+}
+
+function Editor({ app, entries, draft, edit, source, busy }) {
+  const [query, search] = useState("");
+  const patch = (changes) => edit({ ...draft, ...changes });
+  const ctx = connections(draft, app);
+  const companies = entries.filter(
+    (e) => e.kind === "company" && e.id !== draft.id,
+  );
+  function checks(key, items, reason) {
+    return items.map((item) => {
+      const checked = draft[key].includes(item.id);
+      return (
+        <button
+          type="button"
+          className="dir-row"
+          key={item.id}
+          aria-pressed={checked}
+          onClick={() =>
+            patch({
+              [key]: checked
+                ? draft[key].filter((id) => id !== item.id)
+                : [...draft[key], item.id],
+            })
+          }
+        >
+          {checked ? (
+            <SquareCheck aria-hidden="true" />
+          ) : (
+            <Square aria-hidden="true" />
+          )}
+          <span>
+            {title(item)}
+            <small>
+              {[
+                reason(item),
+                app.projects.find((p) => p.id === item.projectId)?.name,
+                item.status === "done" ? "Hotovo" : "",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </small>
+          </span>
+        </button>
+      );
+    });
+  }
+  const found = (item) => foldTag(title(item)).includes(foldTag(query));
+  return (
+    <fieldset className="dir-stack" disabled={busy}>
+      <SegmentedControl
+        label="Typ kontaktu"
+        options={options}
+        value={draft.kind}
+        onChange={(kind) => patch({ kind, company_id: null })}
+      />
+      <Field label="Název nebo jméno">
+        <Input
+          maxLength={120}
+          value={draft.name}
+          onChange={(e) => patch({ name: e.target.value })}
+        />
+      </Field>
+      <Field label="Role">
+        <Input
+          placeholder="Například dodavatel vývoje"
+          maxLength={120}
+          value={draft.role_label}
+          onChange={(e) => patch({ role_label: e.target.value })}
+        />
+      </Field>
+      {draft.kind === "person" && companies.length > 0 && (
+        <Field label="Firma">
+          <Select
+            value={draft.company_id || "none"}
+            onChange={(id) => patch({ company_id: id === "none" ? null : id })}
+            options={[
+              { value: "none", label: "Bez firmy" },
+              ...companies.map((e) => ({ value: e.id, label: e.name })),
+            ]}
+          />
+        </Field>
+      )}
+      <Field label="E-mail">
+        <Input
+          type="email"
+          maxLength={254}
+          value={draft.email}
+          onChange={(e) => patch({ email: e.target.value })}
+        />
+      </Field>
+      <Field label="Další názvy a tvary jména" hint="Odděl je čárkou.">
+        <Input
+          value={draft.aliases.join(",")}
+          onChange={(e) => patch({ aliases: e.target.value.split(",") })}
+        />
+      </Field>
+      <small>
+        Kontakt uvidí členové prostoru.{" "}
+        {source && "Původní štítek zůstane u úkolů."}
+      </small>
+      <h3>Úkoly · {ctx.selected.length}</h3>
+      {checks("tasks", ctx.selected, ctx.reason)}
+      <h3>Poznámky · {draft.notes.length}</h3>
+      {checks(
+        "notes",
+        ctx.notes.filter((n) => draft.notes.includes(n.id)),
+        () => "Přímá vazba",
+      )}
+      <Input
+        aria-label="Připojit úkol nebo poznámku"
+        placeholder="Vyhledat další úkol nebo poznámku"
+        value={query}
+        onChange={(e) => search(e.target.value)}
+      />
+      {!query && !!(ctx.mentions.length + ctx.noteHints.length) && (
+        <strong>Zmínky ke kontrole</strong>
+      )}
+      {checks(
+        "tasks",
+        query
+          ? ctx.tasks.filter((t) => !draft.tasks.includes(t.id) && found(t))
+          : ctx.mentions,
+        ctx.reason,
+      )}
+      {checks(
+        "notes",
+        query
+          ? ctx.notes.filter((n) => !draft.notes.includes(n.id) && found(n))
+          : ctx.noteHints,
+        () => "Poznámka",
+      )}
+    </fieldset>
+  );
+}
+
+function Detail({ entry, entries, app, view, close, change, rows, archive }) {
+  const ctx = connections(entry, app);
+  const contacts = entries.filter(
+    (e) => e.company_id === entry.id || entry.company_id === e.id,
+  );
+  const Icon = icons[entry.kind];
+  const tag = rows.find((t) => foldTag(t.name) === foldTag(entry.name));
+  const [meeting, show] = useState(false);
+  const [copied, result] = useState("");
+  const summary = agenda(entry, ctx, contacts);
+  const taskButton = (t) => (
+    <button
+      className="dir-row"
+      key={t.id}
+      onClick={() => {
+        close();
+        app.setTaskDetail(t.id);
+      }}
+    >
+      <span>
+        {t.title}
+        <small>
+          {[
+            app.projects.find((p) => p.id === t.projectId)?.name,
+            t.status === "waiting"
+              ? "Čekám"
+              : t.status === "doing"
+                ? "Rozpracováno"
+                : "",
+            t.dueDate,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </small>
+      </span>
+      <ChevronRight />
+    </button>
+  );
+  return (
+    <>
+      <div className="dir-summary">
+        <Icon />
+        <strong>{entry.role_label || kinds[entry.kind]}</strong>
+        {entry.email && <small>{entry.email}</small>}
+        <span>
+          Otevřené {ctx.active.length} · Hotové {ctx.done.length} · Projekty{" "}
+          {ctx.projects.length}
+        </span>
+      </div>
+      <Button onClick={() => show(true)}>
+        <ClipboardList size={17} />
+        Připravit na schůzku
+      </Button>
+      {change && (
+        <Button variant="secondary" onClick={() => change(entry)}>
+          Upravit kontakt a vazby
+          {ctx.mentions.length + ctx.noteHints.length
+            ? " · nové zmínky " + (ctx.mentions.length + ctx.noteHints.length)
+            : ""}
+        </Button>
+      )}
+      {contacts.map((c) => (
+        <button className="dir-row" key={c.id} onClick={() => view(c.id)}>
+          {c.name}
+          <ChevronRight />
+        </button>
+      ))}
+      <div className="dir-projects">
+        {ctx.projects.map((p) => (
+          <Button
+            size="sm"
+            variant="secondary"
+            key={p.id}
+            onClick={() => {
+              close();
+              app.openProject(p.id);
+            }}
+          >
+            {p.name}
+          </Button>
+        ))}
+      </div>
+      <h3>Otevřené úkoly · {ctx.active.length}</h3>
+      {ctx.active.map(taskButton)}
+      {!!ctx.done.length && (
+        <details>
+          <summary>Hotové · {ctx.done.length}</summary>
+          {ctx.done.map(taskButton)}
+        </details>
+      )}
+      {!!ctx.linkedNotes.length && (
+        <>
+          <h3>Poznámky</h3>
+          {ctx.linkedNotes.map((n) => (
+            <button
+              className="dir-row"
+              key={n.id}
+              onClick={() => {
+                close();
+                app.openNote(n.id);
+              }}
+            >
+              {title(n)}
+              <ChevronRight />
+            </button>
+          ))}
+        </>
+      )}
+      {change && tag && (
+        <Button variant="ghost" onClick={() => archive([tag])}>
+          {tag.archived ? "Vrátit z archivu" : "Archivovat u mě"} · {tag.name}
+        </Button>
+      )}
+      <Dialog
+        open={meeting}
+        title="Podklady pro schůzku"
+        onClose={() => show(false)}
+        footer={
+          <Button
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(summary);
+                result("Zkopírováno");
+              } catch {
+                result("Vyber text a zkopíruj ho ručně.");
+              }
+            }}
+          >
+            Kopírovat podklady
+          </Button>
+        }
+      >
+        <div className="dir-agenda">{summary}</div>
+        <small role="status">{copied}</small>
+      </Dialog>
+    </>
+  );
+}

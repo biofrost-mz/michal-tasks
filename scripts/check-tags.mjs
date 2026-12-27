@@ -15,12 +15,19 @@ const tasks=[{id:"task1",title:"Předat návrh",status:"todo",workspace_id:"demo
 const tags=[{id:"blue",name:"Návrhy",color:"#2563eb",workspace_id:ws.id},{id:"red",name:"Revize",color:"#f00a45",workspace_id:ws.id}];
 const links=[{task_id:"task1",tag_id:"blue",owner:user.id}];
 window.writes=[]
+let directory=[];
 export const supabase = {
  auth:{getSession:async()=>({data:{session:{user}}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},
  channel(){return {on(){return this},subscribe(){return this}}}, removeChannel(){},
- rpc:async()=>({data:false}),
+ rpc:async(name,args)=>{
+   if(name!=="save_directory_entry")return {data:false};
+   const {p_space,p_id,p_entry}=args;
+   directory=p_entry?[{...p_entry,id:p_id,workspace_id:p_space,revision:"v1"}]:[];
+   return {data:p_entry?"v1":null};
+ },
  from(table) {
-   const rows = ({workspace_members:members,user_profiles:profiles,tasks,tags,task_tags:links})[table]||[];
+   const rows = ({workspace_members:members,user_profiles:profiles,tasks,tags,task_tags:links,directory_entries:directory,
+     directory_links:directory.flatMap(e=>e.tasks.map(task_id=>({workspace_id:e.workspace_id,entry_id:e.id,task_id,directory_entries:{revision:e.revision}})))})[table]||[];
    const filters={}
    let patch,remove,create
    function result(){
@@ -122,6 +129,33 @@ try {
     await page.goto(origin + "/#tags");
     await row("Návrhy").waitFor();
     await snap("app");
+    if ([1440,390,320].includes(width)) {
+      const press=async el=>width<768?el.tap():el.click();
+      await press(button("Lidé a firmy"));
+      await dialog.getByPlaceholder("Hledat jméno, firmu nebo štítek").waitFor();
+      if(width===320) assert.equal(await button("Nový kontakt").count(),0);
+      else {
+        await press(dialog.locator(".dir-row").filter({hasText:"Návrhy"}));
+        await dialog.getByLabel("Název nebo jméno").fill("Studio Forma");
+        await press(dialog.getByText("Firma",{exact:true}));
+        await press(dialog.locator(".dir-row[aria-pressed=true]").first());
+        await dialog.getByText("Úkoly · 0").waitFor();
+        await dialog.getByPlaceholder("Vyhledat další úkol nebo poznámku").fill("Předat");
+        await press(dialog.locator(".dir-row[aria-pressed=false]").first());
+        await dialog.getByPlaceholder("Vyhledat další úkol nebo poznámku").fill("");
+        await snap("directory-edit");
+        await press(button("Vytvořit a propojit"));
+        await dialog.getByText("Předat návrh",{exact:true}).waitFor();
+        await snap("directory");
+        await press(button("Připravit na schůzku"));
+        await dialog.locator(".dir-agenda").filter({hasText:"Předat návrh"}).waitFor();
+        await press(button("Zpět",dialog));
+        await press(dialog.getByRole("button",{name:/Vrátit vytvoření/}));
+        await dialog.getByText("Adresář je zatím prázdný.").waitFor();
+      }
+      await press(button("Zavřít",dialog));
+      await hide();
+    }
     await root.getByLabel("Hledat štítek").fill("navrh");
     assert.equal(await root.locator(".tg-main").count(), 1);
     await row("Návrhy").click();

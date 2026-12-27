@@ -275,8 +275,8 @@ export function similarTags(rows) {
       const a = rows[i],
         b = rows[j];
       if (a.archived || b.archived) continue;
-      const left = foldTag(a.name),
-        right = foldTag(b.name);
+      const left = foldTag(a.name).replace(/\s*[-–—]\s*/g,"-"),
+        right = foldTag(b.name).replace(/\s*[-–—]\s*/g,"-");
       const both = a.tasks.filter((t) =>
         b.tasks.some((x) => x.id === t.id),
       ).length;

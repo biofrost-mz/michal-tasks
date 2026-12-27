@@ -298,6 +298,11 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - Vizuální sjednocení seznamu a modálů s původním náhledem. Rychlé přidání zpřístupňuje všechny podporované vlastnosti položky a náhled chytrého zápisu.
 - Dvoufázový převod na úkol má nově výběr projektu, řešitele, stavu a odhadu. Opakování po částečném selhání nadále dokončí archivaci bez duplicitního úkolu.
 
+### Verze 3.13.0 · Lidé a firmy
+
+- Adresář ve Štítcích a v detailu úkolu, vazby na úkoly a poznámky, odvozené projekty a agenda schůzky. Převod zachová zdrojový štítek. Poslední zápis lze v otevřeném adresáři vrátit při shodě revize.
+- Před vydáním je potřeba migrace `20261227184837_workspace_directory.sql`. Návrat přes předchozí frontend ponechá data adresáře v databázi. Ověření přes `npm run test:databaze` a `npm run test:tags`.
+
 ### Verze 3.12.0 · České tvary a fráze v našeptávání
 
 - Našeptávání využívá běžné české koncovky a opakované dvou- až tříslovné fráze z otevřených i dokončených úkolů. Ruční nastavení a přesné shody mají přednost. Samotné tvary slov potřebují pro nový návrh projektu shodu alespoň tří úkolů, štítky a kroky alespoň dva příklady stejné fráze.

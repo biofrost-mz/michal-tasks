@@ -1,0 +1,89 @@
+[data-zt] .tg-body button.dir-launch.dir-launch,
+[data-zt] .dir-window .dir-stack button.dir-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  min-height: 46px;
+  border: 1px solid var(--zt-line);
+  border-radius: 14px;
+  background: var(--zt-panel);
+  text-align: left;
+  color: var(--zt-text);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+[data-zt] .tg-body button.dir-launch.dir-launch,
+[data-zt] .dir-window .dir-stack .dir-row[aria-pressed="true"],
+:is(.tg-root, .dir-window) .dir-summary {
+  background: color-mix(in srgb, var(--zt-action) 7%, var(--zt-panel));
+  border: 1px solid color-mix(in srgb, var(--zt-action) 24%, var(--zt-line));
+  border-radius: 16px;
+}
+:is(.tg-root, .dir-window) .dir-launch strong,
+:is(.tg-root, .dir-window) .dir-row span {
+  flex: 1;
+}
+:is(.tg-root, .dir-window) :is(.dir-launch, .dir-row, .dir-summary) svg {
+  flex: none;
+  color: var(--zt-action);
+  width: 19px;
+}
+:is(.tg-root, .dir-window) .dir-stack,
+:is(.tg-root, .dir-window) .dir-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+:is(.tg-root, .dir-window) .dir-summary {
+  padding: 16px;
+  gap: 6px;
+}
+:is(.tg-root, .dir-window) .dir-stack small {
+  display: block;
+  color: var(--zt-muted);
+  font-size: var(--zf-2);
+}
+:is(.tg-root, .dir-window) .dir-stack h3 {
+  margin-top: 8px;
+  font-size: var(--zf-4);
+}
+[data-zt] .dir-window .dir-stack .zt-field .input-wrap input {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  min-height: 0;
+}
+.dir-window fieldset.dir-stack {
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.dir-window .dir-stack button.dir-row span {
+  min-width: 0;
+}
+:is(.tg-root, .dir-window) .dir-stack summary {
+  padding: 12px 0;
+}
+:is(.tg-root, .dir-window) .dir-projects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+:is(.tg-root, .dir-window) .dir-stack .btn {
+  white-space: normal;
+  height: auto;
+  overflow-wrap: anywhere;
+}
+:is(.tg-root, .dir-window) .dir-agenda {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+  line-height: 1.55;
+}
+:is(.tg-root, .dir-window) :is(.dir-row, .dir-launch):hover {
+  border-color: var(--zt-action);
+}

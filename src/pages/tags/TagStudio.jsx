@@ -62,6 +62,7 @@ import {
   PersonalLinks,
 } from "./Tools.jsx";
 import "./tags.css";
+import Directory from "./Directory.jsx";
 
 function Row({ row, max, active, bulk, toggle, marked, move, drop }) {
   const { select, show } = useStudio();
@@ -686,6 +687,7 @@ function Content({ app }) {
             )}
           </div>
         </header>
+        <Directory app={app} rows={rows} archive={archive} />
         <nav className="tg-tools" aria-label="Nástroje štítků">
           {tools
             .filter(([key]) => canEdit || !["library", "rules"].includes(key))

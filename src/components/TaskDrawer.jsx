@@ -67,6 +67,7 @@ import TagsPickerSheet from './task-drawer/TagsPickerSheet.jsx'
 import WaitingSheetBody from './task-drawer/WaitingSheetBody.jsx'
 import SubtasksSection from './task-drawer/SubtasksSection.jsx'
 import TaskPeopleFollowupSection from './task-drawer/TaskPeopleFollowupSection.jsx'
+import { DirectoryBrowser } from "../pages/tags/Directory.jsx";
 import TaskEmailSection from './task-drawer/TaskEmailSection.jsx'
 import TaskPhasesSection from './task-drawer/TaskPhasesSection.jsx'
 import { formatDate, formatDateTime, formatDateKey } from '../locale.js'
@@ -848,6 +849,7 @@ function TaskDrawerContent() {
                     </button>
                     {peopleExpanded && (
                       <div className="td-inline-panel">
+                        <button type="button" className="td-inline-edit-link" onClick={()=>setDetailModal("directory")}>Lidé a firmy · adresář</button>
                         {assigneeName && (
                           <div className="td-person-row">
                             <span className="td-person-avatar" aria-hidden="true">
@@ -1065,6 +1067,7 @@ function TaskDrawerContent() {
 
         {/* ── In-drawer modal sheets (zentero-ukoly preview) ── */}
         <>
+            {detailModal==="directory" && <DirectoryBrowser app={app} task={task} close={()=>setDetailModal("")}/>}
             <DetailSheet open={detailModal === "status"} title="Stav" onClose={() => setDetailModal("")}>
               <ChoiceList label="Stav" options={statusOptions} value={task.status} disabled={!canEditContent}
                 onChange={(status) => { s({ status }); setDetailModal(""); }} />
