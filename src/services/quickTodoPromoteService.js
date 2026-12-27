@@ -1,9 +1,10 @@
 // Bezpečný dvoufázový převod položky Rychlého seznamu (QuickTodo) na plný úkol:
 // 1. Vytvoří úkol v databázi a počká na potvrzení (`persistPromise`).
-// 2. Teprve po potvrzeném vytvoření archivuje původní QuickTodo a ověří výsledek.
+// 2. Pokud je vybraný den práce, uloží úkol do osobního plánu.
+// 3. Teprve po potvrzeném vytvoření a naplánování archivuje původní QuickTodo a ověří výsledek.
 // Při částečném selhání (úkol vytvořen, archivace selhala) uloží ID vytvořeného
-// úkolu do lokální zotavovací stopy (per user+workspace+todoId), aby opakovaný pokus
-// i po obnovení stránky dokončil pouze archivaci a nikdy nevytvořil duplicitní úkol.
+// úkolu a stav plánování do lokální zotavovací stopy (per user+workspace+todoId).
+// Opakovaný pokus dokončí zbývající kroky bez duplicitního úkolu.
 
 const PROMOTE_PREFIX = "zentero:qt-promoted";
 const DEFAULT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -13,7 +14,7 @@ export function getPromotedQuickTodoKey(userId, workspaceId, todoId) {
   return `${PROMOTE_PREFIX}:${userId || "anon"}:${workspaceId || "local"}:${todoId}`;
 }
 
-export function savePromotedQuickTodoRecord(userId, workspaceId, todoId, taskId, ttlMs = DEFAULT_TTL_MS) {
+export function savePromotedQuickTodoRecord(userId, workspaceId, todoId, taskId, ttlMs = DEFAULT_TTL_MS, progress = {}) {
   const key = getPromotedQuickTodoKey(userId, workspaceId, todoId);
   if (!key || !taskId || typeof localStorage === "undefined") return false;
   try {
@@ -25,6 +26,7 @@ export function savePromotedQuickTodoRecord(userId, workspaceId, todoId, taskId,
       workspaceId: workspaceId || null,
       createdAt: now,
       expiresAt: now + ttlMs,
+      ...progress,
     }));
     return true;
   } catch {
@@ -53,6 +55,8 @@ export function loadPromotedQuickTodoRecord(userId, workspaceId, todoId) {
     return {
       taskId: parsed.taskId,
       createdAt: parsed.createdAt || 0,
+      ...(parsed.planDate ? { planDate: parsed.planDate, planSaved: parsed.planSaved === true } : {}),
+      ...(parsed.tagsSynced === false ? { tagsSynced: false } : {}),
     };
   } catch {
     return null;
@@ -123,6 +127,7 @@ export async function promoteQuickTodoToTask({
   canEditContent = false,
   addTask,
   archiveQuickTodo,
+  scheduleTask,
   findTaskById = null,
   inFlightSet = null,
   isStillActive = () => true,
@@ -147,6 +152,15 @@ export async function promoteQuickTodoToTask({
     let taskId = existingRecord?.taskId ?? null;
     let resumedFromPartial = Boolean(taskId);
     let tagsSynced = existingRecord?.tagsSynced ?? true;
+    const planDate = existingRecord?.planDate || taskOptions?.planDate || "";
+    let planSaved = existingRecord?.planSaved === true;
+    const progress = () => ({
+      ...(planDate ? { planDate, planSaved } : {}),
+      ...(tagsSynced === false ? { tagsSynced: false } : {}),
+    });
+    const remember = () => savePromotedQuickTodoRecord(
+      userId, activeWorkspaceId, todo.id, taskId, DEFAULT_TTL_MS, progress(),
+    );
 
     const isValidTargetTask = (row) => (
       Boolean(row?.id)
@@ -177,7 +191,7 @@ export async function promoteQuickTodoToTask({
       if (isValidTargetTask(existingTask)) {
         taskId = existingTask.id;
         resumedFromPartial = true;
-        savePromotedQuickTodoRecord(userId, activeWorkspaceId, todo.id, taskId);
+        remember();
       } else {
         // Stale recovery záznam (úkol v DB neexistuje nebo byl smazán) vyčistíme před založením nového.
         if (taskId) {
@@ -186,6 +200,7 @@ export async function promoteQuickTodoToTask({
         taskId = null;
         resumedFromPartial = false;
         tagsSynced = true;
+        planSaved = false;
       }
     }
 
@@ -249,7 +264,7 @@ export async function promoteQuickTodoToTask({
         }
       }
 
-      savePromotedQuickTodoRecord(userId, activeWorkspaceId, todo.id, taskId);
+      remember();
     }
 
     if (isStillActive && !isStillActive()) {
@@ -262,6 +277,21 @@ export async function promoteQuickTodoToTask({
         resumedFromPartial,
         ...(tagsSynced === false ? { tagsSynced: false } : {}),
       };
+    }
+
+    if (planDate && !planSaved) {
+      try {
+        planSaved = (await scheduleTask?.(taskId, planDate)) === true;
+      } catch {
+        planSaved = false;
+      }
+      if (!planSaved) {
+        return { ok: false, partial: true, stage: "schedule_task", taskId };
+      }
+      remember();
+      if (!isStillActive()) {
+        return { ok: false, partial: true, stage: "archive_quick_todo", reason: "stale", taskId };
+      }
     }
 
     const archiveRes = await archiveQuickTodo(todo.id, { silent: true });
@@ -281,6 +311,7 @@ export async function promoteQuickTodoToTask({
     return {
       ok: true,
       taskId,
+      ...(planDate ? { planDate } : {}),
       resumedFromPartial,
       ...(tagsSynced === false ? { tagsSynced: false } : {}),
     };

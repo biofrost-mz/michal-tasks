@@ -3,6 +3,15 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "3.7.0",
+    date: "2026-12-27",
+    title: "Z Rychlého seznamu rovnou do Plánu",
+    items: [
+      "Při převodu položky na úkol vyber den práce a hned uvidíš, kolik času v něm zbude.",
+      "Termín odevzdání může zůstat jiný než den, kdy na úkolu budeš pracovat.",
+    ],
+  },
+  {
     version: "3.6.0",
     date: "2026-12-26",
     title: "Nový vzhled e-mailů",
