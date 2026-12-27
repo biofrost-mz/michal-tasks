@@ -8,8 +8,13 @@ const { server, toast } = vi.hoisted(() => ({ server: {}, toast: vi.fn() }));
 vi.mock("../../components/Toast.jsx", () => ({ useToast: () => toast }));
 vi.mock("../../services/workPlanService.js", () => ({
   fetchPlan: vi.fn(() => server.wait.then(() => ({ plan: { dates: {} }, revision: 1 }))),
-  savePlan: vi.fn(async (_scope, revision, plan) => {
-    if (server.broken || revision !== server.revision) throw new Error("conflict");
+  savePlan: vi.fn(async (_scope, changes) => {
+    if (server.broken) throw new Error("conflict");
+    const plan = structuredClone(server.plan || { dates: {} });
+    for (const { item, after } of changes) {
+      if (after) plan.dates[item] = after;
+      else delete plan.dates[item];
+    }
     server.plan = plan;
     return { plan, revision: ++server.revision };
   }),

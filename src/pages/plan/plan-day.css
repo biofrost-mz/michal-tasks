@@ -144,3 +144,8 @@
 .pv-wrap:not(.pv-mobile) .toolbar .seg { flex: none; }
 .pv-wrap:not(.pv-mobile) .toolbar .seg button { white-space: nowrap; }
 .zp-ui .pv-flow-card.ghost { rotate: none; transform: none; }
+
+.pv-history { font-size: var(--zf-3); line-height: 1.5; }
+.pv-history article { display: flex; align-items: flex-start; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.pv-history article > svg { flex: none; margin-top: 2px; color: var(--muted); }
+.pv-history time, .pv-history p { font-size: var(--zf-2); color: var(--muted); }

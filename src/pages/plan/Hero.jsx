@@ -1,9 +1,9 @@
-import { CalendarClock, CalendarDays, Clock, Inbox, ListFilter, SlidersHorizontal } from "lucide-react";
+import { History, CalendarClock, CalendarDays, Clock, Inbox, ListFilter, SlidersHorizontal } from "lucide-react";
 import { Art } from "../projects/ProjectArt.jsx";
 import { clock, time } from "./model.js";
 
 /** Hlavní plocha Plánu: kolik se do dne nebo období ještě vejde a co čeká na rozplánování. */
-export function Hero({ compact, title, used, limit, end, counts, action, onLoad, onCount, onFilter, filtered, onSettings }) {
+export function Hero({ compact, title, used, limit, end, counts, action, onLoad, onCount, onFilter, filtered, onHistory, onSettings }) {
   const left = limit - used;
   const _Go = action?.icon;
   return (
@@ -15,6 +15,7 @@ export function Hero({ compact, title, used, limit, end, counts, action, onLoad,
           <h1>Plán</h1>
           <p>{title}</p>
         </div>
+        {onHistory && <button type="button" className="pv-glass" aria-label="Historie plánu" title="Historie plánu" onClick={onHistory}><History /></button>}
         <button type="button" className="pv-glass" aria-label="Filtry plánu" title="Filtry plánu" data-on={filtered || undefined} onClick={onFilter}><ListFilter /></button>
         <button type="button" className="pv-glass" aria-label="Nastavení plánu" title="Nastavení plánu" onClick={onSettings}><SlidersHorizontal /></button>
       </div>

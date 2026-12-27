@@ -1,6 +1,7 @@
 import { DateField } from "../../design/Calendar.jsx";
 import { useEffect, useRef, useState } from "react";
 import {
+  History,
   CalendarDays,
   CalendarRange,
   CalendarClock,
@@ -65,6 +66,7 @@ import {
   tasksCount,
 } from "./model.js";
 import { Day, Balance } from "./Capacity.jsx";
+import { PlanHistory } from "./PlanHistory.jsx";
 import { Hero } from "./Hero.jsx";
 import { DayFlow } from "./DayFlow.jsx";
 import { Carried } from "./Carried.jsx";
@@ -1188,6 +1190,7 @@ function Calendar({ app }) {
     schedule: "Naplánovat úkol",
     menu: "Možnosti úkolu",
     status: "Změnit stav",
+    history: "Historie plánu",
     settings: "Nastavení plánu",
     filter: "Filtry plánu",
     plan: "Navrhnout rozvrh",
@@ -1202,6 +1205,7 @@ function Calendar({ app }) {
   }[modal];
   const ModalIcon =
     {
+      history: History,
       task: edit?.id ? Pencil : Plus,
       schedule: CalendarPlus,
       menu: Ellipsis,
@@ -1271,6 +1275,7 @@ function Calendar({ app }) {
           onCount={focusBacklog}
           filtered={activeFilters}
           onFilter={openFilter}
+          onHistory={app.userId ? () => show("history") : undefined}
           onSettings={settings}
         />
         {mobile && (
@@ -1467,6 +1472,7 @@ function Calendar({ app }) {
         <div className="zp-ui pv-ui zp-panel">
           {feedback}
           <fieldset disabled={busy}>
+            {modal === "history" && <PlanHistory key={JSON.stringify([app.userId, app.activeWorkspaceId])} userId={app.userId} activeWorkspaceId={app.activeWorkspaceId} tasks={tasks} />}
             {modal === "day" &&
               (can ? (
                 <Day

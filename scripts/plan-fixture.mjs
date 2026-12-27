@@ -1,3 +1,4 @@
+import { planRpc } from "./plan-rpc-fixture.mjs";
 // Vymyšlená data Plánu pro prohlížečové kontroly.
 export const planFixture = ({ stress = false, extraPlan = "" } = {}) => `
 window.inserts=[]
@@ -20,8 +21,10 @@ if (${stress}) {
 }
 ${extraPlan}
 const initial={dates,capacity:360,exceptions:Object.fromEntries([0,1,4,5,6].map(i=>[day(i),{minutes:i===0?240:360}]))}
+${planRpc}
 const original=supabase.from
 supabase.from=(table)=>{
+ if(table==="work_plan_events")return {select(){return this},match(v){this.scope=v;return this},order(){return this},limit(n){return {data:events.filter(e=>e.workspace_id===this.scope.workspace_id).slice(0,n)}}}
  if(table!=="personal_work_plans")return new Proxy(original(table),{get(target,key){if(key==="insert")return row=>{window.inserts.push({table,row});return {error:null}};return target[key]}})
  let payload,owner,rev
  const chain={select(){return chain},match(v){owner=v;return chain},eq(k,v){rev=v;return chain},insert(v){owner=payload=v;return chain},update(v){payload=v;return chain},async maybeSingle(){

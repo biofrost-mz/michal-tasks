@@ -1,3 +1,4 @@
+import { planRpc } from "./plan-rpc-fixture.mjs";
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
@@ -22,8 +23,10 @@ space.tasks[0].description="Doladit přehled pro mobil i tablet."
 space.tasks[3].completed_at=new Date().toISOString()
 space.tags=[{id:"web",name:"Web",color:"#3076e6",workspace_id:"ws-a"}]
 space.notes=[{id:"n1",title:"Zápis z konzultace",content:"<p>Kontrola návrhu.</p>",workspace_id:"ws-a",updated_at:new Date().toISOString()}]
+${planRpc}
 const original=supabase.from
 supabase.from=(table)=>{
+ if(table==="work_plan_events")return {select(){return this},match(v){this.scope=v;return this},order(){return this},limit(n){return {data:events.filter(e=>e.workspace_id===this.scope.workspace_id).slice(0,n)}}}
  if(table!=="personal_work_plans")return new Proxy(original(table),{get(target,key){if(key==="insert")return row=>{window.inserts.push({table,row});return {error:null}};return target[key]}})
  let payload,owner,rev
  const chain={select(){return chain},match(v){owner=v;return chain},eq(k,v){rev=v;return chain},insert(v){owner=payload=v;return chain},update(v){payload=v;return chain},async maybeSingle(){
