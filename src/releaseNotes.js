@@ -3,6 +3,16 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "3.11.0",
+    date: "2026-12-27",
+    title: "Chytřejší zadávání úkolů",
+    items: [
+      "Při psaní názvu vyber doporučený projekt, štítky a kroky. Podobný otevřený úkol můžeš rovnou otevřít.",
+      "Opakovaný postup ulož jako šablonu. V nastavení prostoru můžeš upravit vlastní pravidla podle klíčových slov.",
+      "V nastavení AI můžeš povolit příklady z dokončených úkolů vybraného projektu.",
+    ],
+  },
+  {
     version: "3.10.0",
     date: "2026-12-27",
     title: "Doporučení přímo na Přehledu",

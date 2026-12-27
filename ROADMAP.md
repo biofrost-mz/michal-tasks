@@ -298,6 +298,13 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - Vizuální sjednocení seznamu a modálů s původním náhledem. Rychlé přidání zpřístupňuje všechny podporované vlastnosti položky a náhled chytrého zápisu.
 - Dvoufázový převod na úkol má nově výběr projektu, řešitele, stavu a odhadu. Opakování po částečném selhání nadále dokončí archivaci bez duplicitního úkolu.
 
+### Verze 3.11.0 · Našeptávání v okně Nový úkol
+
+- Název nabídne existující projekt, štítky a opakované kroky. Osobní historie vychází až z 12 podobných vlastních úkolů z prostoru. Doporučená hodnota musí mít většinu a alespoň dva výskyty. Otevřenou duplicitu lze zkontrolovat i přeskočit.
+- Pravidla a šablony se štítky používají stávající lokální předvolby uživatele a prostoru. V nastavení prostoru lze pravidla přidávat, upravovat a mazat nebo našeptávání vypnout.
+- Volitelný kontext AI je ve výchozím stavu vypnutý. Při ručním vyžádání návrhu nebo kroků může do stávajícího požadavku připojit názvy, štítky a kroky až tří vlastních dokončených úkolů vybraného povoleného projektu. Bez změny databáze a Edge funkcí.
+- Izolovaná kontrola celého postupu v prohlížeči přes `npm run test:entry`. Produkční nasazení čeká na schválení.
+
 ### Verze 3.10.0 · Doporučení v Přehledu a návrh rozvrhu
 
 - Čtyři záložky oddělují linky. V návrhu týdne odlišuje vlajka termín odevzdání a hodiny odhad práce.

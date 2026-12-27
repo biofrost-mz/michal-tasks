@@ -10,6 +10,7 @@ import Button from "../ui/Button.jsx";
 import { priorityOptions, projectOptions } from "../pickers/pickers.jsx";
 import { allowed } from "../../context/workspacePreferences.js";
 import { StepsField, TaskFields, TitleField } from "../tasks/TaskFields.jsx";
+import EntrySuggestions from "./EntrySuggestions.jsx";
 import "./newtask.css";
 
 const ICON = { size: 16, strokeWidth: 1.75, "aria-hidden": true };
@@ -89,7 +90,10 @@ export default function NewTaskDialog({ m }) {
     <>
       <span className="nt-confirm">Zahodit rozepsaný úkol?</span>
       <Button variant="secondary" onClick={() => setConfirmClose(false)}>Pokračovat</Button>
-      <Button variant="danger" onClick={m.close}>Zahodit</Button>
+      <Button variant="danger" onClick={() => {
+        m.close();
+        if (confirmClose.id) m.setTaskDetail(confirmClose.id);
+      }}>{confirmClose.id ? "Zahodit a otevřít" : "Zahodit"}</Button>
     </>
   ) : review ? (
     <>
@@ -140,6 +144,7 @@ export default function NewTaskDialog({ m }) {
                 : null}
             </div>
 
+            <EntrySuggestions m={m} openDuplicate={id => setConfirmClose({ id })}/>
             <TaskFields value={{ ...form, estimateMinutes: m.estimateMinutes, recurrence: m.recurrence, remindAt: m.reminder, assignee: m.assignee }} onChange={set}
               extra={["status", "estimateMinutes", "recurrence", "remindAt", "assignee"]} aiFilled={aiFilled}
               projects={m.projects} tags={m.tags} members={m.workspaceMembers} userId={m.userId}

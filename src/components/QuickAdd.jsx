@@ -1,3 +1,4 @@
+import { entryIndex, withExamples } from "./quickadd/suggestions.js";
 import { useTagAssignment } from "../hooks/useTagAssignment.js";
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import { createPortal } from 'react-dom'
@@ -18,7 +19,7 @@ import { parseAiJsonResult, aiToast } from '../utils/aiErrors.js'
 
 export default function QuickAdd({ defaultProjectId = null, defaultDueDate = null }) {
   const { addTask, projects, tags, addProject, addTag, setTaskDetail, isMobile, tasks, updateTask, activeWorkspaceId, userId, workspaceMembers, uiSettings } = useApp();
-  const { value: space } = useSpaceSettings(userId, activeWorkspaceId);
+  const { value: space, save: saveSpace } = useSpaceSettings(userId, activeWorkspaceId);
   const presetContext = useMemo(() => ({ userId, projects, members: workspaceMembers || [] }), [userId, projects, workspaceMembers]);
   const toast = useToast();
   const prepareTagAssignment=useTagAssignment(userId,activeWorkspaceId,tags,workspaceMembers);
@@ -29,6 +30,8 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
 
   // Modal States
   const [modalOpen, setModalOpen] = useState(false);
+  const entry = useMemo(() => modalOpen ? entryIndex(tasks || [], projects, tags, userId, activeWorkspaceId) : null,
+    [modalOpen, tasks, projects, tags, userId, activeWorkspaceId]);
   const [modalTitle, setModalTitle] = useState("");
   const [status, setStatus] = useState("todo");
   const [priority, setPriority] = useState(null);
@@ -166,6 +169,8 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
   const applyTaskTemplate = (template) => {
     const preset=taskPreset(space,presetContext,template);
     setModalTitle(template.title);
+    const validTags = (template.tagIds || []).filter(id => entry.tags.some(t => t.id === id));
+    setTagIds(prev => [...new Set([...prev,...validTags])]);
     setTitleTyped(false);
     setPriority(preset.priority);
     setProjectId(preset.projectId);
@@ -295,7 +300,7 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
 
   // Návrh z názvu (hvězdičky) nebo z vloženého textu
   const handleGenerateAiDraft = async (source) => {
-    if (!allowed(space, "draft", projectId)) return;
+    if (!allowed(space, "draft", form.projectId)) return;
     const text = (source === "title" ? modalTitle : aiInputText).trim();
     if (!text) {
       toast("Nejdřív něco napiš", "warning");
@@ -303,20 +308,21 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
     }
 
     const request = ++aiRequest.current;
-    const isStale = () => request !== aiRequest.current;
+    const isStale = () => request !== aiRequest.current || formRef.current.title !== form.title ||
+      formRef.current.projectId !== form.projectId;
     setAiLoading(true);
     try {
       const todayDate = formatDateKey(startOfToday());
-      const availableProjects = projects.filter(p => allowed(space, "draft", p.id)).map(p => p.name);
-      const availableTags = tags.map(t => t.name);
-      const existingTasks = (tasks || [])
+      const availableProjects = entry.projects.filter(p => allowed(space, "draft", p.id)).map(p => p.name);
+      const availableTags = entry.tags.map(t => t.name);
+      const existingTasks = entry.rows.map(row => row.task)
         .filter(t => t.status !== "done" && t.status !== "deleted" && allowed(space, "draft", t.projectId))
         .map(t => ({ id: t.id, title: t.title }));
 
       const { data, error } = await invokeAiFunction("ai-task-assist", {
         body: {
           action: "draft_task",
-          text,
+          text: withExamples(text, text, entry, space, "draft", form.projectId),
           length: aiLength,
           todayDate,
           availableProjects,
@@ -374,7 +380,7 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
       const mappedTasks = suggestedTasksArray.map(rawTask => {
         let matchedProjectId = null;
         if (rawTask.suggestedProject) {
-          const matchedProj = projects.find(
+          const matchedProj = entry.projects.filter(p => allowed(space, "draft", p.id)).find(
             (p) => p.name.toLowerCase() === rawTask.suggestedProject.toLowerCase()
           );
           if (matchedProj) {
@@ -385,7 +391,7 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
         const matchedTagIds = [];
         if (Array.isArray(rawTask.suggestedTags)) {
           rawTask.suggestedTags.forEach((name) => {
-            const matchedTag = tags.find(
+            const matchedTag = entry.tags.find(
               (t) => t.name.toLowerCase() === name.toLowerCase()
             );
             if (matchedTag) {
@@ -448,7 +454,7 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
       console.error("AI draft generation failed:", err);
       toast(aiToast(err));
     } finally {
-      if (!isStale()) setAiLoading(false);
+      if (request === aiRequest.current) setAiLoading(false);
     }
   };
 
@@ -584,7 +590,10 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
 
   const handleAiSubtasks = async () => {
     const title = modalTitle.trim();
-    if (!title || aiSubtasksLoading || !allowed(space, "steps", projectId)) return;
+    if (!title || aiSubtasksLoading || !allowed(space, "steps", form.projectId)) return;
+    const request = aiRequest.current;
+    const stale = () => request !== aiRequest.current || formRef.current.title !== form.title ||
+      formRef.current.projectId !== form.projectId;
     setAiSubtasksLoading(true);
     try {
       const { data, error } = await invokeAiFunction("ai-task-assist", {
@@ -592,7 +601,7 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
           action: "subtasks",
           task: {
             title,
-            description: description.trim(),
+            description: withExamples(description.trim(), title, entry, space, "steps", form.projectId),
           },
         },
       });
@@ -601,6 +610,7 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
         return;
       }
 
+      if (stale()) return;
       let items = data?.result;
       if (typeof items === "string") {
         const cleaned = items.replace(/^```[a-z]*\n?/i, "").replace(/```$/, "").trim();
@@ -633,7 +643,7 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
     } catch (err) {
       toast(aiToast(err));
     } finally {
-      setAiSubtasksLoading(false);
+      if (request === aiRequest.current) setAiSubtasksLoading(false);
     }
   };
 
@@ -888,6 +898,7 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
       {modalOpen && createPortal(
         <NewTaskDialog m={{
           uiSettings, isMobile, space, projects, tags, userId, workspaceMembers: workspaceMembers || [],
+          entry, entryTitle: typed.title || modalTitle, saveSpace, setTaskDetail,
           close: closeModal, create: handleCreate, applyTaskTemplate,
           form, editField, commitTyped, addedTitle, aiFilled, undoAi,
           assignee, setAssignee, reminder, setReminder: (value) => { setAutoReminder(false); setRemindAt(value); },

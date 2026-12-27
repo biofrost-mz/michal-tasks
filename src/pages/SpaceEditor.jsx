@@ -1,3 +1,6 @@
+import { EntryTags } from "../components/quickadd/EntrySettings.jsx";
+import { activeTags } from "../components/quickadd/suggestions.js";
+import { useTagAssignment } from "../hooks/useTagAssignment.js";
 import { DateField } from "../design/Calendar.jsx";
 import { useState, useRef } from "react";
 import {
@@ -354,6 +357,10 @@ function AI({ a, projects, patch }) {
           </Switch>
         ))}
       </div>
+      <Switch checked={a.entryHistory === true} onChange={entryHistory => patch({ entryHistory })}>
+        Použít historii projektu při zadávání úkolů s AI
+      </Switch>
+      <small>Pouze na vyžádání odešle AI názvy, štítky a kroky až tří tvých podobných dokončených úkolů z vybraného projektu. Vyloučené projekty vynechá.</small>
       {!!projects.length && (
         <details>
           <summary>
@@ -483,6 +490,8 @@ export default function SpaceEditor({
   notify,
 }) {
   const { kind, entry, base } = dialog;
+  const tags = activeTags(app.tags || [], app.userId, space.id);
+  const assign = useTagAssignment(app.userId, space.id, app.tags || [], context.members);
   const [name, setName] = useState(space.name);
   const [p, set] = useState(
     () =>
@@ -538,8 +547,7 @@ export default function SpaceEditor({
     let renamed = false;
     try {
       if (create) {
-        const task = app.addTask(
-          {
+        const draft = {
             title: item.title,
             ...taskPreset(base, context, p),
             subtasks: item.steps.map((text) => ({
@@ -547,9 +555,11 @@ export default function SpaceEditor({
               text,
               done: false,
             })),
-          },
-          { silent: true },
-        );
+            tagIds: (item.tagIds || []).filter(id => tags.some(t => t.id === id)),
+          };
+        const planned = draft.tagIds.length ? await assign(draft) : draft;
+        if (!planned) return;
+        const task = app.addTask(planned, { silent: true });
         if (!task || !(await task.persistPromise)?.ok) throw Error();
       } else {
         if (
@@ -654,6 +664,7 @@ export default function SpaceEditor({
             />
           </Field>
         )}
+        {(create || template) && <EntryTags tags={tags} ids={p.tagIds} change={tagIds => patch({tagIds})}/>}
         {(create || template || kind === "task") && (
           <TaskFields context={context} s={base} t={p} patch={patch} />
         )}

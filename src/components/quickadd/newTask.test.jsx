@@ -10,6 +10,7 @@ vi.mock("../../services/aiService.js", () => ({ invokeAiFunction: h.invoke }));
 vi.mock("../../context/AppContext.jsx", () => ({ useApp: () => h.app }));
 vi.mock("../Toast.jsx", () => ({ useToast: () => vi.fn() }));
 vi.mock("../../hooks/useTagAssignment.js", () => ({ useTagAssignment: () => async (task) => task }));
+import { defaults, keyFor } from "../../context/workspacePreferences.js";
 import QuickAdd from "../QuickAdd.jsx";
 import { openQuickAdd } from "./openQuickAdd.js";
 
@@ -190,4 +191,40 @@ it("klepnutí na plus se neztratí, když se stránka teprve načítá", async (
   root = createRoot(el);
   await act(async () => root.render(<QuickAdd />));
   expect(document.querySelector("[role=dialog]")).toBeNull();
+});
+
+it("lokální doporučení doplní úkol až na vyžádání, bez volání AI", async () => {
+  h.app.tasks = [1,2].map(id => ({ id, workspaceId:"w", createdBy:"u", projectId:"p1", title:"Natřít plot", status:"done", tagIds:["g1"], subtasks:[{text:"Koupit barvu"}] }));
+  await open({});
+  await typeTitle("Natrit plot u domu");
+  expect(byLabel("Projekt: Dílna")).toBeUndefined();
+  await click("Použít vše");
+  await click("Založit úkol");
+  expect(h.invoke).not.toHaveBeenCalled();
+  expect(h.app.addTask.mock.calls[0][0]).toMatchObject({title:"Natrit plot u domu",projectId:"p1",tagIds:["g1"],subtasks:[{text:"Koupit barvu",done:false}]});
+});
+
+it("při otevření duplicity chrání rozepsaný úkol", async () => {
+  h.app.tasks = [{ id:"existing", title:"Odeslat nabídku", status:"doing", workspaceId:"w" }];
+  await open({title:"Odeslat nabidku"});
+  await click("Otevřít úkol");
+  expect(h.app.setTaskDetail).not.toHaveBeenCalled();
+  await click("Zahodit a otevřít");
+  expect(h.app.setTaskDetail).toHaveBeenCalledWith("existing");
+  expect(h.app.addTask).not.toHaveBeenCalled();
+});
+
+it("po zapnutí přidá kontext projektu jen na žádost a neuloží jej do názvu", async () => {
+  const key = keyFor("u","w");
+  localStorage.setItem(key, JSON.stringify({ ...defaults, ai:{ ...defaults.ai, entryHistory:true } }));
+  try {
+    h.app.tasks = [{ id:"past", title:"Natřít stůl", projectId:"p1", status:"done", workspaceId:"w", createdBy:"u", subtasks:[{text:"Obrousit"}] }];
+    await open({title:"Natřít plot", fields:{projectId:"p1"}});
+    expect(h.invoke).not.toHaveBeenCalled();
+    reply([{ title:"Natřít plot", subtasks:["Obrousit"] }]);
+    await click("Doplnit pomocí AI");
+    expect(h.invoke.mock.calls[0][1].body.text).toContain("Natřít stůl");
+    await click("Založit úkol");
+    expect(h.app.addTask.mock.calls[0][0]).toMatchObject({title:"Natřít plot",projectId:"p1",subtasks:[{text:"Obrousit"}]});
+  } finally { localStorage.removeItem(key); }
 });
