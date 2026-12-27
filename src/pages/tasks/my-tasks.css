@@ -251,3 +251,6 @@
   [data-zt] .mu-page .mu-go { padding: 0 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .mu-mini > div, .mu-card, .mu-chev { transition: none; } }
+
+.mu-sub > .mu-tag { min-width: 0; flex: 0 1 auto; max-width: 42%; overflow: hidden; }
+.mu-sub > .mu-tag > span { flex: none; }

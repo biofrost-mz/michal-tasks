@@ -1,8 +1,11 @@
+import { ContactMark, ContactStyle } from "./ContactMark.jsx";
+import { ProjectGlyph } from "../../components/pickers/pickers.jsx";
 import { useEffect, useRef, useState } from "react";
 import {
-  Building2,
-  Users,
-  UserRound,
+  Circle,
+  CircleCheck,
+  CircleDashed,
+  Hourglass,
   ChevronRight,
   BookUser,
   Plus,
@@ -27,13 +30,14 @@ import { foldTag } from "../../context/tagStudio.js";
 import {
   agenda,
   connections,
+  linkedItems,
   fromTag,
   developerCandidate,
   kinds,
 } from "./directory.js";
 import "./directory.css";
 
-const icons = { company: Building2, person: UserRound, team: Users };
+
 const options = Object.entries(kinds).map(([value, label]) => ({
   value,
   label,
@@ -65,9 +69,9 @@ export default function Directory({ app, rows, archive }) {
   );
 }
 
-export function DirectoryBrowser({ app, rows = [], archive, close, task }) {
+export function DirectoryBrowser({ app, rows = [], archive, close, task, initialId = null }) {
   const [entries, setEntries] = useState(null);
-  const [current, view] = useState(null);
+  const [current, view] = useState(initialId);
   const [draft, edit] = useState(null);
   const [source, setSource] = useState(null);
   const [query, search] = useState("");
@@ -79,10 +83,14 @@ export function DirectoryBrowser({ app, rows = [], archive, close, task }) {
   const space = app.activeWorkspaceId;
   const writable = app.canEditContent && !app.demo;
   useEffect(() => {
+    if (draft || busy) return;
     let live = true;
     fetchDirectory(space)
       .then((list) => {
-        if (live) setEntries(list);
+        if (live) {
+          setEntries(list);
+          warn(previous => previous === "Adresář se nepodařilo načíst." ? "" : previous);
+        }
       })
       .catch(() => {
         if (live) warn("Adresář se nepodařilo načíst.");
@@ -90,7 +98,8 @@ export function DirectoryBrowser({ app, rows = [], archive, close, task }) {
     return () => {
       live = false;
     };
-  }, [space, reload]);
+  }, [space, reload, draft, busy]);
+  useEffect(() => refreshDirectory(() => retry(n => n + 1)), []);
   const selected = entries?.find((e) => e.id === current);
   const begin = (entry, tag = null) => {
     warn("");
@@ -104,6 +113,7 @@ export function DirectoryBrowser({ app, rows = [], archive, close, task }) {
     warn("");
     try {
       const row = await saveDirectory(space, before, next);
+      window.dispatchEvent(new Event("zentero:directory-updated"));
       const rest = entries.filter((item) => item.id !== before?.id);
       setEntries(row ? [row, ...rest] : rest);
       setUndo(reverse ? null : { before, after: row });
@@ -211,6 +221,8 @@ export function DirectoryBrowser({ app, rows = [], archive, close, task }) {
             {undo && writable && (
               <Button
                 variant="secondary"
+                size="sm"
+                className="dir-undo"
                 disabled={busy}
                 onClick={() => commit(undo.after, undo.before, true)}
               >
@@ -263,14 +275,13 @@ export function DirectoryBrowser({ app, rows = [], archive, close, task }) {
                   </Button>
                 )}
                 {entries.filter(matches).map((e) => {
-                  const Icon = icons[e.kind];
                   return (
                     <button
                       className="dir-row"
                       key={e.id}
                       onClick={() => view(e.id)}
                     >
-                      <Icon />
+                      <ContactMark entry={e} />
                       <span>
                         <strong>{e.name}</strong>
                         <small>
@@ -397,6 +408,7 @@ function Editor({ app, entries, draft, edit, source, busy }) {
           onChange={(e) => patch({ name: e.target.value })}
         />
       </Field>
+      <ContactStyle entry={draft} patch={patch} />
       <Field label="Role">
         <Input
           placeholder="Například dodavatel vývoje"
@@ -475,7 +487,7 @@ function Detail({ entry, entries, app, view, close, change, rows, archive }) {
   const contacts = entries.filter(
     (e) => e.company_id === entry.id || entry.company_id === e.id,
   );
-  const Icon = icons[entry.kind];
+
   const tag = rows.find((t) => foldTag(t.name) === foldTag(entry.name));
   const [meeting, show] = useState(false);
   const [copied, result] = useState("");
@@ -489,17 +501,21 @@ function Detail({ entry, entries, app, view, close, change, rows, archive }) {
         app.setTaskDetail(t.id);
       }}
     >
+      {t.status === "done" ? <CircleCheck /> : t.status === "waiting" ? (
+        <Hourglass />
+      ) : t.status === "doing" ? <CircleDashed /> : <Circle />}
       <span>
         {t.title}
         <small>
+          {t.projectId && <ProjectGlyph project={ctx.projects.find(p => p.id === t.projectId)} size={14} />}
           {[
-            app.projects.find((p) => p.id === t.projectId)?.name,
+            ctx.projects.find((p) => p.id === t.projectId)?.name,
             t.status === "waiting"
               ? "Čekám"
               : t.status === "doing"
                 ? "Rozpracováno"
                 : "",
-            t.dueDate,
+            t.dueDate && new Date(t.dueDate).toLocaleDateString("cs-CZ", { timeZone: "UTC" }),
           ]
             .filter(Boolean)
             .join(" · ")}
@@ -510,14 +526,17 @@ function Detail({ entry, entries, app, view, close, change, rows, archive }) {
   );
   return (
     <>
-      <div className="dir-summary">
-        <Icon />
-        <strong>{entry.role_label || kinds[entry.kind]}</strong>
+      <div className="dir-summary" style={{ "--contact-color": entry.color || "var(--zt-action)" }}>
+        <div className="dir-role">
+          <ContactMark entry={entry} />
+          <strong>{entry.role_label || kinds[entry.kind]}</strong>
+        </div>
         {entry.email && <small>{entry.email}</small>}
-        <span>
-          Otevřené {ctx.active.length} · Hotové {ctx.done.length} · Projekty{" "}
-          {ctx.projects.length}
-        </span>
+        <div className="dir-counts">
+          <div><strong>{ctx.active.length}</strong><small>Otevřené</small></div>
+          <div><strong>{ctx.done.length}</strong><small>Hotové</small></div>
+          <div><strong>{ctx.projects.length}</strong><small>Projekty</small></div>
+        </div>
       </div>
       <Button onClick={() => show(true)}>
         <ClipboardList size={17} />
@@ -533,10 +552,12 @@ function Detail({ entry, entries, app, view, close, change, rows, archive }) {
       )}
       {contacts.map((c) => (
         <button className="dir-row" key={c.id} onClick={() => view(c.id)}>
-          {c.name}
+          <ContactMark entry={c} />
+          <span>{c.name}</span>
           <ChevronRight />
         </button>
       ))}
+      {!!ctx.projects.length && <h3>Projekty · {ctx.projects.length}</h3>}
       <div className="dir-projects">
         {ctx.projects.map((p) => (
           <Button
@@ -548,6 +569,7 @@ function Detail({ entry, entries, app, view, close, change, rows, archive }) {
               app.openProject(p.id);
             }}
           >
+            <ProjectGlyph project={p} size={16} />
             {p.name}
           </Button>
         ))}
@@ -607,4 +629,50 @@ function Detail({ entry, entries, app, view, close, change, rows, archive }) {
       </Dialog>
     </>
   );
+}
+
+// Keep links fresh after a device resumes, without replacing an open edit draft.
+function refreshDirectory(refresh) {
+  function visible() { if (!document.hidden) refresh(); }
+  const timer = setInterval(visible, 30000);
+  document.addEventListener("visibilitychange", visible);
+  window.addEventListener("online", visible);
+  window.addEventListener("zentero:directory-updated", visible);
+  return () => {
+    clearInterval(timer);
+    document.removeEventListener("visibilitychange", visible);
+    window.removeEventListener("online", visible);
+    window.removeEventListener("zentero:directory-updated", visible);
+  };
+}
+
+export function LinkedContacts({ app, task, project }) {
+  const space = app.activeWorkspaceId;
+  const [data, setData] = useState(null);
+  const [id, open] = useState(null);
+  useEffect(() => {
+    if (!space || app.demo) return;
+    let request = 0;
+    function load() {
+      const current = ++request;
+      fetchDirectory(space).then(entries => {
+        if (current === request) setData({space, entries});
+      }).catch(() => { if (current === request) setData(null); });
+    }
+    load();
+    const stop = refreshDirectory(load);
+    return () => { request++; stop(); };
+  }, [space, app.demo]);
+  if (!data || data.space !== space) return null;
+  const linked = data.entries.filter(entry => task ? entry.tasks.includes(task.id)
+    : linkedItems(entry, app).projects.some(p => p.id === project.id));
+  return <>
+    {!!linked.length && <div className="dir-links">
+      <strong>Lidé a firmy</strong>
+      {linked.map(entry => <button type="button" key={entry.id} onClick={() => open(entry.id)}>
+        <ContactMark entry={entry} />{entry.name}
+      </button>)}
+    </div>}
+    {id && <DirectoryBrowser app={app} task={task} initialId={id} close={() => open(null)}/>}
+  </>;
 }

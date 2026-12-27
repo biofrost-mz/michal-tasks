@@ -1,3 +1,4 @@
+import { IconUpload } from "../../design/IconImage.jsx";
 import { useId, useState } from "react";
 import { ChevronRight, Plus, Folder, Check, FolderOpen } from "lucide-react";
 import { Art, icons, colors, ProjectIcon } from "../projects/ProjectArt";
@@ -93,6 +94,7 @@ export function ProjectList({ data, open, all = false }) {
 export function NewProject({ data, patch, back }) {
   const formId = useId();
   const [name, set] = useState(""),
+    [icon, setIcon] = useState(""),
     [art, pick] = useState(data.projects.length % icons.length),
     [desc, description] = useState("");
   const project = {
@@ -100,6 +102,7 @@ export function NewProject({ data, patch, back }) {
     desc: desc.trim(),
     art,
     color: colors[art],
+    icon: icon || null,
     status: "active",
   };
   return (
@@ -146,14 +149,15 @@ export function NewProject({ data, patch, back }) {
             aria-label={
               ["Vrstvy", "Kniha", "Káva", "Kód", "Fotoaparát", "Dům"][i]
             }
-            aria-pressed={i === art}
-            onClick={() => pick(i)}
+            aria-pressed={!icon && i === art}
+            onClick={() => { pick(i); setIcon(""); }}
           >
             <Icon />
-            {i === art && <Check />}
+            {!icon && i === art && <Check />}
           </button>
         ))}
       </div>
+      <IconUpload value={icon} onChange={setIcon} />
       <WindowActions>
         <Button variant="secondary" onClick={back}>
           Zrušit

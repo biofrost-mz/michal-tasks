@@ -82,7 +82,7 @@ function Content({ app, endpoint, leave, membersPage }) {
         <div className="sp-hero">
           <Art index={i.theme} color={i.hex} pattern={i.pattern} />
           <span className="sp-logo">
-            <Mark id={i.mark} />
+            <Mark image={i.image} id={i.mark} />
           </span>
           <div>
             <h3>{space.name}</h3>

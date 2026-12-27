@@ -1,3 +1,4 @@
+import { Glyph } from "../tags/Elements.jsx";
 // Drobné části úkolu společné pro řádek, kartu, tabulku i hlavní plochu.
 import { CalendarPlus, Flag, Folder, Pin } from "lucide-react";
 import { StatusGlyph } from "../../components/tasks/StatusGlyph.jsx";
@@ -46,6 +47,12 @@ export function When({ task: t, ctx, card }) {
 }
 
 export const projectColor = (p) => (p ? colors[theme(p)] || "var(--zt-action)" : "var(--zt-muted)");
+export function FirstTag({ task, ctx }) {
+  const tag = task.tagIds.map(id => ctx.tagMarks?.[id]).find(Boolean);
+  return tag?.icon && <span style={{color:tag.color, display:"inline-flex", verticalAlign:"middle", marginRight:4}}>
+    <Glyph name={tag.icon} size={14} />
+  </span>;
+}
 export function ProjectName({ project: p }) {
   return (
     <span className="mu-project" style={{ "--pc": projectColor(p) }}>

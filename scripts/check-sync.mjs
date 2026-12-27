@@ -17,6 +17,8 @@ const row = (id, extra) => ({ id, workspace_id: WS, created_at: "2026-12-01T10:0
 const db = {
   workspace_members: [{ workspace_id: WS, user_id: user.id, role: "owner", joined_at: "2026-01-01", workspaces: { id: WS, name: "Studio Forma", created_at: "2026-01-01", created_by: user.id, identity: null } }],
   user_profiles: [{ id: user.id, email: user.email, display_name: "Jan Šíma", onboarded_at: "2026-01-01" }],
+  directory_entries: [row("c1", {kind:"company",name:"Studio Forma",color:"#7552cf",icon:"code",revision:"r1",aliases:[]})],
+  directory_links: [row("l1",{entry_id:"c1",task_id:"t1",directory_entries:{revision:"r1"}})],
   projects: [row("p1", { name: "Web Forma", status: "active", position: 0 })],
   tasks: [row("t1", { title: "Připravit nabídku", status: "todo", project_id: "p1", position: 0 }), row("t2", { title: "Zkontrolovat faktury", status: "todo", position: 1 })],
 };
@@ -49,6 +51,12 @@ async function api(route) {
   if (!url.pathname.startsWith("/rest/v1/")) return send(404, {});
   const table = url.pathname.split("/").pop();
   const single = (request.headers().accept || "").includes("vnd.pgrst.object");
+  if (table === "projects" && request.method() === "PATCH") {
+    assert.equal(url.searchParams.get("workspace_id"), "eq." + WS);
+    assert.equal(url.searchParams.get("id"), "eq.p1");
+    Object.assign(db.projects[0],request.postDataJSON());
+    return send(200, db.projects[0]);
+  }
   if (table === "user_preferences") {
     const [status, body] = userPreferences(request, url);
     return send(status, single && Array.isArray(body) ? body[0] ?? null : body);
@@ -102,10 +110,12 @@ try {
   const local = (page, key) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key);
   const quick = `zentero.quick.v1:${user.id}:${WS}`, notes = `zentero.notes.v1:${user.id}:${WS}`;
 
+  const tagsKey = "zentero.tags.v1:" + user.id + ":" + WS;
   const phone = await device({ width: 393, height: 852 }, {
     "mt3:settings": { themeMode: "dark", density: "comfortable" },
     [quick]: { favorites: [{ text: "Koupit mléko", tags: [] }], packs: [], rightSwipe: "menu" },
-    [notes]: { titlePosition: "below", versions: { n1: [{ html: "soukromá verze" }] }, recent: ["n1"] },
+    [tagsKey]: {meta:{tag1:{icon:"code"}}},
+    [notes]: { covers:{n1:{icon:"brief",color:2}}, titlePosition: "below", versions: { n1: [{ html: "soukromá verze" }] }, recent: ["n1"] },
   });
   await open(phone);
   await until(() => ["ui", `quick:${WS}`, `notes:${WS}`].every((k) => prefs.has(k)), "telefon nastavení neodeslal");
@@ -117,6 +127,8 @@ try {
   await mac.waitForFunction(() => document.documentElement.dataset.theme === "dark");
   await until(async () => (await local(mac, quick))?.rightSwipe === "menu", "počítač nedostal zkratky");
   assert.equal((await local(mac, notes)).titlePosition, "below");
+  assert.equal((await local(mac, notes)).covers.n1.icon, "brief");
+  assert.equal((await local(mac, tagsKey)).meta.tag1.icon, "code");
   ok("nový počítač převezme vzhled, zkratky i volby Poznámek bez obnovení stránky");
 
   // Oblíbený projekt přidaný na počítači se na telefonu ukáže na otevřené obrazovce Projekty.
@@ -151,6 +163,42 @@ try {
   await phone.screenshot({ path: `${dir}/telefon.png` });
   await mac.screenshot({ path: `${dir}/pocitac.png` });
 
+  await mac.getByRole("button", {name:"Upravit · Web Forma"}).click();
+  const png = await mac.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 120;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#6633dd";
+    ctx.fillRect(0,0,120,120);
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold 84px sans-serif";
+    ctx.fillText("F",34,90);
+    return canvas.toDataURL().split(",")[1];
+  });
+  const modal = mac.getByRole("dialog");
+  await modal.locator(".zt-icon-upload input").setInputFiles({name:"logo.png",mimeType:"image/png",buffer:Buffer.from(png,"base64")});
+  await modal.getByText("Změnit obrázek").waitFor();
+  await modal.getByRole("button",{name:"Uložit",exact:true}).click();
+  await until(() => db.projects[0].icon?.startsWith("data:image/"),"logo se neuložilo");
+  await phone.evaluate(() => window.dispatchEvent(new Event("online")));
+  const checkLogo = async locator => {
+    await locator.waitFor();
+    assert.equal(await locator.getAttribute("src"), db.projects[0].icon);
+    assert(await locator.evaluate(async img => {await img.decode(); return img.naturalWidth <= 96;}));
+  };
+  await checkLogo(phone.locator(".pj-card .zt-thumbnail").first());
+  await phone.locator(".pj-title").filter({hasText:"Web Forma"}).tap();
+  await checkLogo(phone.locator(".pj-hero .zt-thumbnail"));
+  await phone.screenshot({path:dir+"/logo-project.png"});
+  await phone.locator(".dir-links button").filter({hasText:"Studio Forma"}).tap();
+  await checkLogo(phone.locator(".dir-projects .zt-thumbnail").first());
+  await phone.locator(".dir-row").filter({hasText:"Připravit nabídku"}).tap();
+  await checkLogo(phone.locator(".td-nav-project .zt-thumbnail").first());
+  await phone.locator(".td-overlay .dir-links .lucide-code-xml").waitFor();
+  await phone.screenshot({path:dir+"/logo-task.png", animations:"disabled"});
+  ok("logo z počítače se načetlo po připojení mobilu v projektu, adresáři i úkolu");
+  await mac.context().close();
+  await phone.context().close();
   migrated = false;
   prefCalls = 0;
   const before = { themeMode: "light", density: "compact" };
@@ -166,7 +214,7 @@ try {
   assert.equal(await old.getByRole("alert").count(), 0);
   ok("bez tabulky v databázi se synchronizace tiše vypne a nastavení zůstane");
   assert.deepEqual(errors, []);
-  assert.equal(passed.length, 5);
+  assert.equal(passed.length, 6);
 } finally {
   await browser?.close();
   await server.close();

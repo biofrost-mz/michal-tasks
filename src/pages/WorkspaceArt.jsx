@@ -1,3 +1,5 @@
+import { IconImage } from "../design/IconImage.jsx";
+import { isIconImage } from "../design/iconImage.js";
 import { useId } from "react";
 import {
   Aperture, BookOpen, Briefcase, Code2, Compass, Flame, Globe, Heart, Home,
@@ -21,7 +23,8 @@ export const variants = [
   ["Med", "#3e260e", "#8b4b10", "#f0941a", "#ffda55", "#fff6ad"],
   ["Grafit", "#141b29", "#343e51", "#62768a", "#bcc7d6", "#fcfdfc"],
 ];
-export function Mark({ id, size = 34 }) {
+export function Mark({ id, size = 34, image }) {
+  if (isIconImage(image)) return <IconImage value={image} size={size} />;
   const Icon = MARK_ICONS[id];
   if (Icon) return <Icon size={size} strokeWidth={size <= 18 ? 2.1 : 2.2} aria-hidden="true" />;
   const svgSize = size === 34 ? 48 : size;

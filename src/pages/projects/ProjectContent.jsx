@@ -1,3 +1,9 @@
+import { useTagMarks } from "../tags/useTagMarks.js";
+import { Glyph } from "../tags/Elements.jsx";
+import { ProjectGlyph } from "../../components/pickers/pickers.jsx";
+import { useAppearance } from "../../sync/useAppearance.js";
+import { readNotePrefs, notesKey } from "../notes/model.js";
+import { NoteMark, noteCover } from "../notes/Cover.jsx";
 import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import {
   CalendarDays,
@@ -168,6 +174,7 @@ const columns = ["Úkol", "Priorita", "Termín", "Odhad", "Štítky"];
 const byPosition = (a, b) =>
   a.position - b.position || a.id.localeCompare(b.id);
 function Tasks({ p, app, today, board, boardRef }) {
+  const marks = useTagMarks();
   const [sort, setSort] = useState(2),
     [desc, setDesc] = useState(false),
     [adding, setAdding] = useState(""),
@@ -338,7 +345,7 @@ function Tasks({ p, app, today, board, boardRef }) {
             <>
               {shownLabels.map((label) => (
                 <small key={label.id} style={{ "--tag-color": label.color || "var(--zt-action)" }}>
-                  <i aria-hidden="true" />{label.name}
+                  {marks[label.id]?.icon ? <Glyph name={marks[label.id].icon} size={14} /> : <i aria-hidden="true" />}{label.name}
                 </small>
               ))}
               {labels.length > shownLabels.length && <small className="pj-tag-more">+{labels.length - shownLabels.length}</small>}
@@ -459,6 +466,8 @@ function Tasks({ p, app, today, board, boardRef }) {
   );
 }
 function Notes({ app, p, notes }) {
+  const key = notesKey(app.userId, app.activeWorkspaceId);
+  const prefs = useAppearance(key, readNotePrefs);
   const [q, setQ] = useState(""),
     [all, setAll] = useState(false),
     [newTitle, setNewTitle] = useState("");
@@ -544,7 +553,7 @@ function Notes({ app, p, notes }) {
             <article className="pj-note" key={n.id}>
               <div className="pj-info">
                 <span className="pj-note-icon">
-                  <StickyNote size={20} />
+                  <NoteMark note={n} cover={noteCover(n,prefs)} />
                 </span>
                 <IconButton
                   icon={Pin}
@@ -575,7 +584,7 @@ function Notes({ app, p, notes }) {
                     className="pj-open pj-note-link"
                     onClick={() => app.openNote(n.id)}
                   >
-                    {owner.name}
+                    <ProjectGlyph project={owner} size={15} />{owner.name}
                     <ArrowRight size={14} />
                   </button>
                 )

@@ -56,7 +56,7 @@ export function initials(name) {
 export function SpaceTile({ space, size = 24 }) {
   const { userId } = useApp();
   const { value } = useSpaceSettings(userId, space?.id, Boolean(userId && space?.id));
-  const identity = value?.identity && (value.identity.mark > 0 || value.identity.theme > 0 || value.identity.hex || value.identity.description || value.identity.pattern > 0)
+  const identity = value?.identity && (value.identity.image || value.identity.mark > 0 || value.identity.theme > 0 || value.identity.hex || value.identity.description || value.identity.pattern > 0)
     ? value.identity
     : space?.identity || value?.identity;
   const customColor = identity?.hex && /^#[0-9a-f]{6}$/i.test(identity.hex)
@@ -67,7 +67,7 @@ export function SpaceTile({ space, size = 24 }) {
         ? variants[0][3]
         : null;
   const hasCustomMark = identity && Number.isInteger(identity.mark) && identity.mark >= 0 &&
-    (identity.mark > 0 || Boolean(customColor));
+    (identity.image || identity.mark > 0 || Boolean(customColor));
 
   const bg = customColor || spaceColor(space?.id);
   const fg = customColor ? "#ffffff" : "#101715";
@@ -75,7 +75,7 @@ export function SpaceTile({ space, size = 24 }) {
     <span className="zs-tile" aria-hidden="true"
       style={{ width: size, height: size, background: bg, color: fg, fontSize: Math.round(size * 0.42) }}>
       {hasCustomMark
-        ? <Mark id={identity.mark} size={Math.max(12, Math.round(size * 0.62))} />
+        ? <Mark image={identity.image} id={identity.mark} size={Math.max(12, Math.round(size * 0.62))} />
         : initials(space?.name)}
     </span>
   );

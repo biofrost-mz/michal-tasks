@@ -300,6 +300,10 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 
 ### Verze 3.13.0 · Lidé a firmy
 
+- Navazující lokální úprava přidává vlastní rastrové piktogramy prostoru, projektu, kontaktu, štítku a poznámky. Přímé vazby adresáře jsou viditelné v úkolu i projektu. Před nasazením aplikovat migraci `20261227203000_contact_icons.sql`. Test synchronizace používá oddělené mobilní a desktopové relace se společným testovacím serverem.
+
+- Produkce 3.13.0 s migrací adresáře ověřena. Samostatný návrh vzhledu odděluje kategorie Doporučení, zarovnává volnou kapacitu a zpřehledňuje statistiky a úkoly kontaktu.
+
 - Adresář ve Štítcích a v detailu úkolu, vazby na úkoly a poznámky, odvozené projekty a agenda schůzky. Převod zachová zdrojový štítek. Poslední zápis lze v otevřeném adresáři vrátit při shodě revize.
 - Před vydáním je potřeba migrace `20261227184837_workspace_directory.sql`. Návrat přes předchozí frontend ponechá data adresáře v databázi. Ověření přes `npm run test:databaze` a `npm run test:tags`.
 

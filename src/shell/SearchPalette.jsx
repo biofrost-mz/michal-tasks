@@ -1,3 +1,4 @@
+import { theme } from "../pages/projects/projectTheme.js";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Bookmark,
@@ -116,7 +117,7 @@ function renderItemLeading(item) {
     return (
       <span className="zs-row-ico zs-kind-project" style={item.color ? { color: item.color } : undefined}>
         <ProjectIcon
-          project={{ id: item.id, icon: item.icon }}
+          project={item} fallbackIndex={theme(item)}
           size={15}
           style={item.color ? { color: item.color } : undefined}
         />

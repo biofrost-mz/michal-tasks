@@ -5,7 +5,7 @@ import { formatEstimate } from "../../utils/taskDetailFields.js";
 import { PriorityGlyph } from "../../components/tasks/TaskDetailControls.jsx";
 import { columns, dateLabel } from "./collection.js";
 import { stepsDone } from "./board.js";
-import { ProjectName, StateChip, Tick, When } from "./parts.jsx";
+import { FirstTag, ProjectName, StateChip, Tick, When } from "./parts.jsx";
 
 export function TaskTable({ rows, ctx, order, sort, onSort, dense }) {
   const cell = {
@@ -15,7 +15,7 @@ export function TaskTable({ rows, ctx, order, sort, onSort, dense }) {
     estimate: (t) => <button type="button" disabled={!ctx.can} onClick={() => ctx.ask("estimate", t.id)}>{t.estimateMinutes ? formatEstimate(t.estimateMinutes) : "—"}</button>,
     priority: (t) => <button type="button" disabled={!ctx.can} onClick={() => ctx.ask("priority", t.id)}>{t.priority ? <span className="mu-priority" data-priority={t.priority}><PriorityGlyph priority={t.priority} size={15} />{PRIORITIES[t.priority].label}</span> : "—"}</button>,
     steps: (t) => <button type="button" onClick={() => ctx.ask("steps", t.id)}>{t.subtasks.length ? stepsDone(t) + "/" + t.subtasks.length : "—"}</button>,
-    tags: (t) => { const tags = t.tagIds.map((id) => ctx.lookup.tag[id]).filter(Boolean); return <button type="button" disabled={!ctx.can} onClick={() => ctx.ask("tags", t.id)}>{tags.length ? tags[0] + (tags.length > 1 ? " +" + (tags.length - 1) : "") : "—"}</button>; },
+    tags: (t) => { const tags = t.tagIds.map((id) => ctx.lookup.tag[id]).filter(Boolean); return <button type="button" disabled={!ctx.can} onClick={() => ctx.ask("tags", t.id)}><FirstTag task={t} ctx={ctx} />{tags.length ? tags[0] + (tags.length > 1 ? " +" + (tags.length - 1) : "") : "—"}</button>; },
     person: (t) => <button type="button" disabled={!ctx.can} onClick={() => ctx.ask("person", t.id)}>{ctx.lookup.person[t.assigneeUserId] || "—"}</button>,
   };
   const head = (key, name) => {

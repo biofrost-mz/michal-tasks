@@ -1,3 +1,4 @@
+import { TagMarks, useWorkspaceMarks } from "../pages/tags/useTagMarks.js";
 import { useOutbox } from "../offline/useOutbox.js";
 import { usePreferenceSync } from "../sync/usePreferenceSync.js";
 import { useProjectIconUpload } from "../sync/projectIcons.js";
@@ -764,9 +765,10 @@ export function AppProvider({ children }) {
     updateMemberRole, removeMember, leaveWorkspace, fetchWorkspaceInvites, revokeInvite,
     commitTrash, refetchAll, refreshSilently, logout, clearErrors, hardDeleteTask, hardDeleteProject, hardDeleteNote]);
 
+  const tagMarks = useWorkspaceMarks(ctx);
   return (
     <AppContext.Provider value={ctx}>
-      {children}
+      <TagMarks.Provider value={tagMarks}>{children}</TagMarks.Provider>
     </AppContext.Provider>
   );
 }

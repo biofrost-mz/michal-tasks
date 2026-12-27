@@ -1200,7 +1200,8 @@
     gap: 9px;
     margin-bottom: 14px;
   }
-  .pj-page:not(:has([data-section="chat"])) .pj-hero .pj-emblem { display: none; }
+  .pj-page:not(:has([data-section="chat"])) .pj-hero .pj-emblem { width: 36px; height: 36px; align-self: flex-start; margin: 0; }
+  .pj-page:not(:has([data-section="chat"])) .pj-hero h1 { font-size: clamp(18px, 5cqw, 24px); }
   .pj-page:not(:has([data-section="chat"])) .pj-hero .pj-copy {
     order: 0;
     flex: 1 1 0;

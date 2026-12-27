@@ -1,3 +1,4 @@
+import { useAppearance } from "../../sync/useAppearance.js";
 import { usePrefsReload } from "../../sync/usePreferenceSync.js";
 import { useState, useRef, useEffect, useLayoutEffect, useMemo } from "react";
 import { useTagAssignment } from "../../hooks/useTagAssignment.js";
@@ -65,15 +66,16 @@ export function useDashboard(app, close) {
   const { value: settings } = useSpaceSettings(userId, space);
   const prepare = useTagAssignment(userId, space, app.tags, members);
   const today = day();
+  const { meta } = useAppearance(tagKey, readTags, app.tagDefaults, "zentero:tag-preferences");
+  const coverPrefs = useAppearance(notesKey(userId, space), readNotePrefs);
   const customTags = useMemo(() => {
-    const meta = readTags(tagKey, app.tagDefaults).meta;
     return app.tags.map((t) => ({
       ...t,
       color: t.color || "#64748b",
       icon: meta[t.id]?.icon || "tag",
       archived: meta[t.id]?.archived,
     }));
-  }, [tagKey, app.tags, app.tagDefaults]);
+  }, [meta, app.tags]);
   const projects = useMemo(
     () =>
       app.projects
@@ -87,12 +89,11 @@ export function useDashboard(app, close) {
     [app.projects],
   );
   const notes = useMemo(() => {
-    const p = readNotePrefs(notesKey(userId, space));
     return noteRows(app.notes, space).map((n) => ({
       ...n,
-      cover: noteCover(n, p),
+      cover: noteCover(n, coverPrefs),
     }));
-  }, [app.notes, space, userId]);
+  }, [app.notes, space, coverPrefs]);
   const tasks = useMemo(
     () =>
       taskRows(

@@ -1,3 +1,5 @@
+import { LinkedContacts } from "../tags/Directory.jsx";
+import { IconUpload } from "../../design/IconImage.jsx";
 import { projectsKey } from "../../sync/keys.js";
 import { usePrefsReload } from "../../sync/usePreferenceSync.js";
 import { theme } from "./projectTheme.js";
@@ -237,6 +239,7 @@ function ProjectForm({ app, p, close }) {
             </button>
           ))}
         </div>
+        <IconUpload value={iconKey} onChange={setIconKey} />
         {error && <div role="alert">{error}</div>}
         {p && app.canDeleteProject && (
           <Button
@@ -364,6 +367,7 @@ export default function ProjectStudio({ app, detail, renderGenerator }) {
                   toggle={() => toggle(selected)}
                   edit={can ? () => setEdit(selected) : null}
                 />
+                <LinkedContacts key={selected.id} app={app} project={selected} />
                 <ProjectContent key={JSON.stringify([app.userId, app.activeWorkspaceId, selected.id])} p={selected} app={app} today={today} />
               </div>
             ) : (

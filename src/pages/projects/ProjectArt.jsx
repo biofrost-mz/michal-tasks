@@ -1,3 +1,5 @@
+import { IconImage } from "../../design/IconImage.jsx";
+import { isIconImage } from "../../design/iconImage.js";
 import { createElement, useId, useSyncExternalStore } from "react";
 import {
   Layers, BookOpen, Coffee, CodeXml, Camera, House,
@@ -95,6 +97,7 @@ export function resolveProjectIcon(project, fallbackIndex = 0) {
 
 export function ProjectIcon({ project, fallbackIndex = 0, size = 20, strokeWidth, style }) {
   useProjectIconVersion();
+  if (isIconImage(project?.icon)) return <IconImage value={project.icon} size={size} />;
   const IconComp = resolveProjectIcon(project, fallbackIndex);
   return createElement(IconComp, {
     size,

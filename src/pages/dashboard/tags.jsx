@@ -1,8 +1,11 @@
+import { IconImage } from "../../design/IconImage.jsx";
+import { isIconImage } from "../../design/iconImage.js";
 import { palette, fold } from "./catalog.mjs";
 import { icons } from "../tags/icons.js";
 import { ink, readable } from "./colors.mjs";
 export function Glyph({ tag, size = 18 }) {
-  const Icon = icons[tag.icon] ?? icons.tag;
+  if (isIconImage(tag.icon)) return <IconImage value={tag.icon} size={size} />;
+  const Icon = Object.hasOwn(icons, tag.icon) ? icons[tag.icon] : icons.tag;
   return <Icon size={size} />;
 }
 export const tone = (color) => ({

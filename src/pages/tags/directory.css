@@ -17,8 +17,8 @@
 [data-zt] .tg-body button.dir-launch.dir-launch,
 [data-zt] .dir-window .dir-stack .dir-row[aria-pressed="true"],
 :is(.tg-root, .dir-window) .dir-summary {
-  background: color-mix(in srgb, var(--zt-action) 7%, var(--zt-panel));
-  border: 1px solid color-mix(in srgb, var(--zt-action) 24%, var(--zt-line));
+  background: color-mix(in srgb, var(--contact-color, var(--zt-action)) 7%, var(--zt-panel));
+  border: 1px solid color-mix(in srgb, var(--contact-color, var(--zt-action)) 24%, var(--zt-line));
   border-radius: 16px;
 }
 :is(.tg-root, .dir-window) .dir-launch strong,
@@ -87,3 +87,67 @@
 :is(.tg-root, .dir-window) :is(.dir-row, .dir-launch):hover {
   border-color: var(--zt-action);
 }
+
+.dir-window .dir-role {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.dir-window .dir-counts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  text-align: center;
+  padding-top: 12px;
+  margin-top: 6px;
+  border-top: 1px solid var(--zt-line);
+}
+.dir-window .dir-counts > div + div {
+  border-left: 1px solid var(--zt-line);
+}
+.dir-window .dir-counts strong {
+  font-size: 21px;
+  font-variant-numeric: tabular-nums;
+}
+.dir-window .dir-stack .dir-undo.btn {
+  justify-self: end;
+  width: auto;
+  color: var(--zt-muted);
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.dir-window .dir-stack .dir-row svg:last-child {
+  color: var(--zt-muted);
+}
+.dir-mark {
+  display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px;
+  background: color-mix(in srgb, var(--dir-tone) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--dir-tone) 32%, transparent);
+  border-radius: 11px;
+}
+[data-zt] .dir-mark.dir-mark svg { color: var(--dir-ink); }
+.dir-window .dir-style { border: 1px solid var(--zt-line); border-radius: 14px; padding: 8px; }
+.dir-window .dir-stack .dir-style summary { display: flex; align-items: center; gap: 10px; padding: 0; }
+.dir-style summary::after { content: "+"; margin-left: auto; padding: 6px; }
+.dir-style[open] summary::after { content: "−"; }
+.dir-choices, .dir-links { display: flex; flex-wrap: wrap; gap: 5px; margin: 10px 0; }
+[data-zt] .dir-window .dir-choices button[type=button], .dir-choices input[type=color],
+[data-zt] .dir-links button[type=button] {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; min-width: 44px; padding: 4px; background: var(--zt-panel);
+  border: 1px solid var(--zt-line); border-radius: 12px; color: var(--zt-text); cursor: pointer;
+}
+.dir-choices input[type=color] { width: 44px; }
+.dir-choices button i { width: 22px; height: 22px; border-radius: 50%; }
+[data-zt] .dir-window .dir-choices button[type=button][aria-pressed=true] {
+  border-color: var(--zt-action); background: color-mix(in srgb,var(--zt-action) 10%, transparent);
+}
+[data-zt] .dir-links button[type=button] { padding-right: 12px; max-width: 100%; overflow-wrap: anywhere; font-size: var(--zf-2); }
+.dir-links { align-items: center; gap: 8px; }
+.dir-links > strong { color: var(--zt-muted); font-size: var(--zf-2); }
+.dir-window .dir-stack .dir-projects .btn { border: 1px solid var(--zt-line); }
+[data-zt] .dir-window .dir-choices { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+[data-zt] .dir-window .dir-choices:has(input) { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+[data-zt] .dir-window .dir-choices :is(button[type=button],input[type=color]) { width: 100%; min-width: 0; }
+.dir-window .dir-choices input[type=color] { padding: 6px; }
+.dir-window .dir-row small svg { vertical-align: middle; margin-right: 4px; }

@@ -37,7 +37,7 @@ export function fromTag(tag, tasks, tags = []) {
   };
 }
 
-export function connections(entry, app) {
+export function linkedItems(entry, app) {
   const here = (item) =>
     item.status !== "deleted" &&
     (!item.workspaceId || item.workspaceId === app.activeWorkspaceId);
@@ -52,6 +52,21 @@ export function connections(entry, app) {
         entry.tasks.includes(id),
       ),
   );
+  return {
+    tasks, notes, selected, linkedNotes,
+    projects: projects.filter(
+      (p) =>
+        selected.some((t) => t.projectId === p.id) ||
+        linkedNotes.some(
+          (n) =>
+            n.primaryProjectId === p.id || n.extraProjectIds?.includes(p.id),
+        ),
+    ),
+  };
+}
+
+export function connections(entry, app) {
+  const { tasks, notes, selected, linkedNotes, projects } = linkedItems(entry, app);
   const terms = [entry.name, ...entry.aliases]
     .map(normalize)
     .filter((term) => term.length >= 3);
@@ -91,14 +106,7 @@ export function connections(entry, app) {
     noteHints: notes.filter(
       (n) => !linkedNotes.includes(n) && mention(n.title + " " + n.content),
     ),
-    projects: projects.filter(
-      (p) =>
-        selected.some((t) => t.projectId === p.id) ||
-        linkedNotes.some(
-          (n) =>
-            n.primaryProjectId === p.id || n.extraProjectIds?.includes(p.id),
-        ),
-    ),
+    projects,
     active: selected.filter((t) => t.status !== "done"),
     done: selected.filter((t) => t.status === "done"),
   };

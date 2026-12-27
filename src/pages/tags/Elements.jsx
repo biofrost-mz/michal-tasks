@@ -1,3 +1,5 @@
+import { IconImage } from "../../design/IconImage.jsx";
+import { isIconImage } from "../../design/iconImage.js";
 import { createContext, useContext } from "react";
 import {
   Star,
@@ -30,6 +32,7 @@ export function colorVars(color) {
   };
 }
 export function Glyph({ name, size = 18 }) {
+  if (isIconImage(name)) return <IconImage value={name} size={size} />;
   const Mark = Object.hasOwn(icons, name) ? icons[name] : icons.tag;
   return <Mark size={size} aria-hidden="true" />;
 }

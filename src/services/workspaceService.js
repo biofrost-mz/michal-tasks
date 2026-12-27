@@ -1,3 +1,4 @@
+import { isIconImage } from "../design/iconImage.js";
 import { supabase } from "../supabase.js";
 import { canChangeMemberRole, canEditWorkspace, canInviteMembers } from "./permissionService.js";
 import { uuid4 } from "../utils.js";
@@ -101,6 +102,7 @@ export async function updateWorkspaceIdentity(workspaceId, identity, currentUser
   if (!identity || typeof identity !== "object") throw new Error("Neplatný vzhled prostoru.");
   const payload = {
     theme: Number.isInteger(identity.theme) && identity.theme >= 0 && identity.theme < 6 ? identity.theme : 0,
+    ...(isIconImage(identity.image) ? { image: identity.image } : {}),
     mark: Number.isInteger(identity.mark) && identity.mark >= 0 && identity.mark < 18 ? identity.mark : 0,
     pattern: [0, 1, 2].includes(identity.pattern) ? identity.pattern : 0,
     hex: typeof identity.hex === "string" && /^#[a-f0-9]{6}$/i.test(identity.hex) ? identity.hex : "",

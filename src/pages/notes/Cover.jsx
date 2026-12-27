@@ -1,3 +1,5 @@
+import { IconImage } from "../../design/IconImage.jsx";
+import { isIconImage } from "../../design/iconImage.js";
 import { useId } from "react";
 import { NotebookPen, Users, SquareCheckBig, Bug, GitFork, RefreshCcw, Palette, ClipboardList, Feather, CodeXml, Lightbulb, Send } from "lucide-react";
 export const marks={blank:NotebookPen,meeting:Users,checklist:SquareCheckBig,bug:Bug,decision:GitFork,retro:RefreshCcw,brief:Palette,"project-brief":ClipboardList,project:ClipboardList,linkedin:Send,article:Feather,"dev-prompt":CodeXml,code:CodeXml,idea:Lightbulb};
@@ -5,8 +7,8 @@ export const hues=["#08664f","#6646ac","#b76315","#226cb4","#ad3c6b","#566473"];
 export const coverNames=["Zelená","Fialová","Oranžová","Modrá","Růžová","Grafitová"];
 export const noteCover=(note,prefs)=>prefs.covers[note?.id]||{color:Math.abs([...String(note?.id||"")].reduce((a,c)=>a+c.charCodeAt(0),0))%6};
 export function NoteMark({note,cover, size=20}) {
-  const Mark=marks[cover?.icon]||NotebookPen;
-  return <span className="nl-mark" style={{"--note-hue":hues[cover?.color??0]}}>{note?.icon&&!cover?.icon?<span>{note.icon}</span>:<Mark size={size}/>}</span>;
+  const Mark=Object.hasOwn(marks,cover?.icon)?marks[cover.icon]:NotebookPen;
+  return <span className="nl-mark" style={{"--note-hue":hues[cover?.color??0]}}>{note?.icon&&!cover?.icon?<span>{note.icon}</span>:isIconImage(cover?.icon)?<IconImage value={cover.icon} size={size}/>:<Mark size={size}/>}</span>;
 }
 const palette = [
   ["#033d31", "#0e8058", "#17d481", "#bcffac"],
