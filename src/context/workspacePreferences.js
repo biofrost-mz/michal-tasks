@@ -74,6 +74,12 @@ export function validSettings(s) {
   )
     return false;
   const { ai, identity: i } = s;
+  const ids = list => Array.isArray(list) && list.every(id => text(id));
+  if (s.suggestions !== undefined && typeof s.suggestions !== "boolean") return false;
+  if (ai.entryHistory !== undefined && typeof ai.entryHistory !== "boolean") return false;
+  if (s.entryRules !== undefined && (!Array.isArray(s.entryRules) ||
+    !s.entryRules.every(r => r && text(r.id) && text(r.projectId) && ids(r.tagIds) &&
+      Array.isArray(r.words) && r.words.length && r.words.every(w => text(w, 500) && w.trim())))) return false;
   return (
     ["friendly", "formal"].includes(ai.tone) &&
     ["short", "long"].includes(ai.length) &&
@@ -99,6 +105,7 @@ export function validSettings(s) {
         t.id &&
         text(t.title, 120) &&
         t.title.trim() &&
+        (t.tagIds === undefined || ids(t.tagIds)) &&
         Array.isArray(t.steps) &&
         t.steps.every((step) => text(step, 240)),
     )

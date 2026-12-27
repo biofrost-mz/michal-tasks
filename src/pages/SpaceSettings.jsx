@@ -1,3 +1,4 @@
+import { EntrySettings } from "../components/quickadd/EntrySettings.jsx";
 import { useState } from "react";
 import {
   Pencil,
@@ -189,6 +190,7 @@ function Content({ app, endpoint, leave, membersPage }) {
             </div>
           </Panel>
         )}
+        {canEditContent && <EntrySettings key={id} app={app} space={s} projects={context.projects} save={save}/>}
         {templates && (
           <Panel>
             <div className="sp-between">

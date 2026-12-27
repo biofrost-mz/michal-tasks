@@ -238,6 +238,7 @@ export function useTaskMutations({
       waitingContext: task?.waitingContext ?? null,
       estimateMinutes: task?.estimateMinutes ?? null,
       collaborators: Array.isArray(task?.collaborators) ? task.collaborators : [],
+      createdBy: userId,
       workspaceId: activeWorkspaceId ?? null,
     };
     const announce = () => { if (tsk.title && !options.silent) toast("Úkol vytvořen", "success"); };

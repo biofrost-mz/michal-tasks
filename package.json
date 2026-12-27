@@ -1,7 +1,7 @@
 {
   "name": "michal-tasks",
   "private": true,
-  "version": "3.10.0",
+  "version": "3.11.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -20,6 +20,7 @@
     "test:vzhled": "node scripts/check-vzhled.mjs",
     "test:lista": "node scripts/check-lista.mjs",
     "test:okna": "node scripts/check-okna.mjs",
+    "test:entry": "node scripts/check-entry.mjs",
     "test:quick": "node scripts/check-quick.mjs",
     "test:trash": "node scripts/check-trash.mjs",
     "test:tags": "node scripts/check-tags.mjs",
