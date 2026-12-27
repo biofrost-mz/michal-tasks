@@ -12,6 +12,7 @@ space.projects=["Studio Forma – Individuální ceník a dlouhý název projekt
 const titles=["Mobilní verze","Návrh obálky","Focení menu","Testování","Revize návrhu","Kontrola sazby","Výběr fotek","Kalendář","Předání webu","Odeslat do tisku","Nové menu","Úprava ikon","Doplnit reference","Podklady k tisku","Ověřit notifikace","Schválit ceník"]
 space.tasks=titles.map((title,i)=>({...space.tasks[0],title,id:"t"+i,project_id:"p"+(i%4+1),due_date:i===15?"2020-01-01":i===12?day(5):null,estimate_minutes:i===14?null:[120,90,180,60,90,60,60,60,60,60,90,60,45,60,0,45][i],status:i===0?"doing":i===3?"done":i===4?"waiting":"todo"}))
 const dates=Object.fromEntries([0,0,1,0,1,4,4,1,5,6,6,5].map((n,i)=>["t"+i,{date:day(n)}]))
+Object.assign(dates,{t13:{date:day(-1)},t14:{date:day(-1)},t15:{date:day(-1)}})
 const initial={dates,capacity:360,exceptions:Object.fromEntries([0,1,4,5,6].map(i=>[day(i),{minutes:i===0?240:360}]))}
 
 space.tasks.forEach((task,i)=>{task.subtasks=[];task.waiting_for=i===4?"Na schválení":null;task.priority=["high","medium","low",null][i%4]})
@@ -268,6 +269,31 @@ try {
     } else {
       assert.equal(await root.locator(".quick").count(), 0);
       assert.equal(await page.evaluate(() => window.writes.length), 0);
+    }
+    if (width === 1440 || width === 390) {
+      const earlier = root.locator("section.bucket").filter({ has: page.getByRole("heading", { name: "Nedokončené z minula" }) });
+      for (const [id, title, action] of [
+        ["t13", "Podklady k tisku", /^Přesunout na dnes$/],
+        ["t14", "Ověřit notifikace", /^Nejbližší volný den/],
+        ["t15", "Schválit ceník", /^Vrátit do zásobníku$/],
+      ]) {
+        await earlier.getByRole("button", { name: "Přesunout v Plánu · " + title }).click();
+        const move = page.getByRole("dialog", { name: "Přesunout v Plánu" });
+        if (id === "t13") await snap("move-carried");
+        const before = await page.evaluate(() => window.writes.length);
+        await move.getByRole("button", { name: action }).click();
+        await move.waitFor({ state: "detached" });
+        const saved = await page.evaluate(id => ({
+          day: JSON.parse(localStorage.getItem("plan-ws-a")).plan.dates[id]?.date ?? null,
+          today: new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Prague" }).format(new Date()),
+          writes: window.writes.length,
+        }), id);
+        if (id === "t13") assert.equal(saved.day, saved.today);
+        if (id === "t14") assert(saved.day > saved.today);
+        if (id === "t15") assert.equal(saved.day, null);
+        assert.equal(saved.writes, before, "only the personal plan changes");
+      }
+      await earlier.waitFor({ state: "detached" });
     }
     if (width === 1440) {
       await click(/Série/);

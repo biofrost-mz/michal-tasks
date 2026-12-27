@@ -298,6 +298,10 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - Vizuální sjednocení seznamu a modálů s původním náhledem. Rychlé přidání zpřístupňuje všechny podporované vlastnosti položky a náhled chytrého zápisu.
 - Dvoufázový převod na úkol má nově výběr projektu, řešitele, stavu a odhadu. Opakování po částečném selhání nadále dokončí archivaci bez duplicitního úkolu.
 
+### Verze 3.8.0 · Přesun úkolů z Přehledu
+
+- Sekce nedokončených úkolů z minulých dnů nabízí přesun na dnes, na nejbližší den s volnou kapacitou v příštích čtyřech týdnech nebo do zásobníku. Mění se pouze osobní plán. Zamčený den se upravuje v Plánu.
+
 ### Verze 3.7.0 · Rychlý seznam do Plánu
 
 - Při převodu lze vybrat osobní den práce a ověřit kapacitu. Původní položka se archivuje až po uložení úkolu i plánu. Po výpadku převod naváže na uložený úkol.

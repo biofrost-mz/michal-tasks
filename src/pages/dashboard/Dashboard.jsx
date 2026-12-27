@@ -3,12 +3,11 @@ import { ProjectList, Notes, NoteEditor, NewProject } from "./library";
 import { Activity, Filters, Sorting } from "./panels";
 import {
   scheduled,
-  schedule,
   DayPicker,
   LayoutChoice,
   Slot,
 } from "./today";
-import { CalendarCheck2 } from "lucide-react";
+import { CalendarCheck2, CalendarArrowDown, Inbox } from "lucide-react";
 import { Week, Month } from "./week";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DesignRoot } from "../../design/DesignRoot.jsx";
@@ -110,6 +109,8 @@ export default function Dashboard({ app }) {
     remove,
     update,
     commit,
+    moveTask,
+    nextDayFor,
     batch,
     busy,
     schedule: personal,
@@ -127,7 +128,7 @@ export default function Dashboard({ app }) {
     if (
       name === "Detail" ||
       (!data.can &&
-        ["Stav", "Priorita", "Možnosti", "Upravit úkol"].includes(name))
+        ["Stav", "Priorita", "Možnosti", "Přesunout v Plánu", "Upravit úkol"].includes(name))
     )
       return data.detail(arg);
     if (name === "Poznámka") {
@@ -200,6 +201,7 @@ export default function Dashboard({ app }) {
     late = active.filter((t) => t.overdue),
     { stats, done, week, doneToday } = useCompletions(tasks),
     today = active.filter(scheduled);
+  const carried = active.filter((task) => task.planDay && task.planDay < day());
   const lists = {
     Aktivní: active,
     Dnes: today,
@@ -271,6 +273,21 @@ export default function Dashboard({ app }) {
     apply,
   };
   const current = tasks.find((t) => t.id === arg);
+  const moveActions = [];
+  if (current && current.status !== "done" && data.can) {
+    const blocked = current.locked || !data.planReady || busy;
+    const next = blocked ? null : nextDayFor(current);
+    if (current.locked) {
+      moveActions.push({ label: "Den zamčený v Plánu", icon: CalendarCheck2, disabled: true });
+    } else {
+      moveActions.push(
+        { label: "Přesunout na dnes", icon: CalendarCheck2, disabled: blocked || current.planDay === day(), onClick: () => moveTask(current.id, "today") },
+        { label: next ? `Nejbližší volný den · ${fmt(next)}` : blocked ? "Nejbližší volný den" : "Bez volné kapacity na 4 týdny",
+          icon: CalendarArrowDown, disabled: blocked || !next || current.planDay === next, onClick: () => moveTask(current.id, "next") },
+        { label: "Vrátit do zásobníku", icon: Inbox, disabled: blocked || (!current.planDay && !scheduled(current)), onClick: () => moveTask(current.id, "backlog") },
+      );
+    }
+  }
   const rank = (t) => Object.keys(priorities).indexOf(t.priority);
   const list = lists[view]
     .filter((t) => matches(t))
@@ -419,6 +436,7 @@ export default function Dashboard({ app }) {
                 ) : (
                   <AIDailyPlan />
                 ))}
+              {data.planReady && <Group name="Nedokončené z minula" list={carried} ctx={ctx} carry />}
               <TaskToolbar
                 anchor={anchor}
                 lists={lists}
@@ -499,7 +517,7 @@ export default function Dashboard({ app }) {
           <Dialog
             open={
               !!name &&
-              (!["Stav", "Priorita", "Možnosti", "Upravit úkol"].includes(
+              (!["Stav", "Priorita", "Možnosti", "Přesunout v Plánu", "Upravit úkol"].includes(
                 name,
               ) ||
                 !!current)
@@ -666,31 +684,18 @@ export default function Dashboard({ app }) {
                         }
                       />
                     )}
+                    {name === "Přesunout v Plánu" && (
+                      <>
+                        <p className="contextTitle">{current.title}</p>
+                        {moveActions.length > 0 && <ActionList actions={moveActions} />}
+                      </>
+                    )}
                     {name === "Možnosti" && (
                       <>
                         <p className="contextTitle">{current.title}</p>
                         <ActionList
                           actions={[
-                            current.status !== "done" && {
-                              label: current.locked
-                                ? "Den zamčený v Plánu"
-                                : scheduled(current)
-                                  ? "Odebrat z mého dne"
-                                  : "Přidat do mého dne",
-                              icon: CalendarCheck2,
-                              disabled: current.locked || !data.planReady,
-                              onClick: () =>
-                                commit(
-                                  tasks.map((t) =>
-                                    t.id === current.id
-                                      ? {
-                                          ...t,
-                                          ...schedule(!scheduled(current)),
-                                        }
-                                      : t,
-                                  ),
-                                ),
-                            },
+                            ...moveActions,
                             {
                               label: "Upravit nebo přesunout",
                               icon: Pencil,
