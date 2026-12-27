@@ -3,8 +3,8 @@ import { available, priorityRank, seq } from "../plan/model.js";
 import { bookedMinutes, budgetMinutes } from "./model.js";
 
 // Each suggestion is a separate preview. Recompute the whole week after a move.
-export function overloadedDays(plan, tasks, doneToday, today) {
-  const days = seq(today, 29).map((date, offset) => ({
+export function dayLoads(plan, tasks, doneToday, today, size = 7) {
+  const days = seq(today, size).map((date, offset) => ({
     date, offset, limit: available(date, plan.capacity, plan.exceptions, plan.weekdays),
     used: 0, guessed: 0, open: [],
   }));
@@ -20,6 +20,11 @@ export function overloadedDays(plan, tasks, doneToday, today) {
   }
   // Finished work consumes today's budget, never a future slot.
   days[0].used += bookedMinutes(doneToday);
+  return days;
+}
+
+export function overloadedDays(plan, tasks, doneToday, today) {
+  const days = dayLoads(plan, tasks, doneToday, today, 29);
   return days.slice(0, 7).filter((d) => d.open.length && d.used > d.limit).map((d) => {
     const excess = d.used - d.limit;
     const options = [];

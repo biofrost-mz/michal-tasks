@@ -300,6 +300,10 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 
 ### Verze 3.10 · Rozpracovaný návrh rozvrhu
 
+- Jedna sekce Doporučení v Přehledu. Dnes ukazuje nejvýše tři priority a vysvětlení, Vytížení shrnuje dostupný čas i přetížené dny. Při přetížení dostane přednost návrh přesunu. V pátek se jinak otevře Příští týden s upravitelným návrhem od pondělí do neděle. Do osobního plánu se uloží až potvrzený výběr.
+- K revizi zahrnuje tři přesuny na pozdější den v posledních 50 změnách plánu, rozpracování nejméně sedm dní a čekání od tří dní. Po potvrzeném připomenutí se čeká další tři dny. Pro délku stavu se používá posledních 500 změn stavů v prostoru, případně datum poslední úpravy. Jednotlivé položky lze skrýt do dalšího pražského dne. Příprava zprávy vyžaduje ruční volbu a respektuje nastavení AI. Nic se neodesílá automaticky.
+- Kontroly doporučení v prohlížeči spouští `npm run test:advice` s pevným pátkem a izolovanými daty. Testy Přehledu zahrnují souběžnou změnu kapacity, vrácení přesunu a režim čtenáře.
+
 - Přehled kontroluje dnešek a šest dalších dní. U přetížení ukáže možné přesuny do volné kapacity do čtyř týdnů od dneška včetně dřívějšího dne, pokud odklad není možný. Zohledňuje výjimky, rezervace a dnešní dokončenou práci. Práci bez odhadu počítá orientačně jako 30 minut. Úkol musí být naplánovaný, ve stavu K řešení, s odhadem, bez zámku a bez pevného času. Termín se nemění.
 - Nabídku lze přepnout na jiný den nebo úkol, skrýt v dané kartě prohlížeče do změny vytížení, otevřít Plán a po potvrzení přesun krátce vrátit. Přesun i vrácení používají kontrolu revize z migrace 3.10. Výpočet běží lokálně v Přehledu. Testy pokrývají také přístup pouze pro čtení a souběžnou změnu rozvrhu.
 

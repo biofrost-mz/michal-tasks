@@ -69,6 +69,7 @@ export function taskRows(tasks, tags, dates, skipped, today, space) {
       locked: dates[t.id]?.locked,
       skipDay: skipped[t.id],
       overdue: !!t.dueDate && t.dueDate < today && t.status !== "done",
+      phases: t.phases || [],
       steps: (t.subtasks || []).map((s) => ({ ...s, title: s.text })),
       waitingFor: t.waitingFor,
       recurrence: t.recurrence,

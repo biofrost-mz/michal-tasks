@@ -50,6 +50,7 @@
     "test:review": "node scripts/check-review.mjs",
     "test:visual-24": "node scripts/check-visual-24.mjs",
     "test:visual-5": "node scripts/check-visual-5.mjs",
+    "test:advice": "node scripts/check-advice.mjs",
     "test:dashboard": "node scripts/check-dashboard.mjs",
     "test:databaze": "node scripts/check-databaze.mjs",
     "zaloha": "bash scripts/databaze/zaloha.sh",

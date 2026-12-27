@@ -5,7 +5,7 @@ import { day, duration, fmt, when } from "./model.js";
 import { overloadedDays } from "./overload.js";
 import "./load-advice.css";
 
-export function LoadAdvice({ app, schedule, tasks, doneToday, busy }) {
+export function useLoadAdvice({ app, schedule, tasks, doneToday, busy }) {
   const [picked, pick] = useState(null);
   const key = "zentero:load-advice:" + JSON.stringify([app.userId, app.activeWorkspaceId]);
   const [hidden, hide] = useState(() => {
