@@ -298,6 +298,11 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - Vizuální sjednocení seznamu a modálů s původním náhledem. Rychlé přidání zpřístupňuje všechny podporované vlastnosti položky a náhled chytrého zápisu.
 - Dvoufázový převod na úkol má nově výběr projektu, řešitele, stavu a odhadu. Opakování po částečném selhání nadále dokončí archivaci bez duplicitního úkolu.
 
+### Verze 3.10 · Rozpracovaný návrh rozvrhu
+
+- V Plánu při návrhu rozvrhu počítej i s rezervacemi a již zařazenými úkoly bez odhadu (30 minut). Při shodném termínu a prioritě řaď podle počtu přesunů na pozdější den v posledních 50 soukromých událostech. Při výpadku historie pokračuj bez ní.
+- Náhled po dnech ukazuje volnou kapacitu pro aktuální výběr a důvody vynechání. Při potvrzení ověřuje [nová funkce](supabase/migrations/20261227140000_schedule_proposal.sql) revizi celého osobního Plánu a provede zápis v jedné transakci. Samostatné úpravy používají dál původní RPC. Před nasazením 3.10 vyžaduje vlastní migraci. Návrat na 3.9 funkci nevyužívá.
+
 ### Verze 3.9.0 · Historie a ukládání Plánu
 
 - Osobní historie zobrazuje posledních 50 změn rozvrhu, kapacity a pracovních dnů. U úkolů dohledává aktuální názvy. Historie úkolu v nabídce Možnosti zobrazuje stav, prioritu, termín a odhad podle přístupu ke sdílenému úkolu. Staré změny se zpětně nedopočítávají.

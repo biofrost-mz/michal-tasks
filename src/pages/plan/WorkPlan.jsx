@@ -53,7 +53,6 @@ import {
   time,
   available,
   load,
-  suggest,
   balance,
   assign,
   carried,
@@ -66,6 +65,7 @@ import {
   tasksCount,
 } from "./model.js";
 import { Day, Balance } from "./Capacity.jsx";
+import { ScheduleProposal } from "./ScheduleProposal.jsx";
 import { PlanHistory } from "./PlanHistory.jsx";
 import { Hero } from "./Hero.jsx";
 import { DayFlow } from "./DayFlow.jsx";
@@ -236,7 +236,6 @@ function Calendar({ app }) {
   const [fitOnly, setFitOnly] = useState(true);
   const [estimateValue, setEstimateValue] = useState(30);
   const [settingsDraft, setSettingsDraft] = useState(null);
-  const [proposalOff, setProposalOff] = useState([]);
   const board = useRef(),
     inbox = useRef(),
     cleanup = useRef();
@@ -395,7 +394,6 @@ function Calendar({ app }) {
     show("filter");
   };
   const openProposal = (kind) => {
-    setProposalOff([]);
     show(kind);
   };
   const focusBacklog = (mode = "all") => {
@@ -1074,18 +1072,6 @@ function Calendar({ app }) {
       </section>
     );
   }
-  const plans =
-    modal === "plan"
-      ? suggest(
-          tasks.filter((t) => t.date || pending.includes(t)),
-          days,
-          capacity,
-          exceptions,
-          today,
-          weekdays,
-        )
-      : [];
-  const proposals = plans.filter((t) => !proposalOff.includes(t.id));
   const moves =
     modal === "balance"
       ? balance(tasks, days, capacity, exceptions, pid, today, weekdays)
@@ -1928,68 +1914,9 @@ function Calendar({ app }) {
               </>
             )}
             {modal === "plan" && (
-              <>
-                <div className="pv-two">
-                  <div>
-                    <small>K naplánování</small>
-                    <strong>{tasksCount(proposals.length)}</strong>
-                  </div>
-                  <div>
-                    <small>Čas celkem</small>
-                    <strong>
-                      {time(proposals.reduce((sum, t) => sum + t.min, 0))}
-                    </strong>
-                  </div>
-                </div>
-                <p>
-                  Návrh využívá volnou kapacitu, termíny a prioritu. Zamčené
-                  úkoly nepřesouvá.
-                </p>
-                {plans.map((t) => (
-                  <button
-                    key={t.id}
-                    className="proposal"
-                    aria-pressed={!proposalOff.includes(t.id)}
-                    onClick={() =>
-                      setProposalOff((ids) =>
-                        ids.includes(t.id)
-                          ? ids.filter((x) => x !== t.id)
-                          : [...ids, t.id],
-                      )
-                    }
-                  >
-                    <span className="tick">
-                      {!proposalOff.includes(t.id) && <Check />}
-                    </span>
-                    <span>
-                      {t.title}
-                      <small>
-                        {projects[t.p]} · {time(t.min)}
-                      </small>
-                    </span>
-                    <span>{fmt(t.date)}</span>
-                  </button>
-                ))}
-                {!plans.length && (
-                  <p className="pv-empty">Žádný vhodný úkol pro toto období.</p>
-                )}
-                <div className="pv-context">
-                  <strong>Ještě vyžaduje pozornost</strong>
-                  <small>
-                    {missing} bez odhadu · {overdue} po termínu
-                  </small>
-                </div>
-                <div className="pv-footer">
-                  <button onClick={close}>Zrušit</button>
-                  <button
-                    className="primary"
-                    disabled={!can || !proposals.length}
-                    onClick={() => commit(proposals)}
-                  >
-                    Použít návrh · {proposals.length}
-                  </button>
-                </div>
-              </>
+              <ScheduleProposal key={key} userId={app.userId} activeWorkspaceId={app.activeWorkspaceId}
+                tasks={tasks} pending={pending} plan={plan} days={days} today={today} projects={projects}
+                close={close} can={can} save={(chosen) => apply(assign(plan, chosen), close, null, false, true)} />
             )}
             {modal === "estimate" && (
               <>

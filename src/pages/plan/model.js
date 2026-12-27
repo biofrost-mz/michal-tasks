@@ -42,6 +42,7 @@ export function suggest(
   exceptions,
   today,
   weekdays = defaultWeekdays,
+  postponed = new Map(),
 ) {
   const result = [],
     remaining = new Map(
@@ -56,6 +57,7 @@ export function suggest(
       (a, b) =>
         (a.due || "z").localeCompare(b.due || "z") ||
         priorityRank(a) - priorityRank(b) ||
+        (postponed.get(b.id) || 0) - (postponed.get(a.id) || 0) ||
         a.id.localeCompare(b.id),
     )) {
     const date = days.find(
@@ -145,7 +147,7 @@ export function balance(
 
 /* ---------- Časová osa dne ---------- */
 // Úkol bez odhadu zabere na ose půl hodiny, do kapacity se dál nepočítá.
-const GUESS = 30;
+export const GUESS = 30;
 export const clock = (m) =>
   Math.floor((m % 1440) / 60) + ":" + String(m % 60).padStart(2, "0");
 // Pořadí určené ručně má přednost, potom rozdělané, vysoká priorita a nejbližší termín.

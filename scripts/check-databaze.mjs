@@ -104,6 +104,20 @@ await as(db,U.member,"update personal_work_plans set plan=plan || '{\"start\":51
 assert.equal(await count("member",journal+" where field='start'"),1);
 ok("Plán slučuje změny, odmítá konflikty celé dávky a chrání soukromou historii i při zápisu ze starší aplikace");
 
+// Rozvrh rezervuje kapacitu jako celek, proto nestačí kontrola jednotlivých přesunů.
+const accept = (revision, who="owner", workspace=A) =>
+  as(db,U[who],`select public.accept_schedule_proposal('${workspace}','${U[who]}',${revision ? "'"+revision+"'" : "null"},'${JSON.stringify([move])}') result`);
+const firstProposal = (await accept(null)).rows[0].result;
+assert.deepEqual(firstProposal.plan.dates[T],move.after);
+await assert.rejects(accept(null), { code:"PT409" });
+await patchPlan([reserve],"owner");
+await assert.rejects(accept(firstProposal.revision), { code:"PT409" });
+await assert.rejects(accept(null,"viewer"), { code:"42501" });
+await assert.rejects(accept(null,"member",B), { code:"42501" });
+const currentRevision=(await as(db,U.member,"select revision from personal_work_plans")).rows[0].revision;
+assert.deepEqual((await accept(currentRevision,"member")).rows[0].result.plan.dates[T],move.after);
+ok("návrh vyžaduje platnou revizi celého plánu i při souběžném prvním uložení");
+
 const shared = "select * from task_field_events";
 await as(db,U.member,`update tasks set status='waiting',priority='high',due_date='2027-01-02',estimate_minutes=30 where id='${T}'`);
 await as(db,U.member,`update tasks set title='Jiný název',status='waiting' where id='${T}'`);
