@@ -1,9 +1,9 @@
+import { ChangeHistory } from "../../components/ChangeHistory.jsx";
 import { useEffect, useState } from "react";
 import { CalendarClock, CalendarPlus, Inbox, SlidersHorizontal } from "lucide-react";
 import { fetchPlanHistory } from "../../services/workPlanService.js";
 import { clock, fmt, time } from "./model.js";
 
-const stamp = new Intl.DateTimeFormat("cs-CZ", { dateStyle: "medium", timeStyle: "short" });
 const weekday = ["Ne", "Po", "Út", "St", "Čt", "Pá", "So"];
 const day = (value) => fmt(value, { day: "numeric", month: "numeric", year: "numeric" });
 
@@ -35,22 +35,14 @@ export function PlanHistory({ userId, activeWorkspaceId, tasks }) {
     <button onClick={() => { setRows(null); retry(attempt + 1); }}>Zkusit znovu</button></div>;
   if (!rows.length) return <p>Zatím tu nejsou žádné změny. Až upravíš plán, uvidíš je tady.</p>;
   const names = new Map(tasks.map((t) => [t.id, t.title]));
-  return <section className="pv-history">
-    <p>Posledních 50 změn osobního plánu. Vidíš je jen ty.</p>
-    {rows.map(({ id, field, item, old_value: old, new_value: next, occurred_at: date }) => {
+  return <ChangeHistory personal events={rows} renderEvent={({ field, item, old_value: old, new_value: next }) => {
       const Icon = field !== "dates" ? SlidersHorizontal : !next ? Inbox : !old ? CalendarPlus : CalendarClock;
       const title = field === "dates" ? names.get(item) || "Nedostupný úkol"
         : field === "exceptions" ? `Kapacita dne · ${day(item)}`
         : { capacity: "Denní kapacita", start: "Začátek dne", weekdays: "Pracovní dny" }[field];
-      return <article key={id}>
-        <Icon size={18} aria-hidden="true" />
-        <div><strong>{title}</strong>
-          <div>{field === "exceptions" && describe(field, old) === describe(field, next)
-            ? "Upravená poznámka k rezervaci"
-            : <>{describe(field, old)} → {describe(field, next)}</>}</div>
-          <time dateTime={date}>{stamp.format(new Date(date))}</time>
-        </div>
-      </article>;
-    })}
-  </section>;
+      const before = describe(field, old), after = describe(field, next);
+      const tone = field !== "dates" ? "violet" : !next ? "amber" : !old ? "green" : "blue";
+      return { title, icon: Icon, tone, before, after,
+        note: field === "exceptions" && before === after && "Upravená poznámka k rezervaci" };
+  }} />;
 }

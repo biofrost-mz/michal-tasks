@@ -22,7 +22,7 @@ supabase db dump --linked --dry-run --workdir "$PRAC" </dev/null 2>/dev/null | g
 . "$PRAC/pg"; rm -f "$PRAC/pg"
 export PGSSLMODE=require PGCONNECT_TIMEOUT=15 PGOPTIONS='-c role=postgres'
 
-pg_dump --role postgres -Fc -n public -n auth -n storage -n supabase_migrations -f "$CIL/databaze.dump"
+pg_dump --role postgres -Fc -n public -n plan_internal -n auth -n storage -n supabase_migrations -f "$CIL/databaze.dump"
 psql -X -Atc "select coalesce(json_agg(j), '[]') from cron.job j" > "$CIL/planovac.json"
 echo "Uloženo: $CIL"
 node "$REPO/scripts/databaze/obnova-zkouska.mjs" "$CIL"
