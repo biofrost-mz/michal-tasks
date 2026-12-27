@@ -19,13 +19,14 @@ function recipientUserId(t: Record<string, string>): string | null {
 async function sendDailyEmail(
   to: string,
   tasks: Record<string, string>[],
+  projectIcons: Record<string, string>,
   projectMap: Record<string, string>,
   workspaceMap: Record<string, string>,
   todayStr: string,
   tomorrowStr: string,
 ) {
   const message = renderDailyDigest({
-    tasks, projectMap, workspaceMap, todayStr, tomorrowStr,
+    tasks, projectIcons, projectMap, workspaceMap, todayStr, tomorrowStr,
     appUrl: APP_URL, logoUrl: EMAIL_LOGO_URL,
   });
   if (!message) return false;
@@ -100,10 +101,11 @@ Deno.serve(async (req) => {
 
   // Fetch project names
   const projectIds = [...new Set(tasks.map((t) => t.project_id).filter(Boolean))];
+  const projectIcons: Record<string, string> = {};
   const projectMap: Record<string, string> = {};
   if (projectIds.length) {
-    const { data: projects } = await supabase.from("projects").select("id, name").in("id", projectIds);
-    (projects ?? []).forEach((p) => { projectMap[p.id] = p.name; });
+    const { data: projects } = await supabase.from("projects").select("id, name, icon").in("id", projectIds);
+    (projects ?? []).forEach((p) => { projectMap[p.id] = p.name; projectIcons[p.id] = p.icon ?? ""; });
   }
 
   // Fetch workspace names for cross-workspace digests
@@ -151,7 +153,7 @@ Deno.serve(async (req) => {
 
   let sent = 0;
   for (const [userId, userTasks] of Object.entries(byUser)) {
-    const ok = await sendDailyEmail(emailMap[userId], userTasks, projectMap, workspaceMap, todayStr, tomorrowStr);
+    const ok = await sendDailyEmail(emailMap[userId], userTasks, projectIcons, projectMap, workspaceMap, todayStr, tomorrowStr);
     if (!ok) continue;
     sent++;
     if (hourly) {

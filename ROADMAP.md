@@ -300,6 +300,10 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 
 ### Verze 3.6.0 · E-maily Zentero
 
+- Denní přehled ve variantě A má stav vlevo, termín vpravo, ikonu projektu, popis a legendu. Před aktualizací daily-reminders ověřit dostupnost mail-dg-*.png. Návrat přes zálohu verze 33.
+
+- Pro tmavý režim Gmailu na iOS chráníme bílý text v záhlaví všech pěti šablon před převrácením barev. Ověřit přímo na telefonu s načtenými obrázky.
+
 - Patička A pro denní přehled a připomínky má vlevo logo a vpravo nastavení. Přehled odkazuje přímo na úkoly, připomínky zachovávají tlačítka jednotlivých úkolů. Patičky Auth mají jen bezpečnostní informace a logo.
 
 - Sdílené záhlaví a patička pro oba druhy připomínek, registraci, přihlášení a obnovu hesla. Před nasazením zálohovat šablony Auth a obě verze Edge funkcí pro případ návratu.

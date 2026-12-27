@@ -24,6 +24,8 @@ describe("Denní přehled", () => {
       { ...task, id: "3", due_date: digest.tomorrowStr },
     ];
     const email = renderDailyDigest({ ...digest, tasks })!;
+    expect(email.html).toContain('class="gmail-difference">Denní přehled');
+    expect(email.html.match(/class="gmail-difference">1<\/span>/g)).toHaveLength(3);
     expect(email.html).not.toContain("Otevřít Zentero");
     expect(email.html).toContain("Nastavení přehledu");
     expect(email.html).toContain('href="https://example.invalid/#user-profile"');
@@ -35,6 +37,16 @@ describe("Denní přehled", () => {
     expect(email.html).toContain("Web &amp; design");
     expect(email.text).toContain("Web & design");
     expect(email.html.indexOf("?task=2")).toBeLessThan(email.html.indexOf("?task=1"));
+  });
+
+  it("řadí stav, název s prioritou, projekt, popis a termín podle varianty A", () => {
+    const tasks = [{ ...task, status: "doing", description: "Poznámka", priority: "high" }];
+    const { html } = renderDailyDigest({ ...digest, tasks, projectIcons: { p: "globe" } })!;
+    const parts = ["dg-doing.png", "?task=1", "dg-priority.png", "dg-globe.png", "dg-desc.png", "29.&nbsp;3."];
+    const positions = parts.map(part => html.indexOf(part));
+    expect(positions.every((pos,i) => pos > (positions[i-1] ?? -1))).toBe(true);
+    expect(html).not.toContain("digest-meta");
+    expect(html).toContain("dg-waiting.png");
   });
 
   it("omezí HTML na pět úkolů v každé sekci a v textu zachová všechny", () => {
