@@ -3,6 +3,11 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "3.14.0",
+    title: "Piktogramy a propojení",
+    items: ["Vlastní piktogramy a obrázky projektů, kontaktů, štítků, poznámek a prostorů.", "Přehlednější adresář a propojení lidí a firem s projekty a úkoly.", "Přehledně oddělené kategorie doporučení."],
+  },
+  {
     version: "3.13.0",
     date: "2026-12-27",
     title: "Lidé a firmy napříč projekty",
