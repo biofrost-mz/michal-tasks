@@ -58,11 +58,12 @@ jobs:
         with:
           deno-version: v2.x
 
+      # Edge functions resolve their own dependencies independently of the frontend.
       - name: Cache Deno dependencies
         run: |
           for dir in supabase/functions/*/; do
             if [ -f "${dir}index.ts" ]; then
-              deno cache "${dir}index.ts"
+              deno cache --node-modules-dir=none "${dir}index.ts"
             fi
           done
 
@@ -72,7 +73,7 @@ jobs:
           for dir in supabase/functions/*/; do
             if [ -f "${dir}index.ts" ]; then
               echo "Checking ${dir}index.ts..."
-              deno check "${dir}index.ts" || FAILED=1
+              deno check --node-modules-dir=none "${dir}index.ts" || FAILED=1
             fi
           done
           exit $FAILED
