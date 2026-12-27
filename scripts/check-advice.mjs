@@ -56,6 +56,10 @@ try {
     if (width!==320) {
       await hub.locator(".ah-week label").first().waitFor();
       await shot("friday");
+      assert.equal(await hub.locator(".ah-due").count(),2);
+      assert.match(await hub.locator(".ah-due").first().innerText(),/Termín/);
+      assert.equal(await hub.locator(".ah-nav button").nth(1).evaluate(el=>getComputedStyle(el,"::before").width),"1px");
+      if(width===390) assert.equal(await hub.locator(".ah-nav button").nth(2).evaluate(el=>getComputedStyle(el,"::after").height),"1px");
       const labels=hub.locator(".ah-week label");
       assert.equal(await labels.count(),2);
       await labels.filter({hasText:"Podklady k tisku"}).click();

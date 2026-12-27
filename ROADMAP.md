@@ -298,8 +298,9 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - Vizuální sjednocení seznamu a modálů s původním náhledem. Rychlé přidání zpřístupňuje všechny podporované vlastnosti položky a náhled chytrého zápisu.
 - Dvoufázový převod na úkol má nově výběr projektu, řešitele, stavu a odhadu. Opakování po částečném selhání nadále dokončí archivaci bez duplicitního úkolu.
 
-### Verze 3.10 · Rozpracovaný návrh rozvrhu
+### Verze 3.10.0 · Doporučení v Přehledu a návrh rozvrhu
 
+- Čtyři záložky oddělují linky. V návrhu týdne odlišuje vlajka termín odevzdání a hodiny odhad práce.
 - Jedna sekce Doporučení v Přehledu. Dnes ukazuje nejvýše tři priority a vysvětlení, Vytížení shrnuje dostupný čas i přetížené dny. Při přetížení dostane přednost návrh přesunu. V pátek se jinak otevře Příští týden s upravitelným návrhem od pondělí do neděle. Do osobního plánu se uloží až potvrzený výběr.
 - K revizi zahrnuje tři přesuny na pozdější den v posledních 50 změnách plánu, rozpracování nejméně sedm dní a čekání od tří dní. Po potvrzeném připomenutí se čeká další tři dny. Pro délku stavu se používá posledních 500 změn stavů v prostoru, případně datum poslední úpravy. Jednotlivé položky lze skrýt do dalšího pražského dne. Příprava zprávy vyžaduje ruční volbu a respektuje nastavení AI. Nic se neodesílá automaticky.
 - Kontroly doporučení v prohlížeči spouští `npm run test:advice` s pevným pátkem a izolovanými daty. Testy Přehledu zahrnují souběžnou změnu kapacity, vrácení přesunu a režim čtenáře.
@@ -308,7 +309,7 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - Nabídku lze přepnout na jiný den nebo úkol, skrýt v dané kartě prohlížeče do změny vytížení, otevřít Plán a po potvrzení přesun krátce vrátit. Přesun i vrácení používají kontrolu revize z migrace 3.10. Výpočet běží lokálně v Přehledu. Testy pokrývají také přístup pouze pro čtení a souběžnou změnu rozvrhu.
 
 - V Plánu při návrhu rozvrhu počítej i s rezervacemi a již zařazenými úkoly bez odhadu (30 minut). Při shodném termínu a prioritě řaď podle počtu přesunů na pozdější den v posledních 50 soukromých událostech. Při výpadku historie pokračuj bez ní.
-- Náhled po dnech ukazuje volnou kapacitu pro aktuální výběr a důvody vynechání. Při potvrzení ověřuje [nová funkce](supabase/migrations/20261227140000_schedule_proposal.sql) revizi celého osobního Plánu a provede zápis v jedné transakci. Samostatné úpravy používají dál původní RPC. Před nasazením 3.10 vyžaduje vlastní migraci. Návrat na 3.9 funkci nevyužívá.
+- Náhled po dnech ukazuje volnou kapacitu pro aktuální výběr a důvody vynechání. Při potvrzení ověřuje [nová funkce](supabase/migrations/20261227140911_schedule_proposal.sql) revizi celého osobního Plánu a provede zápis v jedné transakci. Samostatné úpravy používají dál původní RPC. Migrace ověřena na produkci 27. 12. 2026. Návrat na 3.9 funkci nevyužívá.
 
 ### Verze 3.9.0 · Historie a ukládání Plánu
 

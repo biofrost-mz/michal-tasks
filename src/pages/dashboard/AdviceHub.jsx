@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, CalendarClock, CalendarDays, ChevronDown, ChevronRight, Clock3, History, ListTree, Mail, Sparkles, Sun, X } from "lucide-react";
+import { ArrowRight, CalendarClock, CalendarDays, ChevronDown, ChevronRight, Clock3, Flag, History, ListTree, Mail, Sparkles, Sun, X } from "lucide-react";
 import { allowed } from "../../context/workspacePreferences.js";
 import { fetchPlanHistory } from "../../services/workPlanService.js";
 import { fetchStatusHistory } from "../../services/taskHistoryService.js";
@@ -98,7 +98,9 @@ function WeekPreview({ tasks, schedule, today, history, busy, app }) {
         {items.map((t) => <label key={t.id}>
           <input type="checkbox" checked={!off.includes(t.id)} disabled={busy}
             onChange={() => setOff((old) => old.includes(t.id) ? old.filter((x) => x !== t.id) : [...old,t.id])} />
-          <span>{t.title}{t.due && <small>Do {fmt(t.due)}</small>}</span><small>{duration(t.min)}</small>
+          <span className="ah-name">{t.title}</span>
+          {t.due && <small className="ah-due"><Flag aria-hidden="true" />Termín {fmt(t.due)}</small>}
+          <small className="ah-duration"><Clock3 aria-hidden="true" />{duration(t.min)}</small>
         </label>)}
       </div>;
     })}

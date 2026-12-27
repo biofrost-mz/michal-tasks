@@ -3,6 +3,16 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "3.10.0",
+    date: "2026-12-27",
+    title: "Doporučení přímo na Přehledu",
+    items: [
+      "Začni den třemi prioritami. Vytížení ukáže volný čas a nabídne přesun, když se práce do dne nevejde.",
+      "V části K revizi najdeš odkládané úkoly, rozpracovanou práci i čekání na odpověď.",
+      "V pátek si připrav příští týden. Zkontroluj termíny a ulož jen vybrané úkoly.",
+    ],
+  },
+  {
     version: "3.9.0",
     date: "2026-12-27",
     title: "Historie osobního plánu",
