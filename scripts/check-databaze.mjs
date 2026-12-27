@@ -42,6 +42,24 @@ const loose = await db.query("select proname from pg_proc where pronamespace='pu
 assert.deepEqual(loose.rows, []);
 ok("funkce s vyššími právy mají pevné search_path");
 
+{
+  const entry = id(200);
+  const save = (revision, task = T) => `select public.save_directory_entry('${A}','${entry}',${revision ? "'"+revision+"'" : "null"},
+    '{"kind":"company","name":"Studio","aliases":[],"email":"","role_label":"","tasks":["${task}"],"notes":["${N}"]}') as rev`;
+  for (const user of [U.viewer,U.other]) await assert.rejects(as(db,user,save()), /row-level security/);
+  const rev = (await as(db,U.member,save())).rows[0].rev;
+  assert.equal((await as(db,U.viewer,"select * from public.directory_links")).rows.length,2);
+  assert.equal((await as(db,U.other,"select * from public.directory_entries")).rows.length,0);
+  await db.exec(`insert into public.tasks(id, title, owner, workspace_id) values ('${id(201)}','Jiný','${U.other}','${B}')`);
+  await assert.rejects(as(db,U.owner,save(rev,id(201))),/foreign key/);
+  assert.equal((await as(db,U.member,"select * from public.directory_links")).rows.length,2);
+  const next = (await as(db,U.owner,save(rev))).rows[0].rev;
+  await assert.rejects(as(db,U.member,save(rev)),/directory_conflict/);
+  await as(db,U.member,`select public.save_directory_entry('${A}','${entry}','${next}',null)`);
+  assert.equal((await as(db,U.member,"select * from public.directory_links")).rows.length,0);
+  await db.exec(`delete from public.tasks where id='${id(201)}'`);
+  ok("adresář · role, izolace vazeb, souběh a vrácení");
+}
 const content = { projects: ["name", P], tasks: ["title", T], notes: ["title", N], tags: ["name", G], quick_todos: ["text", Q] };
 const count = async (who, sql, role) => { const r = await as(db, U[who], sql, role); return r.affectedRows || r.rows.length; };
 for (const [t, [col, row]] of Object.entries(content)) {
