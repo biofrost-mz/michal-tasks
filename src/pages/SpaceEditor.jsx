@@ -1,3 +1,4 @@
+import { IconUpload } from "../design/IconImage.jsx";
 import { EntryTags } from "../components/quickadd/EntrySettings.jsx";
 import { activeTags } from "../components/quickadd/suggestions.js";
 import { useTagAssignment } from "../hooks/useTagAssignment.js";
@@ -404,7 +405,7 @@ function Identity({ name, setName, p, patch, owner }) {
           color={/^#[0-9a-f]{6}$/i.test(p.hex) ? p.hex : ""}
         />
         <span>
-          <Mark id={p.mark} />
+          <Mark image={p.image} id={p.mark} />
         </span>
       </div>
       <Field label="Název prostoru">
@@ -429,13 +430,14 @@ function Identity({ name, setName, p, patch, owner }) {
             type="button"
             key={m}
             aria-label={m}
-            aria-pressed={p.mark === i}
-            onClick={() => patch({ mark: i })}
+            aria-pressed={!p.image && p.mark === i}
+            onClick={() => patch({ mark: i, image: "" })}
           >
             <Mark id={i} />
           </button>
         ))}
       </div>
+      <IconUpload value={p.image} onChange={(image) => patch({ image })} />
       <div className="sp-symbols">
         {variants.map(([label, , , color], i) => (
           <button

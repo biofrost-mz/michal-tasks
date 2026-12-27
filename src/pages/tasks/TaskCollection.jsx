@@ -1,3 +1,4 @@
+import { useTagMarks } from "../tags/useTagMarks.js";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, Columns3, Layers, LayoutGrid, List, ListFilter, Rows3, Search, SquareCheck, Table2, Trash2, X } from "lucide-react";
 import { tasksKey } from "../../sync/keys.js";
@@ -96,6 +97,7 @@ export default function TaskCollection() {
   const by = prefs.by?.[view] || natural[view];
   const order = columnOrder(prefs.order);
   const sort = view === "table" ? tableSort : filter.sort;
+  const tagMarks = useTagMarks();
   const lookup = useMemo(() => ({
     project: Object.fromEntries(projects.map((p) => [p.id, p.name])),
     tag: Object.fromEntries(tags.map((t) => [t.id, t.name])),
@@ -241,7 +243,7 @@ export default function TaskCollection() {
   });
 
   const ctx = {
-    app, can, phone, planner, today, by, at, lookup, projects: projectMap, team: workspaceMembers.length > 1, starts: day.starts,
+    app, tagMarks, can, phone, planner, today, by, at, lookup, projects: projectMap, team: workspaceMembers.length > 1, starts: day.starts,
     selection, focused: focusId, selected: panel ? shownTask?.id : null, open, toggle, ask, finish, setStatus, apply,
   };
   const dialogTask = tasks.find((t) => t.id === dialog?.id);

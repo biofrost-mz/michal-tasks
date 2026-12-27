@@ -1,3 +1,5 @@
+import { useTagMarks } from "../pages/tags/useTagMarks.js";
+import { Glyph } from "../pages/tags/Elements.jsx";
 import { useTagAssignment } from "../hooks/useTagAssignment.js";
 import React, { useState, useEffect, useRef } from 'react';
 import {
@@ -67,7 +69,7 @@ import TagsPickerSheet from './task-drawer/TagsPickerSheet.jsx'
 import WaitingSheetBody from './task-drawer/WaitingSheetBody.jsx'
 import SubtasksSection from './task-drawer/SubtasksSection.jsx'
 import TaskPeopleFollowupSection from './task-drawer/TaskPeopleFollowupSection.jsx'
-import { DirectoryBrowser } from "../pages/tags/Directory.jsx";
+import { DirectoryBrowser, LinkedContacts } from "../pages/tags/Directory.jsx";
 import TaskEmailSection from './task-drawer/TaskEmailSection.jsx'
 import TaskPhasesSection from './task-drawer/TaskPhasesSection.jsx'
 import { formatDate, formatDateTime, formatDateKey } from '../locale.js'
@@ -93,6 +95,7 @@ export default function TaskDrawer() {
 
 function TaskDrawerContent() {
   const app = useApp();
+  const tagMarks = useTagMarks();
   const { tasks, projects, tags, addTag, updateTask, deleteTask, addTask, addProject, taskDetail, taskDetailSection, setTaskDetail, isMobile, canEditContent, userId, activeWorkspaceId, workspaceMembers } = app;
   const {value:space} = useSpaceSettings(userId,activeWorkspaceId);
   const toast = useToast();
@@ -461,7 +464,7 @@ function TaskDrawerContent() {
     const idx = projectTheme(proj);
     return <ProjectIcon project={proj} fallbackIndex={idx} size={size} strokeWidth={1.85} style={{ color: projectColors[idx] || "var(--zt-action)", flexShrink: 0 }} />;
   };
-  const selectedTags = tags.filter((tg) => (task.tagIds || []).includes(tg.id));
+  const selectedTags = (task.tagIds || []).map(id => tagMarks[id] || tags.find(tag => tag.id === id)).filter(Boolean);
   const toggleTagInSheet = async (id) => {
     if (!canEditContent) return;
     const currentIds = task.tagIds || [];
@@ -803,6 +806,8 @@ function TaskDrawerContent() {
               <TaskTiles task={task} entry={planner.plan.dates[task.id]} today={formatDateKey(new Date())} disabled={!canEditContent}
                 onPick={(key) => setDetailModal(key === "date" ? "due" : key)} />
 
+              <LinkedContacts key={task.id} app={app} task={task} />
+
               <WaitingBox
                 task={task}
                 onEdit={() => setDetailModal("waiting")}
@@ -847,6 +852,7 @@ function TaskDrawerContent() {
                         ? <ChevronDown size={16} className="td-chev" aria-hidden="true" />
                         : <ChevronRight size={16} className="td-chev" aria-hidden="true" />}
                     </button>
+                    <LinkedContacts key={task.id} app={app} task={task} />
                     {peopleExpanded && (
                       <div className="td-inline-panel">
                         <button type="button" className="td-inline-edit-link" onClick={()=>setDetailModal("directory")}>Lidé a firmy · adresář</button>
@@ -1000,11 +1006,9 @@ function TaskDrawerContent() {
                         "Žádné"
                       ) : (
                         <>
-                          <span
-                            className="td-tag-dot"
-                            style={{ background: selectedTags[0].color || "var(--zt-action)" }}
-                            aria-hidden="true"
-                          />
+                          <span style={{ color: selectedTags[0].color || "var(--zt-action)" }}>
+                            {selectedTags[0].icon ? <Glyph name={selectedTags[0].icon} size={16} /> : <i className="td-tag-dot" style={{ background:"currentColor" }}/> }
+                          </span>
                           <span>
                             {selectedTags[0].name}
                             {selectedTags.length > 1 ? ` +${selectedTags.length - 1}` : ""}

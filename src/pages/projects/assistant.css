@@ -403,7 +403,7 @@
     display: none;
   }
   .pj-page:has([data-section="chat"]) .pj-hero .pj-emblem {
-    display: none;
+    width: 32px; height: 32px; margin: 0;
   }
   .pc-top {
     padding: 10px;

@@ -1,3 +1,5 @@
+import { useTagMarks } from "../../pages/tags/useTagMarks.js";
+import { Glyph } from "../../pages/tags/Elements.jsx";
 // Pole úkolu v okně. Nový úkol, Upravit úkol i Převést na úkol je mají stejná a na stejném místě.
 import { useRef, useState } from "react";
 import { Bell, CalendarDays, ChevronDown, Flag, FolderPlus, Hourglass, Plus, Repeat, SlidersHorizontal, Tag, Timer, UserRound, X } from "lucide-react";
@@ -95,6 +97,7 @@ export function TaskFields({ value: v, onChange, projects, tags, members = [], u
   // Výběr jedné hodnoty zavře stránku a vrátí se do formuláře.
   const pick = (key, empty = null) => (value) => { onChange(key, value || empty); back(); };
   const project = projects.find((p) => p.id === v.projectId);
+  const marks = useTagMarks();
   const chosenTags = tags.filter((t) => v.tagIds.includes(t.id));
   const priority = v.priority && option(priorityOptions, v.priority);
   const status = option(statusOptions, v.status) || statusOptions[0];
@@ -124,7 +127,7 @@ export function TaskFields({ value: v, onChange, projects, tags, members = [], u
         {main("projectId", { icon: <ProjectGlyph project={project} />, name: "Projekt", value: project?.name })}
         {main("dueDate", { icon: <CalendarDays />, name: "Termín", value: dueText(v.dueDate) })}
         {main("priority", { icon: priority ? priority.icon : <Flag />, name: "Priorita", value: priority?.label, color: priority?.color })}
-        {main("tagIds", { icon: <Tag />, name: "Štítky", color: chosenTags[0]?.color, value: chosenTags.length > 2 ? `${chosenTags[0].name} +${chosenTags.length - 1}` : chosenTags.map((t) => t.name).join(", ") })}
+        {main("tagIds", { icon: marks[chosenTags[0]?.id]?.icon ? <Glyph name={marks[chosenTags[0].id].icon} /> : <Tag />, name: "Štítky", color: chosenTags[0]?.color, value: chosenTags.length > 2 ? `${chosenTags[0].name} +${chosenTags.length - 1}` : chosenTags.map((t) => t.name).join(", ") })}
       </div>
       <button type="button" className="nt-more" aria-expanded={expanded} aria-label={!expanded && extrasText ? `Další možnosti: ${extrasText}` : undefined}
         data-ai={(!expanded && "status" in aiFilled) || undefined} onClick={() => setExpanded(!expanded)}>

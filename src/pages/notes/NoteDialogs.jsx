@@ -1,3 +1,4 @@
+import { IconUpload } from "../../design/IconImage.jsx";
 import { Calendar } from "../../design/Calendar.jsx";
 import { useState } from "react";
 import { Archive, ChevronRight, Copy, Download, CodeXml, LayoutTemplate, Link2, Pin, Search, Trash2 } from "lucide-react";
@@ -200,6 +201,9 @@ export default function NoteDialogs({
                 ))}
               </div>
             </Field>
+            <IconUpload value={cover.icon} onChange={(icon) => savePrefs({
+              ...prefs, covers: { ...prefs.covers, [selId]: { ...cover, icon } },
+            })} />
           </>
         )}
 

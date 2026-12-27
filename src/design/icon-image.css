@@ -1,0 +1,11 @@
+img.zt-thumbnail { flex: none; object-fit: contain; border-radius: 20%; vertical-align: middle; }
+.zt-icon-upload { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.zt-icon-upload input[hidden] { display: none; }
+[data-zt] .zt-icon-upload button[type=button], .zd .zt-icon-upload button[type=button] {
+  display: inline-flex; gap: 8px; align-items: center; justify-content: center;
+  background: transparent; border: 1px dashed var(--zt-line, var(--line));
+  color: inherit; border-radius: 12px; min-height: 44px; padding: 6px 12px;
+  cursor: pointer; font-size: var(--zf-2);
+}
+.zt-icon-upload button:first-of-type { flex: 1; }
+.zt-icon-upload [role=alert] { width: 100%; color: var(--zt-danger); }

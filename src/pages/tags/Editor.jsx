@@ -1,3 +1,4 @@
+import { IconUpload } from "../../design/IconImage.jsx";
 import { DateField } from "../../design/Calendar.jsx";
 import { useState, useRef } from "react";
 import { Check, Trash2, Pencil, Plus } from "lucide-react";
@@ -148,6 +149,7 @@ export function Editor({ row, initialTab }) {
                 </button>
               ))}
             </div>
+            <IconUpload value={meta.icon} reset="tag" onChange={(icon) => update({ icon })} />
             <SegmentedControl
               label="Styl"
               value={meta.style}

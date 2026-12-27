@@ -1,3 +1,5 @@
+import { useTagMarks } from "../../pages/tags/useTagMarks.js";
+import { Glyph } from "../../pages/tags/Elements.jsx";
 import React, { useMemo, useRef, useState } from "react";
 import { Pipette, Plus, Search } from "lucide-react";
 import { ChoiceList } from "../../design/Choices.jsx";
@@ -36,6 +38,7 @@ export default function TagsPickerSheet({
   doneLabel = "Hotovo",
   single = false,
 }) {
+  const marks = useTagMarks();
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState("all");
   const [createOpen, setCreateOpen] = useState(false);
@@ -266,7 +269,7 @@ export default function TagsPickerSheet({
           value={single ? selectedIds[0] : selectedIds}
           disabled={!canEditContent}
           onChange={(id) => onToggleTag?.(id)}
-          options={visibleTags.map((tg) => ({ value: tg.id, label: tg.name, dot: tg.color || "var(--zt-action)" }))}
+          options={visibleTags.map((tg) => ({ value: tg.id, label: tg.name, icon: marks[tg.id]?.icon && <Glyph name={marks[tg.id].icon} />, color: tg.color, dot: tg.color || "var(--zt-action)" }))}
           empty={tab === "selected" ? "Zatím nejsou vybrané žádné štítky." : "Žádné odpovídající štítky."}
         />
       </div>

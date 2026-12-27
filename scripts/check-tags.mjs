@@ -143,9 +143,25 @@ try {
         await dialog.getByPlaceholder("Vyhledat další úkol nebo poznámku").fill("Předat");
         await press(dialog.locator(".dir-row[aria-pressed=false]").first());
         await dialog.getByPlaceholder("Vyhledat další úkol nebo poznámku").fill("");
+        await press(dialog.locator(".dir-style summary"));
+        await press(button("Piktogram · Vývoj",dialog));
+        await press(button("Barva · Fialová",dialog));
         await snap("directory-edit");
+        const image = await page.evaluate(() => {
+          const canvas = document.createElement("canvas");
+          canvas.getContext("2d").fillRect(0,0,50,50);
+          return canvas.toDataURL().split(",")[1];
+        });
+        await dialog.locator(".dir-style input[type=file]").setInputFiles({
+          name: "logo.png", mimeType: "image/png", buffer: Buffer.from(image,"base64"),
+        });
+        await dialog.getByText("Změnit obrázek").waitFor();
+        await press(button("Odebrat obrázek",dialog));
+        await press(button("Piktogram · Vývoj",dialog));
         await press(button("Vytvořit a propojit"));
         await dialog.getByText("Předat návrh",{exact:true}).waitFor();
+        await dialog.locator(".dir-role .lucide-code-xml").waitFor();
+        assert.equal(await dialog.locator(".dir-role .dir-mark").evaluate(el=>el.style.getPropertyValue("--dir-tone")), "#7552cf");
         await snap("directory");
         await press(button("Připravit na schůzku"));
         await dialog.locator(".dir-agenda").filter({hasText:"Předat návrh"}).waitFor();

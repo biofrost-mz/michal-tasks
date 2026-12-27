@@ -5,7 +5,7 @@ import { fmt } from "../plan/model.js";
 import { formatEstimate } from "../../utils/taskDetailFields.js";
 import { nextStep } from "./collection.js";
 import { cardContext, stepsDone } from "./board.js";
-import { HighFlag, ProjectName, StateChip, Tick, When } from "./parts.jsx";
+import { FirstTag, HighFlag, ProjectName, StateChip, Tick, When } from "./parts.jsx";
 
 const Steps = ({ task: t }) => <span><ListChecks aria-hidden="true" />{stepsDone(t)}/{t.subtasks.length}</span>;
 const contextIcon = { wait: Hourglass, step: CornerDownRight };
@@ -45,6 +45,9 @@ export function TaskRow({ task: t, ctx }) {
           <span className="mu-title">{t.starred && <Star className="mu-star" aria-label="Top" />}<span>{t.title}</span>{t.priority === "high" && t.status !== "done" && <HighFlag />}</span>
           <span className="mu-sub">
             {ctx.by !== "project" && <ProjectName project={ctx.projects[t.projectId]} />}
+            {t.tagIds?.some(id => ctx.tagMarks?.[id]?.icon) && <span className="mu-tag">
+              <FirstTag task={t} ctx={ctx} />{t.tagIds.map(id => ctx.lookup.tag[id]).find(Boolean)}
+            </span>}
             {ctx.phone && t.estimateMinutes > 0 && <span>{formatEstimate(t.estimateMinutes)}</span>}
             {ctx.phone && done > 0 && <Steps task={t} />}
             {!ctx.phone && step && <span className="mu-step"><CornerDownRight aria-hidden="true" /><span>{step.text}</span></span>}
@@ -82,7 +85,7 @@ export function CardBody({ task: t, ctx, className = "", ...props }) {
           {at.overdue && at.kind !== "late" && <span className="mu-late">termín {fmt(t.dueDate)}</span>}
           {t.estimateMinutes > 0 && <span><Clock aria-hidden="true" />{formatEstimate(t.estimateMinutes)}</span>}
           {t.subtasks.length > 0 && <Steps task={t} />}
-          {tags.length > 0 && <span className="mu-tag">{tags[0]}{tags.length > 1 ? " +" + (tags.length - 1) : ""}</span>}
+          {tags.length > 0 && <span className="mu-tag"><FirstTag task={t} ctx={ctx} />{tags[0]}{tags.length > 1 ? " +" + (tags.length - 1) : ""}</span>}
           {person && ctx.team && <span className="mu-who" title={"Řešitel · " + person}>{initials(person)}</span>}
         </div>
         <When task={t} ctx={ctx} card />
