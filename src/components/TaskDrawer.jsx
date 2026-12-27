@@ -56,6 +56,7 @@ import AssigneeSelector from './task-drawer/AssigneeSelector.jsx'
 import { ActionList, ChoiceList } from '../design/Choices.jsx'
 import { DueChoice, ProjectChoice, ReminderChoice, priorityOptions, recurrenceOptions, statusOptions } from './pickers/pickers.jsx'
 import { SegmentedControl } from '../design/Controls.jsx'
+import { TaskHistory } from "./tasks/TaskHistory.jsx";
 import { StatusSwitch, TaskTiles } from './tasks/TaskOverview.jsx'
 import { PlanPicker } from '../pages/tasks/PlanPicker.jsx'
 import { usePlanner } from '../pages/plan/usePlanner.js'
@@ -1289,6 +1290,7 @@ function TaskDrawerContent() {
                     setTimeout(() => dialogRef.current?.querySelector(".td-title-field textarea")?.focus(), 30);
                   } },
                   canEditContent && { label: "Čekání", icon: Hourglass, more: true, onClick: () => openFromSheet("waiting") },
+                  userId && { label: "Historie úkolu", icon: History, more: true, onClick: () => openFromSheet("history") },
                   { label: "Analýza e-mailu", icon: Mail, more: true, onClick: () => openFromSheet("communication") },
                   canEditContent && { label: "Opakování", icon: Repeat, more: true, onClick: () => openFromSheet("recurrence") },
                   canEditContent && { label: "Duplikovat", icon: Copy, onClick: () => { setDetailModal(""); duplicateTask(); } },
@@ -1301,6 +1303,9 @@ function TaskDrawerContent() {
                   {task.completedAt && <div><span>Dokončeno</span><strong>{formatDateTime(task.completedAt)}</strong></div>}
                 </div>
               </div>
+            </DetailSheet>
+            <DetailSheet open={detailModal === "history"} title="Historie úkolu" onBack={sheetBack} onClose={() => setDetailModal("")}>
+              {detailModal === "history" && <TaskHistory key={task.id} workspaceId={activeWorkspaceId} taskId={task.id} />}
             </DetailSheet>
             <DetailSheet open={detailModal === "waiting" && canEditContent} title="Čekání" onBack={sheetBack} onClose={() => setDetailModal("")}>
               <WaitingSheetBody

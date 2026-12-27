@@ -66,6 +66,7 @@ try {
     const snap = async (mode) => {
       await page.evaluate(() => document.fonts.ready);
       await page.screenshot({
+        animations: "disabled",
         path: dir + "/" + mode + width + ".png",
       });
       assert(
@@ -83,6 +84,9 @@ try {
     const saved = () =>
       page.evaluate(() => JSON.parse(localStorage.getItem("plan-ws-a"))?.plan);
     await snap(stress ? "stress-plan" : "plan");
+    await click("Historie plánu");
+    await modal.getByText(/Zatím tu nejsou/).waitFor();
+    await page.keyboard.press("Escape");
     const isMobile = width < 768;
     const showBacklog = async () => {
       if (isMobile)
@@ -228,6 +232,10 @@ try {
       await click("Zrušit výběr");
       await search.fill("");
       await showSchedule();
+      await click("Historie plánu");
+      await modal.locator(".pv-history article").first().waitFor();
+      await snap("history");
+      await page.keyboard.press("Escape");
       if (width === 1440) {
         await click("Projekty");
         await root

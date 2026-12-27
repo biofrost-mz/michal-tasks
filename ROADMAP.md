@@ -298,6 +298,13 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - Vizuální sjednocení seznamu a modálů s původním náhledem. Rychlé přidání zpřístupňuje všechny podporované vlastnosti položky a náhled chytrého zápisu.
 - Dvoufázový převod na úkol má nově výběr projektu, řešitele, stavu a odhadu. Opakování po částečném selhání nadále dokončí archivaci bez duplicitního úkolu.
 
+### Verze 3.9.0 · Historie a ukládání Plánu
+
+- Osobní historie zobrazuje posledních 50 změn rozvrhu, kapacity a pracovních dnů. U úkolů dohledává aktuální názvy. Historie úkolu v nabídce Možnosti zobrazuje stav, prioritu, termín a odhad podle přístupu ke sdílenému úkolu. Staré změny se zpětně nedopočítávají.
+- RPC `patch_work_plan` zamkne řádek, ověří původní hodnoty upravených položek a zapíše dávku v jedné transakci. Shodné opakování nic nepřidá. Odlišný souběžný zápis stejné položky vrátí PT409. Konflikt nevrací zpět již uložená pole sdíleného úkolu. Klient odesílá rozdíly, PostgreSQL nadále ukládá plán jako JSONB.
+- Nasazení po schválení začíná zálohou a [migrací](supabase/migrations/20261227133930_plan_history.sql), potom frontend. Edge funkce beze změny. Návrat na 3.8 zachová tabulky, historii i původní zápis s revizí. Při chybě triggeru lze správcem po schválení dočasně vypnout příslušný trigger `journal_plan` nebo `journal_task` bez smazání dat. Během vypnutí nové záznamy nevzniknou.
+- Kontroly nad izolovanými daty pokrývají dvě pracovní prostředí, vlastníka, člena a čtenáře (`npm run test:databaze`), změny i vrácení plánu (`npm test`) a zobrazení historie (`npm run test:plan`, `npm run test:task-detail`).
+
 ### Verze 3.8.0 · Přesun úkolů z Přehledu
 
 - Sekce nedokončených úkolů z minulých dnů nabízí přesun na dnes, na nejbližší den s volnou kapacitou v příštích čtyřech týdnech nebo do zásobníku. Mění se pouze osobní plán. Zamčený den se upravuje v Plánu.

@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { fetchPlan, savePlan } from "../../services/workPlanService.js";
 import { assign, normalizePlan } from "./model.js";
+import { planChanges, undoPlan, snapshot } from "./planChanges.js";
 import { STATUS_KEYS } from "../../constants.js";
 
 const SAVED = "zentero:plan-saved";
 
 export function usePlan(app) {
   const { activeWorkspaceId, userId, canEditContent } = app;
+  const scope = JSON.stringify([userId, activeWorkspaceId]);
   const [record, set] = useState(null),
     [attempt, retry] = useState(0),
     [busy, setBusy] = useState(false),
@@ -19,14 +21,20 @@ export function usePlan(app) {
     lock = useRef(false);
   useEffect(() => {
     let current = true;
-    live.current = true;
+    latest.current = null;
+    lock.current = false;
+    setBusy(false);
+    set(null);
+    remember(null);
+    fail("");
+    live.current = scope;
     if (userId && activeWorkspaceId)
       fetchPlan({ userId, activeWorkspaceId })
         .then((row) => {
-          if (current) store({ ...row, plan: normalizePlan(row.plan) });
+          if (current && !latest.current) store(snapshot(row));
         })
         .catch(() => {
-          if (current)
+          if (current && !latest.current)
             fail(
               "Plán se nepodařilo načíst. Ověř připojení a dostupnost úložiště plánu.",
             );
@@ -36,11 +44,10 @@ export function usePlan(app) {
       live.current = false;
       current = false;
     };
-  }, [userId, activeWorkspaceId, attempt]);
+  }, [userId, activeWorkspaceId, attempt, scope]);
   // Plán může měnit víc míst najednou (stránka a detail úkolu nad ní), proto si uloženou verzi předávají.
-  const scope = JSON.stringify([userId, activeWorkspaceId]);
   useEffect(() => {
-    const take = ({ detail }) => { if (detail.from !== latest && detail.scope === scope) store(detail.saved); };
+    const take = ({ detail }) => { if (detail.from !== latest && detail.scope === scope) { remember(null); store(detail.saved); } };
     window.addEventListener(SAVED, take);
     return () => window.removeEventListener(SAVED, take);
   }, [scope]);
@@ -59,8 +66,9 @@ export function usePlan(app) {
     return () => clearTimeout(timer);
   }, [undo]);
   async function apply(next, after, edit = null, reverting = false) {
-    const base = latest.current;
-    if (!base || !canEditContent || lock.current || !live.current) return false;
+    // A prepared plan belongs to the render it came from. A callback can use the latest snapshot.
+    const base = typeof next === "function" ? latest.current : record;
+    if (!base || !canEditContent || lock.current || live.current !== scope) return false;
     lock.current = true;
     setBusy(true);
     fail("");
@@ -102,7 +110,7 @@ export function usePlan(app) {
           taskId = added.id;
           taskSaved = true;
         }
-        if (!live.current) return;
+        if (live.current !== scope) return;
         if (
           (plan.dates[taskId]?.date || "") === edit.date &&
           !!plan.dates[taskId]?.locked === !!(edit.date && edit.locked) &&
@@ -114,38 +122,47 @@ export function usePlan(app) {
         const stays = plan.dates[taskId]?.date === edit.date;
         next = assign(plan, [{ ...edit, id: taskId, order: stays ? edit.order : undefined }]);
       }
+      const changes = planChanges(base, next);
+      if (!changes.length) {
+        after?.();
+        return true;
+      }
       const saved = userId
-        ? await savePlan({ userId, activeWorkspaceId }, base.revision, next)
-        : { plan: next };
+        ? snapshot(await savePlan({ userId, activeWorkspaceId }, changes))
+        : snapshot({ plan: next });
       window.dispatchEvent(new CustomEvent(SAVED, { detail: { from: latest, scope, saved } }));
-      if (!live.current) return true;
+      if (live.current !== scope) return true;
       store(saved);
-      remember(reverting ? null : base.plan);
+      remember(reverting ? null : undoPlan(saved.plan, base.plan, changes));
       after?.();
       return true;
-    } catch {
-      if (!live.current) return false;
+    } catch (err) {
+      if (live.current !== scope) return false;
       remember(null);
       fail(
         (taskSaved ? "Úkol je uložený. " : "") +
-          "Změnu plánu se nepodařilo potvrdit. Načti aktuální plán a zkontroluj den práce.",
+          (err?.code === "PT409"
+            ? "Stejná položka se mezitím změnila. Načti aktuální plán a zkontroluj změnu."
+            : "Změnu plánu se nepodařilo potvrdit. Načti aktuální plán a zkontroluj den práce."),
       );
       if (taskSaved) after();
       return false;
     } finally {
-      lock.current = false;
-      if (live.current) setBusy(false);
+      if (live.current === scope) {
+        lock.current = false;
+        setBusy(false);
+      }
     }
   }
   async function estimate(tasks, minutes, after) {
-    if (!record || !canEditContent || lock.current || !live.current) return;
+    if (!record || !canEditContent || lock.current || live.current !== scope) return;
     lock.current = true;
     setBusy(true);
     fail("");
     let saved = 0;
     try {
       for (const task of tasks) {
-        if (!live.current) return;
+        if (live.current !== scope) return;
         if ((task.previous.estimateMinutes ?? null) !== (minutes || null)) {
           const result = await app.updateTask(
             task.id,
@@ -156,15 +173,17 @@ export function usePlan(app) {
         }
         saved++;
       }
-      if (live.current) after();
+      if (live.current === scope) after();
     } catch {
-      if (live.current)
+      if (live.current === scope)
         fail(
           `Uloženo ${saved} z ${tasks.length} odhadů. U zbývajících úkolů zkus uložení znovu.`,
         );
     } finally {
-      lock.current = false;
-      if (live.current) setBusy(false);
+      if (live.current === scope) {
+        lock.current = false;
+        setBusy(false);
+      }
     }
   }
   return { ready: !!record, plan, busy, error, apply, reload, undo, estimate };

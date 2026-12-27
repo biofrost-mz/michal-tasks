@@ -3,6 +3,16 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "3.9.0",
+    date: "2026-12-27",
+    title: "Historie osobního plánu",
+    items: [
+      "V nabídce detailu úkolu najdeš změny stavu, priority, termínu a odhadu.",
+      "Přes ikonu hodin se šipkou v Plánu najdeš posledních 50 změn úkolů a kapacity.",
+      "Když na telefonu a počítači přesuneš různé úkoly, oba přesuny se uloží. Při rozdílné úpravě stejné položky tě Zentero upozorní.",
+    ],
+  },
+  {
     version: "3.8.0",
     date: "2026-12-27",
     title: "Přesun úkolů přímo z Přehledu",

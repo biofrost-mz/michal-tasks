@@ -1,3 +1,4 @@
+import { planRpc } from "./plan-rpc-fixture.mjs";
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
@@ -57,7 +58,8 @@ export const supabase = {
      return ()=>chain;
    }});
  }
-};`;
+};${planRpc}
+`;
 const dir="scratch/etapa4-quick";
 await mkdir(dir,{recursive:true});
 const server=await createServer({server:{host:"127.0.0.1",port:0,open:false},logLevel:"error"});

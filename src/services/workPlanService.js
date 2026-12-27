@@ -1,5 +1,4 @@
 import { supabase } from "../supabase.js";
-import { uuid4 } from "../utils.js";
 
 function identity({ userId, activeWorkspaceId }) {
   if (!userId || !activeWorkspaceId)
@@ -16,15 +15,23 @@ export async function fetchPlan(scope) {
   return data || { revision: null, plan: {} };
 }
 // Compare revisions to avoid overwriting a newer plan from another device.
-export async function savePlan(scope, previous, plan) {
-  const owner = identity(scope),
-    revision = uuid4();
-  const table = supabase.from("personal_work_plans");
-  const query = previous
-    ? table.update({ plan, revision }).match(owner).eq("revision", previous)
-    : table.insert({ ...owner, plan, revision });
-  const { data, error } = await query.select("revision").maybeSingle();
+// 3.9 checks each original entry inside the RPC so unrelated edits can coexist.
+export async function savePlan(scope, changes) {
+  const { workspace_id, user_id } = identity(scope);
+  const { data, error } = await supabase.rpc("patch_work_plan", {
+    p_workspace: workspace_id,
+    p_user: user_id,
+    p_changes: changes,
+  });
   if (error) throw error;
-  if (data?.revision !== revision) throw new Error("Plán se mezitím změnil.");
-  return { plan, revision };
+  if (!data?.revision || !data.plan) throw new Error("Chybí potvrzení plánu.");
+  return data;
+}
+
+export async function fetchPlanHistory(scope) {
+  const { data, error } = await supabase.from("work_plan_events")
+    .select("id,occurred_at,field,item,old_value,new_value")
+    .match(identity(scope)).order("id", { ascending: false }).limit(50);
+  if (error) throw error;
+  return data;
 }

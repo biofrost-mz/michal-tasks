@@ -80,6 +80,39 @@ assert.equal(await count("viewer", `delete from storage.objects where name='${fi
 assert.equal(await count("owner", `delete from storage.objects where name='${file}' returning 1`), 1, "vlastník soubor smaže");
 ok("přílohy: čte jen prostor, maže jen ten, kdo je nahrál");
 
+// Dvě zařízení načetla tentýž prázdný plán. Zápisy nesouvisejících položek se spojí.
+const patchPlan = (changes, who = "member", workspace = A, uid = U[who]) =>
+  as(db, U[who], `select public.patch_work_plan('${workspace}','${uid}','${JSON.stringify(changes)}') result`);
+const move = { field: "dates", item: T, before: null, after: { date: "2026-12-29" } };
+const reserve = { field: "exceptions", item: "2026-12-29", before: null, after: { block: 45, reason: "Soukromé" } };
+const journal = "select * from public.work_plan_events";
+await patchPlan([move]);
+const combined = (await patchPlan([reserve])).rows[0].result;
+assert.deepEqual(combined.plan.dates[T], move.after);
+assert.equal((await patchPlan([move])).rows[0].result.revision, combined.revision);
+await assert.rejects(patchPlan([{ field: "capacity", before: null, after: 120 }, { ...move, after: { date: "2026-12-30" } }]), /plan_conflict/);
+assert.equal((await as(db,U.member,"select plan from personal_work_plans")).rows[0].plan.capacity, undefined);
+assert.equal(await count("member",journal), 2);
+assert.equal(await count("member",journal+" where new_value ? 'reason'"), 0);
+for (const who of ["other","owner","viewer"]) assert.equal(await count(who,journal), 0);
+for (const args of [["viewer"],["member",B],["member",A,U.owner]]) await assert.rejects(patchPlan([move],...args), { code:"42501" });
+for (const sql of ["delete from work_plan_events", "insert into work_plan_events default values","update work_plan_events set item=null"])
+  await assert.rejects(as(db,U.member,sql), { code:"42501" });
+await patchPlan([{ ...move, before: move.after, after: null }]);
+assert.equal(await count("member",journal+" where new_value is null"), 1);
+await as(db,U.member,"update personal_work_plans set plan=plan || '{\"start\":510}', revision=gen_random_uuid()");
+assert.equal(await count("member",journal+" where field='start'"),1);
+ok("Plán slučuje změny, odmítá konflikty celé dávky a chrání soukromou historii i při zápisu ze starší aplikace");
+
+const shared = "select * from task_field_events";
+await as(db,U.member,`update tasks set status='waiting',priority='high',due_date='2027-01-02',estimate_minutes=30 where id='${T}'`);
+await as(db,U.member,`update tasks set title='Jiný název',status='waiting' where id='${T}'`);
+assert.equal(await count("owner",shared),4);
+assert.equal(await count("viewer",shared),4);
+assert.equal(await count("other",shared),0);
+await assert.rejects(as(db,U.member,"delete from task_field_events"), { code:"42501" });
+ok("historie sdíleného úkolu respektuje přístup k úkolu a ignoruje přejmenování");
+
 const token = (await as(db, U.owner, `select public.create_workspace_invite('${A}','member') t`)).rows[0].t;
 assert.ok(token);
 await assert.rejects(as(db, U.member, `select public.create_workspace_invite('${A}','member')`));
