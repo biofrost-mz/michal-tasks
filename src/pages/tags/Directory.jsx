@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Building2,
+  Circle,
+  CircleCheck,
+  CircleDashed,
+  Hourglass,
+  Folder,
   Users,
   UserRound,
   ChevronRight,
@@ -211,6 +216,8 @@ export function DirectoryBrowser({ app, rows = [], archive, close, task }) {
             {undo && writable && (
               <Button
                 variant="secondary"
+                size="sm"
+                className="dir-undo"
                 disabled={busy}
                 onClick={() => commit(undo.after, undo.before, true)}
               >
@@ -489,6 +496,9 @@ function Detail({ entry, entries, app, view, close, change, rows, archive }) {
         app.setTaskDetail(t.id);
       }}
     >
+      {t.status === "done" ? <CircleCheck /> : t.status === "waiting" ? (
+        <Hourglass />
+      ) : t.status === "doing" ? <CircleDashed /> : <Circle />}
       <span>
         {t.title}
         <small>
@@ -499,7 +509,7 @@ function Detail({ entry, entries, app, view, close, change, rows, archive }) {
               : t.status === "doing"
                 ? "Rozpracováno"
                 : "",
-            t.dueDate,
+            t.dueDate && new Date(t.dueDate).toLocaleDateString("cs-CZ", { timeZone: "UTC" }),
           ]
             .filter(Boolean)
             .join(" · ")}
@@ -511,13 +521,16 @@ function Detail({ entry, entries, app, view, close, change, rows, archive }) {
   return (
     <>
       <div className="dir-summary">
-        <Icon />
-        <strong>{entry.role_label || kinds[entry.kind]}</strong>
+        <div className="dir-role">
+          <Icon />
+          <strong>{entry.role_label || kinds[entry.kind]}</strong>
+        </div>
         {entry.email && <small>{entry.email}</small>}
-        <span>
-          Otevřené {ctx.active.length} · Hotové {ctx.done.length} · Projekty{" "}
-          {ctx.projects.length}
-        </span>
+        <div className="dir-counts">
+          <div><strong>{ctx.active.length}</strong><small>Otevřené</small></div>
+          <div><strong>{ctx.done.length}</strong><small>Hotové</small></div>
+          <div><strong>{ctx.projects.length}</strong><small>Projekty</small></div>
+        </div>
       </div>
       <Button onClick={() => show(true)}>
         <ClipboardList size={17} />
@@ -548,6 +561,7 @@ function Detail({ entry, entries, app, view, close, change, rows, archive }) {
               app.openProject(p.id);
             }}
           >
+            <Folder size={15} />
             {p.name}
           </Button>
         ))}

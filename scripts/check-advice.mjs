@@ -58,8 +58,16 @@ try {
       await shot("friday");
       assert.equal(await hub.locator(".ah-due").count(),2);
       assert.match(await hub.locator(".ah-due").first().innerText(),/Termín/);
-      assert.equal(await hub.locator(".ah-nav button").nth(1).evaluate(el=>getComputedStyle(el,"::before").width),"1px");
-      if(width===390) assert.equal(await hub.locator(".ah-nav button").nth(2).evaluate(el=>getComputedStyle(el,"::after").height),"1px");
+      const tiles = await hub.locator(".ah-nav button").evaluateAll(buttons => buttons.map(button => {
+        const {left, top, right, bottom} = button.getBoundingClientRect();
+        const {borderWidth, borderColor} = getComputedStyle(button);
+        return {left, top, right, bottom, borderWidth, borderColor};
+      }));
+      assert.equal(tiles.length, 4);
+      assert.ok(tiles.every(tile => tile.borderWidth === "1px"));
+      assert.notEqual(tiles[3].borderColor, tiles[0].borderColor);
+      assert.ok(tiles[1].left - tiles[0].right >= 6);
+      if (width === 390) assert.ok(tiles[2].top - tiles[0].bottom >= 6);
       const labels=hub.locator(".ah-week label");
       assert.equal(await labels.count(),2);
       await labels.filter({hasText:"Podklady k tisku"}).click();

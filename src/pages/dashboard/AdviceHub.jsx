@@ -62,7 +62,7 @@ function ReviewRow({ item, ctx, dismiss }) {
 function Capacity({ app, schedule, tasks, doneToday, today }) {
   const loads = dayLoads(schedule.plan, tasks, doneToday, today);
   return <div className="ah-capacity">
-    <small>Volný čas na sedm dní · kliknutím otevřeš den v Plánu</small>
+    <small>Volný čas v příštích 7 dnech</small>
     {loads.map(({ date, offset, limit, used }) => <button key={date} onClick={() => {
       app.setTimelineOffsetDays(offset);
       app.setPage("timeline");
