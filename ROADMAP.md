@@ -298,6 +298,12 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - Vizuální sjednocení seznamu a modálů s původním náhledem. Rychlé přidání zpřístupňuje všechny podporované vlastnosti položky a náhled chytrého zápisu.
 - Dvoufázový převod na úkol má nově výběr projektu, řešitele, stavu a odhadu. Opakování po částečném selhání nadále dokončí archivaci bez duplicitního úkolu.
 
+### Verze 3.12.0 · České tvary a fráze v našeptávání
+
+- Našeptávání využívá běžné české koncovky a opakované dvou- až tříslovné fráze z otevřených i dokončených úkolů. Ruční nastavení a přesné shody mají přednost. Samotné tvary slov potřebují pro nový návrh projektu shodu alespoň tří úkolů, štítky a kroky alespoň dva příklady stejné fráze.
+- Lokální porovnání 272 úkolů proti verzi 3.11 zvýšilo správné návrhy projektu z 97 na 109. Chybných přibyly tři (14 → 17). U štítků byly výsledky stejné (5 správných z 85 návrhů).
+- Pro zopakování použij `node scripts/compare-entry-history.mjs CESTA_K_ZALOZE`. Porovnání používá dříve založené úkoly z jednoho prostoru a vypisuje jen souhrny. Záloha obsahuje konečný stav úkolů, proto jde o retrospektivní srovnání, ne o rekonstrukci původních voleb při založení.
+
 ### Verze 3.11.0 · Našeptávání v okně Nový úkol
 
 - Název nabídne existující projekt, štítky a opakované kroky. Osobní historie vychází až z 12 podobných vlastních úkolů z prostoru. Doporučená hodnota musí mít většinu a alespoň dva výskyty. Otevřenou duplicitu lze zkontrolovat i přeskočit.

@@ -133,3 +133,40 @@ it("suggests existing related destinations even in an empty workspace history", 
     tags: [{ id: "t" }],
   });
 });
+
+it("finds Czech title variants across open and completed tasks with repeated project evidence", () => {
+  const idx = index([
+    { title: "Odeslat banner klientovi", status: "doing" },
+    { title: "Zkontrolovat banner" },
+    { title: "Exportovat banner" },
+    { title: "Zkontrolovat bannery", workspaceId: "other", projectId: "q" },
+  ]);
+  const result = suggest(idx, defaults, { title: "Připravit bannery" });
+  expect(result.project?.id).toBe("p");
+  expect(result.tags).toEqual([]);
+  expect(result.duplicate).toBeUndefined();
+});
+
+it("uses a recurring inflected phrase to recover a project, tag and step", () => {
+  const idx = index([
+    { title: "Zpracovat produktové bannery", status: "doing" },
+    { title: "Zdroj produktových bannerů" },
+  ]);
+  const result = suggest(idx, defaults, {
+    title: "Návrh produktového banneru",
+  });
+  expect(result.project?.id).toBe("p");
+  expect(result.tags.map((tag) => tag.id)).toEqual(["t"]);
+  expect(result.steps).toEqual(["Upravit obrázek"]);
+});
+
+it("keeps conflicting project evidence and isolated word variants from creating a suggestion", () => {
+  const idx = index([
+    { title: "Odeslat banner", status: "doing" },
+    { title: "Zkontrolovat banner", projectId: "q" },
+    { title: "Exportovat banner", projectId: "q", createdBy: "other" },
+  ]);
+  expect(
+    suggest(idx, defaults, { title: "Připravit bannery" }).project,
+  ).toBeUndefined();
+});
