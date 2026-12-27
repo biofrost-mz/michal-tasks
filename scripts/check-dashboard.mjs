@@ -121,6 +121,28 @@ try {
     const novy = page.locator(".nt-root .zt-dialog");
     const close = () => page.keyboard.press("Escape");
     await snap("today");
+    const advice = root.locator(".load-advice");
+    if (width === 375) assert.equal(await advice.count(), 0);
+    if (width === 1440 || width === 390) {
+      await advice.getByText("Návrh obálky", { exact: true }).waitFor();
+      await advice.evaluate((el) => el.scrollIntoView({block:"center",behavior:"instant"}));
+      await advice.screenshot({path:dir+"/advice"+width+".png"});
+      const writes = await page.evaluate(() => window.writes.length);
+      await advice.getByRole("button", { name: /^Přesunout na/ }).click();
+      const undo = advice.getByRole("button", { name: "Vrátit", exact: true });
+      await undo.waitFor();
+      const moved = () => page.evaluate(() => {
+        const {dates} = JSON.parse(localStorage.getItem("plan-ws-a")).plan;
+        return dates.t1.date > dates.t0.date;
+      });
+      assert(await moved());
+      await undo.click();
+      await undo.waitFor({state:"detached"});
+      assert(!(await moved()));
+      assert.equal(await page.evaluate(() => window.writes.length),writes);
+      await advice.getByRole("button", {name:"Skrýt do změny vytížení"}).click();
+      await advice.waitFor({state:"detached"});
+    }
     if (width !== 375) {
       const quickField = root.getByRole("textbox",{name:"Rychlé přidání"});
       await quickField.focus();
@@ -386,6 +408,33 @@ try {
         .click();
       await root.getByText("Koupit mléko", { exact: true }).first().waitFor();
       assert.equal(await root.getByText(/Mobilní verze/).count(), 0);
+    }
+    if (width === 390) {
+      // Two overloaded days and two options. An edit on a second device invalidates both.
+      await page.evaluate(() => {
+        const date = (n) => {const d = new Date();d.setDate(d.getDate()+n);return d.toLocaleDateString("sv-SE")};
+        const plan = {capacity:120,exceptions:Object.fromEntries([0,1,2,3].map(n=>[date(n),{minutes:n===3?240:120}])),
+          dates:{t1:{date:date(0)},t5:{date:date(0)},t2:{date:date(1)}}};
+        localStorage.setItem("plan-ws-a",JSON.stringify({plan,revision:"multi"}));
+      });
+      await page.reload({waitUntil:"domcontentloaded",timeout:60000});
+      await advice.locator(".la-days button").last().waitFor();
+      assert.equal(await advice.locator(".la-days button").count(),2);
+      await advice.evaluate((el) => el.scrollIntoView({block:"center",behavior:"instant"}));
+      await advice.screenshot({path:dir+"/advice-days"+width+".png"});
+      const first = await advice.locator(".la-task").innerText();
+      await advice.getByText("Jiný návrh").click();
+      assert.notEqual(await advice.locator(".la-task").innerText(),first);
+      await advice.locator(".la-days button").last().click();
+      await advice.getByText("Focení menu",{exact:true}).waitFor();
+      await advice.locator(".la-days button").first().click();
+      await page.evaluate(() => {
+        const row = JSON.parse(localStorage.getItem("plan-ws-a"));
+        localStorage.setItem("plan-ws-a",JSON.stringify({...row,revision:"changed"}));
+      });
+      await advice.getByRole("button",{name:/^Přesunout na/}).click();
+      await root.getByRole("alert").filter({hasText:"Plán se mezitím změnil"}).waitFor();
+      assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem("plan-ws-a")).revision),"changed");
     }
     assert.deepEqual(errors, []);
     console.log(width, "OK");

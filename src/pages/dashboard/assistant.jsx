@@ -16,7 +16,7 @@ import {
   Pencil,
   Layers,
 } from "lucide-react";
-import { parse, duration, when, priorities } from "./model.js";
+import { bookedMinutes, parse, duration, when, priorities } from "./model.js";
 import { fold } from "./catalog.mjs";
 import { Chip, allTags } from "./tags";
 import { ProjectSelect, ProjectGlyph } from "./library";
@@ -102,7 +102,7 @@ export function Batch({ data, text, commit, active, doneToday }) {
     set(items.map((t) => (t === item ? { ...item, ...part } : t)));
   const free =
     data.capacity -
-    [...active.filter(scheduled), ...doneToday].reduce((a, t) => a + t.min, 0);
+    bookedMinutes([...active.filter(scheduled), ...doneToday]);
   function apply() {
     if (mode) {
       const tasks = {

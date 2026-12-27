@@ -300,6 +300,9 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 
 ### Verze 3.10 · Rozpracovaný návrh rozvrhu
 
+- Přehled kontroluje dnešek a šest dalších dní. U přetížení ukáže možné přesuny do volné kapacity do čtyř týdnů od dneška včetně dřívějšího dne, pokud odklad není možný. Zohledňuje výjimky, rezervace a dnešní dokončenou práci. Práci bez odhadu počítá orientačně jako 30 minut. Úkol musí být naplánovaný, ve stavu K řešení, s odhadem, bez zámku a bez pevného času. Termín se nemění.
+- Nabídku lze přepnout na jiný den nebo úkol, skrýt v dané kartě prohlížeče do změny vytížení, otevřít Plán a po potvrzení přesun krátce vrátit. Přesun i vrácení používají kontrolu revize z migrace 3.10. Výpočet běží lokálně v Přehledu. Testy pokrývají také přístup pouze pro čtení a souběžnou změnu rozvrhu.
+
 - V Plánu při návrhu rozvrhu počítej i s rezervacemi a již zařazenými úkoly bez odhadu (30 minut). Při shodném termínu a prioritě řaď podle počtu přesunů na pozdější den v posledních 50 soukromých událostech. Při výpadku historie pokračuj bez ní.
 - Náhled po dnech ukazuje volnou kapacitu pro aktuální výběr a důvody vynechání. Při potvrzení ověřuje [nová funkce](supabase/migrations/20261227140000_schedule_proposal.sql) revizi celého osobního Plánu a provede zápis v jedné transakci. Samostatné úpravy používají dál původní RPC. Před nasazením 3.10 vyžaduje vlastní migraci. Návrat na 3.9 funkci nevyužívá.
 

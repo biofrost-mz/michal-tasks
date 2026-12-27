@@ -1,3 +1,4 @@
+import { LoadAdvice } from "./LoadAdvice.jsx";
 import { Batch } from "./assistant";
 import { ProjectList, Notes, NoteEditor, NewProject } from "./library";
 import { Activity, Filters, Sorting } from "./panels";
@@ -111,6 +112,7 @@ export default function Dashboard({ app }) {
     commit,
     moveTask,
     nextDayFor,
+    plannedTasks,
     batch,
     busy,
     schedule: personal,
@@ -424,6 +426,10 @@ export default function Dashboard({ app }) {
                 </section>
               )}
               {data.can && <Quick ctx={ctx} quick={quick} />}
+              {data.can && data.planReady && !data.hideAI && (
+                <LoadAdvice key={JSON.stringify([app.userId,app.activeWorkspaceId])} app={app} schedule={personal}
+                  tasks={plannedTasks} doneToday={doneToday} busy={busy} />
+              )}
               {!data.hideAI &&
                 showAI &&
                 data.can &&

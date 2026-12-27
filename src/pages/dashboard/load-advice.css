@@ -1,0 +1,30 @@
+.zd .load-advice {
+  --amber: light-dark(#9a5008, #ffbf78);
+  border: 1px solid color-mix(in srgb, var(--amber) 27%, var(--line));
+  background: color-mix(in srgb, var(--amber) 4%, var(--surface));
+  border-radius: 20px; padding: 16px 16px 5px; overflow-wrap: anywhere;
+}
+.zd .load-advice small { display: block; color: var(--muted); line-height: 1.5; font-size: var(--zf-2); }
+.zd .la-top, .zd .la-route, .zd .la-undo, .zd .la-actions, .zd .la-days { display: flex; align-items: center; gap: 9px; }
+.zd .la-top b { display: block; font-size: var(--zf-4); margin-bottom: 3px; }
+.zd .la-top b::first-letter { text-transform: uppercase; }
+.zd .la-mark { display: grid; place-items: center; width: 40px; height: 40px; flex: none; background: color-mix(in srgb, var(--amber) 12%, transparent); border-radius: 13px; color: var(--amber); }
+.zd .la-top button { padding: 0; min-width: 40px; margin-left: auto; color: var(--muted); }
+.zd .la-days, .zd .la-actions { flex-wrap: wrap; margin-top: 12px; gap: 5px; }
+.zd .la-days button { font-size: var(--zf-2); border: 1px solid var(--line); background: var(--surface); }
+.zd .la-days button[aria-pressed=true] { border-color: var(--amber); color: var(--amber); }
+.zd .la-move { margin-top: 12px; border-radius: 14px; padding: 8px 14px 14px; background: var(--surface); border: 1px solid var(--line); }
+.zd button.la-task { width: 100%; justify-content: space-between; padding: 0; text-align: left; font-weight: 650; }
+.zd .la-route { color: var(--accent); font-weight: 650; flex-wrap: wrap; font-size: var(--zf-3); margin: 3px 0 7px; }
+.zd .la-route span { margin-left: auto; color: var(--muted); }
+.zd .la-undo { justify-content: space-between; color: var(--accent); margin-bottom: 10px; }
+.zd .la-undo button { flex: none; }
+.zd .load-advice .la-link { color: var(--muted); margin: 2px auto; font-size: var(--zf-2); }
+@media (max-width: 480px) {
+  .zd .load-advice { padding: 12px 12px 3px; }
+  .zd .load-advice .la-actions button { padding-inline: 8px; flex: 1 1 auto; min-height: 44px; }
+}
+
+.zd .la-result { display: flex; flex-wrap: wrap; gap: 5px 16px; }
+.zd .la-blocked { margin-top: 10px; font-size: var(--zf-3); line-height: 1.5; color: var(--muted); }
+.zd .la-blocked button { padding: 0; text-align: left; color: var(--accent); }
