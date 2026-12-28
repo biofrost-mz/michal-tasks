@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import {
   Sparkles,
   ChevronDown,
@@ -16,6 +16,7 @@ import { useGraph } from "./Dependencies.jsx";
 import { contextSources, packContext, contextLimit } from "./context.js";
 import "./context.css";
 
+const Assistant = lazy(() => import("./AssistantDialog.jsx"));
 const icons = {
   task: ListChecks,
   project: Layers,
@@ -65,6 +66,8 @@ export default function ContextPanel({ kind, id }) {
 function Picker({ app, settings, kind, id }) {
   const directory = useContacts(app.activeWorkspaceId, true);
   const graph = useGraph(app);
+  const [chat, launch] = useState(false),
+    [turns, save] = useState([]);
   const [picked, set] = useState(null),
     [busy, wait] = useState(false),
     [answer, show] = useState(null),
@@ -112,6 +115,23 @@ function Picker({ app, settings, kind, id }) {
   }
   return (
     <div className="zc-body">
+      <button type="button" className="zc-primary" onClick={() => launch(true)}>
+        <Sparkles size={16} />
+        Otevřít v Asistentovi
+      </button>
+      {chat && (
+        <Suspense fallback={null}>
+          <Assistant
+            key={JSON.stringify(settings.ai.excluded)}
+            app={app}
+            settings={settings}
+            initialFocus={kind + "/" + id}
+            turns={turns}
+            save={save}
+            close={() => launch(false)}
+          />
+        </Suspense>
+      )}
       <small>
         AI dostane jen zaškrtnuté řádky. Vyber podklady pro krátké shrnutí a
         další krok.

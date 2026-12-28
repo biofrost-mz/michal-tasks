@@ -2,6 +2,16 @@ import { normalize } from "../components/quickadd/suggestions.js";
 import { useState, useMemo, useRef, useEffect } from "react";
 import {
   Sparkles,
+  Brain,
+  Mail,
+  FileText,
+  GitBranch,
+  FolderClock,
+  CalendarClock,
+  Files,
+  ListChecks,
+  ThumbsUp,
+  ThumbsDown,
   ArrowUp,
   History,
   Copy,
@@ -29,6 +39,21 @@ import {
 import AssistantPlan from "./AssistantPlan.jsx";
 import SavedChats from "./SavedChats.jsx";
 import { planTargets } from "./assistantPlan.js";
+import { useAssistantMemory, MemoryPanel } from "./AssistantMemory.jsx";
+import { AssistantWorkflow } from "./AssistantWorkflow.jsx";
+import {
+  ranked,
+  passages,
+  patterns,
+  workflowSources,
+  memoryRows,
+  signals,
+  relationships,
+  relatedRows,
+  commitments,
+} from "./intelligence.js";
+import { fetchPlanHistory } from "../services/workPlanService.js";
+import { fetchStatusHistory } from "../services/taskHistoryService.js";
 import "./assistant.css";
 
 function CopyAnswer({ answer }) {
@@ -61,9 +86,56 @@ const marks = {
   plan: CalendarDays,
   today: Sun,
   summary: Sparkles,
+  delayed: CalendarClock,
+  ready: GitBranch,
+  remind: Mail,
+  notes: FileText,
+  idle: FolderClock,
+  similar: Files,
 };
-function Welcome({ rows, choose }) {
-  const ideas = assistantIdeas(rows);
+function Welcome({ rows, choose, events, memory, root }) {
+  const [all, more] = useState(false);
+  const proactive = signals(rows, events).filter(
+    (i) => !root || root.type === "project" || i.kind !== "idle",
+  );
+  const ideas = [
+    ...proactive,
+    ...assistantIdeas(rows).filter(
+      (i) =>
+        !(root && i.kind === "summary") &&
+        !proactive.some(
+          (p) =>
+            p.kind === "remind" &&
+            i.kind === "waiting" &&
+            p.keys.length === i.keys.length,
+        ),
+    ),
+  ];
+  if (root)
+    ideas.unshift({
+      kind: "context",
+      title: {
+        task: "Rozebrat úkol",
+        project: "Stav projektu",
+        contact: "Přehled spolupráce",
+        note: "Shrnout zápis",
+      }[root.type],
+      example: root.title,
+      keys: rows.map((r) => r.key),
+      count: rows.length,
+      query: "Shrň stav, souvislosti a další kroky pro " + root.title + ".",
+    });
+  ideas.sort(
+    (a, b) => (memory.votes[b.kind] || 0) - (memory.votes[a.kind] || 0),
+  );
+  function vote(kind, value) {
+    memory.update({
+      votes: {
+        ...memory.votes,
+        [kind]: memory.votes[kind] === value ? 0 : value,
+      },
+    });
+  }
   return (
     <section className="za-intro">
       <span className="za-orb">
@@ -76,33 +148,95 @@ function Welcome({ rows, choose }) {
           : "V tomto prostoru zatím nemám dostupné podklady."}
       </p>
       <div className="za-ideas">
-        {ideas.map((i) => {
-          const Mark = marks[i.kind];
+        {(all ? ideas : ideas.slice(0, 4)).map((i) => {
+          const Mark = marks[i.kind] || ListChecks;
           return (
-            <button
-              type="button"
-              className={"za-idea za-" + i.kind + "-idea"}
-              key={i.kind}
-              onClick={() => choose(i)}
-            >
-              <span>
-                <Mark size={20} />
-              </span>
-              <b>{i.title}</b>
-              <em>{i.count}</em>
-              <small>
-                {i.kind === "plan"
-                  ? "Připravit návrh na příští týden"
-                  : i.example}
-              </small>
-            </button>
+            <div className="za-rec" key={i.kind}>
+              <button
+                type="button"
+                className={"za-idea za-" + i.kind + "-idea"}
+                key={i.kind}
+                onClick={() => choose(i)}
+              >
+                <span>
+                  <Mark size={20} />
+                </span>
+                <b>{i.title}</b>
+                <em>{i.count}</em>
+                <small>
+                  {i.kind === "plan"
+                    ? "Připravit návrh na příští týden"
+                    : i.example}
+                </small>
+              </button>
+              <div className="za-votes">
+                {[1, -1].map((n) => (
+                  <button
+                    type="button"
+                    disabled={memory.busy}
+                    key={n}
+                    aria-label={
+                      (n > 0 ? "Častěji · " : "Méně často · ") + i.title
+                    }
+                    aria-pressed={memory.votes[i.kind] === n}
+                    onClick={() => vote(i.kind, n)}
+                  >
+                    {n > 0 ? <ThumbsUp size={14} /> : <ThumbsDown size={14} />}
+                  </button>
+                ))}
+              </div>
+            </div>
           );
         })}
       </div>
+      {ideas.length > 4 && (
+        <button type="button" className="za-more" onClick={() => more(!all)}>
+          {all ? "Méně doporučení" : "Další doporučení · " + (ideas.length - 4)}
+        </button>
+      )}
     </section>
   );
 }
-export default function Assistant({ app, settings, close, turns, save }) {
+export default function Assistant({
+  app,
+  settings,
+  close,
+  turns,
+  save,
+  initialFocus,
+}) {
+  const { userId, activeWorkspaceId } = app;
+  const memory = useAssistantMemory(userId, activeWorkspaceId);
+  const [remember, showMemory] = useState(false),
+    [events, setEvents] = useState([]);
+  const [statuses, setStatuses] = useState([]);
+  const [focus, setFocus] = useState(
+    () =>
+      initialFocus ||
+      (app.taskDetail
+        ? "task/" + app.taskDetail
+        : app.page === "project-detail" && app.selProject
+          ? "project/" + app.selProject
+          : app.page === "notes" && app.openNoteId
+            ? "note/" + app.openNoteId
+            : ""),
+  );
+  useEffect(() => {
+    let current = true;
+    fetchStatusHistory(activeWorkspaceId)
+      .then((data) => {
+        if (current) setStatuses(data || []);
+      })
+      .catch(() => {});
+    fetchPlanHistory({ userId, activeWorkspaceId })
+      .then((data) => {
+        if (current) setEvents(data || []);
+      })
+      .catch(() => {});
+    return () => {
+      current = false;
+    };
+  }, [userId, activeWorkspaceId]);
   const [split, expand] = useState(false);
   const [archive, showArchive] = useState(false);
   const thread = useRef(null);
@@ -121,7 +255,7 @@ export default function Assistant({ app, settings, close, turns, save }) {
       active.current = false;
     };
   }, []);
-  const rows = useMemo(
+  const workspace = useMemo(
     () =>
       contextSources(
         app,
@@ -133,7 +267,88 @@ export default function Assistant({ app, settings, close, turns, save }) {
       ),
     [app, settings, directory, graph],
   );
-  const map = new Map(rows.map((r) => [r.key, r]));
+  const { entries, records, root, notesById, links, rows, allowed, extras } =
+    useMemo(() => {
+      const entries = (directory?.entries || []).filter(
+        (e) => e.workspace_id === activeWorkspaceId,
+      );
+      const records = new Map(workspace.map((r) => [r.key, r]));
+      const root = records.get(focus);
+      const notesById = new Map((app.notes || []).map((n) => [n.id, n]));
+      const links = relationships(workspace, entries, graph);
+      const allowed = root
+        ? new Set(
+            contextSources(
+              app,
+              settings,
+              root.type,
+              root.id,
+              entries,
+              graph,
+            ).map((r) => r.key),
+          )
+        : null;
+      const taskNames = new Set(
+        workspace
+          .filter((r) => r.type === "task")
+          .map((r) => normalize(r.title)),
+      );
+      const rows = (
+        focus && !root
+          ? []
+          : allowed
+            ? workspace.filter((r) => allowed.has(r.key))
+            : workspace
+      ).map((r) =>
+        r.type === "note"
+          ? {
+              ...r,
+              hasActions: commitments(
+                [{ ...r, content: notesById.get(r.id)?.content }],
+                [],
+              ).some((point) => !taskNames.has(normalize(point.title))),
+            }
+          : r,
+      );
+      if (root)
+        rows.sort((a, b) => Number(b.key === focus) - Number(a.key === focus));
+
+      const extras = passages(rows, notesById, statuses);
+      for (const r of extras)
+        links
+          .get(r.anchor)
+          ?.set(
+            r.key,
+            r.type === "event" ? "Historie stavů" : "Další část zápisu",
+          );
+      return {
+        entries,
+        records,
+        root,
+        notesById,
+        links,
+        rows,
+        allowed,
+        extras,
+      };
+    }, [
+      workspace,
+      focus,
+      graph,
+      directory,
+      activeWorkspaceId,
+      app,
+      settings,
+      statuses,
+    ]);
+  const facts = memoryRows(memory.facts, records).filter(
+    (f) => !focus || !f.anchor || allowed?.has(f.anchor),
+  );
+  const map = new Map([...rows, ...extras, ...facts].map((r) => [r.key, r]));
+  const workflow =
+    /\b(ukoly|ukol|zavazky)\b/.test(normalize(query)) &&
+    /poznam|zapis|schuz/.test(normalize(query)) &&
+    /vytvor|priprav|vyber|zaloz|vycti|zpracuj/.test(normalize(query));
   const ready = !!directory && graph.loaded;
   const history =
     ready &&
@@ -142,30 +357,59 @@ export default function Assistant({ app, settings, close, turns, save }) {
       : [];
   const targets = planTargets(query);
   const [includeHistory, include] = useState(true);
-  const suggested = suggestSources(
+  const matches = suggestSources(
     rows,
     query,
-    directory?.entries || [],
+    entries,
     includeHistory ? history.at(-1)?.rows : [],
   );
+  const evidence =
+    query.trim() && !targets && !workflow
+      ? ranked(extras, query)
+          .filter(
+            (r) =>
+              r.type === "passage" ||
+              /histor|zmen|stav|kdy/.test(normalize(query)),
+          )
+          .slice(0, 4)
+      : [];
+  const suggestions = [...matches];
+  for (const row of evidence)
+    if (numbered([...suggestions, row]).length <= contextLimit)
+      suggestions.push(row);
+  const suggested = workflow
+    ? workflowSources(query, rows, entries)
+    : root && !suggestions.length && !targets
+      ? [map.get(root.key)]
+      : suggestions;
   const chosen = selection
     ? selection.map((k) => map.get(k)).filter(Boolean)
     : suggested;
   const [filter, search] = useState("");
 
+  const related = relatedRows(chosen, links, map);
+  const reasons = new Map(related.map(({ row, reason }) => [row.key, reason]));
   const variants = filter.trim()
-    ? rows
-        .filter((r) => normalize(r.text).includes(normalize(filter)))
-        .slice(0, 30)
-    : suggested;
+    ? ranked([...map.values()], filter).slice(0, 30)
+    : [
+        ...suggested,
+        ...ranked(facts, query),
+        ...facts,
+        ...related.slice(0, 15).map((x) => x.row),
+      ];
+  const selectedNotes = chosen
+    .filter((r) => r.type === "note")
+    .map((r) => ({ ...r, content: notesById.get(r.id)?.content }));
   const options = [...new Set([...chosen, ...variants])];
   const size = numbered(chosen).length;
   const count = chosen.filter((r) => r.type === "task").length;
   const wide = split && !!targets?.length;
+  const intro = !history.length && !query.trim();
   useEffect(() => {
     const node = wide ? thread.current?.firstElementChild : thread.current;
-    if (node) node.scrollTop = archive ? 0 : node.scrollHeight;
-  }, [history.length, archive, targets?.length, wide]);
+    if (node)
+      node.scrollTop = archive || remember || intro ? 0 : node.scrollHeight;
+  }, [history.length, archive, remember, targets?.length, wide, intro]);
   function change(q) {
     expand(false);
     type(q);
@@ -174,14 +418,18 @@ export default function Assistant({ app, settings, close, turns, save }) {
     tell("");
   }
   function open(r) {
+    if (r.type === "memory") {
+      showMemory(true);
+      return;
+    }
     if (r.type === "contact") {
       visit(r.id);
       return;
     }
     close();
-    if (r.type === "task") app.setTaskDetail(r.id);
+    if (r.type === "task" || r.type === "event") app.setTaskDetail(r.id);
     if (r.type === "project") app.openProject(r.id);
-    if (r.type === "note") app.openNote(r.id);
+    if (r.type === "note" || r.type === "passage") app.openNote(r.id);
   }
   async function send() {
     if (
@@ -206,7 +454,7 @@ export default function Assistant({ app, settings, close, turns, save }) {
           { question: query.trim(), rows: chosen, answer: data.reply.trim() },
         ].slice(-8),
       );
-      if (!targets?.length) change("");
+      if (!targets?.length && !workflow) change("");
     } catch (e) {
       tell(
         e?.context?.status === 429
@@ -287,10 +535,25 @@ export default function Assistant({ app, settings, close, turns, save }) {
             <div className="za-nav">
               <button
                 type="button"
+                title="Paměť Asistenta"
+                aria-label="Paměť Asistenta"
+                aria-pressed={remember}
+                onClick={() => {
+                  showMemory(!remember);
+                  showArchive(false);
+                }}
+              >
+                <Brain size={19} />
+              </button>
+              <button
+                type="button"
                 title="Moje uložené chaty"
                 aria-label="Moje uložené chaty"
                 aria-pressed={archive}
-                onClick={() => showArchive(!archive)}
+                onClick={() => {
+                  showArchive(!archive);
+                  showMemory(false);
+                }}
               >
                 <History size={19} />
               </button>
@@ -300,6 +563,7 @@ export default function Assistant({ app, settings, close, turns, save }) {
                 aria-label="Nový chat"
                 disabled={busy}
                 onClick={() => {
+                  showMemory(false);
                   save([]);
                   change("");
                   showArchive(false);
@@ -319,6 +583,65 @@ export default function Assistant({ app, settings, close, turns, save }) {
                 <div className="za-stream" ref={thread}>
                   <div className="za-thread">
                     <div className="za-content">
+                      <div className="za-scope">
+                        <Layers size={15} />
+                        <select
+                          aria-label="Kontext Asistenta"
+                          value={focus}
+                          disabled={busy}
+                          onChange={(e) => {
+                            setFocus(e.target.value);
+                            change("");
+                            save([]);
+                            showMemory(false);
+                            showArchive(false);
+                          }}
+                        >
+                          <option value="">Celý prostor</option>
+                          {focus && !root && (
+                            <option value={focus}>Kontext není dostupný</option>
+                          )}
+                          {["project", "contact", "task", "note"].map(
+                            (kind) => (
+                              <optgroup
+                                key={kind}
+                                label={
+                                  {
+                                    project: "Projekty",
+                                    contact: "Lidé a firmy",
+                                    task: "Úkoly",
+                                    note: "Poznámky",
+                                  }[kind]
+                                }
+                              >
+                                {workspace
+                                  .filter((r) => r.type === kind)
+                                  .map((r) => (
+                                    <option key={r.key} value={r.key}>
+                                      {r.title}
+                                    </option>
+                                  ))}
+                              </optgroup>
+                            ),
+                          )}
+                        </select>
+                      </div>
+                      {memory.notice && !remember && (
+                        <small role="alert">{memory.notice}</small>
+                      )}
+                      {remember && (
+                        <MemoryPanel
+                          memory={memory}
+                          patterns={patterns(
+                            workspace,
+                            entries,
+                            app.tasks,
+                            app.tags || [],
+                          )}
+                          map={records}
+                          focus={root?.key}
+                        />
+                      )}
                       {archive && (
                         <SavedChats
                           app={app}
@@ -350,12 +673,37 @@ export default function Assistant({ app, settings, close, turns, save }) {
                         </>
                       ) : (
                         !query.trim() &&
-                        !archive && (
+                        !archive &&
+                        !remember && (
                           <Welcome
+                            events={events}
+                            memory={memory}
+                            root={root}
                             rows={rows}
                             choose={(idea) => {
                               change(idea.query);
-                              pick(idea.keys);
+                              if (idea.kind === "plan" || idea.kind === "notes")
+                                pick(idea.keys);
+                              else {
+                                const chosen = [];
+                                for (const key of idea.keys) {
+                                  if (
+                                    map.has(key) &&
+                                    numbered([...chosen, map.get(key)])
+                                      .length <= contextLimit
+                                  )
+                                    chosen.push(map.get(key));
+                                }
+                                pick(chosen.map((r) => r.key));
+                                if (chosen.length < idea.keys.length)
+                                  tell(
+                                    "Do limitu AI se vešlo " +
+                                      chosen.length +
+                                      " z " +
+                                      idea.keys.length +
+                                      " podkladů. Výběr můžeš upravit.",
+                                  );
+                              }
                               input.current?.focus();
                             }}
                           />
@@ -399,6 +747,10 @@ export default function Assistant({ app, settings, close, turns, save }) {
                       {query.trim() && (
                         <details className="za-selection">
                           <summary>Podklady · {chosen.length}</summary>
+                          <small>
+                            Zaškrtni další souvislosti nebo paměť. AI dostane
+                            pouze vybrané řádky a případnou historii.
+                          </small>
                           {selection && (
                             <button
                               type="button"
@@ -437,7 +789,14 @@ export default function Assistant({ app, settings, close, turns, save }) {
                                     )
                                   }
                                 />
-                                {r.text}
+                                <span>
+                                  {r.text}
+                                  {reasons.has(r.key) && (
+                                    <small className="za-why">
+                                      {reasons.get(r.key)}
+                                    </small>
+                                  )}
+                                </span>
                               </label>
                             ))}
                           </div>
@@ -447,6 +806,47 @@ export default function Assistant({ app, settings, close, turns, save }) {
                               název projektu nebo kontaktu.
                             </small>
                           )}
+                        </details>
+                      )}
+                      {workflow && !selectedNotes.length && (
+                        <small>
+                          Vyber konkrétní poznámku v Podkladech. Pro nový úkol
+                          začni řádek slovem „Úkol“.
+                        </small>
+                      )}
+                      {query.trim() && selectedNotes.length > 0 && (
+                        <details
+                          className="za-selection"
+                          open={workflow || undefined}
+                        >
+                          <summary>Úkoly a zpráva ze zápisu</summary>
+                          <AssistantWorkflow
+                            key={JSON.stringify(
+                              selectedNotes.map((n) => [n.id, n.content]),
+                            )}
+                            app={app}
+                            notes={selectedNotes}
+                            projects={workspace.filter(
+                              (r) => r.type === "project",
+                            )}
+                            tasks={workspace
+                              .filter((r) => r.type === "task")
+                              .map((r) => ({ ...r, projectId: r.projects[0] }))}
+                            contact={
+                              (chosen.filter((r) => r.type === "contact")
+                                .length === 1 &&
+                                chosen.find((r) => r.type === "contact")) ||
+                              (root?.type === "contact" ? root : null)
+                            }
+                            scopeProject={
+                              root?.type === "project"
+                                ? root.id
+                                : chosen.filter((r) => r.type === "project")
+                                      .length === 1
+                                  ? chosen.find((r) => r.type === "project").id
+                                  : null
+                            }
+                          />
                         </details>
                       )}
                       {size > contextLimit && (
@@ -531,7 +931,7 @@ export default function Assistant({ app, settings, close, turns, save }) {
                           <Layers size={15} />{" "}
                           {query.trim()
                             ? "Podklady · " + chosen.length
-                            : "Aktivní prostor"}
+                            : root?.title || "Aktivní prostor"}
                         </small>
                       )}
                       <button
@@ -552,8 +952,10 @@ export default function Assistant({ app, settings, close, turns, save }) {
                     </div>
                   </div>
                   <small>
-                    {targets ? "Přesun potvrď zvlášť. " : ""}AI dostane otázku a
-                    vybrané podklady.
+                    {targets ? "Přesun potvrď zvlášť. " : ""}
+                    {chosen.some((r) => r.type === "memory")
+                      ? "AI dostane i vybranou paměť."
+                      : "AI dostane otázku a vybrané podklady."}
                   </small>
                 </div>
               </>

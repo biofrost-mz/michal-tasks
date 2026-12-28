@@ -3,6 +3,10 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "3.20.0", date: "2026-12-28", title: "Asistent v souvislostech",
+    items: ["Vyber kontext projektu, kontaktu, úkolu nebo poznámky. V podkladech najdeš i související záznamy.", "Do soukromé paměti si ulož vlastní informace. Palci ovlivníš pořadí doporučení.", "Ze zápisů připrav nové úkoly, vyber projekty a zkopíruj návrh zprávy."]
+  },
+  {
     version: "3.19.0", date: "2026-12-28", title: "Asistent a Plán",
     items: ["Napiš třeba „Rozlož všechny úkoly po termínu na příští týden“. Zkontroluj výběr, uprav dny a potvrď přesun.", "Zkopíruj odpověď bez čísel zdrojů nebo si ulož soukromou kopii chatu pro další zařízení."]
   },
