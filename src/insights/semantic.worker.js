@@ -3,6 +3,16 @@ import wasm from "../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded
 import { Tokenizer } from "@huggingface/tokenizers";
 import { embed, embeddingText, hybrid } from "./semantic.js";
 
+import { readModelFile } from "./modelDownload.js";
+
+const sizes = {
+  "tokenizer.json": 17082913,
+  "tokenizer_config.json": 496,
+  "onnx/model_quantized.onnx": 118308126,
+};
+const total = Object.values(sizes).reduce((sum, size) => sum + size, 0);
+let loaded = 0,
+  lastPercent = -1;
 const root =
   "https://huggingface.co/Xenova/paraphrase-multilingual-MiniLM-L12-v2/resolve/2c4055b12046f11709e9df2c122e59ffbdc2f900/";
 async function asset(file, hash) {
@@ -14,7 +24,14 @@ async function asset(file, hash) {
     signal: AbortSignal.timeout(180000),
   });
   if (!response.ok) throw Error("Download failed");
-  const bytes = await response.arrayBuffer();
+  const bytes = await readModelFile(response, sizes[file], (offset) => {
+    const download = Math.floor((100 * (loaded + offset)) / total);
+    if (download !== lastPercent) {
+      self.postMessage({ download });
+      lastPercent = download;
+    }
+  });
+  loaded += bytes.length;
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
   if (
     Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join("") !== hash
@@ -22,7 +39,7 @@ async function asset(file, hash) {
     throw Error("Unexpected model");
   return file.endsWith(".json")
     ? JSON.parse(new TextDecoder().decode(bytes))
-    : new Uint8Array(bytes);
+    : bytes;
 }
 
 let latest, items, run;
@@ -48,6 +65,7 @@ async function initialize() {
     executionProviders: ["wasm"],
   });
   const encode = (text) => embed(ort, session, tokenizer, text);
+  self.postMessage({ progress: 0 });
   for (const item of items) {
     vectors.push(await encode(embeddingText(item)));
     if (vectors.length % 10 === 0)

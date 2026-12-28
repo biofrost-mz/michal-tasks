@@ -208,3 +208,5 @@ V okně Hledat zapíná uživatel MiniLM jen pro dané hledání. Přepínač P�
 - Lokálně se zpracuje nejvýše 420 znaků a 96 tokenů na položku z povoleného kontextu. Vektory o 384 rozměrech zůstávají v paměti workeru do vypnutí nebo zavření. Neodesílají se do databáze. Pro nový kontext se index sestaví znovu.
 - Hodnocení kombinuje kosinovou podobnost s pořadím z 3.21. Přesná fráze má přednost. Vyhledávání automaticky nepřidává výsledky do dotazu AI.
 - Výjimka CSP pro WASM a stažení modelu je omezena na soubor semantic.worker v produkčním buildu. Před nasazením ověřit na preview hlavičku workeru a spotřebu paměti v Safari.
+
+Stahování dat MiniLM ukazuje procenta podle velikostí souborů připnuté revize. Při změně revize aktualizuj velikosti i kontrolní součty v `semantic.worker.js`. Zastavit ukončí worker. Zkusit znovu založí nový, zvolený dotaz i podklady zůstanou v okně. Při přerušeném spojení nebo chybném souboru zůstává dostupné běžné vyhledávání.

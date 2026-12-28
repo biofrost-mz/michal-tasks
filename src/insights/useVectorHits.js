@@ -38,7 +38,8 @@ export function useVectorHits(
   useEffect(() => {
     if (!enabled || !neural) return;
     let worker;
-    const status = (progress) => setState({ items, progress });
+    const status = (progress, download = null) =>
+      setState({ items, progress, download });
     const reset = setTimeout(() => status(null), 0);
     const failed = () => {
       if (model.current === worker) {
@@ -56,6 +57,7 @@ export function useVectorHits(
       worker.onmessage = ({ data }) => {
         if (model.current !== worker) return;
         if (data.error) failed();
+        else if (data.download != null) status(null, data.download);
         else if (data.progress != null) status(data.progress);
         else if (data.id === request.current)
           setSemantic({ items, id: data.id, hits: data.hits });
@@ -122,8 +124,9 @@ export function useVectorHits(
     }, 130);
     return () => clearTimeout(timer);
   }, [items, query, failed, scope, enabled, neural]);
-  const progress = neural && state?.items === items ? state.progress : null;
-  if (!enabled || query.length < 3) return { hits: [], progress };
+  const { progress = null, download = null } =
+    neural && state?.items === items ? state : {};
+  if (!enabled || query.length < 3) return { hits: [], progress, download };
   if (failed)
     return {
       failed,
@@ -136,6 +139,7 @@ export function useVectorHits(
     reply?.items === items && reply.query === query && reply.scope === scope;
   return {
     progress,
+    download,
     hits: current ? reply.hits : null,
     deeper:
       neural && current && semantic?.items === items && semantic.id === reply.id

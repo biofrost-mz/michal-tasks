@@ -39,14 +39,16 @@ export default function VectorSearch({
     previous.filter((k) => !k.startsWith("memory/")),
   );
   const query = text.trim().slice(0, 300);
-  const [neural, enable] = useState(false);
+  const [attempt, enable] = useState(0);
+  const neural = attempt > 0;
   const [deepView, switchView] = useState(false);
   const {
     hits: basic,
     deeper,
     failed,
     progress,
-  } = useVectorHits(rows, extras, entries, links, query, scope, true, neural);
+    download,
+  } = useVectorHits(rows, extras, entries, links, query, scope, true, attempt);
   const map = new Map([...rows, ...extras].map((r) => [r.key, r]));
   const selected = picked.map((k) => map.get(k)).filter(Boolean);
   const hits =
@@ -99,20 +101,31 @@ export default function VectorSearch({
                 : progress === 100
                   ? "MiniLM je připravený. Hledám i podle významu."
                   : progress == null
-                    ? "Načítám místní model…"
+                    ? download === 100
+                      ? "Spouštím MiniLM…"
+                      : download == null
+                        ? "Připojuji se…"
+                        : "Načítám model · " + download + " %"
                     : "Zpracovávám podklady · " + progress + " %"}
           </small>
         </div>
         <button
           type="button"
-          aria-pressed={neural}
+          aria-pressed={progress === -1 ? undefined : neural}
           disabled={failed && !neural}
           onClick={() => {
-            enable(!neural);
-            switchView(!neural);
+            const next = progress === -1 ? attempt + 1 : neural ? 0 : 1;
+            enable(next);
+            switchView(next > 0);
           }}
         >
-          {neural ? "Vypnout" : "Zapnout"}
+          {!neural
+            ? "Zapnout"
+            : progress === -1
+              ? "Zkusit znovu"
+              : progress === 100 || failed
+                ? "Vypnout"
+                : "Zastavit"}
         </button>
       </div>
       {neural && progress === 100 && !failed && (
