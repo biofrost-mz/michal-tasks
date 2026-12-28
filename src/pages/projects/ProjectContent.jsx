@@ -1,3 +1,4 @@
+import {ProjectBrief} from "./ProjectBrief.jsx";
 import ContextPanel from "../../insights/ContextPanel.jsx";
 import { LinkedContacts } from "../tags/Directory.jsx";
 import { useTagMarks } from "../tags/useTagMarks.js";
@@ -645,7 +646,7 @@ function FluidProjectTabs({ tab, selectTab }) {
   );
 }
 
-export default function ProjectContent({ app, p, today }) {
+export default function ProjectContent({ app, p, today, signals }) {
   const tabKey = "zt:project-tab:" + JSON.stringify([app.userId, app.activeWorkspaceId, p.id]);
   const [tab, setTab] = useState(() => {
     try {
@@ -672,6 +673,7 @@ export default function ProjectContent({ app, p, today }) {
   });
   return (
     <>
+      {tab===0 && p.status==="active" && p.brief && <ProjectBrief app={app} project={p} signals={signals}/>}
       {tab === 1 && (
         <div className="pj-jumps">
           {STATUS_KEYS.map((k) => {

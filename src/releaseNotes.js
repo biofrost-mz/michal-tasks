@@ -3,6 +3,10 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "3.24.0", date: "2026-12-29", title: "Chytré projekty",
+    items: ["Filtr K řešení ukáže projekty, které potřebují pozornost. U každého uvidíš konkrétní důvod.", "Souhrn v detailu projektu ukáže hotovou práci, blížící se termíny a doporučený krok. Rozklikni počty pro seznam úkolů nebo zkopíruj souhrn do schránky."]
+  },
+  {
     version: "3.23.0", date: "2026-12-29", title: "Vyhledávání a související práce",
     items: ["Hlavní hledání nově doplňuje shody podle významu a rozpozná i překlepy. Volitelný MiniLM využije dříve vypočtené vektory na tomto zařízení.", "Při zadávání úkolu uvidíš návrhy podle podobné práce a opakovaných oprav. V detailu najdeš související otevřené i hotové úkoly a poznámky."]
   },

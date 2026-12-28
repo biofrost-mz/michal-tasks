@@ -1,7 +1,7 @@
 import {meaningHistory} from "../../insights/vectorIndex.js";
 import {learned,frequent as repeatedChoice} from "../../insights/learning.js";
 import { foldTag } from "../../context/tagStudio.js";
-import { getPragueDateKey, shiftDateKey } from "../../services/taskStatsService.js";
+import {projectBrief} from "../projects/projectBrief.js";
 import { postponements } from "../plan/scheduleAdvice.js";
 
 const key = value => foldTag(value || "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
@@ -49,22 +49,10 @@ export function waitingGroups(tasks, entries) {
   return [...groups.values()].sort((a,b)=>b.tasks.length-a.tasks.length);
 }
 
-export function projectRisks(projects, tasks, events, today) {
+export function projectRisks(projects, tasks, events, today, graph) {
   const moves = postponements(events);
   return projects.filter(p=>p.status==="active").flatMap(project=>{
-    const all = tasks.filter(t=>t.projectId===project.id && t.status!=="deleted");
-    const open = all.filter(active);
-    if (!open.length) return [];
-    const late = open.filter(t=>t.dueDate && t.dueDate<today).length;
-    const deferred = open.filter(t=>(moves.get(t.id)||0)>=2).length;
-    const last = all.map(t=>getPragueDateKey(t.updatedAt||t.createdAt)).filter(Boolean).sort().at(-1);
-    const reasons = [];
-    if (late) reasons.push("Po termínu · "+late);
-    if (deferred) reasons.push("Opakovaně odloženo · "+deferred);
-    if (last && last<=shiftDateKey(today,-14)) reasons.push("Bez změny úkolů od "+last.split("-").reverse().join(". "));
-    if (open.every(t=>t.status==="waiting")) reasons.push("Všechny úkoly čekají na odpověď");
-    else if (!open.some(t=>t.status==="doing" || t.dueDate || t.subtasks?.some(s=>!s.done)))
-      reasons.push("Vyber další krok");
+    const {reasons,late}=projectBrief(project,tasks,today,moves,graph)
     return reasons.length ? [{project,reasons,late}] : [];
   }).sort((a,b)=>b.late-a.late || b.reasons.length-a.reasons.length);
 }

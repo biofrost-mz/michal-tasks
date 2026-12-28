@@ -342,6 +342,7 @@ export function AdviceHub({ app, schedule, tasks, ctx, busy }) {
     scoped,
     history.events,
     today,
+    graph,
   ).filter((r) => visible("project/" + r.project.id));
   const attention = new Set([
     ...review.map((i) => i.task.id),

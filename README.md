@@ -219,3 +219,11 @@ Stahování dat MiniLM ukazuje procenta podle velikostí souborů připnuté rev
 - V detailu úkolu se po zapnutí našeptávání a funkce AI zobrazí rozbalovací skupiny podobných úkolů a poznámek. Při přechodu na výsledek se nejprve uloží rozepsaná změna. Podobnost sama nevytváří vazbu v databázi.
 - Opravy projektu a štítků v detailu se počítají po úspěšném zápisu. Volby jsou místní pro účet a prostor, maximálně 120 úkolů. Dvě obdobné opravy mohou převážit starší historii. Odstraněné úkoly se při vyhodnocení ignorují.
 - Po ručním zapnutí MiniLM ukládá IndexedDB v databázi zentero-minilm-v1 až 3 000 vektorů posledního rozsahu na účet a prostor. Identifikátorem je otisk textu. Texty ani dotazy se do této cache neukládají. Vektory jsou odvozená uživatelská data a zůstávají na zařízení i po zavření okna. Smazání dat webu odstraní i tuto cache. Při nedostupném úložišti se počítají v paměti. Při každém hledání se znovu uplatní dostupnost záznamů a vyloučené projekty.
+
+## 3.24.0 – Chytré projekty
+
+Na stránce Projekty lze aktivní projekty s upozorněním vybrat filtrem **K řešení**. Řazení **Podle naléhavosti** upřednostní počet otevřených úkolů po termínu, pak počet různých úkolů k řešení. Datumové řazení dál používá nejbližší termín, i když je navrženým krokem jiný úkol.
+
+V detailu aktivního projektu s úkoly se na kartě Úkoly automaticky zobrazuje souhrn. Tři rozbalovací skupiny ukazují úkoly k řešení, dokončenou práci za posledních sedm kalendářních dní a termíny v následujících sedmi dnech. Obě období zahrnují dnešek v pásmu Europe/Prague. U starších dokončených úkolů bez data dokončení je použita poslední úprava, stejně jako na Přehledu. Ikona kopírování připraví stručný text v systémové schránce. Nic se samo neodesílá.
+
+Společná pravidla v `src/pages/projects/projectBrief.js` vyhodnocují termíny, nedokončené předpoklady, čekání bez změny alespoň sedm dní, dvě a více odložení mezi posledními 50 událostmi osobního Plánu, 14 dní bez změny úkolů, čekání na všech otevřených úkolech nebo chybějící další krok. U projektových problémů se zobrazí jeden reprezentativní úkol. Více problémů jednoho úkolu nezvýší jeho počet. Souhrn používá lokální výpočty a existující čtení historie a návazností, bez volání jazykového modelu, migrace a nových zápisů.

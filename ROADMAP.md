@@ -557,3 +557,9 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - Společné významové vyhledávání, řazení podle shody a překlepů, návrhy při zadávání, související práce v detailu, zohlednění uložených oprav a lokální opětovné využití vektorů.
 - WebKit na Macu, 242 syntetických položek. V jednom párovém měření první indexace 8 968 ms, další 37 ms. Inicializace modelu zvlášť 5 910 a 5 675 ms. Výsledky nelze přenést na fyzický iPhone bez testu.
 - Další ověření na iPhonu se zaměřením na spotřebu paměti a srozumitelnost nabídek. Produkční nasazení vyžaduje samostatný souhlas.
+
+## 3.24.0 – Chytré projekty (vývoj)
+
+- Sdílené hodnocení na Přehledu a v Projektech, filtr K řešení, řazení podle naléhavosti, doporučená akce a kopírovatelný automatický souhrn.
+- V detailu se souhrn omezuje na záložku Úkoly, aby nezabíral prostor při přesouvání na Kanbanu. Testy pokrývají přechod na letní čas, souběh více problémů, návaznosti, neaktivní projekty a oddělení prostorů.
+- Při další iteraci ověřit čitelnost na fyzickém iPhonu a užitečnost prahů pro dlouhé čekání. Produkce vyžaduje samostatný souhlas.

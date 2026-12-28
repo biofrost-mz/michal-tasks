@@ -55,6 +55,7 @@ try {
     await context.addInitScript(() => {
       localStorage.setItem("lastWorkspaceId", "ws-a");
       localStorage.setItem("mt3:onboarding_done", "1");
+      Object.defineProperty(navigator, "clipboard", {value:{writeText:async text=>{window.copiedBrief=text}}});
       window.datePickerCalls = 0;
       HTMLInputElement.prototype.showPicker = function () {
         if (this.type === "date") window.datePickerCalls++;
@@ -97,6 +98,9 @@ try {
       root.getByRole("button", { name, exact: true }).first().click();
     const root = page.locator(".pj-page");
     await snap("grid");
+    await root.locator(".pj-filters").getByRole("button",{name:/^K řešení/}).click();
+    assert(await root.locator(".pj-card").count()>0);
+    await root.locator(".pj-filters").getByRole("button",{name:/^Aktivní/}).click();
     if (width === 1440) {
       await root.locator(".pj-next").getByRole("button", { name: /^Termín ·/ }).first().click();
       const due = page.getByRole("dialog", { name: "Termín", exact: true });
@@ -141,6 +145,18 @@ try {
     await root.locator(".pj-title").filter({ hasText: "Web Forma" }).click();
     await root.locator(".pj-panel").waitFor();
     await snap("tasks");
+    const brief=root.getByRole("region",{name:"Souhrn projektu"});
+    await brief.getByRole("button",{name:"Kopírovat souhrn"}).click();
+    assert.match(await page.evaluate(()=>window.copiedBrief),/Web Forma/);
+    await brief.locator(".pb-stats button").first().click();
+    await snap("issues");
+    await brief.locator(".pb-stats button").nth(1).click();
+    assert(await brief.getByText(/Posledních 7 dní/).isVisible());
+    await brief.locator(".pb-stats button").last().click();
+    assert(await brief.getByText(/Včetně dneška/).isVisible());
+    await brief.getByRole("button",{name:"Sbalit"}).click();
+    await brief.locator(".pb-step").click();
+    await page.getByRole("button", { name: "Zavřít detail úkolu" }).click();
     if (width === 1440) {
       await root.locator(".pj-add .zt-date").click();
       await page.getByRole("dialog", { name: "Termín" }).waitFor();
