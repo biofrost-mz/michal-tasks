@@ -1,3 +1,4 @@
+import { Relationships } from "./Relationships.jsx";
 import { useEffect, useState } from "react";
 import { ArrowRight, CalendarClock, CalendarDays, ChevronDown, ChevronRight, Clock3, Flag, History, ListTree, Mail, Sparkles, Sun, X } from "lucide-react";
 import { allowed } from "../../context/workspacePreferences.js";
@@ -183,6 +184,7 @@ export function AdviceHub({ app, schedule, tasks, ctx, busy }) {
       </>}
       {active === "week" && history.pending && <p role="status">Připravuji rozvrh…</p>}
       {active === "week" && !history.pending && <WeekPreview tasks={tasks} app={app} schedule={schedule} today={today} history={history.events} busy={busy} />}
+      {expanded && <Relationships app={app} history={history} today={today} />}
     </div>
   </section>;
 }

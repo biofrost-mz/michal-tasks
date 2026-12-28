@@ -92,3 +92,8 @@
     min-height: 38px;
   }
 }
+.entry-box.contact-hints .contact-pick { display:flex; text-align:left; width:100%; align-items:center; gap:9px; padding:6px; }
+.contact-pick span { flex:1; overflow-wrap:anywhere; }
+.contact-pick small { display:block; font-weight:400; }
+.contact-pick[aria-pressed=true] { color:var(--zt-action); }
+.contact-pattern { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:5px; }

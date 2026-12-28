@@ -1,3 +1,4 @@
+import { fetchStatusHistory } from "../../services/taskHistoryService.js";
 import { ContactMark, ContactStyle } from "./ContactMark.jsx";
 import { ProjectGlyph } from "../../components/pickers/pickers.jsx";
 import { useEffect, useRef, useState } from "react";
@@ -491,7 +492,16 @@ function Detail({ entry, entries, app, view, close, change, rows, archive }) {
   const tag = rows.find((t) => foldTag(t.name) === foldTag(entry.name));
   const [meeting, show] = useState(false);
   const [copied, result] = useState("");
-  const summary = agenda(entry, ctx, contacts);
+  const [history, setHistory] = useState(null);
+  useEffect(() => {
+    if (!meeting) return;
+    let live = true;
+    fetchStatusHistory(app.activeWorkspaceId).then(events => {
+      if (live) setHistory({events: events || []});
+    }).catch(() => { if (live) setHistory({error:true}); });
+    return () => { live = false; };
+  },[meeting, app.activeWorkspaceId, entry.id]);
+  const summary = agenda(entry, ctx, contacts, history?.events);
   const taskButton = (t) => (
     <button
       className="dir-row"
@@ -538,7 +548,7 @@ function Detail({ entry, entries, app, view, close, change, rows, archive }) {
           <div><strong>{ctx.projects.length}</strong><small>Projekty</small></div>
         </div>
       </div>
-      <Button onClick={() => show(true)}>
+      <Button onClick={() => { setHistory(null); result(""); show(true); }}>
         <ClipboardList size={17} />
         Připravit na schůzku
       </Button>
@@ -611,6 +621,7 @@ function Detail({ entry, entries, app, view, close, change, rows, archive }) {
         onClose={() => show(false)}
         footer={
           <Button
+            disabled={!history}
             onClick={async () => {
               try {
                 await navigator.clipboard.writeText(summary);
@@ -624,6 +635,8 @@ function Detail({ entry, entries, app, view, close, change, rows, archive }) {
           </Button>
         }
       >
+        {!history && <small>Načítám historii…</small>}
+        {history?.error && <small>Historie není dostupná. Podklady můžeš zkopírovat i bez ní.</small>}
         <div className="dir-agenda">{summary}</div>
         <small role="status">{copied}</small>
       </Dialog>

@@ -1,3 +1,4 @@
+import { useContacts, connectCreated } from "../pages/tags/useContacts.js";
 import { entryIndex, withExamples } from "./quickadd/suggestions.js";
 import { useTagAssignment } from "../hooks/useTagAssignment.js";
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react'
@@ -30,6 +31,9 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
 
   // Modal States
   const [modalOpen, setModalOpen] = useState(false);
+  const directory = useContacts(activeWorkspaceId, modalOpen && !!userId);
+  const [selectedContact, pickContact] = useState(null);
+  const contact = directory?.entries.find(e => e.id === selectedContact?.id && e.workspace_id === selectedContact.workspace_id);
   const entry = useMemo(() => modalOpen ? entryIndex(tasks || [], projects, tags, userId, activeWorkspaceId) : null,
     [modalOpen, tasks, projects, tags, userId, activeWorkspaceId]);
   const [modalTitle, setModalTitle] = useState("");
@@ -161,6 +165,7 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
     setAiLoading(false);
     setAiSuggestedTasks(null);
     setAiExplanation("");
+    pickContact(null);
     setModalOpen(true);
     setVal("");
     setDismissedTokens({});
@@ -689,6 +694,8 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
     if(!planned)return;
     const tsk=addTask(planned,{recover:true});
     if(!tsk)return;
+    if (contact) connectCreated(tsk, contact).catch(() =>
+      toast("Kontakt se nepodařilo propojit. Zkontroluj vazbu v detailu úkolu.", "warning"));
     navigator.vibrate?.([20, 30, 60]);
 
     setDraftSubtasks([]);
@@ -898,7 +905,7 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
       {modalOpen && createPortal(
         <NewTaskDialog m={{
           uiSettings, isMobile, space, projects, tags, userId, workspaceMembers: workspaceMembers || [],
-          entry, entryTitle: typed.title || modalTitle, saveSpace, setTaskDetail,
+          directory, contact, pickContact, entry, entryTitle: typed.title || modalTitle, saveSpace, setTaskDetail,
           close: closeModal, create: handleCreate, applyTaskTemplate,
           form, editField, commitTyped, addedTitle, aiFilled, undoAi,
           assignee, setAssignee, reminder, setReminder: (value) => { setAutoReminder(false); setRemindAt(value); },

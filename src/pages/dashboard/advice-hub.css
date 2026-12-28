@@ -75,3 +75,13 @@
 .zd .ah-meter i { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
 .zd .ah-meter[data-over=true] { background: light-dark(#c76709,#ffbe72); }
 .zd .ah-capacity button small { font-variant-numeric: tabular-nums; text-align: right; }
+.zd .ah-relations details { border-top: 1px solid var(--line); }
+.zd .ah-relations summary { display:flex; align-items:center; gap:8px; min-height:46px; cursor:pointer; font-weight:600; }
+.zd .ah-relations summary::-webkit-details-marker { display:none; }
+.zd .ah-relations summary svg { color:var(--accent); }
+.zd .ah-relations summary::after { content:"+"; margin-left:auto; color:var(--muted); }
+.zd .ah-relations details[open] summary::after { content:"−"; }
+.zd .ah-party { padding:8px; background:var(--soft); border-radius:14px; margin-bottom:8px; overflow-wrap:anywhere; }
+.zd .ah-party .dir-mark { border-radius:50%; }
+.zd .ah-relations button.ah-related { width:100%; min-height:44px; padding:9px 5px; gap:9px; text-align:left; height:auto; white-space:normal; }
+.zd .ah-related > span { flex:1; min-width:0; overflow-wrap:anywhere; }

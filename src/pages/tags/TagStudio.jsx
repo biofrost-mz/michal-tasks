@@ -1,3 +1,4 @@
+import { duplicateTasks } from "./relationships.js";
 import { usePrefsReload } from "../../sync/usePreferenceSync.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -169,7 +170,7 @@ function Modal({ modal, row }) {
     );
   if (kind === "newtask") return <NewTask row={row} />;
   if (kind === "personal-links") return <PersonalLinks row={row} />;
-  if (kind === "merge") return <Merge row={row} />;
+  if (kind === "merge") return <Merge row={row} initialTarget={modal.target} />;
   if (kind === "bulk") return <Bulk items={modal.items} />;
   if (kind === "recover") return <Recovery />;
   if (kind === "expiry") {
@@ -283,6 +284,7 @@ function Modal({ modal, row }) {
       </Sheet>
     );
   if (kind === "tips") {
+    const duplicates = duplicateTasks(app.tasks);
     const suggestions = rows
       .filter((t) => !t.archived && foldTag(t.name).length >= 3)
       .flatMap((t) =>
@@ -314,13 +316,20 @@ function Modal({ modal, row }) {
           </button>
         ))}
         {!suggestions.length && <p>Žádné nové shody.</p>}
+        {!!duplicates.length && <h3>Možné duplicity úkolů · {duplicates.length}</h3>}
+        {duplicates.map(pair => <div className="dir-stack" key={pair[1].id}>
+          <small>{app.projects.find(p=>p.id===pair[0].projectId)?.name || "Bez projektu"} · shoda názvu</small>
+          {pair.map(item => <button className="tg-between" key={item.id} onClick={()=>{close();app.setTaskDetail(item.id);}}>
+            {item.title}<small>{item.dueDate || "Bez termínu"}</small>
+          </button>)}
+        </div>)}
         <h3>Podobné štítky</h3>
         {similarTags(rows).map(({ a, b, both }) => (
           <button
             className="tg-between"
             key={a.id + b.id}
             disabled={!canEdit}
-            onClick={() => show("merge", a)}
+            onClick={() => show("merge", a, {target:b.id})}
           >
             <span className="tg-wrap">
               <Chip row={a} />

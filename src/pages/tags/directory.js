@@ -1,3 +1,6 @@
+import { stripNotePlainText } from "../../services/noteRelationsService.js";
+import { getPragueDateKey } from "../../services/taskStatsService.js";
+import { STATUSES } from "../../constants.js";
 import { foldTag } from "../../context/tagStudio.js";
 
 const normalize = (text) =>
@@ -112,7 +115,20 @@ export function connections(entry, app) {
   };
 }
 
-export function agenda(entry, ctx, contacts) {
+export function agenda(entry, ctx, contacts, events = []) {
+  const subjects = new Map(ctx.selected.map(t=>[t.id,t.title]));
+  const changes = events.filter(e=>subjects.has(e.task_id) && Object.hasOwn(STATUSES,e.new_value))
+    .slice(0,6).map(e=>[getPragueDateKey(e.occurred_at)?.split("-").reverse().join(". "),
+      subjects.get(e.task_id), STATUSES[e.new_value].label].filter(Boolean).join(" · "));
+  const questions = new Set();
+  for (const text of [
+    ...ctx.active.flatMap(t=>[t.title,t.description,t.waitingFor,...(t.subtasks||[]).filter(s=>!s.done).map(s=>s.text)]),
+    ...ctx.linkedNotes.map(n=>n.content),
+  ]) {
+    for (const match of stripNotePlainText(text).matchAll(/[^.!?]+\?/gu)) {
+      if (match[0].trim().length>4) questions.add(match[0].trim().slice(-240));
+    }
+  }
   const lines = [entry.name, entry.role_label];
   for (const [label, items] of [
     ["Kontakty", contacts.map((c) => c.name)],
@@ -136,7 +152,10 @@ export function agenda(entry, ctx, contacts) {
             .join(" · "),
         ),
     ],
-    ["Podklady", ctx.linkedNotes.map((n) => n.title || "Poznámka bez názvu")],
+    ["Otázky k ověření", [...questions].slice(0,8)],
+    ["Poslední změny stavu", changes],
+    ["Podklady", ctx.linkedNotes.map(n => [n.title || "Poznámka bez názvu",
+      stripNotePlainText(n.content).slice(0,180)].filter(Boolean).join(" · "))],
   ])
     if (items.length) lines.push("", label, ...items.map((s) => "• " + s));
   return lines.join("\n");

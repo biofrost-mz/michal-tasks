@@ -439,9 +439,9 @@ export function Actions({ row }) {
   );
 }
 
-export function Merge({ row }) {
+export function Merge({ row, initialTarget = "" }) {
   const { rows, run } = useStudio();
-  const [target, set] = useState("");
+  const [target, set] = useState(initialTarget);
   const dest = rows.find((t) => t.id === target);
   const count = dest
     ? new Set([...row.tasks, ...dest.tasks].map((t) => t.id)).size
