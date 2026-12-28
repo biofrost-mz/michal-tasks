@@ -3,6 +3,14 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "3.19.0", date: "2026-12-28", title: "Asistent a Plán",
+    items: ["Napiš třeba „Rozlož všechny úkoly po termínu na příští týden“. Zkontroluj výběr, uprav dny a potvrď přesun.", "Zkopíruj odpověď bez čísel zdrojů nebo si ulož soukromou kopii chatu pro další zařízení."]
+  },
+  {
+    version: "3.18.0", date: "2026-12-28", title: "Zentero Asistent",
+    items: ["Přes jiskry v horní liště se zeptej na úkoly, projekty, kontakty nebo poznámky. Před odesláním zkontroluj výběr podkladů. Čísla v odpovědi otevřou zdroj.", "V konverzaci můžeš pokračovat další otázkou. Nový chat smaže předchozí otázky z paměti Asistenta."]
+  },
+  {
     version: "3.17.0", date: "2026-12-28", title: "Podklady pro AI",
     items: ["V detailu úkolu, projektu a kontaktu i v Asistentovi poznámky najdeš související podklady. Vyber řádky pro shrnutí a výsledek si zkopíruj."]
   },

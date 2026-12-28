@@ -7,7 +7,7 @@ import { SpaceTile } from "./parts.jsx";
 import { ReturnChip } from "./TopBar.jsx";
 
 /** Mobilní záhlaví: prostor, návrat, hledání a zvonek. Respektuje safe-area nahoře. */
-export default function MobileTop({ navigate }) {
+export default function MobileTop({ navigate, assistant }) {
   const { workspaces, activeWorkspaceId, loaded, setCmdOpen } = useApp();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
@@ -28,6 +28,7 @@ export default function MobileTop({ navigate }) {
         <SpaceMenu open={open} close={() => setOpen(false)} trigger={ref} onNavigate={navigate} />
       </div>
       <ReturnChip navigate={navigate} compact />
+      {assistant}
       <button type="button" className="zs-round" aria-label="Hledat" onClick={() => setCmdOpen(true)}>
         <Search size={18} />
       </button>

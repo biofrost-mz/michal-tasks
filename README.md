@@ -164,3 +164,19 @@ Před vydáním použij migraci `20261228153000_task_dependencies.sql` po migrac
 V detailu úkolu, projektu a kontaktu i v Asistentovi poznámky otevři Podklady pro AI. Zaškrtnuté řádky včetně zobrazených úryvků se po potvrzení odešlou jako text přes existující akci `note_summary` funkce `ai-task-assist`. Výběr je omezený na 4 000 znaků. Překročení limitu vyžaduje zmenšit výběr. Výsledek lze zkopírovat.
 
 Výběr vychází z aktuálního prostoru a uložených dat. Vynechá archivované, smazané a vyloučené zdroje, včetně poznámek propojených s vyloučenými projekty přes úkoly. U úkolů zahrne také přímé návaznosti. Kontext se sestavuje v `src/insights/context.js`.
+
+### 3.18 · Zentero Asistent
+
+Jiskry v horní liště otevřou Asistenta pro přihlášeného uživatele s právem úprav a zapnutou AI. Před odesláním vyber řádky z aktivního prostoru nebo vyhledej další podklady. Automatický výběr je omezen na 12 řádků, celý výběr na 4 000 znaků. Asistent používá stávající funkci gemini-project-chat. Očíslované odkazy otevírají pouze položky z daného výběru.
+
+V paměti záhlaví zůstává až osm výměn. Do další otázky se volitelně připojují poslední dvě výměny, nejvýše 1 000 znaků z každé zprávy. Obnovení stránky, změna prostoru nebo účtu konverzaci ukončí. Nový chat ji vymaže. Pokud se podklady změní, starou konverzaci aplikace k dotazu nepřipojí.
+
+### 3.19 · Asistent a Plán
+
+Přesuny se připravují v prohlížeči z vybraných úkolů. Potvrzení používá existující RPC Plánu s revizí, poslední změnu lze 10 sekund vrátit. Týdenní rozpis střídá pondělí až pátek bez výpočtu kapacity. Odeslání otázky do AI je samostatná akce s limitem 4 000 znaků podkladů.
+
+Volitelné soukromé kopie posledních osmi výměn vyžadují migraci `20261228190000_assistant_history.sql`. Ukládají otázky a odpovědi včetně případných citlivých údajů, klíče a kontrolní otisk zdrojů. Pokud se podklady změní nebo přestanou být viditelné, aplikace kopii neotevře. Kopie zůstává uložená až do smazání. Izolovaný test oprávnění je v `supabase/tests/assistant_history_integration.sql`.
+
+#### Rozhraní Asistenta
+
+Úvod počítá doporučení v prohlížeči z povolených podkladů. Výběr karty pouze připraví dotaz a zdroje. Před odesláním lze otevřít Podklady a upravit výběr. Při rozvržení týdne se kliknutím na den filtruje náhled, před potvrzením se vrať k celému výběru. Na širších obrazovkách lze návrh zobrazit vedle konverzace.

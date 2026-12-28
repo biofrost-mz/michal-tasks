@@ -18,6 +18,7 @@ import { applyDocumentMetadata } from "./appMeta.js";
 import { useEdgeSwipe } from "./hooks/useEdgeSwipe.js";
 import "./styles/atlas-shell.css";
 import ShellSidebar from "./shell/Sidebar.jsx";
+import AssistantButton from "./shell/AssistantButton.jsx";
 import ShellTopBar from "./shell/TopBar.jsx";
 import ShellMobileTop from "./shell/MobileTop.jsx";
 import ShellMobileDock from "./shell/MobileDock.jsx";
@@ -598,8 +599,11 @@ function AppShell() {
         {!isMobile && <div className="shell-grain" aria-hidden="true" />}
         {!isMobile && (<ShellSidebar collapsed={collapsed} setCollapsed={setCollapsed} navigate={shellNavigate} />)}
         <div className={isMobile ? "mobile-main-container" : "main-column"} style={isMobile ? { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", overflow: "hidden", height: "100%" } : undefined}>
-          {!isMobile && (<ShellTopBar navigate={shellNavigate} />)}
-          {isMobile && <ShellMobileTop navigate={shellNavigate} />}
+          <AssistantButton>
+            {(assistant) => isMobile
+              ? <ShellMobileTop navigate={shellNavigate} assistant={assistant} />
+              : <ShellTopBar navigate={shellNavigate} assistant={assistant} />}
+          </AssistantButton>
 
           {isMobile && pullY > 0 && (
             <div style={{
