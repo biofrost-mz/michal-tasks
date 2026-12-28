@@ -37,7 +37,11 @@ export async function embed(ort, session, tokenizer, text) {
   return pool(output.data, ids.length);
 }
 
-export function hybrid(items, vectors, query, base, scope) {
+export function hybrid(items, vectors, query, base, scope, text = "") {
+  const specific =
+    /\d/.test(text) ||
+    base.slice(0, 3).some((hit) => hit.reason === "Možný překlep");
+  const threshold = specific ? 0.52 : 0.36;
   const hits = new Map(
     base.map((hit, i) => [
       hit.key,
@@ -46,7 +50,9 @@ export function hybrid(items, vectors, query, base, scope) {
         score:
           hit.reason === "Přesná fráze"
             ? 3 + hit.score
-            : 0.45 / (1 + i / 3) + Math.min(hit.score || 0, 1) * 0.4,
+            : hit.reason === "Možný překlep"
+              ? 1.65 + hit.score * 0.4
+              : 0.45 / (1 + i / 3) + Math.min(hit.score || 0, 1) * 0.4,
       },
     ]),
   );
@@ -54,12 +60,12 @@ export function hybrid(items, vectors, query, base, scope) {
     const { key, type } = items[i];
     if (!inScope(type, scope)) continue;
     const score = vectors[i].reduce((s, x, j) => s + x * query[j], 0);
-    if (score < 0.36) continue;
+    if (score < threshold || (type === "contact" && score < 0.58)) continue;
     const old = hits.get(key);
     hits.set(key, {
       key,
       reason: old?.reason || "Podobný význam · MiniLM",
-      score: score + (old?.score || 0),
+      score: score * (specific ? 0.48 : 1) + (old?.score || 0),
     });
   }
   return [...hits.values()].sort((a, b) => b.score - a.score).slice(0, 40);

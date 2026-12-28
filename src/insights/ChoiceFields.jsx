@@ -18,8 +18,17 @@ export function useChoices(app) {
   const { value: space } = useSpaceSettings(user, id, !!app);
   const directory = useContacts(id, !!user && !app?.demo);
   const entry = useMemo(
-    () => tasks && entryIndex(tasks, projects || [], tags || [], user, id),
-    [tasks, projects, tags, user, id],
+    () =>
+      tasks &&
+      entryIndex(
+        tasks,
+        projects || [],
+        tags || [],
+        user,
+        id,
+        space.ai?.excluded,
+      ),
+    [tasks, projects, tags, user, id, space.ai?.excluded],
   );
   return { space, directory, entry };
 }

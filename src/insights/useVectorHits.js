@@ -10,6 +10,7 @@ export function useVectorHits(
   scope = "all",
   enabled = true,
   neural = false,
+  cacheScope = null,
 ) {
   const items = useMemo(() => {
     if (!enabled) return [];
@@ -62,7 +63,7 @@ export function useVectorHits(
         else if (data.id === request.current)
           setSemantic({ items, id: data.id, hits: data.hits });
       };
-      worker.postMessage({ items });
+      worker.postMessage({ items, cacheScope });
     } catch {
       worker?.terminate();
       model.current = null;
@@ -77,7 +78,7 @@ export function useVectorHits(
       model.current = null;
       worker.terminate();
     };
-  }, [enabled, neural, items]);
+  }, [enabled, neural, items, cacheScope]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -123,7 +124,7 @@ export function useVectorHits(
       engine.current.postMessage({ query, id, scope });
     }, 130);
     return () => clearTimeout(timer);
-  }, [items, query, failed, scope, enabled, neural]);
+  }, [items, query, failed, scope, enabled, neural, cacheScope]);
   const { progress = null, download = null } =
     neural && state?.items === items ? state : {};
   if (!enabled || query.length < 3) return { hits: [], progress, download };

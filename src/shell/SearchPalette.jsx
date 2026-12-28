@@ -1,3 +1,4 @@
+import {useWorkspaceSearch,additionalMatches} from "../insights/useWorkspaceSearch.js";
 import {naturalSearch} from "../insights/query.js";
 import {useContacts} from "../pages/tags/useContacts.js";
 import {DirectoryBrowser} from "../pages/tags/Directory.jsx";
@@ -265,10 +266,21 @@ export default function SearchPalette({ onClose }) {
   const natural=useMemo(()=>!allSpaces&&naturalSearch(query,scope,items,{tasks,notes,projects},directory?.entries||[]),[query,scope,items,tasks,notes,projects,directory,allSpaces]);
   const literal = useMemo(() => searchItems(query, scope, items, { commands }), [query, scope, items, commands]);
   const local=natural||literal;
+  const [model,selectModel]=useState(null);
+  const attempt=model?.key===contextKey?model.attempt:0;
+  // Do not widen commands, cross-space queries or explicit status/date filters.
+  const constrained=natural&&/\b(cekam|cekame|cekajici|hotove|dokoncene|splnene|naposledy|resili|posledni|dlouho|stoji)\b|neaktiv|neposun/.test(parsed.q);
+  const smart=useWorkspaceSearch(app,allSpaces||constrained?"":query.trim().replace(/^(?:[#@]|najdi |uka[zž] |zobraz )\s*/i,""),parsed.kind,directory?.entries,attempt)
+  const more=additionalMatches(smart,items,local);
+
   const literalCounts = useMemo(() => countByKind(query, items, { commands }), [query, items, commands]);
 
   // Serverové hledání s tokenem: pozdní odpověď staršího dotazu nebo jiného prostoru se zahodí.
-  const counts=natural?.counts||literalCounts;
+  const counts=natural||literalCounts?{...(natural?.counts||literalCounts)}:null;
+  if(counts)for(const item of more){
+    counts.all=(counts.all||0)+1;
+    counts[item.kind]=(counts[item.kind]||0)+1;
+  }
   const remoteKey = serverScope && parsed.q.length >= 2 ? `${contextKey}|${parsed.kind}|${parsed.q}` : null;
   useEffect(() => {
     if (!remoteKey) return undefined;
@@ -309,9 +321,10 @@ export default function SearchPalette({ onClose }) {
       return s;
     }
     const s = local.groups.map((g) => ({ id: g.kind, label: g.label, total: g.total, items: g.items }));
+    if(more.length)s.push({id:"similar",label:"Další shody podle významu",items:more});
     if (remoteItems.length) s.push({ id: "remote", label: "V ostatních prostorech", items: remoteItems.map((x) => ({ ...x, remote: true })) });
     return s;
-  }, [showHome, memory.saved, recent, items, commands, local.groups, remoteItems, userId, activeWorkspaceId]);
+  }, [showHome, memory.saved, recent, items, commands, local.groups, more, remoteItems, userId, activeWorkspaceId]);
 
   const flat = sections.flatMap((s) => s.items);
   const safeCursor = Math.min(cursor, Math.max(0, flat.length - 1));
@@ -433,7 +446,7 @@ export default function SearchPalette({ onClose }) {
             {KINDS.map((k) => {
               const ScopeIcon = SCOPE_ICON[k.id] || Hash;
               const isActive = parsed.kind === k.id;
-              const cnt = counts ? (counts[k.id] ?? 0) : null;
+              const cnt = smart.ready && parsed.kind!=="all" && !isActive ? null : (counts?.[k.id] ?? null);
               const isEmpty = cnt !== null && cnt === 0 && !isActive;
               return (
                 <button
@@ -449,6 +462,10 @@ export default function SearchPalette({ onClose }) {
                 </button>
               );
             })}
+            {smart.ready&&!smart.failed&&<button type="button" title="Volitelné hlubší hledání na zařízení. První stažení asi 147 MB." aria-pressed={!!attempt} onClick={()=>{
+              selectModel({key:contextKey,attempt:smart.progress===-1?attempt+1:attempt?0:1})
+              inputRef.current?.focus()
+            }}><Sparkles size={14}/>{!attempt?"MiniLM · 147 MB":smart.progress===-1?"Zkusit znovu":smart.progress===100?"MiniLM · vypnout":"Zastavit · "+(smart.progress??smart.download??0)+" %"}</button>}
           </div>
         </div>
 

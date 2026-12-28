@@ -15,6 +15,10 @@ const ignore = new Set(
 );
 // Each term retains its own lexical coordinate and can contribute to related concepts.
 const groups = [
+  /^(vakcin|ockov|preock)/,
+  /^(chripk|influenz)/,
+  /^(video|klip|film)/,
+  /^(domen|dns)/,
   /^(faktur|vyuctov|platb|uhrad|zaplac|zaplat|nezapl|splatn|pohledav|proplat|nezaplac|dluh)/,
   /^(porad[ayue]|schuz|jednan|meeting|zapis|konzultac|setkan)/,
   /^(programat|vyvoj|developer|kodovan|implementac|softwar)/,
@@ -110,6 +114,7 @@ export function vectorIndex(items) {
         type: r.type,
         hints: fold(r.hints),
         title: fold(r.title),
+        names: tokens(r.title),
         text: fold(r.text),
         vector,
       };
@@ -165,17 +170,54 @@ export const inScope = (type, scope) =>
   scope === type ||
   (scope === "note" && type === "passage") ||
   (scope === "task" && type === "event");
+// Allow one edit per long word, including a transposition. Codes and numbers stay literal.
+export function nearWord(a, b) {
+  if (a === b) return true;
+  if (
+    Math.min(a.length, b.length) < 5 ||
+    Math.abs(a.length - b.length) > 1 ||
+    /\d/.test(a + b)
+  )
+    return false;
+  let i = 0;
+  while (a[i] === b[i]) i++;
+  if (a.length !== b.length)
+    return a.length > b.length
+      ? a.slice(i + 1) === b.slice(i)
+      : a.slice(i) === b.slice(i + 1);
+  return (
+    a.slice(i + 1) === b.slice(i + 1) ||
+    (a[i] === b[i + 1] &&
+      a[i + 1] === b[i] &&
+      a.slice(i + 2) === b.slice(i + 2))
+  );
+}
 export function nearest(index, text, limit = 15, scope = "all") {
   const phrase = fold(text);
   if (phrase.length < 3) return [];
   const query = weight(features(phrase), index.idf);
   const tail = expand(index, query);
   const candidates = new Set();
+  const terms = tokens(phrase),
+    close = new Set();
   for (const k of [...query.keys(), ...tail.keys()])
     for (const doc of index.postings.get(k) || []) candidates.add(doc);
   // Preserve exact names/codes even if they consist of stop words.
-  for (const doc of index.docs)
+  for (const doc of index.docs) {
     if (doc.title.includes(phrase)) candidates.add(doc);
+    else if (
+      terms.length &&
+      terms.length <= 8 &&
+      (phrase.match(/\d+/g) || []).every((n) =>
+        doc.title.split(" ").includes(n),
+      ) &&
+      terms.every((w) => doc.names.some((n) => nearWord(w, n))) &&
+      terms.some((w) => !doc.names.includes(w))
+    ) {
+      candidates.add(doc);
+      close.add(doc);
+    }
+  }
   const scored = [];
   for (const doc of candidates) {
     if (!inScope(doc.type, scope)) continue;
@@ -208,26 +250,63 @@ export function nearest(index, text, limit = 15, scope = "all") {
       grams >= 3 &&
       grams >= 0.45 * Math.min(12, phrase.length) &&
       direct >= 0.13;
-    if (!exact && !word && !concept && !fuzzy && association < 0.1) continue;
+    if (
+      !close.has(doc) &&
+      !exact &&
+      !word &&
+      !concept &&
+      !fuzzy &&
+      association < 0.1
+    )
+      continue;
     const reason = exact
       ? "Přesná fráze"
-      : doc.hints.includes(phrase)
-        ? "Propojený kontakt nebo projekt"
-        : word
-          ? "Shodný výraz"
-          : concept
-            ? "Příbuzný význam"
-            : association >= 0.1
-              ? "Častá souvislost · " +
-                (tokens(doc.text + " " + doc.hints).find(
-                  (t) => czechStem(t) === bridge,
-                ) || bridge)
-              : "Podobný zápis";
+      : close.has(doc)
+        ? "Možný překlep"
+        : doc.hints.includes(phrase)
+          ? "Propojený kontakt nebo projekt"
+          : word
+            ? "Shodný výraz"
+            : concept
+              ? "Příbuzný význam"
+              : association >= 0.1
+                ? "Častá souvislost · " +
+                  (tokens(doc.text + " " + doc.hints).find(
+                    (t) => czechStem(t) === bridge,
+                  ) || bridge)
+                : "Podobný zápis";
     scored.push({
       key: doc.key,
-      score: exact + direct + 0.38 * association,
+      score:
+        exact +
+        direct +
+        0.38 * association +
+        (!exact && close.has(doc) ? 0.8 : 0),
       reason,
     });
   }
   return scored.sort((a, b) => b.score - a.score).slice(0, limit);
+}
+
+// Reuse the same Czech meaning groups for fast, offline entry suggestions.
+export function meaningKeys(text) {
+  return new Set(
+    tokens(text).flatMap((word) =>
+      groups.flatMap((group, i) => (group.test(word) ? [i] : [])),
+    ),
+  );
+}
+export function meaningHistory(index, title, projectId) {
+  const wanted = meaningKeys(title);
+  if (!wanted.size) return [];
+  return index.rows
+    .filter(
+      (r) =>
+        r.mine &&
+        (!projectId || r.task.projectId === projectId) &&
+        r.meanings &&
+        [...wanted].every((k) => r.meanings.has(k)),
+    )
+    .sort((a, b) => b.task.createdAt - a.task.createdAt)
+    .slice(0, 12);
 }

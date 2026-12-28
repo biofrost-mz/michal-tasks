@@ -35,8 +35,8 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
   const directory = useContacts(activeWorkspaceId, modalOpen && !!userId);
   const [selectedContact, pickContact] = useState(null);
   const contact = directory?.entries.find(e => e.id === selectedContact?.id && e.workspace_id === selectedContact.workspace_id);
-  const entry = useMemo(() => modalOpen ? entryIndex(tasks || [], projects, tags, userId, activeWorkspaceId) : null,
-    [modalOpen, tasks, projects, tags, userId, activeWorkspaceId]);
+  const entry = useMemo(() => modalOpen ? entryIndex(tasks || [], projects, tags, userId, activeWorkspaceId, space.ai?.excluded) : null,
+    [modalOpen, tasks, projects, tags, userId, activeWorkspaceId, space.ai?.excluded]);
   const [modalTitle, setModalTitle] = useState("");
   const [status, setStatus] = useState("todo");
   const [priority, setPriority] = useState(null);

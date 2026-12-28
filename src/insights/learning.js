@@ -77,3 +77,53 @@ export function frequent(ids) {
       id && ids.filter((x) => x === id).length >= Math.max(2, ids.length * 0.6),
   );
 }
+
+// Corrections only count after a confirmed write. Read the resulting assignment
+// from the live task, so deleting or moving it also changes future suggestions.
+export function rememberCorrection(user, space, task, patch, result) {
+  if (!result?.ok || result.data?.queued || !task?.id || !user || !space)
+    return;
+  const changedProject =
+    Object.hasOwn(patch, "projectId") && patch.projectId !== task.projectId;
+  const removed = Array.isArray(patch.tagIds)
+    ? (task.tagIds || []).filter((t) => !patch.tagIds.includes(t))
+    : [];
+  if (
+    !changedProject &&
+    !removed.length &&
+    !patch.tagIds?.some((t) => !task.tagIds?.includes(t))
+  )
+    return;
+  const previous = readChoices(user, space);
+  const old = previous.find((r) => r?.task === task.id);
+  const row = {
+    task: task.id,
+    project: changedProject || !!old?.project,
+    tags: !!patch.tagIds || !!old?.tags,
+    removed: [...new Set([...(old?.removed || []), ...removed])].filter(
+      (t) => !(patch.tagIds || task.tagIds || []).includes(t),
+    ),
+  };
+  try {
+    localStorage.setItem(
+      scope(user, space),
+      JSON.stringify(
+        [row, ...previous.filter((r) => r?.task !== task.id)].slice(0, 120),
+      ),
+    );
+  } catch {
+    /* optional */
+  }
+}
+
+export function corrections(index, title, field) {
+  const choices = (index.choices || []).filter((r) => r?.[field] === true);
+  const matching = learned(
+    { ...index, rows: index.rows.filter((r) => r.meanings !== null), choices },
+    title,
+  );
+  return matching.map((task) => ({
+    task,
+    removed: choices.find((r) => r.task === task.id).removed || [],
+  }));
+}

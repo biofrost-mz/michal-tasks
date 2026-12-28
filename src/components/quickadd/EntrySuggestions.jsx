@@ -104,9 +104,13 @@ export default function EntrySuggestions({ m, openDuplicate }) {
           <small>
             {result.rule
               ? "Podle pravidla"
-              : result.count >= 2
-                ? "Podle podobných úkolů · " + result.count
-                : "Podle názvu"}
+              : result.corrected
+                ? "Podle tvých oprav"
+                : result.semantic
+                  ? "Podobný význam · " + result.count + " úkolů"
+                  : result.count >= 2
+                    ? "Podle podobných úkolů · " + result.count
+                    : "Podle názvu"}
           </small>
           <div className="entry-tags">
             {choices.map((item, i) => (

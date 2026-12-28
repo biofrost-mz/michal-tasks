@@ -11,13 +11,13 @@ export default function ContactSuggestions({ m }) {
   if (contact && !hints.some(h=>h.entry.id===contact.id)) hints.unshift({entry:contact,tags:[]});
   if (!hints.length) return null;
   return <section className="entry-box contact-hints" aria-label="Kontakty k úkolu">
-    {hints.map(({entry, repeated, direct, project, tags, count}) => {
+    {hints.map(({entry, repeated, semantic, direct, project, tags, count}) => {
       const chosen = contact?.id === entry.id;
       return <div key={entry.id}>
         <button type="button" className="contact-pick" aria-pressed={chosen}
           onClick={()=>pickContact(chosen ? null : entry)}>
           <ContactMark entry={entry} />
-          <span>{entry.name}<small>{chosen ? "Propojím po uložení" : direct ? "Shoda jména · propojit" : repeated ? "Podle tvých voleb" : "Stejný projekt a štítek · "+count+" úkolů"}</small></span>
+          <span>{entry.name}<small>{chosen ? "Propojím po uložení" : direct ? "Shoda jména · propojit" : repeated ? "Podle tvých voleb" : semantic ? "Podobný význam · "+count+" úkolů" : "Stejný projekt a štítek · "+count+" úkolů"}</small></span>
           {chosen ? <Check /> : <Plus />}
         </button>
         {(project || tags.length>0) && <div className="contact-pattern">

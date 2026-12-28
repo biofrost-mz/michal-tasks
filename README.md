@@ -210,3 +210,12 @@ V okně Hledat zapíná uživatel MiniLM jen pro dané hledání. Přepínač P�
 - Výjimka CSP pro WASM a stažení modelu je omezena na soubor semantic.worker v produkčním buildu. Před nasazením ověřit na preview hlavičku workeru a spotřebu paměti v Safari.
 
 Stahování dat MiniLM ukazuje procenta podle velikostí souborů připnuté revize. Při změně revize aktualizuj velikosti i kontrolní součty v `semantic.worker.js`. Zastavit ukončí worker. Zkusit znovu založí nový, zvolený dotaz i podklady zůstanou v okně. Při přerušeném spojení nebo chybném souboru zůstává dostupné běžné vyhledávání.
+
+## 3.23.0 – Hledání a související práce
+
+- Hlavní hledání v aktivním prostoru doplňuje původní přímé shody o skupinu „Další shody podle významu“. Používá stejný lokální index a volitelný MiniLM jako Asistent. Příkazy, hledání ve všech prostorech a dotazy omezené stavem nebo časem zůstávají oddělené. Asistent může navíc procházet úryvky a historii v rámci svého výběru.
+- Pořadí chrání přesnou frázi a pravděpodobné překlepy v delších slovech. U dotazů s čísly a překlepy má významová podobnost menší váhu.
+- Zadávání využívá společné skupiny českých výrazů. Projekt, štítky, kontakt a opakované kroky vyžadují oporu ve více vlastních příkladech. MiniLM se při zadávání nespouští. Ruční výběr a pravidla mají přednost před odhadem projektu.
+- V detailu úkolu se po zapnutí našeptávání a funkce AI zobrazí rozbalovací skupiny podobných úkolů a poznámek. Při přechodu na výsledek se nejprve uloží rozepsaná změna. Podobnost sama nevytváří vazbu v databázi.
+- Opravy projektu a štítků v detailu se počítají po úspěšném zápisu. Volby jsou místní pro účet a prostor, maximálně 120 úkolů. Dvě obdobné opravy mohou převážit starší historii. Odstraněné úkoly se při vyhodnocení ignorují.
+- Po ručním zapnutí MiniLM ukládá IndexedDB v databázi zentero-minilm-v1 až 3 000 vektorů posledního rozsahu na účet a prostor. Identifikátorem je otisk textu. Texty ani dotazy se do této cache neukládají. Vektory jsou odvozená uživatelská data a zůstávají na zařízení i po zavření okna. Smazání dat webu odstraní i tuto cache. Při nedostupném úložišti se počítají v paměti. Při každém hledání se znovu uplatní dostupnost záznamů a vyloučené projekty.
