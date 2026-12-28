@@ -1,3 +1,4 @@
+import ContextPanel from "../insights/ContextPanel.jsx";
 import { Dependencies } from "../insights/Dependencies.jsx";
 import { useTagMarks } from "../pages/tags/useTagMarks.js";
 import { Glyph } from "../pages/tags/Elements.jsx";
@@ -807,6 +808,7 @@ function TaskDrawerContent() {
               <TaskTiles task={task} entry={planner.plan.dates[task.id]} today={formatDateKey(new Date())} disabled={!canEditContent}
                 onPick={(key) => setDetailModal(key === "date" ? "due" : key)} />
 
+      <ContextPanel kind="task" id={task.id}/>
               <Dependencies key={"edges"+task.id} app={app} task={task}/>
               <LinkedContacts key={task.id} app={app} task={task} />
 

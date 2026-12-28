@@ -158,3 +158,9 @@ Před vydáním použij migraci `20261228153000_task_dependencies.sql` po migrac
 - Osobní návrhy používají na zařízení posledních 120 identifikátorů uložených úkolů podle účtu a prostoru. Názvy, projekty, kontakty a štítky čtou z aktuálních dat. Pro doporučení jsou potřeba aspoň dvě shody.
 - V hledání aktivního prostoru zkuste „Na co čekám od Elischky?“ nebo „Které projekty se dlouho neposunuly?“. Dotazy vyhodnocují místní česká pravidla.
 - V Asistentovi poznámky zpracujte zápis po bodech, třeba „Hotovo: Připravit nabídku“. AI lze přizvat k hledání dalších úkolů. Pozornost nabízí společný návrh zprávy pro více čekajících bodů. Používají se stávající akce ai-task-assist a nastavení AI prostoru. Odesílání zpráv zůstává ruční.
+
+### 3.17 · Společné podklady pro AI
+
+V detailu úkolu, projektu a kontaktu i v Asistentovi poznámky otevři Podklady pro AI. Zaškrtnuté řádky včetně zobrazených úryvků se po potvrzení odešlou jako text přes existující akci `note_summary` funkce `ai-task-assist`. Výběr je omezený na 4 000 znaků. Překročení limitu vyžaduje zmenšit výběr. Výsledek lze zkopírovat.
+
+Výběr vychází z aktuálního prostoru a uložených dat. Vynechá archivované, smazané a vyloučené zdroje, včetně poznámek propojených s vyloučenými projekty přes úkoly. U úkolů zahrne také přímé návaznosti. Kontext se sestavuje v `src/insights/context.js`.

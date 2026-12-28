@@ -1,3 +1,4 @@
+import ContextPanel from "../insights/ContextPanel.jsx";
 import MeetingReview from "../insights/MeetingReview.jsx";
 import { usePrefsReload } from "../sync/usePreferenceSync.js";
 import NoteAssistant from "./notes/NoteAssistant.jsx";
@@ -627,6 +628,7 @@ function NoteEditor({ ref, note, onSave, isMobile, onToggleProps, onTogglePin, p
   const linkedItems = linkedItemsForNote(note, projects, tasks);
   const noteAiEnabled=space.features.ai && ![note.primaryProjectId, ...(note.extraProjectIds || [])].some((id) => space.ai.excluded.includes(id));
   const assistantPanel = (<>
+      <ContextPanel kind="note" id={note.id}/>
     <MeetingReview key={"meeting"+note.id} enabled={noteAiEnabled} project={note.primaryProjectId} getNote={()=>({title:titleRef.current?.value||titleValueRef.current||"",content:getEditorText()})}/>
     <NoteAssistant
       key={note.id}

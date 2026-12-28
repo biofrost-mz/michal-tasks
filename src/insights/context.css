@@ -1,0 +1,86 @@
+.zc-context {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--bg-2);
+  color: var(--text);
+  margin: 10px 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.zc-context button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  min-height: 44px;
+  color: var(--accent);
+  font-weight: 600;
+}
+.zc-context .zc-head {
+  width: 100%;
+  padding: 10px 14px;
+  color: var(--text);
+}
+.zc-head svg:first-child,
+.zc-list svg {
+  color: var(--accent);
+}
+.zc-head svg:last-child {
+  margin-left: auto;
+}
+.zc-head[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+.zc-body {
+  padding: 0 14px 14px;
+  display: grid;
+  gap: 10px;
+  line-height: 1.55;
+}
+.zc-body small {
+  color: var(--text-2);
+  font-size: 13px;
+}
+.zc-list {
+  max-height: 34dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.zc-context .zc-list label {
+  display: grid;
+  grid-template-columns: 18px 16px minmax(0, 1fr);
+  align-items: start;
+  padding: 12px 0;
+  gap: 9px;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+  cursor: pointer;
+}
+.zc-list svg {
+  margin-top: 3px;
+}
+.zc-context .zc-list input[type="checkbox"] {
+  appearance: auto;
+  accent-color: var(--accent);
+  width: 18px;
+  height: 18px;
+  margin: 2px 0;
+}
+.zc-context .zc-primary {
+  justify-content: center;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.zc-context button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.zc-answer {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+  white-space: pre-wrap;
+}
+.zc-context > p {
+  padding: 0 14px 12px;
+}

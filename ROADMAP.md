@@ -516,3 +516,9 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - Lokálně připraveny tři kategorie doporučení, vazby úkolů, společná zpráva, české dotazy, rozbor schůzek a osobní návrhy pro nový úkol, převod a zápis.
 - Před nasazením aplikovat migraci task_dependencies. Ověřit synchronizaci dvou zařízení a živý výstup AI nad zvolenými testovacími daty.
 - Směr 4.0 · Rozšířit místní vyhledávání a graf úkolů o asistenta s odkazy na podklady a náhledem změn před potvrzením.
+
+### Verze 3.17.0 · Společné podklady pro AI
+
+- Sdílený výběr podkladů pro úkoly, projekty, kontakty a poznámky. Shrnutí na vyžádání s náhledem vstupu a kontrolou limitu. Bez nové migrace nebo změny Edge funkcí.
+- Obnoveno ověřování pátečního návrhu, termínů, zápisu do Plánu a vrácení změny.
+- Pro 3.18 využít identifikátory vybraných zdrojů jako odkazy z konverzace.
