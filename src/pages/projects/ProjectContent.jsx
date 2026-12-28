@@ -1,3 +1,4 @@
+import ContextPanel from "../../insights/ContextPanel.jsx";
 import { LinkedContacts } from "../tags/Directory.jsx";
 import { useTagMarks } from "../tags/useTagMarks.js";
 import { Glyph } from "../tags/Elements.jsx";
@@ -724,6 +725,7 @@ export default function ProjectContent({ app, p, today }) {
           <ProjectAssistant app={app} p={p} notes={notes} />
         </div>
       )}
+      <ContextPanel kind="project" id={p.id}/>
       <LinkedContacts key={p.id} app={app} project={p} />
     </>
   );

@@ -3,6 +3,10 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "3.17.0", date: "2026-12-28", title: "Podklady pro AI",
+    items: ["V detailu úkolu, projektu a kontaktu i v Asistentovi poznámky najdeš související podklady. Vyber řádky pro shrnutí a výsledek si zkopíruj."]
+  },
+  {
     version: "3.16.0", date: "2026-12-28", title: "Co můžeš řešit a na co čekáš",
     items: [
       "Doporučení najdeš pod Dnes, Pozornost a Plán. V detailu úkolu nastav, co musí být hotové jako první.",
