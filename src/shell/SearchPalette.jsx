@@ -1,3 +1,6 @@
+import {naturalSearch} from "../insights/query.js";
+import {useContacts} from "../pages/tags/useContacts.js";
+import {DirectoryBrowser} from "../pages/tags/Directory.jsx";
 import { theme } from "../pages/projects/projectTheme.js";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -257,10 +260,15 @@ export default function SearchPalette({ onClose }) {
 
   const parsed = parseQuery(query, scope);
   const serverScope = allSpaces && workspaces.length > 1 && ["all", "task", "project", "note"].includes(parsed.kind);
-  const local = useMemo(() => searchItems(query, scope, items, { commands }), [query, scope, items, commands]);
-  const counts = useMemo(() => countByKind(query, items, { commands }), [query, items, commands]);
+  const directory=useContacts(activeWorkspaceId,!!userId&&!app.demo);
+  const [contact,showContact]=useState(null);
+  const natural=useMemo(()=>!allSpaces&&naturalSearch(query,scope,items,{tasks,notes,projects},directory?.entries||[]),[query,scope,items,tasks,notes,projects,directory,allSpaces]);
+  const literal = useMemo(() => searchItems(query, scope, items, { commands }), [query, scope, items, commands]);
+  const local=natural||literal;
+  const literalCounts = useMemo(() => countByKind(query, items, { commands }), [query, items, commands]);
 
   // Serverové hledání s tokenem: pozdní odpověď staršího dotazu nebo jiného prostoru se zahodí.
+  const counts=natural?.counts||literalCounts;
   const remoteKey = serverScope && parsed.q.length >= 2 ? `${contextKey}|${parsed.kind}|${parsed.q}` : null;
   useEffect(() => {
     if (!remoteKey) return undefined;
@@ -321,6 +329,7 @@ export default function SearchPalette({ onClose }) {
     if (!item) return;
     if (item.kind === "saved") { setQuery(item.title); setCursor(0); return; }
     if (item.kind === "command") { close(); item.run(); return; }
+    if(item.directory){showContact(item.id);return;}
     remember(item);
     close();
     if (item.remote) {
@@ -354,6 +363,7 @@ export default function SearchPalette({ onClose }) {
   const saved = memory.saved.includes(query.trim());
   const activeId = flat.length ? `zs-opt-${safeCursor}` : undefined;
   let index = -1;
+  if(contact)return <DirectoryBrowser app={app} initialId={contact} close={close}/>;
 
   return (
     <div className="zs-palette-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
@@ -365,7 +375,7 @@ export default function SearchPalette({ onClose }) {
             value={query}
             onChange={(e) => { setQuery(e.target.value); setCursor(0); }}
             onKeyDown={onKey}
-            placeholder="Hledat úkoly, projekty, poznámky…"
+            placeholder="Hledat nebo se zeptat…"
             aria-label="Hledat"
             role="combobox"
             aria-expanded="true"

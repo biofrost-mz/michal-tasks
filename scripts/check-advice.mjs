@@ -63,11 +63,11 @@ try {
         const {borderWidth, borderColor} = getComputedStyle(button);
         return {left, top, right, bottom, borderWidth, borderColor};
       }));
-      assert.equal(tiles.length, 4);
+      assert.equal(tiles.length, 3);
       assert.ok(tiles.every(tile => tile.borderWidth === "1px"));
-      assert.notEqual(tiles[3].borderColor, tiles[0].borderColor);
+      assert.notEqual(tiles[2].borderColor, tiles[0].borderColor);
       assert.ok(tiles[1].left - tiles[0].right >= 6);
-      if (width === 390) assert.ok(tiles[2].top - tiles[0].bottom >= 6);
+      if (width === 390) assert.ok(tiles[2].left - tiles[1].right >= 6);
       const labels=hub.locator(".ah-week label");
       assert.equal(await labels.count(),2);
       await labels.filter({hasText:"Podklady k tisku"}).click();
@@ -75,10 +75,10 @@ try {
       await hub.getByText("Vrátit",{exact:true}).click();
       await hub.getByText("Vrátit",{exact:true}).waitFor({state:"detached"});
       assert(await page.evaluate(()=>!JSON.parse(localStorage.getItem("plan-ws-a")).plan.dates.t12));
-      await nav(/Vytížení/);
+      await hub.getByRole("button",{name:"Vytížení"}).click();
       assert.equal(await hub.locator(".ah-capacity button").count(),7);
       await shot("capacity");
-      await nav(/K revizi/);
+      await nav(/Pozornost/);
       await hub.getByText("3× odloženo").waitFor();
       assert.equal(await hub.locator(".ah-review").count(),3);
       await shot("review");
@@ -91,7 +91,7 @@ try {
       await page.getByRole("button",{name:"Zavřít detail úkolu"}).click();
       await hub.getByRole("button",{name:/Skrýt do zítřka/}).first().click();
       assert.equal(await hub.locator(".ah-review").count(),2);
-    } else assert.equal(await hub.locator(".ah-nav button").count(),1);
+    } else assert.equal(await hub.locator(".ah-nav button").count(),2);
     await nav(/Dnes/);
     await shot("today");
     assert.equal(await hub.locator(".ah-focus").count(),3);

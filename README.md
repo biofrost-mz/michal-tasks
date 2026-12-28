@@ -149,3 +149,12 @@ npm run build    # Produkční build + PWA service worker (dist/sw.js)
 - [`AGENTS.md`](AGENTS.md) — pravidla, konvence a guardrails pro AI asistenty pracující v tomto repozitáři
 - [`ROADMAP.md`](ROADMAP.md) — stav dokončených sprintů (P0–P3) a otevřené náměty do budoucna
 - [`AUDIT_REPORT.md`](AUDIT_REPORT.md) — hloubkový technický audit projektu před zahájením modernizace
+
+### 3.16 · Návaznosti a doporučení
+
+Před vydáním použij migraci `20261228153000_task_dependencies.sql` po migraci adresáře. Integrační test `supabase/tests/task_dependencies_integration.sql` patří do prázdné izolované databáze. Pro návrat stačí obnovit frontend 3.15 a ponechat vazby v databázi.
+
+- V detailu úkolu určete předchůdce. Přehled vyloučí blokované úkoly z denních priorit a návrhu příštího týdne. Ruční změna stavu je možná. Vazby se obnovují při návratu do aplikace a po minutě v aktivním zobrazení.
+- Osobní návrhy používají na zařízení posledních 120 identifikátorů uložených úkolů podle účtu a prostoru. Názvy, projekty, kontakty a štítky čtou z aktuálních dat. Pro doporučení jsou potřeba aspoň dvě shody.
+- V hledání aktivního prostoru zkuste „Na co čekám od Elischky?“ nebo „Které projekty se dlouho neposunuly?“. Dotazy vyhodnocují místní česká pravidla.
+- V Asistentovi poznámky zpracujte zápis po bodech, třeba „Hotovo: Připravit nabídku“. AI lze přizvat k hledání dalších úkolů. Pozornost nabízí společný návrh zprávy pro více čekajících bodů. Používají se stávající akce ai-task-assist a nastavení AI prostoru. Odesílání zpráv zůstává ruční.

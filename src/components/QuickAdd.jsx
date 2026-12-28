@@ -1,3 +1,4 @@
+import {rememberChoice} from "../insights/learning.js";
 import { useContacts, connectCreated } from "../pages/tags/useContacts.js";
 import { entryIndex, withExamples } from "./quickadd/suggestions.js";
 import { useTagAssignment } from "../hooks/useTagAssignment.js";
@@ -694,6 +695,7 @@ export default function QuickAdd({ defaultProjectId = null, defaultDueDate = nul
     if(!planned)return;
     const tsk=addTask(planned,{recover:true});
     if(!tsk)return;
+    if(space.suggestions!==false) tsk.persistPromise?.then(r=>{if(r?.ok&&!r.data?.queued)rememberChoice(userId,activeWorkspaceId,tsk.id,title);}).catch(()=>{});
     if (contact) connectCreated(tsk, contact).catch(() =>
       toast("Kontakt se nepodařilo propojit. Zkontroluj vazbu v detailu úkolu.", "warning"));
     navigator.vibrate?.([20, 30, 60]);

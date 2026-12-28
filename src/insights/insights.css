@@ -1,0 +1,63 @@
+.zi-panel {
+  margin: 10px 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--bg-2);
+  color: var(--text);
+  font-size: var(--zf-2, 14px);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.zi-panel summary,
+.zi-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+}
+.zi-panel summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.zi-panel summary svg {
+  color: var(--accent);
+}
+.zi-line {
+  padding: 6px 0;
+  border-top: 1px solid var(--border);
+}
+.zi-line button:first-child {
+  flex: 1;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.zi-panel :is(select, textarea) {
+  width: 100%;
+  max-width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  padding: 10px;
+  margin: 6px 0;
+}
+.zi-panel small {
+  display: block;
+  color: var(--text-2);
+  line-height: 1.55;
+}
+.zi-panel button {
+  color: var(--accent);
+  min-height: 38px;
+  cursor: pointer;
+}
+.zi-panel button:disabled {
+  opacity: 0.55;
+}
+.zi-panel input[type="checkbox"] {
+  accent-color: var(--accent);
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}

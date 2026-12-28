@@ -510,3 +510,9 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - Formulář úkolu navrhuje kontakty podle názvu, aliasů a souvisejících projektů a štítků. Potvrzenou vazbu ukládá až po uložení úkolu.
 - Přehled seskupuje čekání a vyhodnocuje zpoždění, odklady a další krok. Hranice nečinnosti je 14 dní.
 - Podklady na schůzku vybírají otázky a poslední změny stavu. Návrhy přiřazení ve Štítcích zahrnují kontrolu duplicit a předvybraný cíl sloučení.
+
+### Verze 3.16.0 · Kontext a návaznosti
+
+- Lokálně připraveny tři kategorie doporučení, vazby úkolů, společná zpráva, české dotazy, rozbor schůzek a osobní návrhy pro nový úkol, převod a zápis.
+- Před nasazením aplikovat migraci task_dependencies. Ověřit synchronizaci dvou zařízení a živý výstup AI nad zvolenými testovacími daty.
+- Směr 4.0 · Rozšířit místní vyhledávání a graf úkolů o asistenta s odkazy na podklady a náhledem změn před potvrzením.
