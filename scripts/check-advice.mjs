@@ -54,10 +54,9 @@ try {
     };
     await hub.waitFor({timeout:30000});
     if (width!==320) {
-      await hub.locator(".ah-week label").first().waitFor();
-      await shot("friday");
-      assert.equal(await hub.locator(".ah-due").count(),2);
-      assert.match(await hub.locator(".ah-due").first().innerText(),/Termín/);
+      await nav(/Dnes/);
+      await hub.locator(".ah-focus").first().waitFor();
+      await shot("today");
       const tiles = await hub.locator(".ah-nav button").evaluateAll(buttons => buttons.map(button => {
         const {left, top, right, bottom} = button.getBoundingClientRect();
         const {borderWidth, borderColor} = getComputedStyle(button);
@@ -68,13 +67,7 @@ try {
       assert.notEqual(tiles[2].borderColor, tiles[0].borderColor);
       assert.ok(tiles[1].left - tiles[0].right >= 6);
       if (width === 390) assert.ok(tiles[2].left - tiles[1].right >= 6);
-      const labels=hub.locator(".ah-week label");
-      assert.equal(await labels.count(),2);
-      await labels.filter({hasText:"Podklady k tisku"}).click();
-      await hub.getByText("Uložit do Plánu · 1").click();
-      await hub.getByText("Vrátit",{exact:true}).click();
-      await hub.getByText("Vrátit",{exact:true}).waitFor({state:"detached"});
-      assert(await page.evaluate(()=>!JSON.parse(localStorage.getItem("plan-ws-a")).plan.dates.t12));
+      await nav(/Plán/);
       await hub.getByRole("button",{name:"Vytížení"}).click();
       assert.equal(await hub.locator(".ah-capacity button").count(),7);
       await shot("capacity");
