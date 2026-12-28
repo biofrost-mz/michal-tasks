@@ -191,3 +191,11 @@ Volitelné soukromé kopie posledních osmi výměn vyžadují migraci `20261228
 - Pro příkaz „Z poslední schůzky vytvoř úkoly a připrav zprávu“ se vybírá naposledy upravený odpovídající zápis. Z celého textu se lokálně vyčtou rozpoznané úkoly. Po kontrole a potvrzení se vybrané úkoly ukládají postupně přes stávající ukládání úkolů. Při chybě vidíš již potvrzené kroky. Zprávu lze upravit a zkopírovat, nic se automaticky neodesílá.
 
 Oproti 3.19 není nutná další migrace ani nasazení Edge funkcí.
+
+### 3.21 · Vektorové hledání v Asistentovi
+
+Tlačítko **Hledat** otevře vyhledávání nad zvoleným kontextem. Můžeš měnit dotaz a typ záznamu, otevřít zdroj nebo si pluskem sestavit výběr. **Použít v chatu** nahradí dosavadní podklady vybranými záznamy. Odeslání AI je samostatný krok. Vektorové řazení pomáhá i při ručním dohledávání podkladů v chatu.
+
+- Index vzniká na vyžádání ve Web Workeru pouze z dostupných zdrojů aktuálního kontextu, včetně výňatků a historie. Soukromá paměť se neindexuje. Při změně dat nebo kontextu se index přestaví, po zavření se zahodí. Bez úložiště vektorů, síťových dotazů, nové migrace či služby pro embeddingy.
+- Řídké vektory obsahují české slovní základy, skupiny pojmů a znakové trojice. Řazení využívá IDF, kosinovou podobnost, přesné fráze a souvýskyt slov ve více záznamech. Jde o lokální model s omezeným slovníkem významových vztahů. U velmi krátkých dotazů a v malém prostoru nemusí souvislosti najít.
+- Výsledky vysvětlují shodu. Pro každý dotaz se vrací až 40 výsledků podle zvoleného typu. Při selhání workeru zůstává textové hledání. Testovací sada v `src/insights/vectorIndex.test.js` používá umělé příklady, nikoli soukromá data.
