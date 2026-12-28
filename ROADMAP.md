@@ -551,3 +551,9 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - Implementováno volitelné MiniLM, přepnutí řazení bez ztráty výběru a záložní hledání 3.21.
 - Lokální porovnání nad 242 záznamy hlavního prostoru bez smazaných úkolů a archivovaných projektů. Pro 238 názvů se dvěma slovy délky alespoň pět znaků se hledala dvě nejdelší slova a jejich varianta s přehozeným druhým a třetím znakem obou slov. Shoda názvu v prvních pěti pro 3.20 / 3.21 / MiniLM vyšla 238 / 238 / 233 a při dvou překlepech 4 / 87 / 72. Pro 18 ručně připravených tematických dotazů s kontrolou očekávaného výrazu v názvu vyšla 3 / 9 / 15. Jde o orientační test nad zkrácenými texty úkolů, ne o statistiku uživatelových dotazů.
 - Další ověření na iPhonu a Vercel Preview. Změřit čas indexace opakovaně a zvážit postupné přepočítání změněných záznamů.
+
+## 3.23.0 – Inteligence napříč aplikací (vývoj)
+
+- Společné významové vyhledávání, řazení podle shody a překlepů, návrhy při zadávání, související práce v detailu, zohlednění uložených oprav a lokální opětovné využití vektorů.
+- WebKit na Macu, 242 syntetických položek. V jednom párovém měření první indexace 8 968 ms, další 37 ms. Inicializace modelu zvlášť 5 910 a 5 675 ms. Výsledky nelze přenést na fyzický iPhone bez testu.
+- Další ověření na iPhonu se zaměřením na spotřebu paměti a srozumitelnost nabídek. Produkční nasazení vyžaduje samostatný souhlas.

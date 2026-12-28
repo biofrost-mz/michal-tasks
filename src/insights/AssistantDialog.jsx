@@ -689,6 +689,7 @@ export default function Assistant({
                       </div>
                       {finding && (
                         <VectorSearch
+                          cacheScope={app.userId && !app.demo ? JSON.stringify([app.userId,app.activeWorkspaceId]) : null}
                           key={focus}
                           rows={rows}
                           entries={entries}

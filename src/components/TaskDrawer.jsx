@@ -1,3 +1,5 @@
+import {RelatedWork} from "../insights/RelatedWork.jsx";
+import {rememberCorrection} from "../insights/learning.js";
 import ContextPanel from "../insights/ContextPanel.jsx";
 import { Dependencies } from "../insights/Dependencies.jsx";
 import { useTagMarks } from "../pages/tags/useTagMarks.js";
@@ -268,7 +270,10 @@ function TaskDrawerContent() {
 
   const s = (u) => {
     if (!canEditContent) return Promise.resolve({ok:false,reason:"forbidden"});
-    return updateTask(task.id, u);
+    const saved=updateTask(task.id,u);
+    if(space.suggestions!==false && u && (Object.hasOwn(u,"projectId")||u.tagIds))
+      Promise.resolve(saved).then(result=>rememberCorrection(userId,activeWorkspaceId,task,u,result)).catch(()=>{});
+    return saved;
   };
 
   const addCollaborator = () => {
@@ -489,6 +494,7 @@ function TaskDrawerContent() {
       if (Object.keys(patch).some((field) => current[field] !== task[field])) return null;
       return { ...patch, tagIds: [...currentIds, id] };
     });
+    if(space.suggestions!==false)rememberCorrection(userId,activeWorkspaceId,task,{tagIds:[...currentIds,id]},result);
     if (!result?.ok) toast("Štítek se nepodařilo změnit", "error");
   };
   const createTagInSheet = (name, chosenColor) => {
@@ -810,6 +816,12 @@ function TaskDrawerContent() {
 
       <ContextPanel kind="task" id={task.id}/>
               <Dependencies key={"edges"+task.id} app={app} task={task}/>
+              {space.suggestions!==false&&<RelatedWork key={task.id} app={app} task={task} open={async row=>{
+                const session=detailSessionRef.current;
+                if(!await commitDraft()||!mountedRef.current||session!==detailSessionRef.current||activeTaskIdRef.current!==task.id||Object.values(draftFields.current).some(v=>v!==null))return;
+                if(row.type==="task")setTaskDetail(row.id);
+                else {setTaskDetail(null);app.openNote(row.id);}
+              }}/>}
               <LinkedContacts key={task.id} app={app} task={task} />
 
               <WaitingBox

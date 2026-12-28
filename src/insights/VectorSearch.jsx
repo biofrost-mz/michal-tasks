@@ -32,6 +32,7 @@ export default function VectorSearch({
   apply,
   initial,
   previous,
+  cacheScope,
 }) {
   const [text, type] = useState(initial);
   const [scope, setScope] = useState("all");
@@ -48,7 +49,17 @@ export default function VectorSearch({
     failed,
     progress,
     download,
-  } = useVectorHits(rows, extras, entries, links, query, scope, true, attempt);
+  } = useVectorHits(
+    rows,
+    extras,
+    entries,
+    links,
+    query,
+    scope,
+    true,
+    attempt,
+    cacheScope,
+  );
   const map = new Map([...rows, ...extras].map((r) => [r.key, r]));
   const selected = picked.map((k) => map.get(k)).filter(Boolean);
   const hits =

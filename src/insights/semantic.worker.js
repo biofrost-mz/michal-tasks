@@ -1,3 +1,4 @@
+import { cachedVectors } from "./embeddingCache.js";
 import * as ort from "onnxruntime-web/wasm";
 import wasm from "../../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm?url";
 import { Tokenizer } from "@huggingface/tokenizers";
@@ -43,8 +44,8 @@ async function asset(file, hash) {
 }
 
 let latest, items, run;
-const vectors = [];
-async function initialize() {
+let vectors;
+async function initialize(scope) {
   ort.env.wasm.numThreads = 1;
   ort.env.wasm.wasmPaths = { wasm: new URL(wasm, self.location.href).href };
   const tokenizer = new Tokenizer(
@@ -66,13 +67,12 @@ async function initialize() {
   });
   const encode = (text) => embed(ort, session, tokenizer, text);
   self.postMessage({ progress: 0 });
-  for (const item of items) {
-    vectors.push(await encode(embeddingText(item)));
-    if (vectors.length % 10 === 0)
-      self.postMessage({
-        progress: Math.floor((100 * vectors.length) / items.length),
-      });
-  }
+  vectors = await cachedVectors(
+    items.map(embeddingText),
+    scope,
+    encode,
+    (progress) => self.postMessage({ progress }),
+  );
   run = encode;
   self.postMessage({ progress: 100 });
   await search();
@@ -87,7 +87,7 @@ async function search() {
     const embedding = await run(query);
     self.postMessage({
       id,
-      hits: hybrid(items, vectors, embedding, hits, scope),
+      hits: hybrid(items, vectors, embedding, hits, scope, query),
     });
   }
   busy = false;
@@ -96,7 +96,7 @@ self.onmessage = async ({ data }) => {
   try {
     if (data.items) {
       items = data.items;
-      await initialize();
+      await initialize(data.cacheScope);
     } else {
       latest = data;
       await search();

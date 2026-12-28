@@ -3,6 +3,10 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "3.23.0", date: "2026-12-29", title: "Vyhledávání a související práce",
+    items: ["Hlavní hledání nově doplňuje shody podle významu a rozpozná i překlepy. Volitelný MiniLM využije dříve vypočtené vektory na tomto zařízení.", "Při zadávání úkolu uvidíš návrhy podle podobné práce a opakovaných oprav. V detailu najdeš související otevřené i hotové úkoly a poznámky."]
+  },
+  {
     version: "3.22.0", date: "2026-12-29", title: "Hlubší hledání v Asistentovi",
     items: ["Zapni MiniLM pro hledání podle významu i při jiné formulaci. Model se poprvé stáhne do zařízení (asi 147 MB).", "Přepínej mezi původními výsledky a řazením s MiniLM. Vybrané podklady zůstanou v košíku."]
   },

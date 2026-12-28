@@ -1,4 +1,10 @@
-import {readChoices,learned,frequent} from "../../insights/learning.js";
+import { meaningKeys, meaningHistory } from "../../insights/vectorIndex.js";
+import {
+  readChoices,
+  learned,
+  frequent,
+  corrections,
+} from "../../insights/learning.js";
 import { expandedHistory, historyTerms } from "./czechHistory.js";
 import {
   foldTag,
@@ -39,7 +45,14 @@ export function activeTags(tags, user, workspace) {
 }
 
 // Tokenize only when the workspace data changes, not for every keystroke.
-export function entryIndex(tasks, projects, tags, user, workspace) {
+export function entryIndex(
+  tasks,
+  projects,
+  tags,
+  user,
+  workspace,
+  excluded = [],
+) {
   const here = (item) => !item.workspaceId || item.workspaceId === workspace;
   const active = projects.filter((p) => here(p) && p.status === "active");
   const ids = new Set(active.map((p) => p.id));
@@ -56,13 +69,16 @@ export function entryIndex(tasks, projects, tags, user, workspace) {
         task,
         title,
         tokens: words(title),
+        meanings: excluded.includes(task.projectId)
+          ? null
+          : meaningKeys(words(title).filter(useful).join(" ")),
         terms: historyTerms(title, useful),
         mine: Boolean(user && task.createdBy === user),
       };
     });
   return {
     rows,
-    choices:readChoices(user,workspace),
+    choices: readChoices(user, workspace),
     projects: active,
     tags: activeTags(tags.filter(here), user, workspace),
   };
@@ -170,32 +186,68 @@ export function suggest(index, space, form) {
   );
   const projectFrom = (rows, minimum) =>
     common(rows, (t) => [t.projectId], minimum)[0];
-  const personal=learned(index,title);
+  const personal = learned(index, title);
+  const byMeaning = meaningHistory(
+    index,
+    words(title).filter(useful).join(" "),
+    form.projectId,
+  );
+  const fixedProjects = corrections(index, title, "project");
+  const corrected = frequent(
+    fixedProjects.map((r) => r.task.projectId || "__none"),
+  );
   const inferred =
-    frequent(personal.map(t=>t.projectId)) ||
+    corrected ||
+    frequent(personal.map((t) => t.projectId)) ||
     projectFrom(history) ||
     projectFrom(expanded.phrase) ||
-    projectFrom(expanded.variants, 3);
-  const projectId =
+    projectFrom(expanded.variants, 3) ||
+    projectFrom(byMeaning);
+  const targetProject =
     form.projectId ||
     (ruleProjects.length
       ? ruleProjects.length === 1 && ruleProjects[0]
       : direct.length
         ? direct.length === 1 && direct[0].id
         : inferred || (related.length === 1 && related[0].id));
+  const projectId = targetProject === "__none" ? null : targetProject;
   const forProject = (rows) =>
     rows.filter((h) => (h.task.projectId || null) === (projectId || null));
   const exact = forProject(history);
   const byPhrase = forProject(expanded.phrase);
   const byVariant = forProject(expanded.variants);
+  const semantic = forProject(byMeaning);
+  const fixedTags = corrections(index, title, "tags").filter(
+    (r) => (r.task.projectId || null) === (projectId || null),
+  );
   const relevant =
-    exact.length >= 2 ? exact : byPhrase.length >= 2 ? byPhrase : byVariant;
+    exact.length >= 2
+      ? exact
+      : byPhrase.length >= 2
+        ? byPhrase
+        : byVariant.length >= 2
+          ? byVariant
+          : semantic;
   const exactOrPhrase = (get) => {
     const direct = common(exact, get);
-    return direct.length ? direct : common(byPhrase, get);
+    const phrase = common(byPhrase, get);
+    return direct.length
+      ? direct
+      : phrase.length
+        ? phrase
+        : common(semantic, get);
   };
   const ids = new Set([
-    ...index.tags.filter(tag=>frequent(personal.filter(t=>t.projectId===projectId).map(t=>t.tagIds?.includes(tag.id)&&tag.id))).map(t=>t.id),
+    ...common(fixedTags, (t) => t.tagIds || []),
+    ...index.tags
+      .filter((tag) =>
+        frequent(
+          personal
+            .filter((t) => t.projectId === projectId)
+            .map((t) => t.tagIds?.includes(tag.id) && tag.id),
+        ),
+      )
+      .map((t) => t.id),
     ...rules
       .filter((r) => !r.projectId || r.projectId === projectId)
       .flatMap((r) => r.tagIds),
@@ -217,6 +269,21 @@ export function suggest(index, space, form) {
           .map((t) => t.id)
       : []),
   ]);
+  for (const id of ids) {
+    if (
+      frequent(fixedTags.map((r) => r.removed.includes(id) && id)) &&
+      !rules.some((r) => r.tagIds.includes(id)) &&
+      !index.tags.some(
+        (t) =>
+          t.id === id && t.meta.rule === "text" && matchesRule(t.meta, form),
+      ) &&
+      !contains(
+        title,
+        normalize(index.tags.find((t) => t.id === id)?.name || "__missing"),
+      )
+    )
+      ids.delete(id);
+  }
   const tags = [...ids]
     .map((id) => index.tags.find((t) => t.id === id))
     .filter(Boolean)
@@ -237,6 +304,8 @@ export function suggest(index, space, form) {
     steps: repeated,
     keyword: rules.length ? null : keyword,
     count: relevant.length,
+    corrected: !!corrected || fixedTags.length >= 2,
+    semantic: relevant === semantic && semantic.length >= 2,
     rule: Boolean(rules.length),
     template:
       space.features.templates &&
