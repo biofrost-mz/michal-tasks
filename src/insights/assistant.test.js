@@ -62,3 +62,76 @@ it("odešle pouze vybrané řádky a omezí historii", () => {
     assistantRequest("?", [{ text: "x".repeat(4000) }], []),
   ).toThrow();
 });
+
+import { planTargets, previewPlan } from "./assistantPlan.js";
+import { archiveChat, restoreChat } from "./savedChat.js";
+it("plánuje přes přelom roku, odmítne nejasný den a nerozhoduje podle odpovědi AI", () => {
+  const target = (q) => planTargets(q, "2026-12-28");
+  expect(target("Rozlož úkoly na příští týden")).toEqual([
+    "2027-01-04",
+    "2027-01-05",
+    "2027-01-06",
+    "2027-01-07",
+    "2027-01-08",
+  ]);
+  expect(target("Přesuň na zítra")).toEqual(["2026-12-29"]);
+  expect(target("Přesuň na středu")).toEqual(["2026-12-30"]);
+  expect(target("Přesuň na dnes nebo zítra")).toEqual([]);
+  expect(target("Co mám dnes?")).toBeNull();
+  expect(target("Vrať do zásobníku")).toEqual([null]);
+});
+it("návrh přeskočí hotové, zamčené a blokované úkoly", () => {
+  const input = ["a", "b", "c", "d", "e"].map((id) => ({
+    id,
+    type: "task",
+    blocked: id === "b",
+    status: id === "c" ? "done" : "todo",
+  }));
+  const plan = { dates: { a: { locked: true } } };
+  expect(previewPlan(input, plan, ["1", "2"]).map((r) => r.date)).toEqual([
+    null,
+    null,
+    null,
+    "1",
+    "2",
+  ]);
+  expect(previewPlan(input, plan, [null])[1].reason).toBe("");
+});
+it("nedokončené nezamění za dokončené a vyloučí cizí priority", () => {
+  const data = [
+    ...rows,
+    { ...rows.find((r) => r.id === "a"), id: "completed", status: "done" },
+  ];
+  expect(
+    suggestSources(
+      data,
+      "Přesuň nedokončené úkoly Elischky na zítra",
+      entries,
+    ).map((r) => r.id),
+  ).toEqual(["a"]);
+  expect(suggestSources(data, "Přesuň faktury na dnes", entries)).toEqual([]);
+});
+it("obnoví jen shodné, stále dostupné podklady bez uložení jejich textu", async () => {
+  const chat = [{ question: "?", answer: "!", rows }];
+  const saved = await archiveChat(chat);
+  expect(JSON.stringify(saved)).not.toContain("nabídku");
+  const map = new Map(rows.map((r) => [r.key, r]));
+  expect(await restoreChat(saved, map)).toEqual(chat);
+  map.set(rows[0].key, { ...rows[0], text: "Změna" });
+  await expect(restoreChat(saved, map)).rejects.toThrow();
+  await expect(restoreChat(saved, new Map())).rejects.toThrow();
+});
+it("lokální plánování neusekne třináctý úkol a nevybere všechny při konkrétním dotazu", () => {
+  const data = Array.from({ length: 15 }, (_, id) => ({
+    id,
+    type: "task",
+    text: id ? "Web" : "Faktury",
+    status: "todo",
+  }));
+  expect(
+    suggestSources(data, "Rozlož všechny úkoly na příští týden", []),
+  ).toHaveLength(15);
+  expect(suggestSources(data, "Přesuň všechny faktury na zítra", [])).toEqual([
+    data[0],
+  ]);
+});

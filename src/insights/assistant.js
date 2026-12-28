@@ -1,3 +1,4 @@
+import { planTargets } from "./assistantPlan.js";
 import { normalize } from "../components/quickadd/suggestions.js";
 import { czechStem } from "../components/quickadd/czechHistory.js";
 import { getPragueDateKey } from "../services/taskStatsService.js";
@@ -45,7 +46,11 @@ export function suggestSources(
 ) {
   const query = normalize(question);
   if (!query) return [];
-  const terms = words(question);
+  const subject = query.replace(
+    /\b(presun|naplanuj|zaplanuj|rozloz|rozdel|preplanuj|vrat|nedokoncene|nehotove|otevrene|rozpracovane|ukol|ukoly|zitra|zitrejsi|zitrek|pristi|tyden|pondeli|utery|stredu|ctvrtek|patek|sobotu|nedeli|zasobniku|prosim|vse|vsechny)\b/g,
+    " ",
+  );
+  const terms = words(subject);
   const people = entries.filter((e) =>
     [e.name, ...(e.aliases || [])].some((n) => contains(query, normalize(n))),
   );
@@ -57,7 +62,14 @@ export function suggestSources(
   );
   const overdue = query.includes("po terminu");
   const blocked = /blok|brzdi/.test(query);
-  const done = /dokoncene|hotove/.test(query);
+  const planning = planTargets(query, today) !== null;
+  const unfinished =
+    planning || /\b(nedokoncene|otevrene|nehotove|rozpracovane)\b/.test(query);
+  const done = !unfinished && /\b(dokoncene|hotove)\b/.test(query);
+  const followup =
+    last.length > 0 &&
+    /\b(z toho|z nich|tyto|tyhle|je na|dal|dale|navaz|zpravu)\b/.test(query);
+
   const candidates = rows
     .map((row) => {
       const tokens = words(row.text);
@@ -95,7 +107,7 @@ export function suggestSources(
         (previous ? 6 : 0);
       const focused = people.length || projects.length;
       const specific = waiting || overdue || blocked || done;
-      const relevant = focused
+      const matches = focused
         ? person ||
           project ||
           people.some((e) =>
@@ -105,12 +117,21 @@ export function suggestSources(
           )
         : specific
           ? intent
-          : hits > 0 || priority || previous;
+          : followup
+            ? previous
+            : unfinished
+              ? !terms.length || hits > 0
+              : hits > 0 || priority || previous;
+      const relevant =
+        matches &&
+        (!unfinished || (row.type === "task" && row.status !== "done")) &&
+        (!specific || row.type !== "task" || intent);
       return { row, score, relevant };
     })
     .filter((x) => x.relevant)
     .sort((a, b) => b.score - a.score);
   if (
+    !unfinished &&
     !candidates.length &&
     !people.length &&
     !projects.length &&
@@ -124,6 +145,8 @@ export function suggestSources(
       if (row.type === "task" && row.status !== "done" && !row.blocked)
         candidates.push({ row });
   }
+  // Planning is local. Show the entire matching set and keep the AI payload bounded separately.
+  if (planning) return candidates.map((c) => c.row);
   const selected = [];
   let size = 0;
   for (const { row } of candidates) {

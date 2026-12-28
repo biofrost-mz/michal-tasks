@@ -81,6 +81,7 @@
   border-top: 1px solid var(--border);
   font-size: 13px;
 }
+.za-plan input[type="checkbox"],
 .za-scroll input[type="checkbox"] {
   appearance: auto;
   flex: none;
@@ -143,4 +144,25 @@
   width: 17px;
   height: 17px;
   accent-color: var(--accent);
+}
+.za-plan,
+.za-plan > div {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.za-plan {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--bg-2);
+}
+.za-plan > div {
+  border-top: 1px solid var(--border);
+  padding-block: 8px;
+}
+.za-plan label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }

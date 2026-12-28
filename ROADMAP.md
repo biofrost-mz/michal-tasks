@@ -527,3 +527,9 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 
 - Asistent v mobilním a desktopovém záhlaví. Otázky nad výběrem z prostoru, náhled před odesláním, ruční doplnění a odkazy z odpovědi. Krátká historie v paměti. Bez nové migrace a bez změn Edge funkcí.
 - Další etapa 3.19 může přidat náhled konkrétních změn s jednotlivým potvrzením.
+
+### Verze 3.19.0 · Asistent a Plán
+
+- Lokální návrh přesunů, úprava jednotlivých dnů, potvrzení a vrácení. Výběr otevřených úkolů, navazující otázky a kopírování bez čísel zdrojů.
+- Soukromé kopie konverzací mezi zařízeními s kontrolou dostupnosti podkladů a izolovaným testem RLS.
+- Dále modernizovat okno Asistenta, oddělit konverzaci, zdroje a potvrzení operací.

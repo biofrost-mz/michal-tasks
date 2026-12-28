@@ -17,12 +17,39 @@ import { DirectoryBrowser } from "../pages/tags/Directory.jsx";
 import { useGraph } from "./Dependencies.jsx";
 import { contextLimit, contextSources } from "./context.js";
 import { suggestSources, numbered, assistantRequest } from "./assistant.js";
+import AssistantPlan from "./AssistantPlan.jsx";
+import SavedChats from "./SavedChats.jsx";
+import { planTargets } from "./assistantPlan.js";
 import "./assistant.css";
+
+function CopyAnswer({ answer }) {
+  const [label, set] = useState("Kopírovat bez odkazů");
+  return (
+    <button
+      type="button"
+      className="za-link"
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(
+            answer.replace(/ *\[\d+\]/g, "").trim(),
+          );
+          set("Zkopírováno");
+        } catch {
+          set("Kopírování selhalo. Vyber text ručně.");
+        }
+      }}
+    >
+      {label}
+    </button>
+  );
+}
 
 const presets = [
   [Clock3, "Na co čekám?"],
   [Link2, "Co je blokované?"],
   [Layers, "Co je po termínu?"],
+  [Clock3, "Rozlož všechny úkoly po termínu na příští týden"],
+  [Send, "Připrav zprávu o tom, na co čekám."],
 ];
 export default function Assistant({ app, settings, close, turns, save }) {
   const directory = useContacts(app.activeWorkspaceId, true);
@@ -59,17 +86,19 @@ export default function Assistant({ app, settings, close, turns, save }) {
     turns.every((t) => t.rows.every((r) => map.get(r.key)?.text === r.text))
       ? turns
       : [];
+  const targets = planTargets(query);
+  const [includeHistory, include] = useState(true);
   const suggested = suggestSources(
     rows,
     query,
     directory?.entries || [],
-    history.at(-1)?.rows,
+    includeHistory ? history.at(-1)?.rows : [],
   );
   const chosen = selection
     ? selection.map((k) => map.get(k)).filter(Boolean)
     : suggested;
   const [filter, search] = useState("");
-  const [includeHistory, include] = useState(true);
+
   const variants = filter.trim()
     ? rows
         .filter((r) => normalize(r.text).includes(normalize(filter)))
@@ -153,6 +182,7 @@ export default function Assistant({ app, settings, close, turns, save }) {
             );
           })}
         </div>
+        <CopyAnswer answer={t.answer} />
         <details>
           <summary>Podklady k odpovědi · {t.rows.length}</summary>
           {t.rows.map((r, i) => (
@@ -191,6 +221,16 @@ export default function Assistant({ app, settings, close, turns, save }) {
               <p role="status">Načítám podklady…</p>
             ) : (
               <>
+                <SavedChats
+                  app={app}
+                  history={history}
+                  map={map}
+                  busy={busy}
+                  restore={(snapshot) => {
+                    save(snapshot);
+                    change("");
+                  }}
+                />
                 {history.length ? (
                   <>
                     <div className="za-tools">
@@ -321,10 +361,27 @@ export default function Assistant({ app, settings, close, turns, save }) {
                       </small>
                     )}
                     {size > contextLimit && (
-                      <small>Odeber podklady nad limit 4 000 znaků.</small>
+                      <small>
+                        Pro dotaz na AI zmenši výběr na 4 000 znaků.
+                        {targets && " Přesun v Plánu funguje i bez AI."}
+                      </small>
                     )}
                   </details>
                 )}
+                {targets &&
+                  (targets.length ? (
+                    <AssistantPlan
+                      key={JSON.stringify([targets, chosen.map((r) => r.key)])}
+                      app={app}
+                      rows={chosen}
+                      targets={targets}
+                    />
+                  ) : (
+                    <small>
+                      Pro přesun zadej jeden cíl – dnes, zítra, den v týdnu,
+                      příští týden nebo zásobník.
+                    </small>
+                  ))}
                 {history.length > 0 && (
                   <label className="za-memory">
                     <input
@@ -337,8 +394,8 @@ export default function Assistant({ app, settings, close, turns, save }) {
                   </label>
                 )}
                 <small>
-                  AI dostane otázku a vybrané podklady. Odpověď si ověř v
-                  podkladech.
+                  {targets && "Přesun potvrď zvlášť. "}AI dostane otázku a
+                  vybrané podklady. Odpověď si ověř v podkladech.
                 </small>
                 {error && <p role="alert">{error}</p>}
                 <button
