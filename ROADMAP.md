@@ -545,3 +545,9 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 
 - Významové hledání a výběr zdrojů pro chat. Řídký index v paměti prohlížeče, omezení podle aktuálního kontextu, vysvětlení shody a textová záloha.
 - Na 16 záměrně vybraných dotazech se synonymy a překlepy byl očekávaný výsledek první 15×, u řazení 3.20 byl první 2×. Pro rozhodnutí o dalším modelu bude užitečný nezávislý vzorek skutečných dotazů.
+
+## 3.22.0 – Lokální neuronové vyhledávání (vývoj)
+
+- Implementováno volitelné MiniLM, přepnutí řazení bez ztráty výběru a záložní hledání 3.21.
+- Lokální porovnání nad 242 záznamy hlavního prostoru bez smazaných úkolů a archivovaných projektů. Pro 238 názvů se dvěma slovy délky alespoň pět znaků se hledala dvě nejdelší slova a jejich varianta s přehozeným druhým a třetím znakem obou slov. Shoda názvu v prvních pěti pro 3.20 / 3.21 / MiniLM vyšla 238 / 238 / 233 a při dvou překlepech 4 / 87 / 72. Pro 18 ručně připravených tematických dotazů s kontrolou očekávaného výrazu v názvu vyšla 3 / 9 / 15. Jde o orientační test nad zkrácenými texty úkolů, ne o statistiku uživatelových dotazů.
+- Další ověření na iPhonu a Vercel Preview. Změřit čas indexace opakovaně a zvážit postupné přepočítání změněných záznamů.

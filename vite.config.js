@@ -130,5 +130,7 @@ function zenteroPwa() {
 }
 
 export default defineConfig({
+  optimizeDeps: { include: ['@huggingface/tokenizers', 'onnxruntime-web/wasm'] },
+  worker: { format: 'es' },
   plugins: [react(), zenteroPwa()],
 })

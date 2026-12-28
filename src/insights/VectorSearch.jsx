@@ -39,16 +39,20 @@ export default function VectorSearch({
     previous.filter((k) => !k.startsWith("memory/")),
   );
   const query = text.trim().slice(0, 300);
-  const { hits, failed } = useVectorHits(
-    rows,
-    extras,
-    entries,
-    links,
-    query,
-    scope,
-  );
+  const [attempt, enable] = useState(0);
+  const neural = attempt > 0;
+  const [deepView, switchView] = useState(false);
+  const {
+    hits: basic,
+    deeper,
+    failed,
+    progress,
+    download,
+  } = useVectorHits(rows, extras, entries, links, query, scope, true, attempt);
   const map = new Map([...rows, ...extras].map((r) => [r.key, r]));
   const selected = picked.map((k) => map.get(k)).filter(Boolean);
+  const hits =
+    neural && deepView && progress === 100 && !failed ? deeper : basic;
   const visible = (hits || []).filter((hit) => map.has(hit.key));
   const over = numbered(selected).length > contextLimit;
   function toggle(key) {
@@ -86,6 +90,62 @@ export default function VectorSearch({
         Hledám jen ve vybraném kontextu na tomto zařízení. Soukromá paměť
         zůstává mimo index.
       </small>
+      <div className="zv-model">
+        <div>
+          <b>Hlubší hledání</b>
+          <small role="status">
+            {!neural
+              ? "MiniLM · první stažení z Hugging Face a Zentera asi 147 MB. Texty zůstanou v zařízení."
+              : progress === -1 || failed
+                ? "Model není dostupný. Základní hledání funguje dál."
+                : progress === 100
+                  ? "MiniLM je připravený. Hledám i podle významu."
+                  : progress == null
+                    ? download === 100
+                      ? "Spouštím MiniLM…"
+                      : download == null
+                        ? "Připojuji se…"
+                        : "Načítám model · " + download + " %"
+                    : "Zpracovávám podklady · " + progress + " %"}
+          </small>
+        </div>
+        <button
+          type="button"
+          aria-pressed={progress === -1 ? undefined : neural}
+          disabled={failed && !neural}
+          onClick={() => {
+            const next = progress === -1 ? attempt + 1 : neural ? 0 : 1;
+            enable(next);
+            switchView(next > 0);
+          }}
+        >
+          {!neural
+            ? "Zapnout"
+            : progress === -1
+              ? "Zkusit znovu"
+              : progress === 100 || failed
+                ? "Vypnout"
+                : "Zastavit"}
+        </button>
+      </div>
+      {neural && progress === 100 && !failed && (
+        <div className="zv-tabs" role="group" aria-label="Řazení výsledků">
+          <button
+            type="button"
+            aria-pressed={!deepView}
+            onClick={() => switchView(false)}
+          >
+            Původní shody
+          </button>
+          <button
+            type="button"
+            aria-pressed={deepView}
+            onClick={() => switchView(true)}
+          >
+            S MiniLM
+          </button>
+        </div>
+      )}
       {failed && (
         <small role="status">
           Vektorový index není dostupný. Používám textové hledání.
