@@ -3,6 +3,16 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "3.15.0",
+    date: "2026-12-28",
+    title: "Kontakty a zdraví projektů",
+    items: [
+      "Při vytváření úkolu můžeš potvrdit kontakt i návrhy podle historie spolupráce.",
+      "V Doporučeních uvidíš čekající úkoly a projekty, které potřebují pozornost.",
+      "Podklady na schůzku zahrnují otázky, poznámky a historii. Ve Štítcích najdeš možné duplicity."
+    ],
+  },
+  {
     version: "3.14.1",
     date: "2026-12-28",
     title: "Přehlednější projekty",

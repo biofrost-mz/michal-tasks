@@ -1,3 +1,4 @@
+import ContactSuggestions from "./ContactSuggestions.jsx";
 // Okno „Nový úkol“ v novém stylu (etapa 9). Stav a ukládání zůstávají v QuickAdd.jsx,
 // tady je jen vzhled z primitiv nového designu (Dialog, Field, SegmentedControl, Button).
 import { DateField } from "../../design/Calendar.jsx";
@@ -144,6 +145,7 @@ export default function NewTaskDialog({ m }) {
                 : null}
             </div>
 
+            <ContactSuggestions m={m} />
             <EntrySuggestions m={m} openDuplicate={id => setConfirmClose({ id })}/>
             <TaskFields value={{ ...form, estimateMinutes: m.estimateMinutes, recurrence: m.recurrence, remindAt: m.reminder, assignee: m.assignee }} onChange={set}
               extra={["status", "estimateMinutes", "recurrence", "remindAt", "assignee"]} aiFilled={aiFilled}

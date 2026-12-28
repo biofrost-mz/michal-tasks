@@ -277,11 +277,13 @@ export function similarTags(rows) {
       if (a.archived || b.archived) continue;
       const left = foldTag(a.name).replace(/\s*[-–—]\s*/g,"-"),
         right = foldTag(b.name).replace(/\s*[-–—]\s*/g,"-");
+      const compact = name => name.replace(/[^\p{L}\p{N}]/gu,"");
+      const spelling = compact(left).length >= 3 && compact(left) === compact(right);
       const both = a.tasks.filter((t) =>
         b.tasks.some((x) => x.id === t.id),
       ).length;
       if (
-        (Math.min(left.length, right.length) >= 3 &&
+        spelling || (Math.min(left.length, right.length) >= 3 &&
           (left.includes(right) || right.includes(left))) ||
         (both >= 2 && both / Math.min(a.tasks.length, b.tasks.length) >= 0.75)
       )

@@ -504,3 +504,9 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - Detail projektu sjednocuje kontakty do karty s rolí a barevnou kulatou ikonou. Dokončení ukazuje počet a procenta na jednom řádku.
 
 - 3.14.1 · Kompaktní řazení, skrytí prázdných polí na telefonu, upozornění na zpoždění, sbalitelné kontakty a ikony v Rychlém seznamu.
+
+### Verze 3.15.0 · Kontakty a zdraví projektů
+
+- Formulář úkolu navrhuje kontakty podle názvu, aliasů a souvisejících projektů a štítků. Potvrzenou vazbu ukládá až po uložení úkolu.
+- Přehled seskupuje čekání a vyhodnocuje zpoždění, odklady a další krok. Hranice nečinnosti je 14 dní.
+- Podklady na schůzku vybírají otázky a poslední změny stavu. Návrhy přiřazení ve Štítcích zahrnují kontrolu duplicit a předvybraný cíl sloučení.
