@@ -3,7 +3,7 @@ import { Sparkles } from "lucide-react";
 import { useApp } from "../context/AppContext.jsx";
 import { useSpaceSettings } from "../context/workspacePreferences.js";
 const Assistant = lazy(() => import("../insights/AssistantDialog.jsx"));
-export default function AssistantButton() {
+export default function AssistantButton({ children }) {
   const app = useApp();
   const { value, unreadable } = useSpaceSettings(
     app.userId,
@@ -18,7 +18,7 @@ export default function AssistantButton() {
     unreadable ||
     !value.features.ai
   )
-    return null;
+    return children(null);
   return (
     <Launcher
       key={JSON.stringify([
@@ -27,25 +27,28 @@ export default function AssistantButton() {
         value.ai.excluded,
       ])}
       app={app}
+      renderHeader={children}
       settings={value}
     />
   );
 }
-function Launcher({ app, settings }) {
+function Launcher({ app, settings, renderHeader }) {
   const [open, set] = useState(false);
   const [turns, save] = useState([]);
   return (
     <>
-      <button
-        className="zs-round"
-        type="button"
-        aria-label="Zentero Asistent"
-        title="Zentero Asistent"
-        style={{ color: "var(--accent)" }}
-        onClick={() => set(true)}
-      >
-        <Sparkles size={19} />
-      </button>
+      {renderHeader(
+        <button
+          className="zs-round"
+          type="button"
+          aria-label="Zentero Asistent"
+          title="Zentero Asistent"
+          style={{ color: "var(--accent)" }}
+          onClick={() => set(true)}
+        >
+          <Sparkles size={19} />
+        </button>,
+      )}
       {open && (
         <Suspense fallback={null}>
           <Assistant

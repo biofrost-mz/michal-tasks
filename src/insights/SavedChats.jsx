@@ -56,6 +56,7 @@ export default function SavedChats({ app, history, map, restore, busy }) {
   }
   return (
     <details
+      open
       onToggle={(e) => {
         if (e.currentTarget.open) run("list");
       }}

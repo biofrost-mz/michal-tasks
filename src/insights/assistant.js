@@ -187,3 +187,64 @@ export function assistantRequest(question, rows, history) {
       question.trim(),
   };
 }
+
+// Use only the already filtered workspace context. No AI request on opening.
+export function assistantIdeas(rows, today = getPragueDateKey(Date.now())) {
+  const tasks = rows.filter(
+    (r) => r.type === "task" && !["done", "deleted"].includes(r.status),
+  );
+  const late = tasks.filter((r) => r.due && r.due < today);
+  const waiting = tasks.filter((r) => r.status === "waiting");
+  const blocked = tasks.filter((r) => r.blocked);
+  const todayTasks = tasks.filter((r) => r.due === today);
+  const ideas = [];
+  function add(kind, title, query, group) {
+    if (group.length)
+      ideas.push({
+        kind,
+        title,
+        query,
+        count: group.length,
+        example: group[0].title,
+        keys: group.map((r) => r.key),
+      });
+  }
+  add("late", "Po termínu", "Co je po termínu a čím začít?", late);
+  add(
+    "today",
+    "Dnes k dokončení",
+    "Jak postupovat u dnešních úkolů?",
+    todayTasks,
+  );
+  add(
+    "waiting",
+    "Čeká na odpověď",
+    "Připrav zprávu o tom, na co čekám.",
+    waiting,
+  );
+  add(
+    "blocked",
+    "Co mě brzdí?",
+    "Co je blokované a jaké jsou další kroky?",
+    blocked,
+  );
+  const eligible = (late.some((r) => !r.blocked) ? late : tasks).filter(
+    (r) => !r.blocked,
+  );
+  add(
+    "plan",
+    "Rozvrhnout týden",
+    late.some((r) => !r.blocked)
+      ? "Rozlož všechny úkoly po termínu na příští týden"
+      : "Rozlož otevřené úkoly na příští týden",
+    eligible,
+  );
+  if (!ideas.length)
+    add(
+      "summary",
+      "Shrnout podklady",
+      "Shrň vybrané podklady a navrhni další krok.",
+      rows.slice(0, 3),
+    );
+  return ideas;
+}

@@ -176,3 +176,7 @@ V paměti záhlaví zůstává až osm výměn. Do další otázky se volitelně
 Přesuny se připravují v prohlížeči z vybraných úkolů. Potvrzení používá existující RPC Plánu s revizí, poslední změnu lze 10 sekund vrátit. Týdenní rozpis střídá pondělí až pátek bez výpočtu kapacity. Odeslání otázky do AI je samostatná akce s limitem 4 000 znaků podkladů.
 
 Volitelné soukromé kopie posledních osmi výměn vyžadují migraci `20261228190000_assistant_history.sql`. Ukládají otázky a odpovědi včetně případných citlivých údajů, klíče a kontrolní otisk zdrojů. Pokud se podklady změní nebo přestanou být viditelné, aplikace kopii neotevře. Kopie zůstává uložená až do smazání. Izolovaný test oprávnění je v `supabase/tests/assistant_history_integration.sql`.
+
+#### Rozhraní Asistenta
+
+Úvod počítá doporučení v prohlížeči z povolených podkladů. Výběr karty pouze připraví dotaz a zdroje. Před odesláním lze otevřít Podklady a upravit výběr. Při rozvržení týdne se kliknutím na den filtruje náhled, před potvrzením se vrať k celému výběru. Na širších obrazovkách lze návrh zobrazit vedle konverzace.

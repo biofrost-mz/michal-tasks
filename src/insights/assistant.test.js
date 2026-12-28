@@ -135,3 +135,29 @@ it("lokální plánování neusekne třináctý úkol a nevybere všechny při k
     data[0],
   ]);
 });
+
+import { assistantIdeas } from "./assistant.js";
+it("nabídne jen aktuální viditelné podklady a neplánuje blokované", () => {
+  const ideas = assistantIdeas(rows);
+  expect(ideas.find((i) => i.kind === "waiting").keys).toEqual(["task/a"]);
+  expect(ideas.find((i) => i.kind === "plan").keys).toEqual(["task/a"]);
+  expect(ideas.find((i) => i.kind === "blocked").keys).toEqual(["task/c"]);
+  expect(JSON.stringify(ideas)).not.toContain("Tajné");
+  expect(assistantIdeas([])).toEqual([]);
+});
+it("rozliší dnešek, resty a hotové při přípravě doporučení", () => {
+  const ideas = assistantIdeas(
+    ["2026-01-02", "2026-01-01", "2026-01-01"].map((due, key) => ({
+      type: "task",
+      key,
+      due,
+      status: key === 2 ? "done" : "todo",
+    })),
+    "2026-01-02",
+  );
+  expect(ideas.map((i) => [i.kind, i.keys])).toEqual([
+    ["late", [1]],
+    ["today", [0]],
+    ["plan", [1]],
+  ]);
+});

@@ -533,3 +533,5 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - Lokální návrh přesunů, úprava jednotlivých dnů, potvrzení a vrácení. Výběr otevřených úkolů, navazující otázky a kopírování bez čísel zdrojů.
 - Soukromé kopie konverzací mezi zařízeními s kontrolou dostupnosti podkladů a izolovaným testem RLS.
 - Dále modernizovat okno Asistenta, oddělit konverzaci, zdroje a potvrzení operací.
+
+- Rozhraní 3.19 doplněno o personalizovaný úvod, chat s pevným zadáváním, volitelný druhý sloupec, týdenní filtr a celoobrazovkový režim telefonu. Bez další migrace.

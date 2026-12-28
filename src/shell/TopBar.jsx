@@ -1,4 +1,3 @@
-import AssistantButton from "./AssistantButton.jsx";
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ChevronDown, LogOut, Moon, Search, Settings, Shield, Sun, User } from "lucide-react";
 import { useApp } from "../context/AppContext.jsx";
@@ -56,7 +55,7 @@ function UserMenu({ open, close, trigger, navigate }) {
 }
 
 /** Horní lišta nového obalu (desktop). */
-export default function TopBar({ navigate }) {
+export default function TopBar({ navigate, assistant }) {
   const { workspaces, activeWorkspaceId, loaded, setCmdOpen, dk, setDk, workspaceMembers, userId, userEmail } = useApp();
   const [pop, setPop] = useState(null);
   const [profileArt, setProfileArt] = useState(7);
@@ -108,7 +107,7 @@ export default function TopBar({ navigate }) {
             title="Změnit motiv" onClick={() => setDk(!dk)}>
             {dk ? <Sun size={17} /> : <Moon size={17} />}
           </button>
-      <AssistantButton/>
+      {assistant}
           <Bell navigate={navigate} />
           <div className="zs-anchor">
             <button ref={userRef} type="button" className={`zs-avatar${effectiveArt < 7 ? " has-face" : ""}`} aria-label="Účet a nastavení" aria-haspopup="dialog"
