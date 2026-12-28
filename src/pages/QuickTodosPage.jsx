@@ -1,3 +1,5 @@
+import { useTagMarks } from "./tags/useTagMarks.js";
+import { Glyph } from "./tags/Elements.jsx";
 import { DateField } from "../design/Calendar.jsx";
 import { usePrefsReload } from "../sync/usePreferenceSync.js";
 import React, { useState, useRef, useCallback, useEffect, useLayoutEffect } from 'react'
@@ -354,7 +356,12 @@ function QuickTodoCard({ todo, onArchive, onDelete, onPromote, isPromoting = fal
             <div className="tcard-meta">
 
               {todo.dueDate && <span className={`due ${todo.dueDate < localDay() ? "qq-late" : todo.dueDate === localDay() ? "qq-today" : ""}`}><CalendarDays size={13}/> {labelDate(todo.dueDate)}</span>}
-              {(hasMore && !expandedRow ? todo.tags?.slice(0,2) : todo.tags)?.map((tag, i) => <span className="qq-tag" key={i} style={{"--qq-tag-color":tagOptions.find(option=>fold(option.name)===fold(tag))?.color || "var(--zt-action)"}}>{tag}</span>)}
+              {(hasMore && !expandedRow ? todo.tags?.slice(0,2) : todo.tags)?.map((tag, i) => {
+                const option = tagOptions.find(item => fold(item.name) === fold(tag));
+                return <span className="qq-tag" key={i} style={{"--qq-tag-color":option?.color || "var(--zt-action)"}}>
+                  {option?.icon && <Glyph name={option.icon} size={14} />}{tag}
+                </span>;
+              })}
               {todo.description && (
                 <span className="qq-description" style={{ color: "var(--text-3)", fontSize: 13 }}><><AlignLeft size={13}/><span>{todo.description}</span></></span>
               )}
@@ -516,11 +523,12 @@ function QuickTodosWorkspace() {
       addTag({ name: trimmed, color: chosenColor || palette[Math.floor(Math.random() * palette.length)] });
     }
   };
+  const marks = useTagMarks();
   const allQuickTags = React.useMemo(() => {
     const byKey = new Map();
     for (const tg of tags || []) {
       if (tg?.name && !byKey.has(fold(tg.name))) {
-        byKey.set(fold(tg.name), { id: tg.name, name: tg.name, color: tg.color || "var(--zt-action)" });
+        byKey.set(fold(tg.name), { id: tg.name, name: tg.name, icon: marks[tg.id]?.icon, color: tg.color || "var(--zt-action)" });
       }
     }
     for (const q of quickTodos) {
@@ -531,7 +539,7 @@ function QuickTodosWorkspace() {
       }
     }
     return [...byKey.values()].sort((a, b) => a.name.localeCompare(b.name, "cs"));
-  }, [tags, quickTodos]);
+  }, [marks, tags, quickTodos]);
 
   const active = React.useMemo(() => {
     let list = filterPrio === "none"

@@ -269,7 +269,7 @@ export default function TagsPickerSheet({
           value={single ? selectedIds[0] : selectedIds}
           disabled={!canEditContent}
           onChange={(id) => onToggleTag?.(id)}
-          options={visibleTags.map((tg) => ({ value: tg.id, label: tg.name, icon: marks[tg.id]?.icon && <Glyph name={marks[tg.id].icon} />, color: tg.color, dot: tg.color || "var(--zt-action)" }))}
+          options={visibleTags.map((tg) => ({ value: tg.id, label: tg.name, icon: (tg.icon || marks[tg.id]?.icon) && <Glyph name={tg.icon || marks[tg.id].icon} />, color: tg.color, dot: tg.color || "var(--zt-action)" }))}
           empty={tab === "selected" ? "Zatím nejsou vybrané žádné štítky." : "Žádné odpovídající štítky."}
         />
       </div>

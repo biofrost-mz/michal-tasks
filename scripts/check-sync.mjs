@@ -190,6 +190,8 @@ try {
   await phone.locator(".pj-title").filter({hasText:"Web Forma"}).tap();
   await checkLogo(phone.locator(".pj-hero .zt-thumbnail"));
   await phone.screenshot({path:dir+"/logo-project.png"});
+  await phone.locator(".dir-links button").filter({hasText:"Studio Forma"}).scrollIntoViewIfNeeded();
+  await phone.screenshot({path:dir+"/contacts-project.png", animations:"disabled"});
   await phone.locator(".dir-links button").filter({hasText:"Studio Forma"}).tap();
   await checkLogo(phone.locator(".dir-projects .zt-thumbnail").first());
   await phone.locator(".dir-row").filter({hasText:"Připravit nabídku"}).tap();

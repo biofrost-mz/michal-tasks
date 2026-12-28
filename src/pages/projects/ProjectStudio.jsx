@@ -1,4 +1,3 @@
-import { LinkedContacts } from "../tags/Directory.jsx";
 import { IconUpload } from "../../design/IconImage.jsx";
 import { projectsKey } from "../../sync/keys.js";
 import { usePrefsReload } from "../../sync/usePreferenceSync.js";
@@ -80,15 +79,13 @@ function describe(p, tasks, favorites, today) {
 function Progress({ p }) {
   return (
     <div className="pj-progress">
-      <span>
-        {p.done} z {p.tasks.length} hotovo
-      </span>
+      <span>{p.tasks.length ? `Hotovo · ${p.done} z ${p.tasks.length}` : "Zatím bez úkolů"}</span>
       <strong>{p.percent} %</strong>
       <progress max="100" value={p.percent} aria-label="Dokončené úkoly" />
     </div>
   );
 }
-function Cover({ p, toggle, hero, edit }) {
+function Cover({ p, toggle, hero, edit, today }) {
   const i = theme(p);
   return (
     <div className={hero ? "pj-hero" : "pj-cover"}>
@@ -103,6 +100,7 @@ function Cover({ p, toggle, hero, edit }) {
               <small>{PROJ_STATUS[p.status]?.label}</small>
             )}
             <h1>{p.name}</h1>
+            {p.late && <span className="pj-late-label">Po termínu · {p.tasks.filter(t => t.status !== "done" && t.dueDate && t.dueDate < today).length}</span>}
             {p.description && <p>{p.description}</p>}
           </div>
           <Progress p={p} />
@@ -362,12 +360,11 @@ export default function ProjectStudio({ app, detail, renderGenerator }) {
                 style={{ "--pj": selected.color || colors[theme(selected)] }}
               >
                 <Cover
-                  hero
+                  hero today={today}
                   p={selected}
                   toggle={() => toggle(selected)}
                   edit={can ? () => setEdit(selected) : null}
                 />
-                <LinkedContacts key={selected.id} app={app} project={selected} />
                 <ProjectContent key={JSON.stringify([app.userId, app.activeWorkspaceId, selected.id])} p={selected} app={app} today={today} />
               </div>
             ) : (
@@ -464,7 +461,7 @@ export default function ProjectStudio({ app, detail, renderGenerator }) {
                   {items.map((p) => (
                     <article
                       key={p.id}
-                      className="pj-card"
+                      className="pj-card" data-late={p.late || undefined}
                       style={{ "--pj": p.color || colors[theme(p)] }}
                     >
                       <Cover p={p} toggle={() => toggle(p)} />

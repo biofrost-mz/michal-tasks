@@ -1,3 +1,4 @@
+import { LinkedContacts } from "../tags/Directory.jsx";
 import { useTagMarks } from "../tags/useTagMarks.js";
 import { Glyph } from "../tags/Elements.jsx";
 import { ProjectGlyph } from "../../components/pickers/pickers.jsx";
@@ -51,6 +52,7 @@ export function Due({ task: t, today, onClick }) {
     <Element
       className={onClick ? "pj-due pj-meta-action" : "pj-due"}
       {...(onClick ? { type: "button", onClick, "aria-label": "Termín · " + t.title } : {})}
+      data-empty={!date || undefined}
       data-when={
         date && t.status !== "done"
           ? date < today
@@ -326,7 +328,7 @@ function Tasks({ p, app, today, board, boardRef }) {
         <Due task={t} today={today} onClick={app.canEditContent ? () => app.setTaskDetail(t.id, "due") : undefined} />
         <button
           type="button"
-          className="pj-time pj-meta-action"
+          className="pj-time pj-meta-action" data-empty={!t.estimateMinutes || undefined}
           disabled={!app.canEditContent}
           aria-label={"Odhad · " + t.title}
           onClick={() => app.setTaskDetail(t.id, "estimate")}
@@ -336,7 +338,7 @@ function Tasks({ p, app, today, board, boardRef }) {
         </button>
         <button
           type="button"
-          className="pj-tag pj-meta-action"
+          className="pj-tag pj-meta-action" data-empty={!labels.length || undefined}
           aria-label={"Štítky · " + t.title}
           title={labels.map((label) => label.name).join(", ") || "Přidat štítek"}
           onClick={() => app.setTaskDetail(t.id, "tags")}
@@ -370,7 +372,7 @@ function Tasks({ p, app, today, board, boardRef }) {
               <Clock size={14} /> Odhad {formatEstimate(minutes)}
             </small>
           )}
-          {rows.some((t) => !t.estimateMinutes) && (
+          {minutes > 0 && rows.some((t) => !t.estimateMinutes) && (
             <small>
               Bez odhadu · {rows.filter((t) => !t.estimateMinutes).length}
             </small>
@@ -722,6 +724,7 @@ export default function ProjectContent({ app, p, today }) {
           <ProjectAssistant app={app} p={p} notes={notes} />
         </div>
       )}
+      <LinkedContacts key={p.id} app={app} project={p} />
     </>
   );
 }
