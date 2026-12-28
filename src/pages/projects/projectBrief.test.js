@@ -102,3 +102,68 @@ it("archiv a prázdné projekty nepovažuje za problém", () => {
   ).toEqual([]);
   expect(projectBrief(p, [], today).reasons).toEqual([]);
 });
+
+it("porovnává dvě oddělená období a označí náhradní datum", () => {
+  const b = projectBrief(
+    p,
+    [
+      task(1, {
+        status: "done",
+        updatedAt: "2026-03-17",
+        createdAt: "2026-03-10",
+      }),
+      task(2, {
+        status: "done",
+        completedAt: "2026-03-23",
+        createdAt: "2026-03-20",
+      }),
+      task(3, { status: "done", completedAt: "2026-03-24" }),
+      task(4, { status: "deleted" }),
+      task(5, {
+        status: "done",
+        completedAt: "2026-03-16",
+        createdAt: "2026-03-16",
+      }),
+    ],
+    today,
+  );
+  expect(b.week).toMatchObject({ previous: 2, added: 1, estimated: true });
+  expect(b.recent).toHaveLength(1);
+  expect(b.text).toContain("Předchozích 7 dní · 2");
+});
+it("rozpozná kolizi termínů a odklady bez násobení problémů", () => {
+  const tasks = [
+    task(1, { dueDate: "2026-03-31" }),
+    task(2, { dueDate: "2026-04-04" }),
+    task(3, { dueDate: "2026-04-06" }),
+  ];
+  const b = projectBrief(
+    p,
+    tasks,
+    today,
+    new Map([
+      [1, 2],
+      [2, 2],
+      [3, 2],
+    ]),
+    taskGraph(tasks, [{ task_id: 1, prerequisite_id: 2 }]),
+  );
+  expect(b.week.forecast.map((row) => row.task.id)).toEqual([1, 2]);
+  expect(b.week.forecast[0].details.join(" ")).toContain("až 4. 4.");
+  expect(b.issues).toHaveLength(3);
+  expect(projectBrief(p, tasks, today).week.forecast).toEqual([]);
+});
+it("vybere čekání podle blízkosti termínu nebo sedmi dnů bez změny", () => {
+  const tasks = [
+    task(1, { status: "waiting", dueDate: "2026-04-01" }),
+    task(2, { status: "waiting", dueDate: "2026-04-02" }),
+    task(3, { status: "waiting", createdAt: "2026-03-23" }),
+    task(4, { status: "done" }),
+  ];
+  expect(
+    projectBrief(p, tasks, today).week.followUps.map((row) => row.task.id),
+  ).toEqual([1, 3]);
+  expect(
+    projectBrief({ ...p, status: "archived" }, tasks, today).week.followUps,
+  ).toEqual([]);
+});

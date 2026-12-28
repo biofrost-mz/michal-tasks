@@ -155,6 +155,14 @@ try {
     await brief.locator(".pb-stats button").last().click();
     assert(await brief.getByText(/Včetně dneška/).isVisible());
     await brief.getByRole("button",{name:"Sbalit"}).click();
+    const review=brief.getByRole("button",{name:/Týden v projektu/});
+    await review.click();
+    assert(await brief.getByText("Předchozích 7 dní").isVisible());
+    assert(await brief.getByText(/U koho ověřit odpověď/).isVisible());
+    await snap("review");
+    await brief.locator(".pb-body .pb-row").last().click();
+    await page.getByRole("button", { name: "Zavřít detail úkolu" }).click();
+    await review.click();
     await brief.locator(".pb-step").click();
     await page.getByRole("button", { name: "Zavřít detail úkolu" }).click();
     if (width === 1440) {

@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo, useId } from "react";
 import {
+  ChartNoAxesCombined,
   CircleCheck,
   CircleAlert,
   CalendarDays,
@@ -17,6 +18,8 @@ import {
 import { fetchPlanHistory } from "../../services/workPlanService.js";
 import { postponements } from "../plan/scheduleAdvice.js";
 import { shortDate } from "./projectBrief.js";
+import { useContacts } from "../tags/useContacts.js";
+import { weekContacts } from "./weekContacts.js";
 import "./brief.css";
 
 export function useProjectSignals(app) {
@@ -114,6 +117,17 @@ export function ProjectBrief({ app, project, signals }) {
         "Včetně dneška · " + shortDate(signals.today) + " – " + shortDate(end),
     },
   ];
+  const { week } = project.brief;
+  const reviewing = tab === "week";
+  const directory = useContacts(
+    app.activeWorkspaceId,
+    reviewing && !!week.followUps.length && !app.demo,
+  );
+  const followUps = weekContacts(
+    week.followUps,
+    directory?.entries || [],
+    app.activeWorkspaceId,
+  );
   const group = sections[tab];
   async function copy() {
     try {
@@ -181,7 +195,86 @@ export function ProjectBrief({ app, project, signals }) {
           <ChevronRight size={16} />
         </button>
       )}
-      <div id={id} hidden={!group}>
+      <button
+        type="button"
+        className="pb-row pb-review"
+        aria-expanded={reviewing}
+        aria-controls={id}
+        onClick={() => select(reviewing ? null : "week")}
+      >
+        <ChartNoAxesCombined size={17} />
+        <span>Týden v projektu</span>
+        {week.followUps.length > 0 && (
+          <small>Ověřit odpověď · {week.followUps.length}</small>
+        )}
+        <ChevronDown size={16} />
+      </button>
+      <div id={id} hidden={!group && !reviewing}>
+        {reviewing && (
+          <div className="pb-body">
+            <div className="pb-week">
+              <b>
+                {shortDate(start)} – {shortDate(signals.today)}
+              </b>
+              <div className="pb-comparison">
+                {[
+                  [recent.length, "Hotovo"],
+                  [week.previous, "Předchozích 7 dní"],
+                  [week.added, "Přibylo"],
+                ].map(([value, label]) => (
+                  <div key={label}>
+                    <strong>{value}</strong>
+                    <small>{label}</small>
+                  </div>
+                ))}
+              </div>
+              {week.estimated && (
+                <small>
+                  U části dokončených úkolů vycházíme z poslední úpravy.
+                </small>
+              )}
+              {directory?.error && <small>Adresář se nepodařilo načíst.</small>}
+            </div>
+            {[
+              ["Ohrožené termíny", week.forecast],
+              ["U koho ověřit odpověď", followUps],
+            ].map(
+              ([label, rows]) =>
+                rows.length > 0 && (
+                  <div key={label}>
+                    <div className="pb-tools">
+                      <b>
+                        {label} · {rows.length}
+                      </b>
+                    </div>
+                    {rows.map(({ task, details }) => (
+                      <button
+                        type="button"
+                        className="pb-row"
+                        key={task.id}
+                        onClick={() => app.setTaskDetail(task.id)}
+                      >
+                        <span>
+                          {task.title}
+                          <small>{details.join(" · ")}</small>
+                        </span>
+                        <ChevronRight size={16} />
+                      </button>
+                    ))}
+                  </div>
+                ),
+            )}
+            {!week.forecast.length &&
+              !followUps.length &&
+              !signals.partial &&
+              !signals.pending && (
+                <p>
+                  Žádný z blízkých termínů nevykazuje riziko. Není potřeba
+                  ověřovat odpovědi.
+                </p>
+              )}
+          </div>
+        )}
         {group && (
           <div className="pb-body">
             <div className="pb-tools">

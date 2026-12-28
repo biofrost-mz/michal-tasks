@@ -242,3 +242,36 @@
     padding-inline: 10px;
   }
 }
+.pb-review > svg:first-child {
+  color: var(--zt-action);
+}
+.pb-review[aria-expanded="true"] > svg:last-child {
+  transform: rotate(180deg);
+}
+.pb-week {
+  padding: 16px;
+  border-top: 1px solid var(--zt-line);
+}
+.pb-week b {
+  color: var(--zt-muted);
+  font-size: var(--zf-2);
+}
+.pb-comparison {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 1fr;
+  margin: 14px 0 6px;
+  text-align: center;
+}
+.pb-comparison div + div {
+  border-left: 1px solid var(--zt-line);
+}
+.pb-comparison strong {
+  font-size: var(--zf-5);
+}
+.pb-comparison div:first-child strong {
+  color: var(--zt-action);
+}
+.pb-comparison small {
+  display: block;
+  padding: 3px 4px;
+}

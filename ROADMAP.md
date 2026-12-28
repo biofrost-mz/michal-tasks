@@ -558,6 +558,12 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - WebKit na Macu, 242 syntetických položek. V jednom párovém měření první indexace 8 968 ms, další 37 ms. Inicializace modelu zvlášť 5 910 a 5 675 ms. Výsledky nelze přenést na fyzický iPhone bez testu.
 - Další ověření na iPhonu se zaměřením na spotřebu paměti a srozumitelnost nabídek. Produkční nasazení vyžaduje samostatný souhlas.
 
+## 3.25.0 – Týden v projektu (vývoj)
+
+- Na záložce Úkoly porovnává posledních 7 pražských dnů včetně dneška s předchozími 7 dny pro aktuální úkoly projektu. Přibylo znamená vytvořeno. U starších dokončení bez data uvádí použití poslední úpravy.
+- Termíny v příštích sedmi dnech včetně dneška prověří podle otevřených předpokladů, čekání nebo alespoň dvou odkladů v dostupné historii Plánu. Jde o pravidla, která vysvětlují riziko.
+- U čekání bez změny alespoň týden nebo s termínem nejpozději pozítří nabídne kontrolu odpovědi. Adresář načte při rozbalení, používá vazby na úkol ve stejném prostoru. Zprávy se neodesílají. Bez migrace.
+
 ## 3.24.0 – Chytré projekty (vývoj)
 
 - Sdílené hodnocení na Přehledu a v Projektech, filtr K řešení, řazení podle naléhavosti, doporučená akce a kopírovatelný automatický souhrn.

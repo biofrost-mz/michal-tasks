@@ -3,6 +3,10 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "3.25.0", date: "2026-12-29", title: "Týden v projektu",
+    items: ["Porovnej posledních sedm dní s předchozím týdnem a podívej se, kolik práce přibylo.", "V souhrnu najdeš ohrožené termíny a tipy, u koho ověřit odpověď. Každý tip otevře konkrétní úkol."]
+  },
+  {
     version: "3.24.0", date: "2026-12-29", title: "Chytré projekty",
     items: ["Filtr K řešení ukáže projekty, které potřebují pozornost. U každého uvidíš konkrétní důvod.", "Souhrn v detailu projektu ukáže hotovou práci, blížící se termíny a doporučený krok. Rozklikni počty pro seznam úkolů nebo zkopíruj souhrn do schránky."]
   },

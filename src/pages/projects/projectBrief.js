@@ -61,6 +61,70 @@ export function projectBrief(
   const waiting = open.filter((t) => t.status === "waiting");
   const startWait = shiftDateKey(today, -7);
   const longWait = waiting.filter((t) => date(t) && date(t) <= startWait);
+  const previousStart = shiftDateKey(start, -7);
+  const completed = all.filter((t) => t.status === "done");
+  const previous = completed.filter((t) => {
+    const day = getPragueDateKey(getTaskCompletionTimestamp(t));
+    return day && day >= previousStart && day < start;
+  });
+  const added = all.filter((t) => {
+    const day = getPragueDateKey(t.createdAt);
+    return day && day >= start && day <= today;
+  });
+  const estimated = [...recent, ...previous].some(
+    (t) => !getPragueDateKey(t.completedAt),
+  );
+  const forecast = new Map();
+  const followUps = [];
+  if (active) {
+    for (const t of soon) {
+      const conflict = graph.before
+        ?.get(t.id)
+        ?.find(
+          (p) =>
+            here(p) &&
+            p.status !== "deleted" &&
+            p.status !== "done" &&
+            p.dueDate > t.dueDate,
+        );
+      const reason = conflict
+        ? "Předchozí úkol „" +
+          conflict.title +
+          "“ má termín až " +
+          shortDate(conflict.dueDate)
+        : blocked.includes(t)
+          ? "Zbývá dokončit předchozí úkol"
+          : t.status === "waiting"
+            ? "Stále čekáš na odpověď"
+            : moves.get(t.id) >= 2
+              ? "V Plánu odloženo " + moves.get(t.id) + "×"
+              : "";
+      if (reason)
+        forecast.set(t.id, {
+          task: t,
+          details: ["Do " + shortDate(t.dueDate), reason],
+        });
+    }
+    for (const t of waiting) {
+      const urgent = t.dueDate && t.dueDate <= shiftDateKey(today, 2);
+      if (urgent || longWait.includes(t))
+        followUps.push({
+          task: t,
+          details: [
+            urgent
+              ? "Termín " + shortDate(t.dueDate)
+              : "Bez změny od " + shortDate(date(t)),
+          ],
+        });
+    }
+  }
+  const week = {
+    previous: previous.length,
+    added: added.length,
+    estimated,
+    forecast: [...forecast.values()],
+    followUps,
+  };
   const last = all.map(date).filter(Boolean).sort().at(-1);
   const stale = last && last <= shiftDateKey(today, -14);
   const reasons = [],
@@ -70,13 +134,20 @@ export function projectBrief(
     reasons.push(label);
     for (const t of list) {
       if (!issues.has(t.id)) issues.set(t.id, { task: t, details: [] });
-      issues.get(t.id).details.push(detail(t));
+      const details = issues.get(t.id).details;
+      const value = detail(t);
+      if (!details.some((line) => line.includes(value))) details.push(value);
     }
   }
   issue(
     late,
     "Po termínu · " + late.length,
     (t) => "Po termínu od " + shortDate(t.dueDate),
+  );
+  issue(
+    soon.filter((t) => forecast.has(t.id)),
+    "Ohrožené termíny · " + forecast.size,
+    (t) => forecast.get(t.id).details.join(" · "),
   );
   issue(blocked, "Blokováno · " + blocked.length, (t) => {
     const prior = graph.before
@@ -165,7 +236,16 @@ export function projectBrief(
     "Dokončeno za 7 dní · " +
       recent.length +
       (recent.length ? " — " + example(recent) : ""),
+    "Předchozích 7 dní · " + week.previous + " dokončeno",
+    "Nově vytvořeno za 7 dní · " + week.added,
+    estimated ? "Část dokončení je podle poslední úpravy." : "",
     ...reasons,
+    ...week.forecast
+      .slice(0, 3)
+      .map(({ task, details }) => task.title + " — " + details.join(" · ")),
+    followUps.length
+      ? "Ověřit odpověď — " + example(followUps.map((row) => row.task))
+      : "",
     issues.size
       ? "K řešení — " + example([...issues.values()].map((row) => row.task))
       : "",
@@ -178,6 +258,7 @@ export function projectBrief(
     .filter(Boolean)
     .join("\n");
   return {
+    week,
     reasons,
     issues: [...issues.values()],
     recent,
