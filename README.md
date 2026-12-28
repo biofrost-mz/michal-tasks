@@ -180,3 +180,14 @@ Volitelné soukromé kopie posledních osmi výměn vyžadují migraci `20261228
 #### Rozhraní Asistenta
 
 Úvod počítá doporučení v prohlížeči z povolených podkladů. Výběr karty pouze připraví dotaz a zdroje. Před odesláním lze otevřít Podklady a upravit výběr. Při rozvržení týdne se kliknutím na den filtruje náhled, před potvrzením se vrať k celému výběru. Na širších obrazovkách lze návrh zobrazit vedle konverzace.
+
+### 3.20 · Asistent v souvislostech
+
+- Paměť se ukládá do existujících osobních nastavení `user_preferences` pod klíčem `assistant:<workspace_id>`. Každý zápis kontroluje revizi. Paměť se načítá při otevření okna, konflikty vyžadují nové načtení. Až 100 záznamů po 300 znacích. Lze upravit a zapomenout. Už uložené kopie chatů se zpětně nepřepisují.
+- Návrhy paměti vycházejí z opakovaných vazeb kontaktu na projekt, prioritu nebo štítek. Započtou se i hotové úkoly. Uložení i přidání do podkladů AI je ruční. Hodnocení palci řadí doporučení podle preference v daném prostoru.
+- Vyhledávání pracuje lokálně s českými tvary, skupinami příbuzných pojmů, přesnou frází, názvem a časem poslední změny. Dlouhé poznámky mají samostatně dohledatelné výňatky. U úkolů lze vybrat až 5 změn stavu z posledních 500 událostí prostoru. AI dostane viditelné vybrané řádky v limitu 4 000 znaků a volitelně dvě předchozí výměny.
+- Kontext lze zvolit ručně nebo otevřít z Podkladů pro AI v projektu, úkolu, kontaktu a poznámce. Vyloučené projekty ani jejich záznamy se do dostupných vztahů nezahrnou.
+- Doporučení hledají opakované odklady v posledních 50 změnách Plánu, čekání beze změny alespoň 7 dní, projekty bez pohybu 14 dní, odblokovanou práci, možné duplicity a závazky v zápisech. Podobnost názvů sama nic neslučuje.
+- Pro příkaz „Z poslední schůzky vytvoř úkoly a připrav zprávu“ se vybírá naposledy upravený odpovídající zápis. Z celého textu se lokálně vyčtou rozpoznané úkoly. Po kontrole a potvrzení se vybrané úkoly ukládají postupně přes stávající ukládání úkolů. Při chybě vidíš již potvrzené kroky. Zprávu lze upravit a zkopírovat, nic se automaticky neodesílá.
+
+Oproti 3.19 není nutná další migrace ani nasazení Edge funkcí.
