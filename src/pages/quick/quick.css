@@ -582,3 +582,5 @@
   .qq-design .qq-progress small {display:none}
   .qq-design .qq-progress {flex:none;gap:7px}
 }
+
+.qq-design .qq-tag :is(svg,img) { vertical-align: middle; margin-right: 4px; flex: none; }

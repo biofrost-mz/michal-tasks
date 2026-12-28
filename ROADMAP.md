@@ -496,3 +496,11 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 ### Verze 2.10.0 · Navigace
 
 - Schválená varianta C v postranním panelu, varianta A jako kompaktní ikonová glass lišta na mobilu (46 px, dotykové cíle 44 px). Bezpečný okraj PWA se přesouvá před plovoucí lištu, kořen PWA zůstává neprůhledný.
+
+- Návrh detailu projektu upravuje ukazatel dokončení a přesouvá související kontakty pod navigaci projektu.
+
+- Další návrh přesouvá kontakty pod obsah aktuální záložky a používá kulaté značky.
+
+- Detail projektu sjednocuje kontakty do karty s rolí a barevnou kulatou ikonou. Dokončení ukazuje počet a procenta na jednom řádku.
+
+- 3.14.1 · Kompaktní řazení, skrytí prázdných polí na telefonu, upozornění na zpoždění, sbalitelné kontakty a ikony v Rychlém seznamu.

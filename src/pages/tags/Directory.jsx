@@ -650,6 +650,7 @@ export function LinkedContacts({ app, task, project }) {
   const space = app.activeWorkspaceId;
   const [data, setData] = useState(null);
   const [id, open] = useState(null);
+  const [collapsed, collapse] = useState(false);
   useEffect(() => {
     if (!space || app.demo) return;
     let request = 0;
@@ -667,7 +668,25 @@ export function LinkedContacts({ app, task, project }) {
   const linked = data.entries.filter(entry => task ? entry.tasks.includes(task.id)
     : linkedItems(entry, app).projects.some(p => p.id === project.id));
   return <>
-    {!!linked.length && <div className="dir-links">
+    {project && linked.length > 0 && (
+      <section className="pj-contacts pj-panel" aria-label="Lidé a firmy">
+        <h2>
+          <button type="button" className="pj-contact-toggle" aria-expanded={!collapsed} onClick={() => collapse(!collapsed)}>
+            <BookUser size={17} /> Lidé a firmy <span>{linked.length}</span><ChevronRight size={16} />
+          </button>
+        </h2>
+        <div className="dir-links" hidden={collapsed}>
+          {linked.map(entry => (
+            <button type="button" key={entry.id} onClick={() => open(entry.id)}>
+              <ContactMark entry={entry} />
+              <span>{entry.name}<small>{entry.role_label || kinds[entry.kind]}</small></span>
+              <ChevronRight size={16} />
+            </button>
+          ))}
+        </div>
+      </section>
+    )}
+    {task && !!linked.length && <div className="dir-links">
       <strong>Lidé a firmy</strong>
       {linked.map(entry => <button type="button" key={entry.id} onClick={() => open(entry.id)}>
         <ContactMark entry={entry} />{entry.name}

@@ -456,16 +456,13 @@
   white-space: pre-wrap;
 }
 .pj-hero .pj-progress {
-  border: 1px solid #ffffff45;
-  border-radius: var(--zr-3);
-  margin: 0 5px;
-  padding: 14px 18px;
-  width: 192px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
-  background: #00161866;
+  width: 194px;
+  padding: 10px 14px;
+  margin: 0;
+  gap: 8px;
+  border-radius: 14px;
+  background: #061819a8;
+  border: 1px solid #ffffff36;
   --pj: white;
   --zt-quiet: #ffffff40;
 }
@@ -473,8 +470,7 @@
   color: white;
 }
 .pj-hero strong {
-  order: -1;
-  font-size: var(--zf-6);
+  font-size: var(--zf-5);
   line-height: 1.15;
 }
 .pj-panel {
@@ -1209,15 +1205,11 @@
   .pj-page:not(:has([data-section="chat"])) .pj-hero p { display: block; }
   .pj-page:not(:has([data-section="chat"])) .pj-hero .pj-progress {
     width: 100%;
-    display: grid;
-    grid-template-columns: auto auto minmax(40px, 1fr);
-    gap: 8px;
-    margin: 4px 0 0;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 7px;
+    margin: 3px 0 0;
     padding: 10px 12px;
   }
-  .pj-hero .pj-progress strong { grid-column: 1; grid-row: 1; }
-  .pj-hero .pj-progress span { grid-column: 2; grid-row: 1; font-size: var(--zf-1); }
-  .pj-hero .pj-progress progress { grid-column: 3; grid-row: 1; }
   .pj-summary .pj-phone-sort {
     width: 100%;
     margin: 0;
@@ -1460,3 +1452,67 @@
 }
 .pj-card .pj-next .pj-next-task span { min-width: 0; }
 .pj-card .pj-next .pj-due { flex-shrink: 0; }
+
+/* Project contacts sit below the active section. */
+.pj-page .pj-contacts { margin-top: 14px; }
+.pj-contacts h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: var(--zf-3);
+}
+.pj-contacts h2 svg { color: var(--zt-action); }
+.pj-contacts h2 span {
+  font-size: var(--zf-1);
+  border-radius: 99px;
+  background: var(--zt-quiet);
+  color: var(--zt-muted);
+  padding: 2px 7px;
+}
+.pj-contacts .dir-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 256px), 1fr));
+  margin: 0;
+  gap: 8px;
+}
+[data-zt] .pj-contacts .dir-links button[type=button] {
+  border-radius: 32px;
+  padding: 7px 14px 7px 8px;
+  background: var(--zt-canvas);
+  gap: 11px;
+  text-align: left;
+}
+[data-zt] .pj-contacts .dir-links button[type=button]:hover {
+  border-color: var(--zt-action);
+}
+.pj-contacts .dir-mark { width: 38px; height: 38px; border-radius: 50%; }
+.pj-contacts button > span { flex: 1; min-width: 0; font-weight: 600; }
+.pj-contacts button > svg { color: var(--zt-muted); flex: none; }
+.pj-contacts small {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--zf-2);
+  color: var(--zt-muted);
+  font-weight: 400;
+}
+
+.pj-page .pj-card[data-late] { border-color: color-mix(in srgb,var(--zt-danger) 55%,var(--zt-line)); }
+.pj-page .pj-card[data-late] .pj-title { color: var(--zt-danger); }
+.pj-late-label { display:inline-block; margin-top:5px; padding:3px 9px; color:white; background:#a41b35; border-radius:99px; font-size:var(--zf-2); }
+.pj-page .pj-contacts h2 { margin: 0; }
+.pj-page .pj-contacts button.pj-contact-toggle {
+  display:flex; align-items:center; gap:8px; width:100%; min-height:44px;
+  padding:0; color:inherit; font:inherit; background:none; border:0; cursor:pointer;
+}
+.pj-contact-toggle svg:last-child { margin-left:auto; }
+.pj-contact-toggle[aria-expanded=true] svg:last-child { transform:rotate(90deg); }
+.pj-contacts .dir-links[hidden] { display:none; }
+.pj-contacts .dir-links { margin-top:6px; }
+@container (max-width:759px) {
+  .pj-summary .pj-phone-sort { width:auto; margin:0 0 0 auto; gap:2px; }
+  .pj-summary small { order:2; }
+  .pj-summary .pj-phone-sort .zt-trigger { max-width:32cqw; padding-inline:7px; }
+  .pj-page :is(.pj-row,.pj-tile) [data-empty=true] { display:none; }
+  .pj-page .pj-row:not(.pj-head) { row-gap:0; padding-block:6px; }
+}
