@@ -199,3 +199,12 @@ Tlačítko **Hledat** otevře vyhledávání nad zvoleným kontextem. Můžeš m
 - Index vzniká na vyžádání ve Web Workeru pouze z dostupných zdrojů aktuálního kontextu, včetně výňatků a historie. Soukromá paměť se neindexuje. Při změně dat nebo kontextu se index přestaví, po zavření se zahodí. Bez úložiště vektorů, síťových dotazů, nové migrace či služby pro embeddingy.
 - Řídké vektory obsahují české slovní základy, skupiny pojmů a znakové trojice. Řazení využívá IDF, kosinovou podobnost, přesné fráze a souvýskyt slov ve více záznamech. Jde o lokální model s omezeným slovníkem významových vztahů. U velmi krátkých dotazů a v malém prostoru nemusí souvislosti najít.
 - Výsledky vysvětlují shodu. Pro každý dotaz se vrací až 40 výsledků podle zvoleného typu. Při selhání workeru zůstává textové hledání. Testovací sada v `src/insights/vectorIndex.test.js` používá umělé příklady, nikoli soukromá data.
+
+## 3.22.0 – Hlubší hledání v Asistentovi
+
+V okně Hledat zapíná uživatel MiniLM jen pro dané hledání. Přepínač Původní shody / S MiniLM zachová výběr podkladů. Při potížích s modelem funguje původní řazení dál.
+
+- Samostatný Web Worker načítá kvantizovaný model Xenova/paraphrase-multilingual-MiniLM-L12-v2 a tokenizer z Hugging Face na pevné revizi s kontrolou SHA-256. ONNX Runtime Web a WASM poskytuje aplikace. První načtení má přibližně 147 MB, další závisí na cache prohlížeče.
+- Lokálně se zpracuje nejvýše 420 znaků a 96 tokenů na položku z povoleného kontextu. Vektory o 384 rozměrech zůstávají v paměti workeru do vypnutí nebo zavření. Neodesílají se do databáze. Pro nový kontext se index sestaví znovu.
+- Hodnocení kombinuje kosinovou podobnost s pořadím z 3.21. Přesná fráze má přednost. Vyhledávání automaticky nepřidává výsledky do dotazu AI.
+- Výjimka CSP pro WASM a stažení modelu je omezena na soubor semantic.worker v produkčním buildu. Před nasazením ověřit na preview hlavičku workeru a spotřebu paměti v Safari.

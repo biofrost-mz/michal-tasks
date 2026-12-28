@@ -9,6 +9,7 @@ export function useVectorHits(
   query,
   scope = "all",
   enabled = true,
+  neural = false,
 ) {
   const items = useMemo(() => {
     if (!enabled) return [];
@@ -29,8 +30,53 @@ export function useVectorHits(
 
   const [reply, show] = useState(null);
   const [failed, fail] = useState(false);
-  const engine = useRef(null);
   const request = useRef(0);
+  const engine = useRef(null);
+  const [semantic, setSemantic] = useState(null);
+  const [state, setState] = useState(null);
+  const model = useRef(null);
+  useEffect(() => {
+    if (!enabled || !neural) return;
+    let worker;
+    const status = (progress) => setState({ items, progress });
+    const reset = setTimeout(() => status(null), 0);
+    const failed = () => {
+      if (model.current === worker) {
+        worker.terminate();
+        model.current = null;
+        status(-1);
+      }
+    };
+    try {
+      worker = new Worker(new URL("./semantic.worker.js", import.meta.url), {
+        type: "module",
+      });
+      model.current = worker;
+      worker.onerror = failed;
+      worker.onmessage = ({ data }) => {
+        if (model.current !== worker) return;
+        if (data.error) failed();
+        else if (data.progress != null) status(data.progress);
+        else if (data.id === request.current)
+          setSemantic({ items, id: data.id, hits: data.hits });
+      };
+      worker.postMessage({ items });
+    } catch {
+      worker?.terminate();
+      model.current = null;
+      const timer = setTimeout(() => status(-1), 0);
+      return () => {
+        clearTimeout(timer);
+        clearTimeout(reset);
+      };
+    }
+    return () => {
+      clearTimeout(reset);
+      model.current = null;
+      worker.terminate();
+    };
+  }, [enabled, neural, items]);
+
   useEffect(() => {
     if (!enabled) return;
     let worker;
@@ -40,13 +86,16 @@ export function useVectorHits(
       });
       engine.current = worker;
       worker.onmessage = ({ data }) => {
-        if (data.id === request.current)
+        if (data.id === request.current) {
+          model.current?.postMessage(data);
           show({
+            id: data.id,
             items,
             hits: data.hits,
             query: data.query,
             scope: data.scope,
           });
+        }
       };
       worker.onerror = () => {
         if (engine.current === worker) fail(true);
@@ -72,8 +121,9 @@ export function useVectorHits(
       engine.current.postMessage({ query, id, scope });
     }, 130);
     return () => clearTimeout(timer);
-  }, [items, query, failed, scope, enabled]);
-  if (!enabled || query.length < 3) return { hits: [] };
+  }, [items, query, failed, scope, enabled, neural]);
+  const progress = neural && state?.items === items ? state.progress : null;
+  if (!enabled || query.length < 3) return { hits: [], progress };
   if (failed)
     return {
       failed,
@@ -82,10 +132,14 @@ export function useVectorHits(
         .slice(0, 40)
         .map((r) => ({ key: r.key, reason: "Textová shoda" })),
     };
+  const current =
+    reply?.items === items && reply.query === query && reply.scope === scope;
   return {
-    hits:
-      reply?.items === items && reply.query === query && reply.scope === scope
-        ? reply.hits
+    progress,
+    hits: current ? reply.hits : null,
+    deeper:
+      neural && current && semantic?.items === items && semantic.id === reply.id
+        ? semantic.hits
         : null,
   };
 }

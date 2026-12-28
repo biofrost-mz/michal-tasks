@@ -926,3 +926,27 @@
 .zv-search .zv-input:focus-within {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent);
 }
+
+.zv-model {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--bg-2);
+  padding: 12px;
+  border-radius: 16px;
+  font-size: 13px;
+}
+.zv-model small {
+  display: block;
+  line-height: 1.45;
+  margin-top: 3px;
+  color: var(--text-2);
+}
+.za-body .zv-model button {
+  flex: none;
+  padding: 8px 12px;
+  border-radius: 16px;
+  color: var(--on-accent);
+  background: var(--accent);
+}
