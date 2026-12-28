@@ -1,3 +1,4 @@
+import AssistantButton from "./AssistantButton.jsx";
 import React, { useRef, useState } from "react";
 import { ChevronDown, Search } from "lucide-react";
 import { useApp } from "../context/AppContext.jsx";
@@ -28,6 +29,7 @@ export default function MobileTop({ navigate }) {
         <SpaceMenu open={open} close={() => setOpen(false)} trigger={ref} onNavigate={navigate} />
       </div>
       <ReturnChip navigate={navigate} compact />
+      <AssistantButton/>
       <button type="button" className="zs-round" aria-label="Hledat" onClick={() => setCmdOpen(true)}>
         <Search size={18} />
       </button>

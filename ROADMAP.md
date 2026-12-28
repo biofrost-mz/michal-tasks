@@ -522,3 +522,8 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - Sdílený výběr podkladů pro úkoly, projekty, kontakty a poznámky. Shrnutí na vyžádání s náhledem vstupu a kontrolou limitu. Bez nové migrace nebo změny Edge funkcí.
 - Obnoveno ověřování pátečního návrhu, termínů, zápisu do Plánu a vrácení změny.
 - Pro 3.18 využít identifikátory vybraných zdrojů jako odkazy z konverzace.
+
+### Verze 3.18.0 · Zentero Asistent
+
+- Asistent v mobilním a desktopovém záhlaví. Otázky nad výběrem z prostoru, náhled před odesláním, ruční doplnění a odkazy z odpovědi. Krátká historie v paměti. Bez nové migrace a bez změn Edge funkcí.
+- Další etapa 3.19 může přidat náhled konkrétních změn s jednotlivým potvrzením.

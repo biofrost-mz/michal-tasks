@@ -41,36 +41,43 @@ export function contextSources(app, settings, kind, id, entries, graph) {
       getNoteTaskIds(n).every((t) => tasks.has(t)),
   );
   const contacts = entries.filter((e) => e.workspace_id === space);
+  const all = kind === "workspace";
   const root = {
     project: projects.get(id),
     task: tasks.get(id),
     note: notes.find((n) => n.id === id),
     contact: contacts.find((e) => e.id === id),
   }[kind];
-  if (!root) return [];
+  if (!root && !all) return [];
   const direct = new Set(
-    kind === "project"
-      ? [...tasks.values()].filter((t) => t.projectId === id).map((t) => t.id)
-      : kind === "task"
-        ? [id]
-        : kind === "note"
-          ? getNoteTaskIds(root)
-          : root.tasks.filter((t) => tasks.has(t)),
+    all
+      ? tasks.keys()
+      : kind === "project"
+        ? [...tasks.values()].filter((t) => t.projectId === id).map((t) => t.id)
+        : kind === "task"
+          ? [id]
+          : kind === "note"
+            ? getNoteTaskIds(root)
+            : root.tasks.filter((t) => tasks.has(t)),
   );
   const linked = notes
     .filter((n) =>
-      kind === "note"
-        ? n.id === id
-        : (kind === "project" && getNoteProjectIds(n).includes(id)) ||
-          (kind === "contact" && root.notes.includes(n.id)) ||
-          getNoteTaskIds(n).some((t) => direct.has(t)),
+      all
+        ? true
+        : kind === "note"
+          ? n.id === id
+          : (kind === "project" && getNoteProjectIds(n).includes(id)) ||
+            (kind === "contact" && root.notes.includes(n.id)) ||
+            getNoteTaskIds(n).some((t) => direct.has(t)),
     )
     .sort(byDate);
   const people = contacts.filter((e) =>
-    kind === "contact"
-      ? e.id === id
-      : e.tasks.some((t) => direct.has(t)) ||
-        e.notes.some((n) => linked.some((x) => x.id === n)),
+    all
+      ? true
+      : kind === "contact"
+        ? e.id === id
+        : e.tasks.some((t) => direct.has(t)) ||
+          e.notes.some((n) => linked.some((x) => x.id === n)),
   );
   const out = new Map();
   function add(type, item, title, detail, reason) {
@@ -79,7 +86,26 @@ export function contextSources(app, settings, kind, id, entries, graph) {
     const text = [reason, clip(title, 120), ...detail.filter(Boolean)].join(
       " · ",
     );
-    out.set(key, { key, type, id: item.id, text });
+    out.set(key, {
+      key,
+      type,
+      id: item.id,
+      text,
+      title: clip(title, 120),
+      projects:
+        type === "note"
+          ? getNoteProjectIds(item)
+          : [item.projectId].filter(Boolean),
+      status: item.status,
+      due: item.dueDate,
+      priority: item.priority,
+      blocked:
+        type === "task" &&
+        item.status !== "done" &&
+        (graph.before.get(item.id) || []).some(
+          (t) => tasks.has(t.id) && t.status !== "done",
+        ),
+    });
   }
   const addProject = (p) =>
     add("project", p, p.name, [clip(p.description, 180)], "Projekt");
@@ -103,6 +129,7 @@ export function contextSources(app, settings, kind, id, entries, graph) {
       reason,
     );
   }
+  if (all) projects.forEach(addProject);
   if (kind === "project") addProject(root);
   if (kind === "contact") addContact(root);
   if (kind === "note") addNote(root);
@@ -118,6 +145,19 @@ export function contextSources(app, settings, kind, id, entries, graph) {
   if (kind === "task" && root.projectId)
     addProject(projects.get(root.projectId));
   for (const t of ordered) {
+    if (all) {
+      const blockers = (graph.before.get(t.id) || []).filter(
+        (p) => tasks.has(p.id) && p.status !== "done",
+      );
+      addTask(
+        t,
+        blockers.length && t.status !== "done"
+          ? "Blokováno · nejdřív " +
+              clip(blockers.map((p) => p.title).join(", "), 120)
+          : "Úkol",
+      );
+      continue;
+    }
     addTask(t);
     for (const prev of graph.before.get(t.id) || [])
       if (tasks.has(prev.id))
