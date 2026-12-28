@@ -782,3 +782,147 @@
 .za-window .za-body .za-extra select {
   font-size: 16px;
 }
+.zv-conversation {
+  display: contents;
+}
+.zv-active :is(.za-work, .za-dock, .zv-conversation),
+.zv-active .za-work:not(:empty) {
+  display: none;
+}
+.zv-head,
+.zv-input,
+.zv-tabs,
+.zv-hit,
+.zv-cart,
+.zv-cart > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.zv-head,
+.zv-cart {
+  justify-content: space-between;
+}
+.zv-head .za-scope {
+  min-width: 0;
+}
+.za-body .zv-toggle {
+  flex: none;
+  padding: 0 12px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  font-size: 13px;
+}
+.zv-search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.zv-input,
+.zv-hit,
+.zv-cart {
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  padding: 10px 12px;
+  background: var(--bg-2);
+}
+.zv-input:focus-within {
+  border-color: var(--accent);
+}
+.zv-input input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 16px;
+  color: var(--text);
+  background: none;
+  outline: 0;
+}
+.zv-tabs,
+.zv-cart,
+.zv-cart > div {
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.za-body .zv-tabs button,
+.za-body .zv-cart > div button {
+  font-size: 13px;
+  padding: 4px 10px;
+  border-radius: 15px;
+  color: var(--text-2);
+  background: var(--bg-2);
+}
+.zv-tabs button[aria-pressed="true"],
+.zv-hit button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.za-body .zv-source {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  color: var(--text);
+  align-items: flex-start;
+}
+.zv-source > span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+.zv-source span span {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--text-2);
+  font-weight: 400;
+}
+.zv-source svg {
+  flex: none;
+  color: var(--accent);
+  margin-top: 3px;
+}
+.zv-hit > button:last-child {
+  width: 38px;
+  justify-content: center;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+.zv-cart {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg);
+  box-shadow: 0 5px 16px #0001;
+}
+.zv-cart > div {
+  max-height: 86px;
+  overflow: auto;
+}
+.za-body .zv-cart > div button {
+  display: block;
+  max-width: 175px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 500px) {
+  .za-body .zv-tabs button {
+    font-size: 12px;
+    padding: 4px 7px;
+  }
+  .zv-head .za-scope select {
+    max-width: 38vw;
+  }
+  .zv-cart > div {
+    max-height: 40px;
+  }
+}
+.za-body .zv-input input:focus-visible {
+  outline: none;
+}
+.zv-search .zv-input:focus-within {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent);
+}

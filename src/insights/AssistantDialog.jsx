@@ -2,6 +2,8 @@ import { normalize } from "../components/quickadd/suggestions.js";
 import { useState, useMemo, useRef, useEffect } from "react";
 import {
   Sparkles,
+  Search,
+  MessageSquare,
   Brain,
   Mail,
   FileText,
@@ -36,6 +38,8 @@ import {
   numbered,
   assistantRequest,
 } from "./assistant.js";
+import { useVectorHits } from "./useVectorHits.js";
+import VectorSearch from "./VectorSearch.jsx";
 import AssistantPlan from "./AssistantPlan.jsx";
 import SavedChats from "./SavedChats.jsx";
 import { planTargets } from "./assistantPlan.js";
@@ -237,6 +241,7 @@ export default function Assistant({
       current = false;
     };
   }, [userId, activeWorkspaceId]);
+  const [finding, find] = useState(false);
   const [split, expand] = useState(false);
   const [archive, showArchive] = useState(false);
   const thread = useRef(null);
@@ -389,8 +394,25 @@ export default function Assistant({
 
   const related = relatedRows(chosen, links, map);
   const reasons = new Map(related.map(({ row, reason }) => [row.key, reason]));
+  const { hits: searchHits } = useVectorHits(
+    rows,
+    extras,
+    entries,
+    links,
+    filter.trim(),
+    "all",
+    !finding && filter.trim().length >= 3,
+  );
+  const vectors = (searchHits || [])
+    .map((hit) => map.get(hit.key))
+    .filter(Boolean);
+  for (const hit of searchHits || [])
+    if (!reasons.has(hit.key)) reasons.set(hit.key, hit.reason);
   const variants = filter.trim()
-    ? ranked([...map.values()], filter).slice(0, 30)
+    ? [...new Set([...vectors, ...ranked([...map.values()], filter)])].slice(
+        0,
+        30,
+      )
     : [
         ...suggested,
         ...ranked(facts, query),
@@ -403,13 +425,22 @@ export default function Assistant({
   const options = [...new Set([...chosen, ...variants])];
   const size = numbered(chosen).length;
   const count = chosen.filter((r) => r.type === "task").length;
-  const wide = split && !!targets?.length;
+  const wide = !finding && split && !!targets?.length;
   const intro = !history.length && !query.trim();
   useEffect(() => {
     const node = wide ? thread.current?.firstElementChild : thread.current;
     if (node)
-      node.scrollTop = archive || remember || intro ? 0 : node.scrollHeight;
-  }, [history.length, archive, remember, targets?.length, wide, intro]);
+      node.scrollTop =
+        finding || archive || remember || intro ? 0 : node.scrollHeight;
+  }, [
+    history.length,
+    archive,
+    remember,
+    targets?.length,
+    wide,
+    intro,
+    finding,
+  ]);
   function change(q) {
     expand(false);
     type(q);
@@ -539,6 +570,7 @@ export default function Assistant({
                 aria-label="Paměť Asistenta"
                 aria-pressed={remember}
                 onClick={() => {
+                  find(false);
                   showMemory(!remember);
                   showArchive(false);
                 }}
@@ -551,6 +583,7 @@ export default function Assistant({
                 aria-label="Moje uložené chaty"
                 aria-pressed={archive}
                 onClick={() => {
+                  find(false);
                   showArchive(!archive);
                   showMemory(false);
                 }}
@@ -564,6 +597,7 @@ export default function Assistant({
                 disabled={busy}
                 onClick={() => {
                   showMemory(false);
+                  find(false);
                   save([]);
                   change("");
                   showArchive(false);
@@ -575,7 +609,7 @@ export default function Assistant({
             </div>
           }
         >
-          <div className="za-body">
+          <div className={"za-body" + (finding ? " zv-active" : "")}>
             {!ready ? (
               <p role="status">Načítám podklady…</p>
             ) : (
@@ -583,280 +617,341 @@ export default function Assistant({
                 <div className="za-stream" ref={thread}>
                   <div className="za-thread">
                     <div className="za-content">
-                      <div className="za-scope">
-                        <Layers size={15} />
-                        <select
-                          aria-label="Kontext Asistenta"
-                          value={focus}
+                      <div className="zv-head">
+                        <div className="za-scope">
+                          <Layers size={15} />
+                          <select
+                            aria-label="Kontext Asistenta"
+                            value={focus}
+                            disabled={busy}
+                            onChange={(e) => {
+                              setFocus(e.target.value);
+                              change("");
+                              save([]);
+                              showMemory(false);
+                              showArchive(false);
+                            }}
+                          >
+                            <option value="">Celý prostor</option>
+                            {focus && !root && (
+                              <option value={focus}>
+                                Kontext není dostupný
+                              </option>
+                            )}
+                            {["project", "contact", "task", "note"].map(
+                              (kind) => (
+                                <optgroup
+                                  key={kind}
+                                  label={
+                                    {
+                                      project: "Projekty",
+                                      contact: "Lidé a firmy",
+                                      task: "Úkoly",
+                                      note: "Poznámky",
+                                    }[kind]
+                                  }
+                                >
+                                  {workspace
+                                    .filter((r) => r.type === kind)
+                                    .map((r) => (
+                                      <option key={r.key} value={r.key}>
+                                        {r.title}
+                                      </option>
+                                    ))}
+                                </optgroup>
+                              ),
+                            )}
+                          </select>
+                        </div>
+                        <button
+                          type="button"
+                          className="zv-toggle"
                           disabled={busy}
-                          onChange={(e) => {
-                            setFocus(e.target.value);
-                            change("");
-                            save([]);
+                          aria-pressed={finding}
+                          onClick={() => {
+                            find(!finding);
                             showMemory(false);
                             showArchive(false);
                           }}
                         >
-                          <option value="">Celý prostor</option>
-                          {focus && !root && (
-                            <option value={focus}>Kontext není dostupný</option>
+                          {finding ? (
+                            <>
+                              <MessageSquare size={16} />
+                              Zpět do chatu
+                            </>
+                          ) : (
+                            <>
+                              <Search size={16} />
+                              Hledat
+                            </>
                           )}
-                          {["project", "contact", "task", "note"].map(
-                            (kind) => (
-                              <optgroup
-                                key={kind}
-                                label={
-                                  {
-                                    project: "Projekty",
-                                    contact: "Lidé a firmy",
-                                    task: "Úkoly",
-                                    note: "Poznámky",
-                                  }[kind]
-                                }
-                              >
-                                {workspace
-                                  .filter((r) => r.type === kind)
-                                  .map((r) => (
-                                    <option key={r.key} value={r.key}>
-                                      {r.title}
-                                    </option>
-                                  ))}
-                              </optgroup>
-                            ),
-                          )}
-                        </select>
+                        </button>
                       </div>
-                      {memory.notice && !remember && (
-                        <small role="alert">{memory.notice}</small>
-                      )}
-                      {remember && (
-                        <MemoryPanel
-                          memory={memory}
-                          patterns={patterns(
-                            workspace,
-                            entries,
-                            app.tasks,
-                            app.tags || [],
-                          )}
-                          map={records}
-                          focus={root?.key}
-                        />
-                      )}
-                      {archive && (
-                        <SavedChats
-                          app={app}
-                          history={history}
-                          map={map}
-                          busy={busy}
-                          restore={(snapshot) => {
-                            save(snapshot);
-                            showArchive(false);
-                            change("");
+                      {finding && (
+                        <VectorSearch
+                          key={focus}
+                          rows={rows}
+                          entries={entries}
+                          links={links}
+                          extras={extras}
+                          open={open}
+                          initial={query}
+                          previous={selection || []}
+                          apply={(keys) => {
+                            if (!query.trim())
+                              change(
+                                "Shrň vybrané podklady a navrhni další krok.",
+                              );
+                            pick(keys);
+                            find(false);
+                            search("");
+                            tell("");
+                            requestAnimationFrame(() => input.current?.focus());
                           }}
                         />
                       )}
-                      {history.length ? (
-                        <>
-                          {history.length > 1 && (
-                            <details>
-                              <summary>
-                                Předchozí otázky · {history.length - 1}
-                              </summary>
-                              {history.slice(0, -1).map((t, i) => (
-                                <article key={i}>{renderTurn(t)}</article>
-                              ))}
-                            </details>
-                          )}
-                          <article aria-live="polite">
-                            {renderTurn(history.at(-1))}
-                          </article>
-                        </>
-                      ) : (
-                        !query.trim() &&
-                        !archive &&
-                        !remember && (
-                          <Welcome
-                            events={events}
+                      <div className="zv-conversation">
+                        {memory.notice && !remember && (
+                          <small role="alert">{memory.notice}</small>
+                        )}
+                        {remember && (
+                          <MemoryPanel
                             memory={memory}
-                            root={root}
-                            rows={rows}
-                            choose={(idea) => {
-                              change(idea.query);
-                              if (idea.kind === "plan" || idea.kind === "notes")
-                                pick(idea.keys);
-                              else {
-                                const chosen = [];
-                                for (const key of idea.keys) {
-                                  if (
-                                    map.has(key) &&
-                                    numbered([...chosen, map.get(key)])
-                                      .length <= contextLimit
-                                  )
-                                    chosen.push(map.get(key));
-                                }
-                                pick(chosen.map((r) => r.key));
-                                if (chosen.length < idea.keys.length)
-                                  tell(
-                                    "Do limitu AI se vešlo " +
-                                      chosen.length +
-                                      " z " +
-                                      idea.keys.length +
-                                      " podkladů. Výběr můžeš upravit.",
-                                  );
-                              }
-                              input.current?.focus();
+                            patterns={patterns(
+                              workspace,
+                              entries,
+                              app.tasks,
+                              app.tags || [],
+                            )}
+                            map={records}
+                            focus={root?.key}
+                          />
+                        )}
+                        {archive && (
+                          <SavedChats
+                            app={app}
+                            history={history}
+                            map={map}
+                            busy={busy}
+                            restore={(snapshot) => {
+                              save(snapshot);
+                              showArchive(false);
+                              change("");
                             }}
                           />
-                        )
-                      )}
-                      {turns.length && !history.length ? (
-                        <small>Podklady se změnily. Začni novou otázkou.</small>
-                      ) : null}
-                      {(directory.error || graph.error) && (
-                        <small>Část vazeb se nepodařilo načíst.</small>
-                      )}
-                      {targets?.length > 0 && (
-                        <>
-                          {history.at(-1)?.question !== query.trim() && (
-                            <p className="za-q">{query}</p>
-                          )}
-                          <div className="za-response">
-                            <span className="za-orb">
-                              <Sparkles size={18} />
-                            </span>
-                            <div className="za-reply">
-                              {count ? (
-                                <>
-                                  Ve výběru{" "}
-                                  {count === 1
-                                    ? "je 1 úkol"
-                                    : count < 5
-                                      ? "jsou " + count + " úkoly"
-                                      : "je " + count + " úkolů"}
-                                  . Před potvrzením můžeš{" "}
-                                  {targets[0] ? "upravit dny nebo " : ""}některé
-                                  úkoly vynechat.
-                                </>
-                              ) : (
-                                "Vyber v podkladech úkoly k přesunu."
-                              )}
-                            </div>
-                          </div>
-                        </>
-                      )}
-                      {query.trim() && (
-                        <details className="za-selection">
-                          <summary>Podklady · {chosen.length}</summary>
-                          <small>
-                            Zaškrtni další souvislosti nebo paměť. AI dostane
-                            pouze vybrané řádky a případnou historii.
-                          </small>
-                          {selection && (
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => {
-                                pick(null);
-                                search("");
-                              }}
-                            >
-                              Obnovit návrhy podle otázky
-                            </button>
-                          )}
-                          <input
-                            type="search"
-                            className="za-filter"
-                            aria-label="Najít další podklady"
-                            placeholder="Přidat další podklady…"
-                            value={filter}
-                            disabled={busy}
-                            onChange={(event) => search(event.target.value)}
-                          />
-                          <div className="za-scroll">
-                            {options.map((r) => (
-                              <label key={r.key}>
-                                <input
-                                  type="checkbox"
-                                  disabled={busy}
-                                  checked={chosen.includes(r)}
-                                  onChange={(e) =>
-                                    pick(
-                                      e.target.checked
-                                        ? [...chosen.map((x) => x.key), r.key]
-                                        : chosen
-                                            .filter((x) => x !== r)
-                                            .map((x) => x.key),
+                        )}
+                        {history.length ? (
+                          <>
+                            {history.length > 1 && (
+                              <details>
+                                <summary>
+                                  Předchozí otázky · {history.length - 1}
+                                </summary>
+                                {history.slice(0, -1).map((t, i) => (
+                                  <article key={i}>{renderTurn(t)}</article>
+                                ))}
+                              </details>
+                            )}
+                            <article aria-live="polite">
+                              {renderTurn(history.at(-1))}
+                            </article>
+                          </>
+                        ) : (
+                          !query.trim() &&
+                          !archive &&
+                          !remember && (
+                            <Welcome
+                              events={events}
+                              memory={memory}
+                              root={root}
+                              rows={rows}
+                              choose={(idea) => {
+                                change(idea.query);
+                                if (
+                                  idea.kind === "plan" ||
+                                  idea.kind === "notes"
+                                )
+                                  pick(idea.keys);
+                                else {
+                                  const chosen = [];
+                                  for (const key of idea.keys) {
+                                    if (
+                                      map.has(key) &&
+                                      numbered([...chosen, map.get(key)])
+                                        .length <= contextLimit
                                     )
+                                      chosen.push(map.get(key));
                                   }
-                                />
-                                <span>
-                                  {r.text}
-                                  {reasons.has(r.key) && (
-                                    <small className="za-why">
-                                      {reasons.get(r.key)}
-                                    </small>
-                                  )}
-                                </span>
-                              </label>
-                            ))}
-                          </div>
-                          {!options.length && (
+                                  pick(chosen.map((r) => r.key));
+                                  if (chosen.length < idea.keys.length)
+                                    tell(
+                                      "Do limitu AI se vešlo " +
+                                        chosen.length +
+                                        " z " +
+                                        idea.keys.length +
+                                        " podkladů. Výběr můžeš upravit.",
+                                    );
+                                }
+                                input.current?.focus();
+                              }}
+                            />
+                          )
+                        )}
+                        {turns.length && !history.length ? (
+                          <small>
+                            Podklady se změnily. Začni novou otázkou.
+                          </small>
+                        ) : null}
+                        {(directory.error || graph.error) && (
+                          <small>Část vazeb se nepodařilo načíst.</small>
+                        )}
+                        {targets?.length > 0 && (
+                          <>
+                            {history.at(-1)?.question !== query.trim() && (
+                              <p className="za-q">{query}</p>
+                            )}
+                            <div className="za-response">
+                              <span className="za-orb">
+                                <Sparkles size={18} />
+                              </span>
+                              <div className="za-reply">
+                                {count ? (
+                                  <>
+                                    Ve výběru{" "}
+                                    {count === 1
+                                      ? "je 1 úkol"
+                                      : count < 5
+                                        ? "jsou " + count + " úkoly"
+                                        : "je " + count + " úkolů"}
+                                    . Před potvrzením můžeš{" "}
+                                    {targets[0] ? "upravit dny nebo " : ""}
+                                    některé úkoly vynechat.
+                                  </>
+                                ) : (
+                                  "Vyber v podkladech úkoly k přesunu."
+                                )}
+                              </div>
+                            </div>
+                          </>
+                        )}
+                        {query.trim() && (
+                          <details className="za-selection">
+                            <summary>Podklady · {chosen.length}</summary>
                             <small>
-                              Nenašel jsem odpovídající podklady. Zkus doplnit
-                              název projektu nebo kontaktu.
+                              Zaškrtni další souvislosti nebo paměť. AI dostane
+                              pouze vybrané řádky a případnou historii.
                             </small>
-                          )}
-                        </details>
-                      )}
-                      {workflow && !selectedNotes.length && (
-                        <small>
-                          Vyber konkrétní poznámku v Podkladech. Pro nový úkol
-                          začni řádek slovem „Úkol“.
-                        </small>
-                      )}
-                      {query.trim() && selectedNotes.length > 0 && (
-                        <details
-                          className="za-selection"
-                          open={workflow || undefined}
-                        >
-                          <summary>Úkoly a zpráva ze zápisu</summary>
-                          <AssistantWorkflow
-                            key={JSON.stringify(
-                              selectedNotes.map((n) => [n.id, n.content]),
+                            {selection && (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => {
+                                  pick(null);
+                                  search("");
+                                }}
+                              >
+                                Obnovit návrhy podle otázky
+                              </button>
                             )}
-                            app={app}
-                            notes={selectedNotes}
-                            projects={workspace.filter(
-                              (r) => r.type === "project",
+                            <input
+                              type="search"
+                              className="za-filter"
+                              aria-label="Najít další podklady"
+                              placeholder="Přidat další podklady…"
+                              value={filter}
+                              disabled={busy}
+                              onChange={(event) => search(event.target.value)}
+                            />
+                            <div className="za-scroll">
+                              {options.map((r) => (
+                                <label key={r.key}>
+                                  <input
+                                    type="checkbox"
+                                    disabled={busy}
+                                    checked={chosen.includes(r)}
+                                    onChange={(e) =>
+                                      pick(
+                                        e.target.checked
+                                          ? [...chosen.map((x) => x.key), r.key]
+                                          : chosen
+                                              .filter((x) => x !== r)
+                                              .map((x) => x.key),
+                                      )
+                                    }
+                                  />
+                                  <span>
+                                    {r.text}
+                                    {reasons.has(r.key) && (
+                                      <small className="za-why">
+                                        {reasons.get(r.key)}
+                                      </small>
+                                    )}
+                                  </span>
+                                </label>
+                              ))}
+                            </div>
+                            {!options.length && (
+                              <small>
+                                Nenašel jsem odpovídající podklady. Zkus doplnit
+                                název projektu nebo kontaktu.
+                              </small>
                             )}
-                            tasks={workspace
-                              .filter((r) => r.type === "task")
-                              .map((r) => ({ ...r, projectId: r.projects[0] }))}
-                            contact={
-                              (chosen.filter((r) => r.type === "contact")
-                                .length === 1 &&
-                                chosen.find((r) => r.type === "contact")) ||
-                              (root?.type === "contact" ? root : null)
-                            }
-                            scopeProject={
-                              root?.type === "project"
-                                ? root.id
-                                : chosen.filter((r) => r.type === "project")
-                                      .length === 1
-                                  ? chosen.find((r) => r.type === "project").id
-                                  : null
-                            }
-                          />
-                        </details>
-                      )}
-                      {size > contextLimit && (
-                        <small>
-                          Pro AI zmenši výběr na 4 000 znaků.
-                          {targets && " Přesun funguje i bez AI."}
-                        </small>
-                      )}
-                      {busy && <p role="status">Připravuji odpověď…</p>}
-                      {error && <p role="alert">{error}</p>}
+                          </details>
+                        )}
+                        {workflow && !selectedNotes.length && (
+                          <small>
+                            Vyber konkrétní poznámku v Podkladech. Pro nový úkol
+                            začni řádek slovem „Úkol“.
+                          </small>
+                        )}
+                        {query.trim() && selectedNotes.length > 0 && (
+                          <details
+                            className="za-selection"
+                            open={workflow || undefined}
+                          >
+                            <summary>Úkoly a zpráva ze zápisu</summary>
+                            <AssistantWorkflow
+                              key={JSON.stringify(
+                                selectedNotes.map((n) => [n.id, n.content]),
+                              )}
+                              app={app}
+                              notes={selectedNotes}
+                              projects={workspace.filter(
+                                (r) => r.type === "project",
+                              )}
+                              tasks={workspace
+                                .filter((r) => r.type === "task")
+                                .map((r) => ({
+                                  ...r,
+                                  projectId: r.projects[0],
+                                }))}
+                              contact={
+                                (chosen.filter((r) => r.type === "contact")
+                                  .length === 1 &&
+                                  chosen.find((r) => r.type === "contact")) ||
+                                (root?.type === "contact" ? root : null)
+                              }
+                              scopeProject={
+                                root?.type === "project"
+                                  ? root.id
+                                  : chosen.filter((r) => r.type === "project")
+                                        .length === 1
+                                    ? chosen.find((r) => r.type === "project")
+                                        .id
+                                    : null
+                              }
+                            />
+                          </details>
+                        )}
+                        {size > contextLimit && (
+                          <small>
+                            Pro AI zmenši výběr na 4 000 znaků.
+                            {targets && " Přesun funguje i bez AI."}
+                          </small>
+                        )}
+                        {busy && <p role="status">Připravuji odpověď…</p>}
+                        {error && <p role="alert">{error}</p>}
+                      </div>
                     </div>
                   </div>
                   <div className="za-work">

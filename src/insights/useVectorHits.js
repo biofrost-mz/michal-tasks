@@ -1,0 +1,91 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ranked } from "./intelligence.js";
+import { inScope } from "./vectorIndex.js";
+export function useVectorHits(
+  rows,
+  extras,
+  entries,
+  links,
+  query,
+  scope = "all",
+  enabled = true,
+) {
+  const items = useMemo(() => {
+    if (!enabled) return [];
+    const allowed = new Map([...rows, ...extras].map((r) => [r.key, r]));
+    const aliases = new Map(
+      entries.map((e) => ["contact/" + e.id, (e.aliases || []).join(" ")]),
+    );
+    return [...allowed.values()].map(({ key, type, title, text }) => {
+      const hints = [aliases.get(key)];
+      for (const adjacent of links.get(key)?.keys() || []) {
+        const record = allowed.get(adjacent);
+        if (record && ["contact", "project"].includes(record.type))
+          hints.push(record.title, aliases.get(adjacent));
+      }
+      return { key, type, title, text, hints: hints.filter(Boolean).join(" ") };
+    });
+  }, [rows, extras, entries, links, enabled]);
+
+  const [reply, show] = useState(null);
+  const [failed, fail] = useState(false);
+  const engine = useRef(null);
+  const request = useRef(0);
+  useEffect(() => {
+    if (!enabled) return;
+    let worker;
+    try {
+      worker = new Worker(new URL("./vector.worker.js", import.meta.url), {
+        type: "module",
+      });
+      engine.current = worker;
+      worker.onmessage = ({ data }) => {
+        if (data.id === request.current)
+          show({
+            items,
+            hits: data.hits,
+            query: data.query,
+            scope: data.scope,
+          });
+      };
+      worker.onerror = () => {
+        if (engine.current === worker) fail(true);
+      };
+      worker.postMessage({ items });
+    } catch {
+      engine.current = null;
+      worker?.terminate();
+    }
+    return () => {
+      engine.current = null;
+      worker?.terminate();
+    };
+  }, [items, enabled]);
+  useEffect(() => {
+    const id = ++request.current;
+    if (!enabled || failed || query.length < 3) return;
+    const timer = setTimeout(() => {
+      if (!engine.current) {
+        fail(true);
+        return;
+      }
+      engine.current.postMessage({ query, id, scope });
+    }, 130);
+    return () => clearTimeout(timer);
+  }, [items, query, failed, scope, enabled]);
+  if (!enabled || query.length < 3) return { hits: [] };
+  if (failed)
+    return {
+      failed,
+      hits: ranked(items, query)
+        .filter((r) => inScope(r.type, scope))
+        .slice(0, 40)
+        .map((r) => ({ key: r.key, reason: "Textová shoda" })),
+    };
+  return {
+    hits:
+      reply?.items === items && reply.query === query && reply.scope === scope
+        ? reply.hits
+        : null,
+  };
+}

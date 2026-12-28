@@ -540,3 +540,8 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 
 - Implementováno lokálně. Soukromá paměť, výběr relevantních podkladů, vztahy a historie stavů, doporučení s hodnocením, přepínatelný kontext a postup od zápisu přes úkoly až k návrhu zprávy.
 - Vyhledávání je pravidlové. Další možností je porovnat kvalitu s vektorovým vyhledáváním na stejné sadě dotazů. Před nasazením výslovný souhlas s produkcí.
+
+### Verze 3.21.0 · Lokální vektorové vyhledávání
+
+- Významové hledání a výběr zdrojů pro chat. Řídký index v paměti prohlížeče, omezení podle aktuálního kontextu, vysvětlení shody a textová záloha.
+- Na 16 záměrně vybraných dotazech se synonymy a překlepy byl očekávaný výsledek první 15×, u řazení 3.20 byl první 2×. Pro rozhodnutí o dalším modelu bude užitečný nezávislý vzorek skutečných dotazů.
