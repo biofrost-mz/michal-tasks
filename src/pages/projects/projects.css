@@ -1487,8 +1487,8 @@
   border-color: var(--zt-action);
 }
 .pj-contacts .dir-mark { width: 38px; height: 38px; border-radius: 50%; }
-.pj-contacts button > span { flex: 1; min-width: 0; font-weight: 600; }
-.pj-contacts button > svg { color: var(--zt-muted); flex: none; }
+.pj-contacts .dir-links button > span { flex: 1; min-width: 0; font-weight: 600; }
+.pj-contacts .dir-links button > svg { color: var(--zt-muted); flex: none; }
 .pj-contacts small {
   display: block;
   margin-top: 2px;
