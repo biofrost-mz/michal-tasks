@@ -1,3 +1,4 @@
+import { Dependencies } from "../insights/Dependencies.jsx";
 import { useTagMarks } from "../pages/tags/useTagMarks.js";
 import { Glyph } from "../pages/tags/Elements.jsx";
 import { useTagAssignment } from "../hooks/useTagAssignment.js";
@@ -806,6 +807,7 @@ function TaskDrawerContent() {
               <TaskTiles task={task} entry={planner.plan.dates[task.id]} today={formatDateKey(new Date())} disabled={!canEditContent}
                 onPick={(key) => setDetailModal(key === "date" ? "due" : key)} />
 
+              <Dependencies key={"edges"+task.id} app={app} task={task}/>
               <LinkedContacts key={task.id} app={app} task={task} />
 
               <WaitingBox

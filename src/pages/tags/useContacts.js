@@ -33,11 +33,16 @@ export async function connectCreated(task, contact) {
   const saved = await task.persistPromise;
   if (!saved?.ok || saved.data?.queued || task.workspaceId !== contact.workspace_id)
     throw Error("task_not_available");
-  const entries = await fetchDirectory(task.workspaceId);
+  return connectSavedTask(task.id,task.workspaceId,contact);
+}
+
+export async function connectSavedTask(id,space,contact) {
+  if (!id || !space || space!==contact.workspace_id) throw Error("task_not_available");
+  const entries = await fetchDirectory(space);
   const entry = entries.find(e => e.id === contact.id);
   if (!entry) throw Error("missing_contact");
-  if (!entry.tasks.includes(task.id)) {
-    await saveDirectory(task.workspaceId, entry, {...entry,tasks:[...entry.tasks,task.id]});
+  if (!entry.tasks.includes(id)) {
+    await saveDirectory(space, entry, {...entry,tasks:[...entry.tasks,id]});
     window.dispatchEvent(new Event("zentero:directory-updated"));
   }
 }

@@ -1,3 +1,4 @@
+import {learned,frequent as repeatedChoice} from "../../insights/learning.js";
 import { foldTag } from "../../context/tagStudio.js";
 import { getPragueDateKey, shiftDateKey } from "../../services/taskStatsService.js";
 import { postponements } from "../plan/scheduleAdvice.js";
@@ -10,6 +11,7 @@ const active = t => t.status !== "deleted" && t.status !== "done";
 export function contactHints(entries, index, form) {
   if (!index) return [];
   const text = key([form.title, form.waitingFor, form.description].join(" "));
+  const personal=learned(index,form.title||"");
   const selected = new Set(form.tagIds);
   return entries.flatMap(entry => {
     const direct = names(entry).some(name => mentions(text,name));
@@ -17,14 +19,15 @@ export function contactHints(entries, index, form) {
     const history = index.rows.map(r => r.task).filter(t => linked.has(t.id));
     const relevant = history.filter(t => !form.projectId || t.projectId === form.projectId);
     const similar = relevant.filter(t => t.tagIds?.some(id => selected.has(id)));
-    if (!direct && !(form.projectId && similar.length >= 2)) return [];
+    const repeated=repeatedChoice(personal.map(t=>linked.has(t.id)&&entry.id));
+    if (!direct && !repeated && !(form.projectId && similar.length >= 2)) return [];
     const sample = similar.length >= 2 ? similar : relevant;
     const frequent = count => count >= 2 && count / sample.length >= 0.6;
     const project = !form.projectId && index.projects.find(p =>
       frequent(sample.filter(t => t.projectId === p.id).length));
     const tags = index.tags.filter(tag => !selected.has(tag.id) && !names(entry).includes(key(tag.name))
       && frequent(sample.filter(t => t.tagIds?.includes(tag.id)).length)).slice(0,2);
-    return [{entry, direct, project, tags, count: sample.length}];
+    return [{entry, repeated, direct, project, tags, count: sample.length}];
   }).sort((a,b) => Number(b.direct)-Number(a.direct) || b.count-a.count).slice(0,3);
 }
 

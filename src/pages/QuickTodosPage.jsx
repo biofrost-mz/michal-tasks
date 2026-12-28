@@ -1,3 +1,5 @@
+import {savedChoice} from "../insights/ChoiceFields.jsx";
+import {useSpaceSettings} from "../context/workspacePreferences.js";
 import { useTagMarks } from "./tags/useTagMarks.js";
 import { Glyph } from "./tags/Elements.jsx";
 import { DateField } from "../design/Calendar.jsx";
@@ -447,6 +449,7 @@ function QuickTodosWorkspace() {
   const toast = useToast();
   const [input, setInput] = useState("");
   const [panel, setPanel] = useState("");
+  const {value:choiceSettings}=useSpaceSettings(userId,activeWorkspaceId);
   const [promoteDraft, setPromoteDraft] = useState(null);
   const [tab, setTab] = useState("active");
   const [smart, setSmart] = useState(true);
@@ -653,6 +656,11 @@ function QuickTodosWorkspace() {
 
       if (scopeTokenRef.current !== reqScopeToken) return;
 
+      if(taskOptions && res.taskId && (res.ok||res.partial)){
+        try{await savedChoice({userId,activeWorkspaceId},res.taskId,todo.text,taskOptions.contact,choiceSettings.suggestions!==false);}
+        catch{toast("Kontakt se nepodařilo propojit. Zkontroluj detail úkolu.","warning");}
+        if(scopeTokenRef.current!==reqScopeToken)return;
+      }
       setPartialVersion((v) => v + 1);
       if (res.ok) {
         toast(
@@ -709,7 +717,7 @@ function QuickTodosWorkspace() {
         return next;
       });
     }
-  }, [addTask, archiveQuickTodo, activeWorkspaceId, canEditContent, plan.dates, planReady, schedule, setTaskDetail, tags, toast, userId]);
+  }, [choiceSettings, addTask, archiveQuickTodo, activeWorkspaceId, canEditContent, plan.dates, planReady, schedule, setTaskDetail, tags, toast, userId]);
 
   function freeMinutes(date) {
     if (!planReady) return null;
@@ -1034,7 +1042,7 @@ function QuickTodosWorkspace() {
       )}
       {tab === "archive" && !archived.length && <EmptyState type="todos" title="Archiv je prázdný" description="Dokončené položky najdeš tady."/>}
       {canEditContent && <button className="qq-shortcuts-btn" onClick={()=>setPanel("favorites")}><History size={16}/> Zkratky, historie a vlastní sady</button>}
-      {promoteDraft && canEditContent && <QuickPromoteDialog key={promoteDraft.id} todo={promoteDraft} tags={tags} userId={userId} projects={projects.filter(p=>!p.archived && (!p.status || p.status==="active"))} members={workspaceMembers} freeMinutes={freeMinutes} busy={promotingIds.has(promoteDraft.id)} onClose={()=>setPromoteDraft(null)} onPromote={handlePromoteToTask}/>}
+      {promoteDraft && canEditContent && <QuickPromoteDialog app={app} key={promoteDraft.id} todo={promoteDraft} tags={tags} userId={userId} projects={projects.filter(p=>!p.archived && (!p.status || p.status==="active"))} members={workspaceMembers} freeMinutes={freeMinutes} busy={promotingIds.has(promoteDraft.id)} onClose={()=>setPromoteDraft(null)} onPromote={handlePromoteToTask}/>}
       {panel && canEditContent && (
         <QuickPanel
           value={panel}

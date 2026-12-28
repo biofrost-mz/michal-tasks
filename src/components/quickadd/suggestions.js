@@ -1,3 +1,4 @@
+import {readChoices,learned,frequent} from "../../insights/learning.js";
 import { expandedHistory, historyTerms } from "./czechHistory.js";
 import {
   foldTag,
@@ -61,6 +62,7 @@ export function entryIndex(tasks, projects, tags, user, workspace) {
     });
   return {
     rows,
+    choices:readChoices(user,workspace),
     projects: active,
     tags: activeTags(tags.filter(here), user, workspace),
   };
@@ -168,7 +170,9 @@ export function suggest(index, space, form) {
   );
   const projectFrom = (rows, minimum) =>
     common(rows, (t) => [t.projectId], minimum)[0];
+  const personal=learned(index,title);
   const inferred =
+    frequent(personal.map(t=>t.projectId)) ||
     projectFrom(history) ||
     projectFrom(expanded.phrase) ||
     projectFrom(expanded.variants, 3);
@@ -191,6 +195,7 @@ export function suggest(index, space, form) {
     return direct.length ? direct : common(byPhrase, get);
   };
   const ids = new Set([
+    ...index.tags.filter(tag=>frequent(personal.filter(t=>t.projectId===projectId).map(t=>t.tagIds?.includes(tag.id)&&tag.id))).map(t=>t.id),
     ...rules
       .filter((r) => !r.projectId || r.projectId === projectId)
       .flatMap((r) => r.tagIds),

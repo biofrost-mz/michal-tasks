@@ -1,3 +1,4 @@
+import MeetingReview from "../insights/MeetingReview.jsx";
 import { usePrefsReload } from "../sync/usePreferenceSync.js";
 import NoteAssistant from "./notes/NoteAssistant.jsx";
 import { useSpaceSettings } from "../context/workspacePreferences.js";
@@ -624,10 +625,12 @@ function NoteEditor({ ref, note, onSave, isMobile, onToggleProps, onTogglePin, p
   }, [triggerSave]);
 
   const linkedItems = linkedItemsForNote(note, projects, tasks);
-  const assistantPanel = (
+  const noteAiEnabled=space.features.ai && ![note.primaryProjectId, ...(note.extraProjectIds || [])].some((id) => space.ai.excluded.includes(id));
+  const assistantPanel = (<>
+    <MeetingReview key={"meeting"+note.id} enabled={noteAiEnabled} project={note.primaryProjectId} getNote={()=>({title:titleRef.current?.value||titleValueRef.current||"",content:getEditorText()})}/>
     <NoteAssistant
       key={note.id}
-      enabled={space.features.ai && ![note.primaryProjectId, ...(note.extraProjectIds || [])].some((id) => space.ai.excluded.includes(id))}
+      enabled={noteAiEnabled}
       getNote={() => ({ title: titleRef.current?.value || titleValueRef.current || "", content: getEditorText() })}
       onAppend={(html) => { appendHtml(html); setAiOpen(false); }}
       onTasks={(titles) => {
@@ -635,7 +638,7 @@ function NoteEditor({ ref, note, onSave, isMobile, onToggleProps, onTogglePin, p
         toast(`Z poznámky: ${tasksCount(titles.length)}`, "success");
         setAiOpen(false);
       }}
-    />
+    /></>
   );
   return (
     <div className={`nl-note-workspace${focusMode ? " nl-focus" : ""}`} style={{ display:"flex", flexDirection:"column", height:"100%", overflow:"hidden", position:"relative" }}>
