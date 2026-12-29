@@ -41,14 +41,14 @@ export default function DailyFocus({
       </button>
     );
   if (!ready || graph.error) return null;
-  const { focus, reminders, watch } = dailyFocus({
+  const { focus, reminders, watch, notice } = dailyFocus({
     rows,
     events,
     entries,
     graph,
     tasks: app.tasks,
     space: app.activeWorkspaceId,
-    dates: plan.dates,
+    plan,
     today,
   });
   const groups = [
@@ -56,7 +56,13 @@ export default function DailyFocus({
     [MessagesSquare, "Ověřit odpověď", reminders],
     [TriangleAlert, "Pohlídat", watch],
   ].filter(([, , items]) => items.length);
-  if (!groups.length) return null;
+  if (!groups.length)
+    return notice ? (
+      <div className="za-day-notice">
+        <Sun size={16} />
+        {notice}
+      </div>
+    ) : null;
   const proposed = focus.slice(0, 3).filter((i) => !i.planned);
   const total = focus.length + reminders.length + watch.length;
   return (

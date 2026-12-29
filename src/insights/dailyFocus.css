@@ -75,3 +75,17 @@
     margin-top: 12px;
   }
 }
+
+.za-day-notice {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.za-day-notice svg {
+  color: var(--accent);
+  flex: none;
+}
