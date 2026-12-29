@@ -46,7 +46,7 @@ export function TaskRow({ task: t, ctx }) {
           <span className="mu-sub">
             {ctx.by !== "project" && <ProjectName project={ctx.projects[t.projectId]} />}
             {t.tagIds?.some(id => ctx.tagMarks?.[id]?.icon) && <span className="mu-tag">
-              <FirstTag task={t} ctx={ctx} />{t.tagIds.map(id => ctx.lookup.tag[id]).find(Boolean)}
+              <FirstTag task={t} ctx={ctx} /><span className="mu-tag-text">{t.tagIds.map(id => ctx.lookup.tag[id]).find(Boolean)}</span>
             </span>}
             {ctx.phone && t.estimateMinutes > 0 && <span>{formatEstimate(t.estimateMinutes)}</span>}
             {ctx.phone && done > 0 && <Steps task={t} />}
@@ -85,7 +85,7 @@ export function CardBody({ task: t, ctx, className = "", ...props }) {
           {at.overdue && at.kind !== "late" && <span className="mu-late">termín {fmt(t.dueDate)}</span>}
           {t.estimateMinutes > 0 && <span><Clock aria-hidden="true" />{formatEstimate(t.estimateMinutes)}</span>}
           {t.subtasks.length > 0 && <Steps task={t} />}
-          {tags.length > 0 && <span className="mu-tag"><FirstTag task={t} ctx={ctx} />{tags[0]}{tags.length > 1 ? " +" + (tags.length - 1) : ""}</span>}
+          {tags.length > 0 && <span className="mu-tag"><FirstTag task={t} ctx={ctx} /><span className="mu-tag-text">{tags[0]}</span>{tags.length > 1 && <span>+{tags.length - 1}</span>}</span>}
           {person && ctx.team && <span className="mu-who" title={"Řešitel · " + person}>{initials(person)}</span>}
         </div>
         <When task={t} ctx={ctx} card />

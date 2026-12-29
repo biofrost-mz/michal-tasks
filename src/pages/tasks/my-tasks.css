@@ -254,3 +254,14 @@
 
 .mu-sub > .mu-tag { min-width: 0; flex: 0 1 auto; max-width: 42%; overflow: hidden; }
 .mu-sub > .mu-tag > span { flex: none; }
+
+.mu-sub > .mu-tag > .mu-tag-text, .mu-meta > .mu-tag > .mu-tag-text {
+  min-width: 0; flex: 0 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.mu-meta > .mu-tag { max-width: 100%; min-width: 0; }
+
+@media (max-width: 400px) {
+  [data-zt] .mu-page[data-phone] .mu-tabs button {
+    flex-direction: column; gap: 2px; line-height: 1.15;
+  }
+}

@@ -334,3 +334,23 @@
   background: var(--soft);
   border-color: var(--line);
 }
+
+/* The available width depends on the navigation rail as well as the viewport. */
+.zd .zd-page { container: overview / inline-size; }
+.zd .heropair .banner h1 { overflow-wrap: anywhere; text-wrap: balance; }
+@container overview (max-width: 840px) {
+  .zd .fresh .heropair { grid-template-columns: minmax(0,1fr); }
+  .zd .fresh .heropair .banner { min-height: 168px; }
+  .zd .fresh .heropair .banner .hello { max-width: 100%; }
+  .zd .fresh .heropair .banner h1 { max-width: 100%; }
+}
+@media (min-width: 831px) {
+  @container overview (max-width: 990px) {
+    .zd .zd-page #metrics { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; border: 0; background: transparent; padding: 0; }
+    .zd .zd-page #metrics button {
+      border: 1px solid var(--line); border-radius: var(--zr-3);
+      padding: 12px; min-height: 66px; background: var(--surface);
+      grid-template-columns: auto minmax(0,1fr) auto;
+    }
+  }
+}

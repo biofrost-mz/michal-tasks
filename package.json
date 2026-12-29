@@ -1,7 +1,7 @@
 {
   "name": "michal-tasks",
   "private": true,
-  "version": "3.29.1",
+  "version": "3.30.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -30,6 +30,7 @@
     "test:profile": "node scripts/check-profile.mjs",
     "test:appearance": "node scripts/check-appearance.mjs",
     "test:rls-live": "node scripts/rls-live/check.mjs",
+    "test:layout": "node scripts/check-layout.mjs",
     "test:shell": "node scripts/check-shell.mjs",
     "test:admin": "node scripts/check-admin-stats.mjs",
     "test:admin-users": "node scripts/check-admin-users.mjs",

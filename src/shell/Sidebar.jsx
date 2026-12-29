@@ -9,7 +9,7 @@ import { colors, ProjectIcon } from "../pages/projects/ProjectArt.jsx";
 import { theme } from "../pages/projects/projectTheme.js";
 
 /** Postranní panel nového obalu (desktop ≥ 768 px). */
-export default function Sidebar({ collapsed, setCollapsed, navigate }) {
+export default function Sidebar({ inactive, collapsed, setCollapsed, navigate }) {
   const { page, setPage, tasks, quickTodos, projects, selProject, canEditContent, isSystemAdmin } = useApp();
   const counts = navCounts({ tasks, quickTodos });
   const { primary } = visibleTargets({ isSystemAdmin });
@@ -17,7 +17,7 @@ export default function Sidebar({ collapsed, setCollapsed, navigate }) {
   const current = page === "project-detail" ? "projects" : page;
 
   return (
-    <aside className="zs-rail" aria-label="Postranní panel">
+    <aside inert={inactive} className="zs-rail" aria-label="Postranní panel">
       <div className="zs-rail-brand">
         <ZenteroMark size={26} className="zs-logo" />
         <b><ZenteroWordmark /></b>

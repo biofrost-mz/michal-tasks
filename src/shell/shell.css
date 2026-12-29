@@ -476,7 +476,8 @@
 .zs-palette-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 1000;
+  /* Search can also open above the task drawer (9999). */
+  z-index: 10000;
   display: flex;
   justify-content: center;
   align-items: flex-start;
@@ -996,3 +997,13 @@ body:has(.zt-dialog) :is(.zs-dock, .mobile-nav-bar, .fab) { display: none; }
 }
 .zs-mtop { position: sticky; top: 0; z-index: 30; }
 body:has(.td-design .td-detail) .zs-statusbar { background: var(--surface, #fff); }
+
+/* Elevate the whole stacking context, including the backdrop, above the rail. */
+.app-shell .main-column:has(.td-overlay, .zs-palette-backdrop) { z-index: 30; }
+.zs-palette .zs-palette-head-actions .zs-icon-btn { width: 44px; height: 44px; min-width: 44px; }
+@media (max-width: 480px) {
+  .zs-palette .zs-palette-input { padding: 10px 10px 10px 14px; gap: 6px; }
+  .zs-palette .zs-palette-head-actions { gap: 4px; }
+  .zs-palette .zs-palette-input input { min-width: 0; }
+  .zs-palette-input:has(.zs-palette-clear) .zs-search-lead { display: none; }
+}

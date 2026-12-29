@@ -184,7 +184,25 @@ export default function SearchPalette({ onClose }) {
   const tokenRef = useRef(0);
   const dialogRef = useRef(null);
 
-  useEffect(() => { inputRef.current?.focus(); }, []);
+  useEffect(() => {
+    const opener = document.activeElement;
+    const dialog = dialogRef.current;
+    inputRef.current?.focus();
+    return () => {
+      if (opener?.isConnected && (dialog?.contains(document.activeElement) || document.activeElement === document.body)) opener.focus();
+    };
+  }, []);
+  function keepFocus(event) {
+    if (event.key !== "Tab") return;
+    const controls = [...event.currentTarget.querySelectorAll("input,button,a[href],[tabindex]")].filter(
+      node => node.tabIndex >= 0 && !node.disabled && node.getClientRects().length,
+    );
+    const first = controls[0], last = controls.at(-1);
+    if (first && (event.shiftKey ? first : last) === document.activeElement) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+    }
+  }
 
   // Jiný účet nebo prostor = nová paměť a zahozené serverové výsledky.
   const contextKey = `${userId}:${activeWorkspaceId}`;
@@ -380,7 +398,7 @@ export default function SearchPalette({ onClose }) {
 
   return (
     <div className="zs-palette-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
-      <div ref={dialogRef} className={"zs-palette" + (isMobile ? " mobile" : "")} role="dialog" aria-modal="true" aria-label="Hledat a příkazy">
+      <div ref={dialogRef} onKeyDown={keepFocus} className={"zs-palette" + (isMobile ? " mobile" : "")} role="dialog" aria-modal="true" aria-label="Hledat a příkazy">
         <div className="zs-palette-input">
           <Search size={18} aria-hidden="true" className="zs-search-lead" />
           <input

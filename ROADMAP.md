@@ -558,7 +558,13 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - WebKit na Macu, 242 syntetických položek. V jednom párovém měření první indexace 8 968 ms, další 37 ms. Inicializace modelu zvlášť 5 910 a 5 675 ms. Výsledky nelze přenést na fyzický iPhone bez testu.
 - Další ověření na iPhonu se zaměřením na spotřebu paměti a srozumitelnost nabídek. Produkční nasazení vyžaduje samostatný souhlas.
 
-## 3.29.1 – Adresář a mobilní okna (vývoj)
+## 3.30.0 – Rozložení na telefonu a počítači (vývoj)
+
+- [Audit rozhraní](docs/AUDIT-3.29.1.md) pokrývá deset výchozích problémů. Opravy zahrnují překryvy detailu a hledání, přepínač projektů, čitelnost nového úkolu, dlouhé názvy, Plán, Nastavení, Přehled a zavírání hledání.
+- Na menším displeji se v Plánu posouvají dny uvnitř týdne. Kliknutí na zkrácený název otevře celý úkol. V Nastavení jsou na telefonu vidět všechny sekce.
+- Kontrola `npm run test:layout` používá izolovaná data, ukládá snímky do `scratch/layout` a běží také při PR do main. Pro WebKit použij `LAYOUT_BROWSER=webkit LAYOUT_WIDTHS=320,390,768 npm run test:layout`. Vyžaduje příslušný prohlížeč Playwrightu. Bez migrace.
+
+## 3.29.1 – Adresář a mobilní okna (nasazeno)
 
 - Osoba → Firma → Nová firma funguje i v prázdném adresáři. Vytvoření firmy je samostatný potvrzený zápis. Vazba vzniká až uložením osoby. Při shodě názvu nebo aliasu nabídneme existující firmu.
 - Okna na stránce Štítky zachovávají vnitřní odsazení. Detail úkolu odděluje kontakty od spolupracovníků, výběr osoby má vlastní vyhledávací pole a iniciály.

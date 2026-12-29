@@ -15,7 +15,7 @@ export function DayFlow({ date, flow, done, now, empty, hues, projects, can, bus
       <div className="pv-flow-text">
         <button type="button" className="pv-title" onClick={() => onOpen(t)}>{t.title}</button>
         <div className="pv-flow-meta">
-          <span className="pv-project-label"><i style={{ background: hues[t.p] }} />{projects[t.p]}</span>
+          <span className="pv-project-label"><i style={{ background: hues[t.p] }} /><span>{projects[t.p]}</span></span>
           <span>{t.min ? time(t.min) : "Bez odhadu"}</span>
           {t.at != null && t.s !== 3 && <span className="pv-pin"><Pin aria-label="Pevný začátek" /></span>}
           {t.locked && <LockKeyhole aria-label="Zamčený den" />}

@@ -817,7 +817,7 @@ function TaskDrawerContent() {
 
       <ContextPanel kind="task" id={task.id}/>
               <Dependencies key={"edges"+task.id} app={app} task={task}/>
-              {space.suggestions!==false&&<RelatedWork key={task.id} onSave={saveDetailField} onHistory={()=>setDetailModal("history")} onContact={contactId=>setSheet({name:"directory",from:"",contactId})} app={app} task={task} open={async row=>{
+              {space.suggestions!==false&&<RelatedWork key={"related:"+task.id} onSave={saveDetailField} onHistory={()=>setDetailModal("history")} onContact={contactId=>setSheet({name:"directory",from:"",contactId})} app={app} task={task} open={async row=>{
                 const session=detailSessionRef.current;
                 if(!await commitDraft()||!mountedRef.current||session!==detailSessionRef.current||activeTaskIdRef.current!==task.id||Object.values(draftFields.current).some(v=>v!==null))return;
                 if(row.type==="task")setTaskDetail(row.id);
