@@ -14,7 +14,14 @@ const task = (id, extra = {}) => ({
 const edge = (task_id, prerequisite_id) => ({ task_id, prerequisite_id });
 function run(
   tasks,
-  { edges = [], dates = {}, entries = [], events = [], excluded = [] } = {},
+  {
+    edges = [],
+    dates = {},
+    plan = {},
+    entries = [],
+    events = [],
+    excluded = [],
+  } = {},
 ) {
   const rows = [
     ...["p", "q"].map((id) => ({
@@ -39,7 +46,7 @@ function run(
     space: "a",
     graph: taskGraph(tasks, edges),
     events,
-    dates,
+    plan: { capacity: 360, dates, ...plan },
     today,
   });
 }
@@ -132,4 +139,60 @@ it("nepřepisuje budoucí plán a zohlední odklady v zásobníku", () => {
   expect(ids(r.focus)).toEqual(["z", "c"]);
   expect(r.focus[0].reason).toContain("2×");
   expect(ids(r.watch)).toEqual(["a"]);
+});
+it("nedoplní volný den a upozorní na dnešní termín", () => {
+  const plan = { weekdays: [] };
+  expect(run([task("a")], { plan }).notice).toContain("volno");
+  const r = run([task("a", { dueDate: today })], { plan });
+  expect(r.focus).toEqual([]);
+  expect(r.watch[0].reason).toContain("volný den");
+});
+it("respektuje výjimku a blok, po velkém úkolu zkusí menší", () => {
+  const plan = {
+    weekdays: [],
+    exceptions: { [today]: { minutes: 90, block: 30 } },
+  };
+  const r = run(
+    [
+      task("x", { status: "done" }),
+      task("a", { dueDate: today, estimateMinutes: 45 }),
+      task("b"),
+      task("c"),
+    ],
+    { plan, dates: { x: { date: today } } },
+  );
+  expect(ids(r.focus)).toEqual(["b"]);
+  expect(ids(r.watch)).toEqual(["a"]);
+});
+it("při plném dni zachová závazky a skrytý obsah nepoužije jako zdroj", () => {
+  const r = run(
+    [task("a"), task("b", { title: "Tajné" }), task("c", { dueDate: today })],
+    {
+      plan: { capacity: 60 },
+      dates: { a: { date: today }, b: { date: today } },
+      excluded: ["b"],
+    },
+  );
+  expect(ids(r.focus)).toEqual(["a"]);
+  expect(JSON.stringify(r)).not.toContain("Tajné");
+  expect(r.watch[0].reason).toContain("Nevejde");
+});
+it("při stejném pořadí vybere společný předpoklad a nezapočte duplicitní vazbu", () => {
+  const r = run(
+    [
+      task("z"),
+      task("a"),
+      ...["b", "c", "d"].map((id) => task(id, { dueDate: today })),
+    ],
+    { edges: [edge("b", "z"), edge("b", "z"), edge("c", "z"), edge("d", "a")] },
+  );
+  expect(ids(r.focus)).toEqual(["z", "a"]);
+  expect(r.focus[0].reason).toBe("Odblokuje 2 úkoly");
+});
+it("neslibuje odblokování, pokud zbývá další předpoklad", () => {
+  const r = run([task("a"), task("b"), task("c", { dueDate: today })], {
+    edges: [edge("c", "a"), edge("c", "b")],
+    excluded: ["b"],
+  });
+  expect(r.focus[0].reason).toContain("Jeden z předpokladů");
 });

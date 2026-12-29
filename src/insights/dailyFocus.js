@@ -1,4 +1,9 @@
-import { byDayOrder } from "../pages/plan/model.js";
+import {
+  available,
+  byDayOrder,
+  GUESS,
+  tasksCount,
+} from "../pages/plan/model.js";
 import { projectBrief, shortDate } from "../pages/projects/projectBrief.js";
 import { weekContacts } from "../pages/projects/weekContacts.js";
 import { postponements } from "../pages/plan/scheduleAdvice.js";
@@ -11,9 +16,23 @@ export function dailyFocus({
   space,
   graph,
   events,
-  dates,
+  plan,
   today,
 }) {
+  const { dates, capacity, exceptions, weekdays } = plan;
+  const limit = available(today, capacity, exceptions, weekdays);
+  // Reserve the entire local plan, including work already completed today.
+  // Excluded items affect only free space, never titles or assistant sources.
+  const size = (t) => t.estimateMinutes || GUESS;
+  let free = limit;
+  for (const t of tasks) {
+    if (
+      (!t.workspaceId || t.workspaceId === space) &&
+      t.status !== "deleted" &&
+      dates[t.id]?.date === today
+    )
+      free -= size(t);
+  }
   const sources = new Map(
     rows.filter((r) => r.type === "task").map((r) => [r.id, r]),
   );
@@ -54,7 +73,8 @@ export function dailyFocus({
   const seen = new Set(queue.map((t) => t.id));
   for (const t of queue) {
     for (const p of before.get(t.id)) {
-      if (!unlock.has(p.id)) unlock.set(p.id, t);
+      if (!unlock.has(p.id)) unlock.set(p.id, new Set());
+      unlock.get(p.id).add(t.id);
       if (!seen.has(p.id)) {
         seen.add(p.id);
         queue.push(p);
@@ -95,9 +115,25 @@ export function dailyFocus({
         ? "Termín dnes"
         : "Po termínu od " + shortDate(t.dueDate)
       : "";
-    const unlocks = unlock.get(t.id);
+    const linked = [...(unlock.get(t.id) || [])];
+    const released = linked.filter(
+      (id) =>
+        !(graph.before.get(id) || []).some(
+          (p) => p.id !== t.id && !["done", "deleted"].includes(p.status),
+        ),
+    );
+    const impact =
+      released.length > 1
+        ? "Odblokuje " + tasksCount(released.length)
+        : released.length === 1
+          ? "Odblokuje „" + sources.get(released[0]).title + "“"
+          : linked.length
+            ? "Jeden z předpokladů pro „" + sources.get(linked[0]).title + "“"
+            : "";
+    const unlocks = linked.length > 0;
     const item = {
       row: sources.get(t.id),
+      impact: released.length,
       project: projects.get(t.projectId),
       planned,
       order: planned ? slot?.order : undefined,
@@ -148,7 +184,7 @@ export function dailyFocus({
         !planned && slot?.date && slot.date < today
           ? "V Plánu od " + shortDate(slot.date)
           : "",
-        unlocks ? "Odblokuje „" + sources.get(unlocks.id).title + "“" : "",
+        impact,
         moves.get(t.id) >= 2 ? "Odloženo " + moves.get(t.id) + "×" : "",
       ]
         .filter(Boolean)
@@ -175,15 +211,45 @@ export function dailyFocus({
   const sort = (a, b) =>
     a.rank - b.rank ||
     (a.planned ? byDayOrder(ordered(a), ordered(b)) : 0) ||
+    b.impact - a.impact ||
     (a.row.due || "z").localeCompare(b.row.due || "z") ||
     Number(b.row.priority === "high") - Number(a.row.priority === "high") ||
     String(a.row.id).localeCompare(String(b.row.id));
   focus.sort(sort);
-  // Keep every commitment, then fill up to three suggestions. Never move a task here.
-  const count = Math.max(3, focus.filter((i) => i.planned).length);
-  watch.push(...focus.slice(count).filter((item) => item.rank <= 2));
+  // Keep today's commitments even if the user has booked more than the limit.
+  const selected = [];
+  let constrained = false;
+  for (const item of focus) {
+    if (item.planned) {
+      selected.push(item);
+      continue;
+    }
+    const minutes = size(visible.get(item.row.id));
+    if (selected.length < 3 && minutes <= free) {
+      selected.push(item);
+      free -= minutes;
+    } else if (item.rank <= 2 || risks.has(item.row.id)) {
+      watch.push({
+        ...item,
+        reason: [
+          item.reason,
+          minutes > free
+            ? limit
+              ? "Nevejde se do dnešního Plánu"
+              : "Dnes je volný den"
+            : "Mimo první tři priority",
+        ].join(" · "),
+      });
+    } else if (selected.length < 3) constrained = true;
+  }
   return {
-    focus: focus.slice(0, count),
+    notice:
+      constrained && !selected.length && !watch.length && !reminders.length
+        ? limit
+          ? "Další úkol se dnes do Plánu nevejde."
+          : "Dnes máš v Plánu volno."
+        : "",
+    focus: selected,
     reminders: reminders.sort(sort),
     watch: watch.sort(sort),
   };
