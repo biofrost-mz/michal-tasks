@@ -40,6 +40,7 @@ import {
 } from "./assistant.js";
 import { useVectorHits } from "./useVectorHits.js";
 import VectorSearch from "./VectorSearch.jsx";
+import LearningPanel from "./LearningPanel.jsx";
 import DailyFocus from "./DailyFocus.jsx";
 import AssistantPlan from "./AssistantPlan.jsx";
 import SavedChats from "./SavedChats.jsx";
@@ -152,7 +153,7 @@ function Welcome({ rows, choose, events, memory, root, daily }) {
           ? "Vyber si, čemu se chceš věnovat."
           : "V tomto prostoru zatím nemám dostupné podklady."}
       </p>
-      {daily && <DailyFocus {...daily} rows={rows} events={events} choose={choose} />}
+      {daily && <DailyFocus {...daily} learning={memory.learning} rows={rows} events={events} choose={choose} />}
       <div className="za-ideas">
         {(all ? ideas : ideas.slice(0, 4)).map((i) => {
           const Mark = marks[i.kind] || ListChecks;
@@ -213,6 +214,7 @@ export default function Assistant({
 }) {
   const { userId, activeWorkspaceId } = app;
   const memory = useAssistantMemory(userId, activeWorkspaceId);
+  const [proposal, setProposal] = useState(null);
   const [remember, showMemory] = useState(false),
     [events, setEvents] = useState([]);
   const [statuses, setStatuses] = useState([]);
@@ -444,6 +446,7 @@ export default function Assistant({
     finding,
   ]);
   function change(q) {
+    setProposal(null);
     expand(false);
     type(q);
     pick(null);
@@ -728,7 +731,9 @@ export default function Assistant({
                             )}
                             map={records}
                             focus={root?.key}
-                          />
+                          >
+                            <LearningPanel app={app} memory={memory} events={events} rows={workspace} />
+                          </MemoryPanel>
                         )}
                         {archive && (
                           <SavedChats
@@ -771,6 +776,7 @@ export default function Assistant({
                               rows={rows}
                               choose={(idea) => {
                                 change(idea.query);
+                                if(idea.suggestedDay && memory.learning.enabled) setProposal({date:idea.suggestedDay, keys:idea.keys});
                                 if (
                                   idea.kind === "plan" ||
                                   idea.kind === "notes"
@@ -972,6 +978,8 @@ export default function Assistant({
                           expand={expand}
                           rows={chosen}
                           targets={targets}
+                          proposal={proposal}
+                          memory={memory}
                         />
                       ) : (
                         <small>
@@ -1007,6 +1015,7 @@ export default function Assistant({
                         }
                       }}
                       onChange={(e) => {
+                        setProposal(null);
                         type(e.target.value);
                         tell("");
                         if (!e.target.value.trim()) change("");

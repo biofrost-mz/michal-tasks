@@ -8,6 +8,7 @@ import { DateField } from "../design/Calendar.jsx";
 import { useState } from "react";
 import { usePlan } from "../pages/plan/usePlan.js";
 import { assign } from "../pages/plan/model.js";
+import { recordDailyChoice } from "./dailyLearning.js";
 import { previewPlan } from "./assistantPlan.js";
 
 const shortDate = (key) =>
@@ -17,8 +18,17 @@ const shortDate = (key) =>
     year: "numeric",
     timeZone: "UTC",
   });
-export default function AssistantPlan({ app, rows, targets, wide, expand }) {
+export default function AssistantPlan({
+  app,
+  rows,
+  targets,
+  wide,
+  expand,
+  proposal,
+  memory,
+}) {
   const { plan, apply, ready, busy, error, reload, undo } = usePlan(app);
+  const [previousChoices, rememberChoices] = useState(null);
   const [edited, set] = useState({});
   const [message, say] = useState("");
   const [day, filter] = useState(null);
@@ -45,6 +55,30 @@ export default function AssistantPlan({ app, rows, targets, wide, expand }) {
         r.date !== (r.before?.date ?? null),
     )
     .map(({ id, date, before }) => ({ id, date, at: before?.at }));
+  function onSaved() {
+    say("Uloženo do Plánu · " + changes.length);
+    const learning = recordDailyChoice(memory.learning, proposal, changes);
+    rememberChoices(null);
+    if (learning) {
+      rememberChoices({
+        before: memory.learning.accepted,
+        after: learning.accepted,
+      });
+      memory.update({ learning });
+    }
+  }
+  function onUndo() {
+    say("Přesun vrácen");
+    if (
+      previousChoices &&
+      JSON.stringify(memory.learning.accepted) ===
+        JSON.stringify(previousChoices.after)
+    )
+      memory.update({
+        learning: { ...memory.learning, accepted: previousChoices.before },
+      });
+    rememberChoices(null);
+  }
   const edit = (id, patch) =>
     set((prev) => ({ ...prev, [id]: { ...prev[id], ...patch } }));
   const week =
@@ -147,13 +181,7 @@ export default function AssistantPlan({ app, rows, targets, wide, expand }) {
         onClick={() =>
           day
             ? filter(null)
-            : apply(
-                assign(plan, changes),
-                () => say("Uloženo do Plánu · " + changes.length),
-                null,
-                false,
-                true,
-              )
+            : apply(assign(plan, changes), onSaved, null, false, true)
         }
       >
         <CalendarCheck size={18} />
@@ -165,8 +193,8 @@ export default function AssistantPlan({ app, rows, targets, wide, expand }) {
       {undo && (
         <button
           type="button"
-          disabled={busy}
-          onClick={() => apply(undo, () => say("Přesun vrácen"), null, true)}
+          disabled={busy || (!!previousChoices && memory.busy)}
+          onClick={() => apply(undo, onUndo, null, true)}
         >
           Vrátit přesun
         </button>

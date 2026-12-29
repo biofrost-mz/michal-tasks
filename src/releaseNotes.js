@@ -3,6 +3,10 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "3.28.0", date: "2026-12-29", title: "Osobní učení Asistenta",
+    items: ["V Paměti Asistenta si můžeš zapnout osobní řazení denních tipů. Zohlední podobné dokončené úkoly z Plánu, přijaté návrhy a odklady.", "V paměti uvidíš přehled za 60 dní. Učení můžeš pozastavit nebo zapomenout přijaté návrhy."]
+  },
+  {
     version: "3.27.0", date: "2026-12-29", title: "Doporučení podle volného místa v Plánu",
     items: ["Asistent respektuje volné dny i zaplněný Plán. Naléhavé úkoly, které se nevejdou, najdeš v části Pohlídat.", "Uvidíš, kolik navazujících úkolů můžeš odblokovat a kde zbývají další překážky."]
   },

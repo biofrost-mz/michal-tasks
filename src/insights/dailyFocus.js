@@ -2,8 +2,10 @@ import {
   available,
   byDayOrder,
   GUESS,
+  priorityRank,
   tasksCount,
 } from "../pages/plan/model.js";
+import { dailyProfile } from "./dailyLearning.js";
 import { projectBrief, shortDate } from "../pages/projects/projectBrief.js";
 import { weekContacts } from "../pages/projects/weekContacts.js";
 import { postponements } from "../pages/plan/scheduleAdvice.js";
@@ -17,8 +19,18 @@ export function dailyFocus({
   graph,
   events,
   plan,
+  learning,
   today,
 }) {
+  const profile = dailyProfile({
+    learning,
+    rows,
+    tasks,
+    events,
+    plan,
+    space,
+    today,
+  });
   const { dates, capacity, exceptions, weekdays } = plan;
   const limit = available(today, capacity, exceptions, weekdays);
   // Reserve the entire local plan, including work already completed today.
@@ -215,7 +227,26 @@ export function dailyFocus({
     (a.row.due || "z").localeCompare(b.row.due || "z") ||
     Number(b.row.priority === "high") - Number(a.row.priority === "high") ||
     String(a.row.id).localeCompare(String(b.row.id));
-  focus.sort(sort);
+  // Personal preferences are only a tie-breaker for otherwise equivalent tips.
+  const signals = new Map();
+  if (profile)
+    for (const item of focus) {
+      if (item.rank > 2)
+        signals.set(item, profile.score(visible.get(item.row.id)));
+    }
+  focus.sort((a, b) => {
+    if (
+      signals.has(a) &&
+      signals.has(b) &&
+      a.rank === b.rank &&
+      (a.row.due || "") === (b.row.due || "")
+    ) {
+      const priority = priorityRank(a.row) - priorityRank(b.row);
+      if (priority) return priority;
+      return signals.get(b).value - signals.get(a).value || sort(a, b);
+    }
+    return sort(a, b);
+  });
   // Keep today's commitments even if the user has booked more than the limit.
   const selected = [];
   let constrained = false;
@@ -226,7 +257,12 @@ export function dailyFocus({
     }
     const minutes = size(visible.get(item.row.id));
     if (selected.length < 3 && minutes <= free) {
-      selected.push(item);
+      const signal = signals.get(item);
+      selected.push(
+        signal?.value > 0 && signal.reason
+          ? { ...item, reason: item.reason + " · " + signal.reason }
+          : item,
+      );
       free -= minutes;
     } else if (item.rank <= 2 || risks.has(item.row.id)) {
       watch.push({

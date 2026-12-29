@@ -558,6 +558,12 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - WebKit na Macu, 242 syntetických položek. V jednom párovém měření první indexace 8 968 ms, další 37 ms. Inicializace modelu zvlášť 5 910 a 5 675 ms. Výsledky nelze přenést na fyzický iPhone bez testu.
 - Další ověření na iPhonu se zaměřením na spotřebu paměti a srozumitelnost nabídek. Produkční nasazení vyžaduje samostatný souhlas.
 
+## 3.28.0 – Osobní učení Asistenta (vývoj)
+
+- Volitelná funkce v Paměti Asistenta. Ve výchozím stavu vypnutá. Mezi nenaplánovanými tipy stejné úrovně, termínu a priority rozhoduje historie projektu a opakování českých frází. Ruční pořadí, dnešní termíny, překážky a dostupná kapacita zůstávají nadřazené.
+- Výpočet na zařízení za 60 pražských dní vychází z povolených úkolů aktivních projektů a úkolů bez projektu, dat osobního Plánu a jeho posledních 50 změn. Dokončení v Plánu neidentifikuje autora změny. Tři různé úkoly stačí pro opakovanou frázi nebo projektový signál. Opakované odklady jednoho úkolu se v profilu počítají jen jednou.
+- Po úspěšném potvrzení denního návrhu se v existující soukromé předvolbě Asistenta ukládá nejvýše 100 dvojic ID úkolu a dne, bez názvů a textů. Po změně dne se přijetí nepoužije. Pozastavení zachová historii, zapomenutí vymaže záznamy o přijetí bez změny Plánu. Bez migrace a bez volání jazykového modelu.
+
 ## 3.27.0 – Denní doporučení podle Plánu (vývoj)
 
 - Denní výběr zachová dnešní závazky. Při doplňování priorit respektuje pracovní dny, výjimky, blokace a obsazenost osobního Plánu včetně dokončené práce. Bez odhadu počítá stejně jako návrhy Plánu s 30 minutami. Vyloučené úkoly mohou lokálně zabrat místo, jejich obsah se do doporučení nepřenáší.

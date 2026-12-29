@@ -1,4 +1,4 @@
-import { useState, useEffect, useId } from "react";
+import { useState, useId } from "react";
 import {
   Sun,
   ChevronDown,
@@ -8,7 +8,7 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import { usePlan } from "../pages/plan/usePlan.js";
-import { getPragueDateKey } from "../services/taskStatsService.js";
+import { useAssistantDay } from "./useAssistantDay.js";
 import { dailyFocus } from "./dailyFocus.js";
 import "./dailyFocus.css";
 
@@ -20,20 +20,12 @@ export default function DailyFocus({
   entries,
   open,
   choose,
+  learning,
 }) {
   const { plan, ready, error, reload } = usePlan(app);
   const [expanded, toggle] = useState(false);
-  const [today, setToday] = useState(() => getPragueDateKey(Date.now()));
+  const today = useAssistantDay();
   const id = useId();
-  useEffect(() => {
-    const refresh = () => setToday(getPragueDateKey(Date.now()));
-    const timer = setInterval(refresh, 60000);
-    window.addEventListener("focus", refresh);
-    return () => {
-      clearInterval(timer);
-      window.removeEventListener("focus", refresh);
-    };
-  }, []);
   if (error)
     return (
       <button type="button" onClick={reload}>
@@ -49,6 +41,7 @@ export default function DailyFocus({
     tasks: app.tasks,
     space: app.activeWorkspaceId,
     plan,
+    learning,
     today,
   });
   const groups = [
@@ -116,6 +109,7 @@ export default function DailyFocus({
                 onClick={() =>
                   choose({
                     kind: "plan",
+                    suggestedDay: today,
                     query: "Naplánuj vybrané úkoly na dnes",
                     keys: proposed.map((i) => i.row.key),
                   })
