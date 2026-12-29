@@ -3,6 +3,10 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "3.26.0", date: "2026-12-29", title: "Dnešní priority v Asistentovi",
+    items: ["V kontextu Celý prostor uvidíš, čím začít a proč. Rozbal Celý den pro další úkoly, čekající odpovědi a překážky napříč projekty.", "Vybrané priority můžeš poslat do náhledu Plánu. Přesun potvrdíš až po kontrole."]
+  },
+  {
     version: "3.25.0", date: "2026-12-29", title: "Týden v projektu",
     items: ["Porovnej posledních sedm dní s předchozím týdnem a podívej se, kolik práce přibylo.", "V souhrnu najdeš ohrožené termíny a tipy, u koho ověřit odpověď. Každý tip otevře konkrétní úkol."]
   },

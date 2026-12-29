@@ -558,6 +558,12 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - WebKit na Macu, 242 syntetických položek. V jednom párovém měření první indexace 8 968 ms, další 37 ms. Inicializace modelu zvlášť 5 910 a 5 675 ms. Výsledky nelze přenést na fyzický iPhone bez testu.
 - Další ověření na iPhonu se zaměřením na spotřebu paměti a srozumitelnost nabídek. Produkční nasazení vyžaduje samostatný souhlas.
 
+## 3.26.0 – Denní doporučení Asistenta (vývoj)
+
+- V nové konverzaci v kontextu Celý prostor Asistent lokálně seřadí povolené úkoly aktivních projektů a úkoly bez projektu. Přednost má dnešní Plán v ručním pořadí, potom předpoklady dnešních a zpožděných úkolů a samotné termíny.
+- Volná místa do tří priorit doplní další prací. Zachová i delší dnešní Plán. Zbývající naléhavé úkoly, překážky a čekání ukáže zvlášť. Doporučení vycházejí z pravidel, adresáře a načtených odkladů.
+- Kliknutí otevře detail. Návrh přesunu zahrne pouze nové priority a vyžaduje potvrzení v Plánu. Bez migrace, odesílání zpráv nebo automatických zápisů.
+
 ## 3.25.0 – Týden v projektu (vývoj)
 
 - Na záložce Úkoly porovnává posledních 7 pražských dnů včetně dneška s předchozími 7 dny pro aktuální úkoly projektu. Přibylo znamená vytvořeno. U starších dokončení bez data uvádí použití poslední úpravy.
