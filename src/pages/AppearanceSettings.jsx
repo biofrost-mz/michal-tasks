@@ -55,7 +55,7 @@ const swatches = {
   violet: "#9054df",
   rose: "#e44972",
   amber: "#e99425",
-  yellow: "#ffda32",
+  yellow: "#e6cc00",
   peach: "#fa7d62",
   mono: "#24272c",
   slate: "#6e7c91",

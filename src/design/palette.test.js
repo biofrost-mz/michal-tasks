@@ -31,8 +31,9 @@ it.each([...VOLBY, "custom"])("text na barvě %s je čitelný ve světlém i tma
   for (const dark of [false, true]) {
     const v = accentVars(accent, "#db427a", dark);
     expect(kontrast(v["--accent"], v["--on-accent"])).toBeGreaterThanOrEqual(4.5);
-    // Hlavní plochy mají v obou režimech bílý text.
+    // Hlavní plochy mají kontrastní text. Žlutý akcent používá tmavý text,
+    // aby zůstal skutečně žlutý i ve světlém režimu.
     expect(kontrast(v["--accent-deep"], "#ffffff")).toBeGreaterThanOrEqual(4.5);
-    expect(kontrast(v["--accent"], dark ? "#1d2123" : "#ffffff")).toBeGreaterThanOrEqual(4.5);
+    expect(kontrast(v["--accent"], v["--on-accent"])).toBeGreaterThanOrEqual(4.5);
   }
 });

@@ -3,6 +3,10 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "3.30.1", date: "2026-12-29", title: "Sytější žlutá a čistší Nastavení",
+    items: ["Žlutý akcent je ve světlém režimu skutečně žlutý a tlačítka používají čitelný tmavý text.", "Nastavení už nemá druhou drobečkovou lištu. Záložky jsou v jedné zaoblené řadě, která se na telefonu posouvá vodorovně."]
+  },
+  {
     version: "3.30.0", date: "2026-12-29", title: "Přehlednější Zentero na mobilu i počítači",
     items: ["Detail úkolu a hledání se otevírají nad postranním panelem. Nový úkol má čitelnější pozadí.", "Na telefonu vidíš všechny části Nastavení i obě volby zobrazení projektů. V upozorněních zůstává čas viditelný i u dlouhého názvu projektu.", "Přehled se přizpůsobí šířce okna a v Plánu mají úkoly i jejich ovládání víc místa."]
   },

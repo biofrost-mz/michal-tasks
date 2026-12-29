@@ -54,6 +54,7 @@ export function DesignRoot({ settings, children, className }) {
   const style = {
     ...vars,
     "--zt-action": vars["--accent"],
+    "--zt-on-action": vars["--on-accent"],
     "--ui-intensity": (settings?.intensity ?? 50) / 100,
     "--ui-size": (settings?.size ?? 100) / 100,
   };

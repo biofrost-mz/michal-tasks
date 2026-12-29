@@ -86,7 +86,9 @@ export const isHex = (value) =>
 // Stejné hodnoty používá úvodní obrazovka v index.html (hlídá palette.test.js).
 const accentColors = {
   green: ["#00783d", "#49e68a"],
-  yellow: ["#795800", "#ffdb37"],
+  // Yellow stays visibly yellow in the light theme. The previous brown fallback
+  // made the selected swatch and primary actions look like amber.
+  yellow: ["#e6cc00", "#ffdb37"],
   sky: ["#03649c", "#52caff"],
   blue: ["#03649c", "#52caff"],
   violet: ["#6536c9", "#c9a1ff"],
@@ -115,9 +117,11 @@ export function accentPalette(accent, hex, dark) {
     rgb: triplet,
     soft: `rgba(${triplet}, ${dark ? 0.12 : 0.09})`,
     glow: `rgba(${triplet}, ${dark ? 0.24 : 0.18})`,
-    on: dark ? "#060a09" : "#ffffff",
+    on: dark ? "#060a09" : luminance(color) > 0.35 ? "#172016" : "#ffffff",
     // Hlavní plochy jsou v obou režimech tmavé: sytý podklad a světlá kresba.
-    deep: actionColor(known, hex, false),
+    // Keep large hero surfaces dark enough for white text while controls use
+    // the saturated yellow above.
+    deep: known === "yellow" ? "#806d00" : actionColor(known, hex, false),
     bright: actionColor(known, hex, true),
   };
 }
