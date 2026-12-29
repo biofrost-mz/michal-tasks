@@ -3,6 +3,14 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "3.29.1", date: "2026-12-29", title: "Snazší práce s lidmi a firmami",
+    items: ["Chybějící firmu založíš přímo při úpravě osoby. Rozepsané údaje zůstanou vyplněné.", "V detailu úkolu jsou kontakty a spolupracovníci přehledněji oddělení. Výběry na telefonu mají víc místa po stranách."]
+  },
+  {
+    version: "3.29.0", date: "2026-12-29", title: "Souvislosti a tipy u úkolů",
+    items: ["V detailu úkolu najdeš možné duplicity, zmíněné kontakty i upozornění na dlouhé čekání nebo opakované odklady.", "Se zapnutým osobním učením v soukromém prostoru můžeš z podobných hotových úkolů převzít projekt nebo jednotlivé kroky. U každého tipu rozhoduješ ty."]
+  },
+  {
     version: "3.28.1", date: "2026-12-29", title: "Spolehlivější denní tipy",
     items: ["Jeden rušný den už sám o sobě nezmění pořadí tipů. V Paměti uvidíš, kdy ještě chybí dost příkladů.", "Se zapnutým učením v prostoru, kde jsi jediným členem, rozpoznám opakované fráze i z tvých dokončených úkolů mimo Plán."]
   },

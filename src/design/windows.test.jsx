@@ -91,6 +91,7 @@ it("dlouhý výběr jde prohledat bez diakritiky", () => {
   act(() => root.render(
     <ChoiceList label="Projekt" search="Hledat projekt" value="" onChange={() => {}} options={[
       { value: "1", label: "Zahrada" }, { value: "2", label: "Účetnictví" },
+      { value: "new", label: "Nový projekt", keepOnSearch: true },
     ]} />,
   ));
   const input = el.querySelector("[type=search]");
@@ -98,7 +99,7 @@ it("dlouhý výběr jde prohledat bez diakritiky", () => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, "ucet");
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
-  expect([...el.querySelectorAll("[role=option]")].map((x) => x.textContent)).toEqual(["Účetnictví"]);
+  expect([...el.querySelectorAll("[role=option]")].map((x) => x.textContent)).toEqual(["Účetnictví", "Nový projekt"]);
 });
 
 it("mazání je v akcích oddělené od ostatních", () => {

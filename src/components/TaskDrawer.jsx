@@ -9,6 +9,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   AlignLeft,
   Bell,
+  BookUser,
   CalendarClock,
   Check,
   ChevronDown,
@@ -569,7 +570,7 @@ function TaskDrawerContent() {
   };
   const assigneeName = (workspaceMembers || []).find((m) => m.userId === task.assigneeUserId);
   const peopleNames = [assigneeName ? (assigneeName.displayName || assigneeName.email) : null, ...(task.collaborators || [])].filter(Boolean);
-  const peopleSummary = peopleNames.length ? (assigneeName ? `Řeší ${peopleNames[0]}${peopleNames.length > 1 ? ` + ${peopleNames.length - 1}` : ""}` : peopleNames.join(", ")) : "Nikdo nepřiřazen";
+  const peopleSummary = peopleNames.length ? (assigneeName ? `Řeší ${peopleNames[0]}${peopleNames.length > 1 ? ` + ${peopleNames.length - 1}` : ""}` : peopleNames.join(", ")) : "Zatím bez řešitele a spolupracovníků";
   const lastPhase = (task.phases || []).at(-1);
   const phaseSummary = lastPhase ? `${formatDate(new Date(lastPhase.date).toISOString(), { day: "numeric", month: "numeric" })} · ${lastPhase.text}` : "Zatím prázdné";
   const reminderSummary = task.remindAt ? formatDate(new Date(task.remindAt).toISOString(), { weekday: "short", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "Vypnuto";
@@ -816,7 +817,7 @@ function TaskDrawerContent() {
 
       <ContextPanel kind="task" id={task.id}/>
               <Dependencies key={"edges"+task.id} app={app} task={task}/>
-              {space.suggestions!==false&&<RelatedWork key={task.id} app={app} task={task} open={async row=>{
+              {space.suggestions!==false&&<RelatedWork key={task.id} onSave={saveDetailField} onHistory={()=>setDetailModal("history")} onContact={contactId=>setSheet({name:"directory",from:"",contactId})} app={app} task={task} open={async row=>{
                 const session=detailSessionRef.current;
                 if(!await commitDraft()||!mountedRef.current||session!==detailSessionRef.current||activeTaskIdRef.current!==task.id||Object.values(draftFields.current).some(v=>v!==null))return;
                 if(row.type==="task")setTaskDetail(row.id);
@@ -870,8 +871,7 @@ function TaskDrawerContent() {
                     </button>
                     <LinkedContacts key={task.id} app={app} task={task} />
                     {peopleExpanded && (
-                      <div className="td-inline-panel">
-                        <button type="button" className="td-inline-edit-link" onClick={()=>setDetailModal("directory")}>Lidé a firmy · adresář</button>
+                      <div className="td-inline-panel td-people-panel">
                         {assigneeName && (
                           <div className="td-person-row">
                             <span className="td-person-avatar" aria-hidden="true">
@@ -923,21 +923,19 @@ function TaskDrawerContent() {
                           );
                         })}
                         {!assigneeName && !(task.collaborators || []).length && (
-                          <p className="td-inline-muted">Nikdo nepřiřazen</p>
+                          <p className="td-inline-muted">Zatím bez řešitele a spolupracovníků</p>
                         )}
-                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 4 }}>
+                        <div className="td-people-actions">
+                          <button type="button" onClick={()=>setDetailModal("directory")}><BookUser size={17} />Otevřít adresář</button>
                           <button
                             type="button"
-                            className="td-link-btn is-muted"
-                            style={{ fontSize: 12.5 }}
                             onClick={() => setDetailModal("people")}
                           >
-                            Čekání a follow-up
+                            <Clock size={17} />Čekání a follow-up
                           </button>
                           {canEditContent && (
                             <button
                               type="button"
-                              className="td-inline-edit-link"
                               onClick={() => { setPersonQuery(""); setDetailModal("add-person"); }}
                             >
                               <Plus size={15} aria-hidden="true" />
@@ -1087,7 +1085,7 @@ function TaskDrawerContent() {
 
         {/* ── In-drawer modal sheets (zentero-ukoly preview) ── */}
         <>
-            {detailModal==="directory" && <DirectoryBrowser app={app} task={task} close={()=>setDetailModal("")}/>}
+            {detailModal==="directory" && <DirectoryBrowser app={app} task={task} initialId={sheet.contactId} close={()=>setDetailModal("")}/>}
             <DetailSheet open={detailModal === "status"} title="Stav" onClose={() => setDetailModal("")}>
               <ChoiceList label="Stav" options={statusOptions} value={task.status} disabled={!canEditContent}
                 onChange={(status) => { s({ status }); setDetailModal(""); }} />
@@ -1183,7 +1181,7 @@ function TaskDrawerContent() {
             </DetailSheet>
 
             <DetailSheet open={detailModal === "add-person"} title="Přidat osobu" onClose={() => { setPersonQuery(""); setDetailModal(""); }}>
-              <div className="td-tags-sheet">
+              <div className="td-person-picker">
                 <input
                   type="search"
                   className="td-tag-search"
@@ -1241,7 +1239,7 @@ function TaskDrawerContent() {
                           setDetailModal("");
                         }}
                       >
-                        <span>{name}</span>
+                        <span className="td-person-avatar" aria-hidden="true">{getMemberInitials({displayName:name})}</span><span>{name}</span>
                       </button>
                     ))}
                 </div>

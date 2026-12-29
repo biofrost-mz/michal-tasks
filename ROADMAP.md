@@ -558,7 +558,19 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - WebKit na Macu, 242 syntetických položek. V jednom párovém měření první indexace 8 968 ms, další 37 ms. Inicializace modelu zvlášť 5 910 a 5 675 ms. Výsledky nelze přenést na fyzický iPhone bez testu.
 - Další ověření na iPhonu se zaměřením na spotřebu paměti a srozumitelnost nabídek. Produkční nasazení vyžaduje samostatný souhlas.
 
-## 3.28.1 – Opatrnější osobní doporučení (vývoj)
+## 3.29.1 – Adresář a mobilní okna (vývoj)
+
+- Osoba → Firma → Nová firma funguje i v prázdném adresáři. Vytvoření firmy je samostatný potvrzený zápis. Vazba vzniká až uložením osoby. Při shodě názvu nebo aliasu nabídneme existující firmu.
+- Okna na stránce Štítky zachovávají vnitřní odsazení. Detail úkolu odděluje kontakty od spolupracovníků, výběr osoby má vlastní vyhledávací pole a iniciály.
+- Bez migrace. Kontrolu založení a propojení na telefonu i počítači obsahuje `npm run test:tags`.
+
+## 3.29.0 – Souvislosti a tipy v detailu úkolu (vývoj)
+
+- Po rozbalení u otevřeného úkolu se zobrazí možné duplicity, zmíněné kontakty a signály z posledních 50 změn (čekání alespoň týden, znovuotevření nebo opakovaný odklad).
+- Se zapnutým osobním učením v prostoru jediného člena se porovná nejvýš 12 posledních podobných dokončení. Návrh projektu, kontaktu nebo dokončeného podúkolu vyžaduje většinu ve vzorku a dva různé pražské dny. Kroky a kontakty se posuzují uvnitř stejného nebo navrženého projektu.
+- Výpočty běží místně, respektují výluky Asistenta. Změny vyžadují potvrzení a využívají stávající ukládání. Bez migrace.
+
+## 3.28.1 – Opatrnější osobní doporučení (nasazeno)
 
 - Při zapnutém učení se vyhodnocují jen dokončení po vzniku úkolu. Pro změnu pořadí je potřeba alespoň tří různých příkladů ze dvou pražských dnů. Bez rozpoznaného vzorce je řazení shodné s vypnutým učením.
 - V prostoru s jediným členem se u úkolů vytvořených tímto uživatelem bez jiného řešitele vyhodnocují opakované fráze i mimo osobní Plán. Samotná četnost projektu mimo Plán pořadí nemění. Kontrola probíhá lokálně a respektuje vyloučené zdroje.

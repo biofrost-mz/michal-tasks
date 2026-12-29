@@ -22,7 +22,9 @@ export const supabase = {
  rpc:async(name,args)=>{
    if(name!=="save_directory_entry")return {data:false};
    const {p_space,p_id,p_entry}=args;
-   directory=p_entry?[{...p_entry,id:p_id,workspace_id:p_space,revision:"v1"}]:[];
+   directory=directory.filter(e=>e.id!==p_id);
+   if(p_entry) directory.push({...p_entry,id:p_id,workspace_id:p_space,revision:"v1"});
+   window.directory=directory;
    return {data:p_entry?"v1":null};
  },
  from(table) {
@@ -137,7 +139,7 @@ try {
       else {
         await press(dialog.locator(".dir-row").filter({hasText:"Návrhy"}));
         await dialog.getByLabel("Název nebo jméno").fill("Studio Forma");
-        await press(dialog.getByText("Firma",{exact:true}));
+        await press(dialog.getByRole("radiogroup",{name:"Typ kontaktu"}).getByText("Firma",{exact:true}));
         await press(dialog.locator(".dir-row[aria-pressed=true]").first());
         await dialog.getByText("Úkoly · 0").waitFor();
         await dialog.getByPlaceholder("Vyhledat další úkol nebo poznámku").fill("Předat");
@@ -168,6 +170,31 @@ try {
         await press(button("Zpět",dialog));
         await press(dialog.getByRole("button",{name:/Vrátit vytvoření/}));
         await dialog.getByText("Adresář je zatím prázdný.").waitFor();
+        await press(button("Nový kontakt"));
+        const name = dialog.getByLabel("Název nebo jméno");
+        await name.fill("Eva Nová");
+        const chooseCompany = async () => {
+          await press(dialog.getByRole("combobox").filter({hasText:"Bez firmy"}));
+          if(width===390) {
+            const row = page.locator(".zt-choice:visible").first();
+            await row.waitFor();
+            assert.ok(await row.evaluate(el=>parseFloat(getComputedStyle(el).paddingInlineStart)>=12));
+            await snap("company-options");
+          }
+          await press(page.getByRole("option",{name:"Nová firma"}));
+        };
+        await chooseCompany();
+        await dialog.getByLabel("Název firmy").fill("Studio Iris");
+        await press(button("Vytvořit a vybrat"));
+        await dialog.getByRole("combobox").filter({hasText:"Studio Iris"}).waitFor();
+        assert.equal(await name.inputValue(),"Eva Nová");
+        await press(button("Uložit"));
+        await dialog.locator(".dir-role").waitFor();
+        const saved = await page.evaluate(()=>window.directory);
+        assert.equal(saved.length,2);
+        assert.equal(saved[1].company_id,saved[0].id);
+        assert.equal(saved[0].kind,"company");
+        await snap("company-person");
       }
       await press(button("Zavřít",dialog));
       await hide();

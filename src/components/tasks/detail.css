@@ -1607,3 +1607,56 @@
 [data-zt] .td-desc:focus-visible { outline: 2px solid var(--zt-focus); outline-offset: 1px; }
 [data-zt] .td-body :is(.td-notes, .td-attachments) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 0; padding: 6px 0; border: 0; }
 .td-row.is-danger :is(strong, .td-row-icon) { color: var(--zt-danger); }
+
+/* Keep the directory, assignment and follow-up actions on the same grid. */
+.td-inline-group > .dir-links {
+  margin: 0 0 12px;
+  padding: 12px;
+  background: var(--zt-quiet);
+  border-radius: var(--zr-3);
+}
+.td-inline-group > .dir-links > strong { flex-basis: 100%; }
+.td-inline-panel.td-people-panel { padding: 0 0 12px; gap: 12px; }
+.td-people-panel .td-inline-muted { line-height: 1.45; }
+.td-people-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 8px;
+}
+[data-zt] .td-people-actions button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px 12px;
+  background: var(--zt-panel);
+  border: 1px solid var(--zt-line);
+  border-radius: var(--zr-2);
+  font: 600 var(--zf-3)/1.35 var(--zt-font);
+  color: var(--zt-text);
+  text-align: left;
+  cursor: pointer;
+}
+.td-people-actions svg { flex: none; color: var(--zt-action); }
+[data-zt] .td-people-actions button:hover { background: var(--zt-quiet); }
+.td-person-picker { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+[data-zt] .td-person-picker input.td-tag-search {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  padding: 10px 14px;
+  font-size: 16px;
+  color: var(--zt-text);
+  background: var(--zt-panel);
+  border: 1px solid var(--zt-line);
+  border-radius: var(--zr-3);
+}
+[data-zt] .td-person-picker input.td-tag-search:focus {
+  outline: 2px solid var(--zt-action);
+  outline-offset: 1px;
+}
+.td-person-picker .td-choice-list { gap: 0; }
+.td-person-picker .td-choice-row { overflow-wrap: anywhere; }
+.td-person-picker .td-choice-row + .td-choice-row { border-top-color: var(--zt-line); }
+.td-person-picker .td-choice-row .td-person-avatar { flex: none; }
