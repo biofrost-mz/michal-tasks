@@ -224,6 +224,8 @@ Stahování dat MiniLM ukazuje procenta podle velikostí souborů připnuté rev
 
 V novém úkolu se po slovesech komunikace nabízejí i některé skloňované tvary křestních jmen. Připomínka podle části dne vyžaduje termín a potvrzení. Priorita vychází z textu nebo opakované volby v podobných osobních úkolech. Návrhy respektují vypnutí našeptávání. Bez migrace.
 
+Nabídka Více, hledání a detail upozornění sdílejí zavírací tlačítko o velikosti alespoň 44 × 44 px. Dlouhé názvy prostorů se v nabídce zalomí.
+
 ## 3.30.1 – Sytější akcent a čistší Nastavení
 
 Žlutý akcent používá ve světlém režimu sytou žlutou s tmavým textem. Nastavení už nemá drobečkovou lištu pod hlavní navigací a všechny sekce jsou v jedné horizontální řadě záložek, která se na telefonu posouvá.

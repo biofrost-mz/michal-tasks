@@ -562,6 +562,7 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 
 - Návrhy podle části dne, naléhavosti a historie priorit. Jména po slovesech komunikace nabízejí kontakty k potvrzení.
 - Sdílená karta návrhů pro kontakty i pole úkolu. Dialogy používají společné rozměry ikon, mezer a dotykových cílů. Detail úkolu je zatím samostatný návrh.
+- Nabídka Více, hledání a detail upozornění sdílejí zavírací tlačítko o velikosti alespoň 44 × 44 px. Dlouhé názvy prostorů se v nabídce zalomí.
 
 ## 3.30.1 – Sytější akcent a čistší Nastavení (vývoj)
 
