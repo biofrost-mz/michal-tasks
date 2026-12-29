@@ -219,3 +219,23 @@ Stahování dat MiniLM ukazuje procenta podle velikostí souborů připnuté rev
 - V detailu úkolu se po zapnutí našeptávání a funkce AI zobrazí rozbalovací skupiny podobných úkolů a poznámek. Při přechodu na výsledek se nejprve uloží rozepsaná změna. Podobnost sama nevytváří vazbu v databázi.
 - Opravy projektu a štítků v detailu se počítají po úspěšném zápisu. Volby jsou místní pro účet a prostor, maximálně 120 úkolů. Dvě obdobné opravy mohou převážit starší historii. Odstraněné úkoly se při vyhodnocení ignorují.
 - Po ručním zapnutí MiniLM ukládá IndexedDB v databázi zentero-minilm-v1 až 3 000 vektorů posledního rozsahu na účet a prostor. Identifikátorem je otisk textu. Texty ani dotazy se do této cache neukládají. Vektory jsou odvozená uživatelská data a zůstávají na zařízení i po zavření okna. Smazání dat webu odstraní i tuto cache. Při nedostupném úložišti se počítají v paměti. Při každém hledání se znovu uplatní dostupnost záznamů a vyloučené projekty.
+
+## 3.26.0 – Denní doporučení Asistenta (vývoj)
+
+- V nové konverzaci v kontextu Celý prostor Asistent lokálně seřadí povolené úkoly aktivních projektů a úkoly bez projektu. Přednost má dnešní Plán v ručním pořadí, potom předpoklady dnešních a zpožděných úkolů a samotné termíny.
+- Volná místa do tří priorit doplní další prací. Zachová i delší dnešní Plán. Zbývající naléhavé úkoly, překážky a čekání ukáže zvlášť. Doporučení vycházejí z pravidel, adresáře a načtených odkladů.
+- Kliknutí otevře detail. Návrh přesunu zahrne pouze nové priority a vyžaduje potvrzení v Plánu. Bez migrace, odesílání zpráv nebo automatických zápisů.
+
+## 3.25.0 – Týden v projektu (vývoj)
+
+- Na záložce Úkoly porovnává posledních 7 pražských dnů včetně dneška s předchozími 7 dny pro aktuální úkoly projektu. Přibylo znamená vytvořeno. U starších dokončení bez data uvádí použití poslední úpravy.
+- Termíny v příštích sedmi dnech včetně dneška prověří podle otevřených předpokladů, čekání nebo alespoň dvou odkladů v dostupné historii Plánu. Jde o pravidla, která vysvětlují riziko.
+- U čekání bez změny alespoň týden nebo s termínem nejpozději pozítří nabídne kontrolu odpovědi. Adresář načte při rozbalení, používá vazby na úkol ve stejném prostoru. Zprávy se neodesílají. Bez migrace.
+
+## 3.24.0 – Chytré projekty
+
+Na stránce Projekty lze aktivní projekty s upozorněním vybrat filtrem **K řešení**. Řazení **Podle naléhavosti** upřednostní počet otevřených úkolů po termínu, pak počet různých úkolů k řešení. Datumové řazení dál používá nejbližší termín, i když je navrženým krokem jiný úkol.
+
+V detailu aktivního projektu s úkoly se na kartě Úkoly automaticky zobrazuje souhrn. Tři rozbalovací skupiny ukazují úkoly k řešení, dokončenou práci za posledních sedm kalendářních dní a termíny v následujících sedmi dnech. Obě období zahrnují dnešek v pásmu Europe/Prague. U starších dokončených úkolů bez data dokončení je použita poslední úprava, stejně jako na Přehledu. Ikona kopírování připraví stručný text v systémové schránce. Nic se samo neodesílá.
+
+Společná pravidla v `src/pages/projects/projectBrief.js` vyhodnocují termíny, nedokončené předpoklady, čekání bez změny alespoň sedm dní, dvě a více odložení mezi posledními 50 událostmi osobního Plánu, 14 dní bez změny úkolů, čekání na všech otevřených úkolech nebo chybějící další krok. U projektových problémů se zobrazí jeden reprezentativní úkol. Více problémů jednoho úkolu nezvýší jeho počet. Souhrn používá lokální výpočty a existující čtení historie a návazností, bez volání jazykového modelu, migrace a nových zápisů.

@@ -3,6 +3,18 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "3.26.0", date: "2026-12-29", title: "Dnešní priority v Asistentovi",
+    items: ["V kontextu Celý prostor uvidíš, čím začít a proč. Rozbal Celý den pro další úkoly, čekající odpovědi a překážky napříč projekty.", "Vybrané priority můžeš poslat do náhledu Plánu. Přesun potvrdíš až po kontrole."]
+  },
+  {
+    version: "3.25.0", date: "2026-12-29", title: "Týden v projektu",
+    items: ["Porovnej posledních sedm dní s předchozím týdnem a podívej se, kolik práce přibylo.", "V souhrnu najdeš ohrožené termíny a tipy, u koho ověřit odpověď. Každý tip otevře konkrétní úkol."]
+  },
+  {
+    version: "3.24.0", date: "2026-12-29", title: "Chytré projekty",
+    items: ["Filtr K řešení ukáže projekty, které potřebují pozornost. U každého uvidíš konkrétní důvod.", "Souhrn v detailu projektu ukáže hotovou práci, blížící se termíny a doporučený krok. Rozklikni počty pro seznam úkolů nebo zkopíruj souhrn do schránky."]
+  },
+  {
     version: "3.23.0", date: "2026-12-29", title: "Vyhledávání a související práce",
     items: ["Hlavní hledání nově doplňuje shody podle významu a rozpozná i překlepy. Volitelný MiniLM využije dříve vypočtené vektory na tomto zařízení.", "Při zadávání úkolu uvidíš návrhy podle podobné práce a opakovaných oprav. V detailu najdeš související otevřené i hotové úkoly a poznámky."]
   },

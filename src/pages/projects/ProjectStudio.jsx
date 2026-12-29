@@ -21,7 +21,8 @@ import { Dialog, Field, Select, IconButton } from "../../design/Controls.jsx";
 import { Button } from "../../components/ui/index.js";
 import { useConfirm } from "../../components/Confirm.jsx";
 import { PROJ_STATUS } from "../../constants.js";
-import { formatDateKey } from "../../locale.js";
+import { projectBrief } from "./projectBrief.js";
+import { useProjectSignals } from "./ProjectBrief.jsx";
 import { fold } from "../tasks/collection.js";
 import { StatusGlyph } from "../../components/tasks/TaskDetailControls.jsx";
 import {
@@ -39,6 +40,7 @@ import PageLoading from "../../components/states/PageLoading.jsx";
 
 const filters = {
   active: "Aktivní",
+  attention: "K řešení",
   star: "Oblíbené",
   late: "Po termínu",
   idea: "Nápady",
@@ -50,6 +52,7 @@ const options = (obj) =>
   Object.entries(obj).map(([value, label]) => ({ value, label }));
 const order = options({
   star: "Oblíbené první",
+  risk: "Podle naléhavosti",
   date: "Nejbližší termín",
   name: "Podle názvu",
   new: "Nejnovější",
@@ -93,6 +96,7 @@ function Cover({ p, toggle, hero, edit, today }) {
       <span className="pj-emblem">
         <ProjectIcon project={p} fallbackIndex={i} size={24} />
       </span>
+      {!hero&&p.brief.issues.length>0&&<span className="pb-cover-alert">{p.brief.title}</span>}
       {hero && (
         <>
           <div className="pj-copy">
@@ -285,25 +289,30 @@ export default function ProjectStudio({ app, detail, renderGenerator }) {
     [edit, setEdit] = useState(null),
     [ai, setAi] = useState(false);
   usePrefsReload(key, () => setFavorites(read(key)));
-  const today = formatDateKey(new Date());
+  const signals=useProjectSignals(app);
+  const {today,moves,graph}=signals;
   const groups = new Map();
   for (const task of app.tasks) {
     if (
-      !task.projectId ||
+      task.status==="deleted" || !task.projectId ||
       (task.workspaceId && task.workspaceId !== app.activeWorkspaceId)
     )
       continue;
     if (!groups.has(task.projectId)) groups.set(task.projectId, []);
     groups.get(task.projectId).push(task);
   }
-  const projects = app.projects.map((p) =>
-    describe(p, groups.get(p.id) || [], favorites, today),
-  );
+  const projects = app.projects.filter(p=>!p.workspaceId||p.workspaceId===app.activeWorkspaceId).map((p) =>{
+    const tasks=groups.get(p.id)||[];
+    const card=describe(p,tasks,favorites,today);
+    const brief=projectBrief(p,tasks,today,moves,graph);
+    return {...card,brief,earliest:card.next?.dueDate,next:brief.next?.projectId===p.id?brief.next:card.next};
+  });
   const selected = projects.find((p) => p.id === app.selProject);
   const matches = (p, k) =>
     k === "all" ||
     p.status === k ||
     (k === "star" && p.star) ||
+    (k === "attention" && p.brief.issues.length>0) ||
     (k === "late" && p.late);
   const filtered = projects.filter((p) =>
     fold(p.name + " " + p.description).includes(fold(q.trim())),
@@ -314,7 +323,8 @@ export default function ProjectStudio({ app, detail, renderGenerator }) {
       (a, b) =>
         ({
           star: Number(b.star) - Number(a.star),
-          date: (a.next?.dueDate || "z").localeCompare(b.next?.dueDate || "z"),
+          risk: b.brief.late-a.brief.late || b.brief.issues.length-a.brief.issues.length,
+          date: (a.earliest || "z").localeCompare(b.earliest || "z"),
           name: a.name.localeCompare(b.name, "cs"),
           new: b.createdAt - a.createdAt,
           progress: b.percent - a.percent,
@@ -365,7 +375,7 @@ export default function ProjectStudio({ app, detail, renderGenerator }) {
                   toggle={() => toggle(selected)}
                   edit={can ? () => setEdit(selected) : null}
                 />
-                <ProjectContent key={JSON.stringify([app.userId, app.activeWorkspaceId, selected.id])} p={selected} app={app} today={today} />
+                <ProjectContent signals={signals} key={JSON.stringify([app.userId, app.activeWorkspaceId, selected.id])} p={selected} app={app} today={today} />
               </div>
             ) : (
               <p>Projekt už není dostupný.</p>
@@ -477,7 +487,7 @@ export default function ProjectStudio({ app, detail, renderGenerator }) {
                             {tab === "all" || tab === "star"
                               ? PROJ_STATUS[p.status]?.label + " · "
                               : ""}
-                            {p.description}
+                            {list&&p.brief.issues.length ? <span className="pb-alert">{p.brief.title}</span> : p.description}
                           </p>
                         </div>
                         {can && (

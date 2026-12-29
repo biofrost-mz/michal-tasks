@@ -1,0 +1,77 @@
+.za-day {
+  text-align: left;
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--border));
+  border-radius: 18px;
+  overflow: hidden;
+  margin: 0 0 16px;
+  background: linear-gradient(
+    115deg,
+    color-mix(in srgb, var(--accent) 6%, var(--bg-2)),
+    var(--bg-2)
+  );
+}
+.za-day-label,
+.za-day-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 16px 0;
+  color: var(--accent);
+  font-weight: 650;
+  font-size: 13px;
+}
+.za-day .za-day-item {
+  width: 100%;
+  text-align: left;
+  justify-content: space-between;
+  padding: 9px 16px 13px;
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.35;
+}
+.za-day-item span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.za-day-item svg {
+  flex: none;
+  color: var(--text-2);
+}
+.za-day-item small {
+  display: block;
+  font-size: 12px;
+  font-weight: 450;
+  margin-top: 4px;
+}
+.za-day-item + .za-day-item,
+.za-day-actions,
+.za-day-groups > div + div {
+  border-top: 1px solid var(--border);
+}
+.za-day-actions {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding: 0 16px;
+  gap: 0 10px;
+}
+.za-day-actions button {
+  min-height: 42px;
+}
+.za-day-actions [aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.za-day-item:hover {
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+@media (min-width: 769px) {
+  .za-window .za-intro:has(.za-day) {
+    padding-top: 12px;
+  }
+  .za-intro:has(.za-day) .za-orb {
+    width: 52px;
+    height: 52px;
+  }
+  .za-intro:has(.za-day) h2 {
+    margin-top: 12px;
+  }
+}

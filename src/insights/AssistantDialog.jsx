@@ -40,6 +40,7 @@ import {
 } from "./assistant.js";
 import { useVectorHits } from "./useVectorHits.js";
 import VectorSearch from "./VectorSearch.jsx";
+import DailyFocus from "./DailyFocus.jsx";
 import AssistantPlan from "./AssistantPlan.jsx";
 import SavedChats from "./SavedChats.jsx";
 import { planTargets } from "./assistantPlan.js";
@@ -97,7 +98,7 @@ const marks = {
   idle: FolderClock,
   similar: Files,
 };
-function Welcome({ rows, choose, events, memory, root }) {
+function Welcome({ rows, choose, events, memory, root, daily }) {
   const [all, more] = useState(false);
   const proactive = signals(rows, events).filter(
     (i) => !root || root.type === "project" || i.kind !== "idle",
@@ -151,6 +152,7 @@ function Welcome({ rows, choose, events, memory, root }) {
           ? "Vyber si, čemu se chceš věnovat."
           : "V tomto prostoru zatím nemám dostupné podklady."}
       </p>
+      {daily && <DailyFocus {...daily} rows={rows} events={events} choose={choose} />}
       <div className="za-ideas">
         {(all ? ideas : ideas.slice(0, 4)).map((i) => {
           const Mark = marks[i.kind] || ListChecks;
@@ -762,6 +764,7 @@ export default function Assistant({
                           !archive &&
                           !remember && (
                             <Welcome
+                              daily={!focus && rows.some(r=>r.type==="task") && {app, entries, graph, open}}
                               events={events}
                               memory={memory}
                               root={root}

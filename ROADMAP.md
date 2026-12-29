@@ -557,3 +557,21 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - Společné významové vyhledávání, řazení podle shody a překlepů, návrhy při zadávání, související práce v detailu, zohlednění uložených oprav a lokální opětovné využití vektorů.
 - WebKit na Macu, 242 syntetických položek. V jednom párovém měření první indexace 8 968 ms, další 37 ms. Inicializace modelu zvlášť 5 910 a 5 675 ms. Výsledky nelze přenést na fyzický iPhone bez testu.
 - Další ověření na iPhonu se zaměřením na spotřebu paměti a srozumitelnost nabídek. Produkční nasazení vyžaduje samostatný souhlas.
+
+## 3.26.0 – Denní doporučení Asistenta (vývoj)
+
+- V nové konverzaci v kontextu Celý prostor Asistent lokálně seřadí povolené úkoly aktivních projektů a úkoly bez projektu. Přednost má dnešní Plán v ručním pořadí, potom předpoklady dnešních a zpožděných úkolů a samotné termíny.
+- Volná místa do tří priorit doplní další prací. Zachová i delší dnešní Plán. Zbývající naléhavé úkoly, překážky a čekání ukáže zvlášť. Doporučení vycházejí z pravidel, adresáře a načtených odkladů.
+- Kliknutí otevře detail. Návrh přesunu zahrne pouze nové priority a vyžaduje potvrzení v Plánu. Bez migrace, odesílání zpráv nebo automatických zápisů.
+
+## 3.25.0 – Týden v projektu (vývoj)
+
+- Na záložce Úkoly porovnává posledních 7 pražských dnů včetně dneška s předchozími 7 dny pro aktuální úkoly projektu. Přibylo znamená vytvořeno. U starších dokončení bez data uvádí použití poslední úpravy.
+- Termíny v příštích sedmi dnech včetně dneška prověří podle otevřených předpokladů, čekání nebo alespoň dvou odkladů v dostupné historii Plánu. Jde o pravidla, která vysvětlují riziko.
+- U čekání bez změny alespoň týden nebo s termínem nejpozději pozítří nabídne kontrolu odpovědi. Adresář načte při rozbalení, používá vazby na úkol ve stejném prostoru. Zprávy se neodesílají. Bez migrace.
+
+## 3.24.0 – Chytré projekty (vývoj)
+
+- Sdílené hodnocení na Přehledu a v Projektech, filtr K řešení, řazení podle naléhavosti, doporučená akce a kopírovatelný automatický souhrn.
+- V detailu se souhrn omezuje na záložku Úkoly, aby nezabíral prostor při přesouvání na Kanbanu. Testy pokrývají přechod na letní čas, souběh více problémů, návaznosti, neaktivní projekty a oddělení prostorů.
+- Při další iteraci ověřit čitelnost na fyzickém iPhonu a užitečnost prahů pro dlouhé čekání. Produkce vyžaduje samostatný souhlas.
