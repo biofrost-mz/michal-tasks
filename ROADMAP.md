@@ -558,6 +558,12 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - WebKit na Macu, 242 syntetických položek. V jednom párovém měření první indexace 8 968 ms, další 37 ms. Inicializace modelu zvlášť 5 910 a 5 675 ms. Výsledky nelze přenést na fyzický iPhone bez testu.
 - Další ověření na iPhonu se zaměřením na spotřebu paměti a srozumitelnost nabídek. Produkční nasazení vyžaduje samostatný souhlas.
 
+## 3.28.1 – Opatrnější osobní doporučení (vývoj)
+
+- Při zapnutém učení se vyhodnocují jen dokončení po vzniku úkolu. Pro změnu pořadí je potřeba alespoň tří různých příkladů ze dvou pražských dnů. Bez rozpoznaného vzorce je řazení shodné s vypnutým učením.
+- V prostoru s jediným členem se u úkolů vytvořených tímto uživatelem bez jiného řešitele vyhodnocují opakované fráze i mimo osobní Plán. Samotná četnost projektu mimo Plán pořadí nemění. Kontrola probíhá lokálně a respektuje vyloučené zdroje.
+- Při historické simulaci nelze z dnešního stavu odvodit přesné dřívější pořadí, termíny, členství ani přijetí návrhů. Pozitivní dopad na dokončování se zatím nepotvrdil. Bez migrace.
+
 ## 3.28.0 – Osobní učení Asistenta (vývoj)
 
 - Volitelná funkce v Paměti Asistenta. Ve výchozím stavu vypnutá. Mezi nenaplánovanými tipy stejné úrovně, termínu a priority rozhoduje historie projektu a opakování českých frází. Ruční pořadí, dnešní termíny, překážky a dostupná kapacita zůstávají nadřazené.

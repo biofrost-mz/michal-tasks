@@ -12,6 +12,7 @@ import { postponements } from "../pages/plan/scheduleAdvice.js";
 
 // The assistant's allowed sources are the upper bound, including for linked tasks.
 export function dailyFocus({
+  soloUser,
   rows,
   tasks,
   entries,
@@ -23,6 +24,7 @@ export function dailyFocus({
   today,
 }) {
   const profile = dailyProfile({
+    soloUser,
     learning,
     rows,
     tasks,
@@ -229,7 +231,7 @@ export function dailyFocus({
     String(a.row.id).localeCompare(String(b.row.id));
   // Personal preferences are only a tie-breaker for otherwise equivalent tips.
   const signals = new Map();
-  if (profile)
+  if (profile?.hasPattern)
     for (const item of focus) {
       if (item.rank > 2)
         signals.set(item, profile.score(visible.get(item.row.id)));
