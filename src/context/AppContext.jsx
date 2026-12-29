@@ -352,6 +352,7 @@ export function AppProvider({ children }) {
     retryUnsavedTasks,
     discardUnsavedTask,
   } = useTaskMutations({
+    refreshSilently,
     tasksRef,
     deletedTasks,
     setTasks,
@@ -374,6 +375,7 @@ export function AppProvider({ children }) {
 
   // Změny, které čekají na připojení
   const { waitingChanges, flushChanges } = useOutbox({
+    pendingCreates: unsavedTasks.filter(t => !t.retryBlocked).length,
     userId, workspaceId: activeWorkspaceId, dataLoadedAt, enabled: canEditContent, retryUnsavedTasks, refreshSilently, reportError, toast,
   });
   usePreferenceSync({ userId, workspaceId: activeWorkspaceId, ready: Boolean(dataLoadedAt) });

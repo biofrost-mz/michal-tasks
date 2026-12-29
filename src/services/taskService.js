@@ -28,7 +28,8 @@ function hasOwn(obj, key) {
 async function runWithRetry(operation, label) {
   let lastError = null;
   for (let attempt = 0; attempt <= RETRY_DELAYS.length; attempt += 1) {
-    const { error } = await operation();
+    const { error, status } = await operation();
+    if (error && status) error.status = status;
     if (!error) return { ok: true, error: null, attempts: attempt + 1 };
     lastError = error;
     if (!shouldRetrySave(error) || attempt === RETRY_DELAYS.length) break;
@@ -192,7 +193,7 @@ export async function insertTask(tsk, userId, workspaceId) {
     subtasks: tsk.subtasks,
     ...(tsk.recurrence != null ? { recurrence: tsk.recurrence } : {}),
     ...(tsk.recurrenceDay != null ? { recurrence_day: tsk.recurrenceDay } : {}),
-    completed_at: tsk.status === "done" ? new Date().toISOString() : null,
+    completed_at: tsk.status === "done" ? new Date(tsk.completedAt ?? Date.now()).toISOString() : null,
   };
 
   let result = await runWithRetry(() => supabase.from("tasks").insert(payload), "insertTask");
@@ -244,16 +245,32 @@ export async function insertTask(tsk, userId, workspaceId) {
   throw result.error;
 }
 
+export function originalFields(task, patch) {
+  const db = toTaskUpdatePayload(task);
+  if (typeof db.completed_at === "number") db.completed_at = new Date(db.completed_at).toISOString();
+  return Object.fromEntries(Object.keys(patch).filter(k => k !== "updated_at").map(k => [k, db[k] ?? null]));
+}
+
 /**
- * Aktualizuje řádek v tabulce `tasks` a přes `.select("id")` ověří, že databáze
+ * Nové změny s původní hodnotou používají atomickou RPC. Starší fronta a předání řešiteli
+ * aktualizují řádek v tabulce `tasks` a přes `.select("id")` ověří, že databáze
  * skutečně upravila alespoň jeden řádek (0 řádků = neexistující úkol nebo RLS odmítnutí).
  *
  * Úspěšné navrácení potvrzuje pouze samotný zápis do `tasks`; synchronizace tagů
  * (`syncTaskTags`) a vytváření navazujících opakovaných úkolů probíhají v AppContextu
  * jako samostatné operace.
  */
-export async function updateTaskDB(id, payload, handoff, workspaceId) {
+export async function updateTaskDB(id, payload, handoff, workspaceId, before) {
   const dbPayload = toTaskUpdatePayload(payload);
+  if (before && workspaceId && !handoff) {
+    const { data, error, status } = await supabase.rpc("patch_task_checked", {
+      p_space: workspaceId, p_task: id, p_before: before, p_patch: dbPayload,
+    });
+    if (error?.code === "P0002") throw Object.assign(new Error("Úkol nebyl nalezen nebo chybí oprávnění."), { code: "TASK_NOT_UPDATED" });
+    if (error) throw Object.assign(error, { status });
+    if (typeof data !== "boolean") throw new Error("Chybí potvrzení zápisu úkolu.");
+    return { id, changed: data };
+  }
   let query = supabase.from("tasks").update(dbPayload).eq("id", id);
   if (workspaceId && !handoff) query = query.eq("workspace_id", workspaceId);
   if (handoff) {

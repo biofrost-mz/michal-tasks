@@ -1,5 +1,6 @@
+import WindowClose from "./WindowClose.jsx";
 import React, { useState } from "react";
-import { Check, ChevronDown, ChevronRight, LogOut, Moon, Sun, X } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, LogOut, Moon, Sun } from "lucide-react";
 import { useApp } from "../context/AppContext.jsx";
 import { useConfirm } from "../components/Confirm.jsx";
 import { moreTargets } from "../navigation/model.js";
@@ -35,7 +36,7 @@ export default function MoreSheet({ sheetRef, current, quickCount, go, close }) 
       <div ref={sheetRef} className="zs-sheet zs-more" role="dialog" aria-modal="true" aria-label="Více">
         <div className="zs-sheet-head">
           <b>Více</b>
-          <button type="button" className="zs-icon-btn" aria-label="Zavřít" onClick={close}><X size={18} /></button>
+          <WindowClose onClick={close} />
         </div>
         <div className="zs-more-body">
           <div className="zs-more-tiles">

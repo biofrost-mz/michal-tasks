@@ -7,16 +7,29 @@ import { postponements } from "../plan/scheduleAdvice.js";
 const key = value => foldTag(value || "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 const mentions = (text, name) => name.length >= 3 && (" " + text + " ").includes(" " + name + " ");
 const names = entry => [entry.name, ...entry.aliases].map(key);
+
+// Limit partial name matches to people after communication verbs.
+function personalMention(entry, recipients) {
+  if (entry.kind !== "person") return false;
+  const first = key(entry.name).split(" ")[0];
+  if (first.length < 3) return false;
+  const stem = first.replace(/ek$/, "k");
+  const variants = first.endsWith("a")
+    ? [first, first.slice(0,-1)+"e", first.slice(0,-1)+"u", first.replace(/ka$/, "ce")]
+    : [first, stem+"ovi", stem+"u", stem+"i", stem+"e"];
+  return variants.some(name => recipients.has(name));
+}
 const active = t => t.status !== "deleted" && t.status !== "done";
 
 export function contactHints(entries, index, form) {
   if (!index) return [];
   const text = key([form.title, form.waitingFor, form.description].join(" "));
+  const recipients = new Set(Array.from(key(form.title).matchAll(/\b(?:zavolat|volat|zavolej|napsat|napis|poslat|posli|pripomenout|kontaktovat|oslovit) (\w+)/g), m => m[1]));
   const personal=learned(index,form.title||"");
   const meaning=meaningHistory(index,form.title,form.projectId);
   const selected = new Set(form.tagIds);
   return entries.flatMap(entry => {
-    const direct = names(entry).some(name => mentions(text,name));
+    const direct = names(entry).some(name => mentions(text,name)) || personalMention(entry, recipients);
     const linked = new Set(entry.tasks);
     const history = index.rows.map(r => r.task).filter(t => linked.has(t.id));
     const relevant = history.filter(t => !form.projectId || t.projectId === form.projectId);

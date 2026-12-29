@@ -115,6 +115,29 @@ const typeTitle = (text) => act(async () => {
 const blurTitle = () => act(async () => { document.querySelector('input[name="task-title"]').dispatchEvent(new FocusEvent("focusout", { bubbles: true })); });
 const titleValue = () => document.querySelector('input[name="task-title"]').value;
 
+it("bez potvrzení se z části dne nestane připomínka", async () => {
+  await open({});
+  await typeTitle("Zavolat Petrovi zítra dopoledne");
+  expect(byLabel("Připomenout v 10:00")).toBeTruthy();
+  await click("Založit úkol");
+  expect(h.app.addTask.mock.calls[0][0]).toMatchObject({
+    title: "Zavolat Petrovi dopoledne", remindAt: null, priority: null,
+  });
+});
+
+it("čas dne a naléhavost nabídne až k potvrzení", async () => {
+  await open({});
+  await typeTitle("Urgentně zavolat Petrovi zítra dopoledne");
+  expect(byLabel("Termín: Zítra")).toBeTruthy();
+  await blurTitle();
+  await click("Připomenout v 10:00");
+  await click("Vysoká priorita");
+  await click("Založit úkol");
+  const saved = h.app.addTask.mock.calls[0][0];
+  expect(saved.priority).toBe("high");
+  expect(new Date(saved.remindAt).getHours()).toBe(10);
+});
+
 it("psaný název rozpozná termín, prioritu, projekt i štítek a uloží se bez nich", async () => {
   await open({});
   await typeTitle("Zavolat Petrovi zítra !vysoka @dilna #rychle");

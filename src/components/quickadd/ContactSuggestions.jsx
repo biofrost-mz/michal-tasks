@@ -1,3 +1,4 @@
+import SuggestionPanel from "../../design/SuggestionPanel.jsx";
 import { ContactMark } from "../../pages/tags/ContactMark.jsx";
 import { contactHints } from "../../pages/tags/relationships.js";
 import { ProjectGlyph } from "../pickers/pickers.jsx";
@@ -10,7 +11,7 @@ export default function ContactSuggestions({ m }) {
   const hints = contactHints(directory.entries, m.entry, {...form,title:entryTitle});
   if (contact && !hints.some(h=>h.entry.id===contact.id)) hints.unshift({entry:contact,tags:[]});
   if (!hints.length) return null;
-  return <section className="entry-box contact-hints" aria-label="Kontakty k úkolu">
+  return <SuggestionPanel className="entry-box contact-hints" label="Kontakty k úkolu">
     {hints.map(({entry, repeated, semantic, direct, project, tags, count}) => {
       const chosen = contact?.id === entry.id;
       return <div key={entry.id}>
@@ -27,5 +28,5 @@ export default function ContactSuggestions({ m }) {
         </div>}
       </div>;
     })}
-  </section>;
+  </SuggestionPanel>;
 }

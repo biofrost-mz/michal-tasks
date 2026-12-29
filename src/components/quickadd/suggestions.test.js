@@ -43,6 +43,13 @@ it("matches names without accents, skips archived tags and respects disabled sug
   );
   expect(suggest(idx, { ...defaults, suggestions: false }, form)).toBeNull();
 });
+it("doporučí prioritu jen při opakované osobní shodě", () => {
+  const high = { priority: "high" };
+  expect(suggest(index([high, high]), defaults, form).priority).toBe("high");
+  expect(suggest(index([high, {...high, createdBy:"other"}]), defaults, form).priority).toBeNull();
+  expect(suggest(index([high, high, {}, {}]), defaults, form).priority).toBeNull();
+});
+
 it("needs repeated personal evidence, ignores foreign and deleted examples", () => {
   const rows = [
     {},

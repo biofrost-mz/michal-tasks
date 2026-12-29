@@ -282,6 +282,8 @@ describe("useTaskMutations", () => {
       expect(reportErrorSpy).not.toHaveBeenCalled();
       const ops = JSON.parse(localStorage.getItem("zentero:outbox:user-1:ws-1"));
       expect(ops.map((o) => [o.id, o.type])).toEqual([["a", "update"], ["a", "tags"], ["b", "update"]]);
+      expect(ops[0].before).toMatchObject({ title: "Původní úkol", status: "todo" });
+      expect(toastSpy).not.toHaveBeenCalledWith(expect.anything(), "success");
       expect(ops[0].payload).toMatchObject({ title: "Nový", status: "done" });
     });
 
@@ -326,7 +328,7 @@ describe("useTaskMutations", () => {
       expect(latest.tasks).toHaveLength(0);
       expect(mocks.updateTaskDB).toHaveBeenCalledWith(
         "t-new",
-        expect.objectContaining({ status: "deleted" }),
+        expect.objectContaining({ status: "deleted" }), null, "ws-1", { status: "todo" },
       );
     });
 
@@ -391,6 +393,21 @@ describe("useTaskMutations", () => {
       );
     });
 
+    it("oznamuje uložení až po potvrzení a střet vrátí na původní hodnotu", async () => {
+      let finish;
+      mocks.updateTaskDB.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+      await act(async () => { root.render(<Harness initialTasks={[makeTask()]} />); });
+      let save;
+      await act(async () => { save = latest.updateTask("task-1", { title: "Nový" }); });
+      expect(toastSpy).not.toHaveBeenCalled();
+      await act(async () => { finish({ id: "task-1" }); await save; });
+      expect(toastSpy).toHaveBeenCalledWith("Název uložen", "success");
+      mocks.updateTaskDB.mockRejectedValueOnce({ code: "PT409" });
+      await act(async () => { await latest.updateTask("task-1", { title: "Střet" }); });
+      expect(latest.tasks[0].title).toBe("Nový");
+      expect(toastSpy).toHaveBeenCalledTimes(1);
+    });
+
     it("serializuje souběžné mutace a při selhání první vrátí pouze neúspěšné pole", async () => {
       let rejectFirst;
       mocks.updateTaskDB
@@ -448,7 +465,7 @@ describe("useTaskMutations", () => {
         await Promise.all([p1, p2]);
       });
 
-      expect(mocks.updateTaskDB).toHaveBeenNthCalledWith(2, "task-1", { title: "A-medium" }, undefined, "ws-1");
+      expect(mocks.updateTaskDB).toHaveBeenNthCalledWith(2, "task-1", { title: "A-medium" }, undefined, "ws-1", { title: "A" });
       expect(latest.tasks[0].title).toBe("A-medium");
 
       // Změna epochy během čekání ve frontě zruší zápis s context_changed
@@ -484,7 +501,7 @@ describe("useTaskMutations", () => {
         tagRes = await latest.updateTask("task-1", { tagIds: ["new"] }, { silent: true });
       });
 
-      expect(tagRes).toEqual({ ok: true });
+      expect(tagRes).toMatchObject({ ok: false, error: expect.any(Error) });
       expect(mocks.syncTaskTags).toHaveBeenCalledWith("task-1", ["old"], ["new"], "user-1");
       expect(latest.tasks[0].tagIds).toEqual(["new"]);
       expect(reportErrorSpy).toHaveBeenCalledWith(
@@ -627,7 +644,7 @@ describe("useTaskMutations", () => {
         "t-del-2",
         expect.objectContaining({ status: "todo" }),
         null,
-        "ws-1",
+        "ws-1", { status: "deleted" },
       );
     });
 

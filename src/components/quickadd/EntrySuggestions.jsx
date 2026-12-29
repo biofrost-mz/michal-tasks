@@ -1,5 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import SuggestionPanel from "../../design/SuggestionPanel.jsx";
+import { naturalHints } from "./naturalHints.js";
 import {
+  Bell,
+  Flag,
   ClipboardList,
   Folder,
   ListChecks,
@@ -17,10 +21,24 @@ export default function EntrySuggestions({ m, openDuplicate }) {
   const [seed, edit] = useState(null);
   const [hidden, hide] = useState("");
   const [ignored, ignore] = useState("");
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (!form.dueDate || m.reminder) return;
+    const timer = setInterval(() => setNow(Date.now()), 60000);
+    return () => clearInterval(timer);
+  }, [form.dueDate, m.reminder]);
   const result = entry && suggest(entry, space, { ...form, title: entryTitle });
   if (!result || hidden === entryTitle) return null;
   const { project, tags, steps, duplicate, keyword } = result;
   const choices = [];
+  const hints = naturalHints(entryTitle, form, m.reminder, now, result.priority);
+  const priority = hints.priority;
+  if (!form.priority && priority) {
+    const level = { high: "Vysoká", medium: "Střední", low: "Nízká" }[priority];
+    choices.push({ Icon: Flag, label: level + " priorita", priority });
+  }
+  if (hints.reminder && space.features.reminder !== false)
+    choices.push({ Icon: Bell, label: "Připomenout v " + hints.reminder.time, reminder: hints.reminder.at });
   if (project && !form.projectId)
     choices.push({ Icon: Folder, label: project.name, project });
   for (const tag of tags)
@@ -30,6 +48,10 @@ export default function EntrySuggestions({ m, openDuplicate }) {
     if (!form.subtasks.some((s) => normalize(s.text) === normalize(step)))
       choices.push({ Icon: ListChecks, label: step, step });
   function accept(items) {
+    for (const item of items) {
+      if (item.priority) editField("priority", item.priority);
+      if (item.reminder && Date.parse(item.reminder) > Date.now()) m.setReminder(item.reminder);
+    }
     if (items.some((i) => i.project)) editField("projectId", project.id);
     const selected = items.filter((i) => i.tag).map((i) => i.tag.id);
     if (selected.length) editField("tagIds", [...form.tagIds, ...selected]);
@@ -65,7 +87,7 @@ export default function EntrySuggestions({ m, openDuplicate }) {
   if (!warning && !choices.length && !result.template && !rule && !seed)
     return null;
   return (
-    <section className="entry-box" aria-label="Doporučení">
+    <SuggestionPanel className="entry-box" label="Doporučení">
       <div className="entry-head">
         <Sparkles />
         <strong>Doporučení</strong>
@@ -146,6 +168,6 @@ export default function EntrySuggestions({ m, openDuplicate }) {
           close={() => edit(null)}
         />
       )}
-    </section>
+    </SuggestionPanel>
   );
 }

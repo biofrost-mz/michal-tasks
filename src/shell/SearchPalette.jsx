@@ -1,3 +1,4 @@
+import WindowClose from "./WindowClose.jsx";
 import {useWorkspaceSearch,additionalMatches} from "../insights/useWorkspaceSearch.js";
 import {naturalSearch} from "../insights/query.js";
 import {useContacts} from "../pages/tags/useContacts.js";
@@ -453,9 +454,7 @@ export default function SearchPalette({ onClose }) {
                 {saved ? <BookmarkCheck size={16} /> : <Bookmark size={16} />}
               </button>
             )}
-            <button type="button" className="zs-icon-btn" aria-label="Zavřít hledání" title="Zavřít" onClick={close}>
-              <X size={16} />
-            </button>
+            <WindowClose label="Zavřít hledání" onClick={close} />
           </div>
         </div>
 

@@ -1,7 +1,8 @@
+import WindowClose from "./WindowClose.jsx";
 import React, { useState } from "react";
 import {
-  AlarmClock, ArrowLeft, ArrowRight, CalendarArrowUp, CalendarClock, CalendarDays, Check,
-  CheckCircle2, Circle, CircleDot, Ellipsis, Flag, ListChecks, Play, SkipForward, Timer, UserPlus, UserRound, X, Zap,
+  AlarmClock, ArrowRight, CalendarArrowUp, CalendarClock, CalendarDays, Check,
+  CheckCircle2, Circle, CircleDot, Ellipsis, Flag, ListChecks, Play, SkipForward, Timer, UserPlus, UserRound, Zap,
 } from "lucide-react";
 import { useApp } from "../context/AppContext.jsx";
 import { PRIORITIES, STATUSES } from "../constants.js";
@@ -116,9 +117,7 @@ export default function NotificationDetail({
         )}
 
         <div className="zn-detail-head">
-          <button type="button" className="zn-icon-btn" aria-label="Zavřít detail" onClick={onClose}>
-            {isMobile ? <ArrowLeft size={20} /> : <X size={19} />}
-          </button>
+          <WindowClose className="zn-icon-btn" label="Zavřít detail" back={isMobile} onClick={onClose} />
           <b className="zn-detail-head-title">Upozornění</b>
           <div className="zn-menu-anchor">
             <button

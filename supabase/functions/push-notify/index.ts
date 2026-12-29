@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { isValidCronRequest } from "../_shared/ai.ts";
+import { deliver } from "../_shared/delivery.ts";
+import { isValidCronRequest, buildCorsHeaders, jsonResponse } from "../_shared/ai.ts";
 import { digestDue, reminderSince, reminderUntil } from "../_shared/schedule.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -84,6 +85,7 @@ interface PushPayload {
 
 interface DirectNotification {
   taskId: string;
+  remindAt: string;
   userId: string;
   workspaceId: string;
   payload: PushPayload;
@@ -146,14 +148,13 @@ async function sendPush(endpoint: string, p256dh: string, auth: string, payload:
 }
 
 Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: buildCorsHeaders(req) });
+  if (req.method !== "POST") return jsonResponse(req, { error: "Method not allowed" }, 405);
   if (!(await isValidCronRequest(req))) {
     console.warn("push-notify: unauthorized call", {
       ip: req.headers.get("x-forwarded-for") ?? "unknown",
     });
-    return new Response(JSON.stringify({ error: "Unauthorized" }), {
-      status: 401,
-      headers: { "Content-Type": "application/json" },
-    });
+    return jsonResponse(req, { error: "Unauthorized" }, 401);
   }
 
   const now = new Date();
@@ -163,7 +164,7 @@ Deno.serve(async (req) => {
 
   const { data: remindTasks } = await supabase
     .from("tasks")
-    .select("id, title, workspace_id, created_by, assignee_user_id")
+    .select("id, remind_at, title, workspace_id, created_by, assignee_user_id")
     .is("remind_push_sent_at", null)
     .gte("remind_at", windowStart)
     .lte("remind_at", windowEnd)
@@ -181,6 +182,7 @@ Deno.serve(async (req) => {
     if (!targetUserId) continue;
     directNotifs.push({
       taskId: task.id,
+      remindAt: task.remind_at,
       userId: targetUserId,
       workspaceId: task.workspace_id,
       payload: {
@@ -238,16 +240,16 @@ Deno.serve(async (req) => {
         .in("user_id", allSubUserIds)
     : { data: [], error: null };
   // Bez předvoleb by hodinový režim posílal souhrn opakovaně.
-  if (hourly && prefsError) {
+  if (prefsError) {
     console.error("push-notify: preferences query failed:", prefsError);
-    dailyWsNotif.clear();
+    return jsonResponse(req, { error: "Preferences unavailable" }, 500);
   }
   const pushPrefsMap = new Map(
     ((pushPrefs ?? []) as unknown as Pref[]).map((p) => [p.user_id, p])
   );
 
   let sent = 0;
-  const pushedTaskIds: string[] = [];
+
   for (const notif of directNotifs) {
     const { data: subs } = await supabase
       .from("push_subscriptions")
@@ -260,27 +262,24 @@ Deno.serve(async (req) => {
       // Check preference — default true if no record
       const pref = pushPrefsMap.get(sub.user_id);
       if (pref?.push_task_reminders === false) continue;
-      try {
+      const delivered = await deliver(supabase, [sub], () => `push:${sub.id}:${notif.taskId}:${notif.remindAt}`, async () => {
         const status = await sendPush(sub.endpoint, sub.p256dh, sub.auth, notif.payload);
-        if (status === 200 || status === 201) {
-          sent++;
-          taskSent = true;
-        }
         if (status === 410 || status === 404) {
           await supabase.from("push_subscriptions").delete().eq("id", sub.id);
         }
-      } catch (err) {
-        console.error("Push error:", err);
+        return status >= 200 && status < 300;
+      });
+      if (delivered.length) {
+        sent++;
+        taskSent = true;
       }
     }
-    if (taskSent) pushedTaskIds.push(notif.taskId);
-  }
-
-  if (pushedTaskIds.length) {
-    await supabase
-      .from("tasks")
-      .update({ remind_push_sent_at: new Date().toISOString() })
-      .in("id", pushedTaskIds);
+    if (taskSent) {
+      const { error: markError } = await supabase.from("tasks")
+        .update({ remind_push_sent_at: new Date().toISOString() })
+        .eq("id", notif.taskId).eq("remind_at", notif.remindAt);
+      if (markError) console.error("push mark failed", markError.code);
+    }
   }
 
   const digestSentTo = new Set<string>();
@@ -294,17 +293,16 @@ Deno.serve(async (req) => {
       const pref = pushPrefsMap.get(sub.user_id);
       if (pref?.push_daily_digest === false) continue;
       if (hourly && !digestDue(pref, pref?.digest_push_sent_on, now)) continue;
-      try {
+      const delivered = await deliver(supabase, [sub], () => `digest-push:${wsId}:${sub.id}:${today}`, async () => {
         const status = await sendPush(sub.endpoint, sub.p256dh, sub.auth, notifPayload);
-        if (status === 200 || status === 201) {
-          sent++;
-          digestSentTo.add(sub.user_id);
-        }
         if (status === 410 || status === 404) {
           await supabase.from("push_subscriptions").delete().eq("id", sub.id);
         }
-      } catch (err) {
-        console.error("Push error:", err);
+        return status >= 200 && status < 300;
+      });
+      if (delivered.length) {
+        sent++;
+        digestSentTo.add(sub.user_id);
       }
     }
   }
@@ -316,7 +314,5 @@ Deno.serve(async (req) => {
     if (markError) console.error("push-notify: digest mark failed:", markError);
   }
 
-  return new Response(JSON.stringify({ sent, direct: directNotifs.length, workspaces: dailyWsNotif.size }), {
-    headers: { "Content-Type": "application/json" },
-  });
+  return jsonResponse(req, { sent, direct: directNotifs.length, workspaces: dailyWsNotif.size });
 });

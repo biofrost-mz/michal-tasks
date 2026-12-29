@@ -15,11 +15,11 @@ export function sendOp(op, { userId, workspaceId }) {
     return quickTodoService.updateQuickTodoDB(op.id, op.payload, workspaceId);
   }
   if (op.type === "tags") return taskService.syncTaskTags(op.id, op.payload.prev, op.payload.next, userId);
-  return taskService.updateTaskDB(op.id, op.payload, null, workspaceId);
+  return taskService.updateTaskDB(op.id, op.payload, null, workspaceId, op.before);
 }
 
 /** Odesílá čekající změny: po načtení dat, po připojení a pak každých 30 s. Nové úkoly jdou první. */
-export function useOutbox({ userId, workspaceId, dataLoadedAt, enabled, retryUnsavedTasks, refreshSilently, reportError, toast }) {
+export function useOutbox({ pendingCreates = 0, userId, workspaceId, dataLoadedAt, enabled, retryUnsavedTasks, refreshSilently, reportError, toast }) {
   const stored = useSyncExternalStore(onOutboxChange, () =>
     (userId && workspaceId ? JSON.stringify(waitingOps({ userId, workspaceId })) : "[]"));
   const waiting = useMemo(() => JSON.parse(stored), [stored]);
@@ -58,13 +58,14 @@ export function useOutbox({ userId, workspaceId, dataLoadedAt, enabled, retryUns
   const count = waiting.length;
   const tried = useRef(false);
   useEffect(() => {
-    if (!count) { tried.current = false; return undefined; }
+    if (!count && !pendingCreates) { tried.current = false; return undefined; }
     const attempt = () => { if (navigator.onLine) flush(); };
-    if (!tried.current) { tried.current = true; setTimeout(attempt, 0); }
+    const first = count && !tried.current ? setTimeout(attempt, 0) : undefined;
+    tried.current = count > 0;
     const timer = setInterval(attempt, RETRY_MS);
     window.addEventListener("online", attempt);
-    return () => { clearInterval(timer); window.removeEventListener("online", attempt); };
-  }, [count, flush]);
+    return () => { clearTimeout(first); clearInterval(timer); window.removeEventListener("online", attempt); };
+  }, [count, pendingCreates, flush]);
 
   return { waitingChanges: waiting, flushChanges: flush };
 }

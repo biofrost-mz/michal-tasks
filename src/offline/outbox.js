@@ -2,7 +2,7 @@
 // a po potvrzení smaže, takže přežije výpadek signálu i zavření aplikace.
 // Nové úkoly mají vlastní úložiště (utils/unsavedTasks.js), tady jsou ostatní zápisy.
 import { uuid4 } from "../utils.js";
-import { isNetworkError } from "../services/errorMessageService.js";
+import { recordSync, transient } from "./syncLog.js";
 import { listUnsavedTasks } from "../utils/unsavedTasks.js";
 
 const keyOf = ({ userId, workspaceId }) => `zentero:outbox:${userId}:${workspaceId}`;
@@ -41,7 +41,9 @@ const sameRow = (a, b) => a.table === b.table && a.id === b.id;
 
 /** Připojí změnu k čekajícím. Odesílanou změnu (busy) už neupravuje. */
 export function mergeOps(ops, op, busy = new Set()) {
-  const free = (o) => sameRow(o, op) && !busy.has(o.key);
+  // Ztracená odpověď mohla znamenat úspěch. Řetěz A → B → C přehraj beze sloučení.
+  if (op.before) return [...ops, op];
+  const free = (o) => sameRow(o, op) && !o.before && !busy.has(o.key);
   const insert = ops.find((o) => free(o) && o.type === "insert");
   if (op.type === "delete") {
     const rest = ops.filter((o) => !free(o));
@@ -82,7 +84,8 @@ export async function saveOrQueue(scope, change, run) {
     remove(scope, op.key);
     return result;
   } catch (error) {
-    if (stored && isNetworkError(error)) return { queued: true };
+    recordSync(scope, op, error, stored && transient(error));
+    if (stored && transient(error)) return { queued: true };
     remove(scope, op.key);
     throw error;
   } finally {
@@ -91,7 +94,7 @@ export async function saveOrQueue(scope, change, run) {
   }
 }
 
-const REJECTED = new Set(["TASK_NOT_UPDATED", "QUICK_TODO_NOT_UPDATED", "42501", "22P02", "22001", "23502", "23503", "23514"]);
+const REJECTED = new Set(["PT409", "P0002", "22023", "TASK_NOT_UPDATED", "QUICK_TODO_NOT_UPDATED", "42501", "22P02", "22001", "23502", "23503", "23514"]);
 
 /** Odešle čekající změny popořadě. Volat jen s ověřeným přihlášením. */
 export async function flushOutbox(scope, send) {
@@ -107,6 +110,7 @@ export async function flushOutbox(scope, send) {
       saved += 1;
       remove(scope, key);
     } catch (error) {
+      if (error?.code !== "23505") recordSync(scope, op, error, !REJECTED.has(error?.code));
       if (op.type === "insert" && error?.code === "23505") {
         saved += 1;
         remove(scope, key);

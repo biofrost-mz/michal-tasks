@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { isValidCronRequest } from "../_shared/ai.ts";
+import { deliver } from "../_shared/delivery.ts";
+import { isValidCronRequest, buildCorsHeaders, jsonResponse } from "../_shared/ai.ts";
 import { reminderSince, reminderUntil } from "../_shared/schedule.ts";
 import { reminderHtml } from "./template.ts";
 
@@ -78,23 +79,21 @@ async function sendReminderEmail(
   });
 
   if (!res.ok) {
-    const err = await res.text();
-    console.error(`Failed to send to ${to}:`, err);
+    console.error("Email rejected", res.status);
     return false;
   }
   return true;
 }
 
 Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: buildCorsHeaders(req) });
+  if (req.method !== "POST") return jsonResponse(req, { error: "Method not allowed" }, 405);
   // Only the internal scheduler may trigger this — verify shared secret.
   if (!(await isValidCronRequest(req))) {
     console.warn("task-reminders: unauthorized call", {
       ip: req.headers.get("x-forwarded-for") ?? "unknown",
     });
-    return new Response(JSON.stringify({ error: "Unauthorized" }), {
-      status: 401,
-      headers: { "Content-Type": "application/json" },
-    });
+    return jsonResponse(req, { error: "Unauthorized" }, 401);
   }
 
   const now = new Date();
@@ -112,12 +111,9 @@ Deno.serve(async (req) => {
 
   if (error) {
     console.error("task-reminders: tasks query failed:", error);
-    return new Response(JSON.stringify({ error: "Database query failed" }), {
-      status: 500,
-      headers: { "Content-Type": "application/json" },
-    });
+    return jsonResponse(req, { error: "Database query failed" }, 500);
   }
-  if (!tasks || tasks.length === 0) return new Response("No reminders due", { status: 200 });
+  if (!tasks || tasks.length === 0) return jsonResponse(req, { message: "No reminders due" });
 
   // Načti jména projektů
   const projectIds = [...new Set(tasks.map((t) => t.project_id).filter(Boolean))];
@@ -137,7 +133,7 @@ Deno.serve(async (req) => {
 
   // Načti e-maily uživatelů
   const userIds = [...new Set(tasks.map((t) => recipientUserId(t)).filter(Boolean))];
-  if (userIds.length === 0) return new Response("No recipients", { status: 200 });
+  if (userIds.length === 0) return jsonResponse(req, { message: "No recipients" });
   const { data: profiles } = await supabase
     .from("user_profiles")
     .select("id, email")
@@ -146,10 +142,11 @@ Deno.serve(async (req) => {
   (profiles ?? []).forEach((p) => { if (p.email) emailMap[p.id] = p.email; });
 
   // Načti notifikační preference
-  const { data: prefs } = await supabase
+  const { data: prefs, error: prefsError } = await supabase
     .from("notification_preferences")
     .select("user_id, email_task_reminders")
     .in("user_id", userIds);
+  if (prefsError) return jsonResponse(req, { error: "Preferences unavailable" }, 500);
   const prefsMap: Record<string, boolean> = {};
   (prefs ?? []).forEach((p) => { prefsMap[p.user_id] = p.email_task_reminders; });
 
@@ -165,27 +162,21 @@ Deno.serve(async (req) => {
   }
 
   let sent = 0;
-  const taskIdsToReset: string[] = [];
-
+  let reminded = 0;
   for (const [userId, userTasks] of Object.entries(byUser)) {
-    const email = emailMap[userId];
-    const ok = await sendReminderEmail(email, userTasks, projectMap, workspaceMap);
-    if (ok) {
-      sent++;
-      taskIdsToReset.push(...userTasks.map((t) => t.id));
+    const delivered = await deliver(supabase, userTasks, t => `email:${userId}:${t.id}:${t.remind_at}`,
+      batch => sendReminderEmail(emailMap[userId], batch, projectMap, workspaceMap));
+    if (!delivered.length) continue;
+    sent++;
+    reminded += delivered.length;
+    // Označ e-mailovou připomínku jako odeslanou (ponechá remind_at pro push-notify)
+    for (const task of delivered) {
+      const { error: markError } = await supabase.from("tasks")
+        .update({ remind_email_sent_at: new Date().toISOString() })
+        .eq("id", task.id).eq("remind_at", task.remind_at);
+      if (markError) console.error("email mark failed", markError.code);
     }
   }
 
-  // Označ e-mailovou připomínku jako odeslanou (ponechá remind_at pro push-notify)
-  if (taskIdsToReset.length) {
-    await supabase
-      .from("tasks")
-      .update({ remind_email_sent_at: new Date().toISOString() })
-      .in("id", taskIdsToReset);
-  }
-
-  return new Response(
-    JSON.stringify({ sent_emails: sent, reminded_tasks: taskIdsToReset.length }),
-    { headers: { "Content-Type": "application/json" } },
-  );
+  return jsonResponse(req, { sent_emails: sent, reminded_tasks: reminded });
 });

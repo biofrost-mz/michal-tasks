@@ -2,6 +2,15 @@ import { expect, it } from "vitest";
 import { contactHints, duplicateTasks, projectRisks, waitingGroups } from "./relationships.js";
 import { agenda } from "./directory.js";
 
+it("nabídne u skloňovaného jména oba lidi, ale ne stejnojmennou firmu", () => {
+  const people = ["Petr Novák","Petr Černý","Petr Studio"].map((name,i) =>
+    ({id:String(i), name, kind:i===2?"company":"person", aliases:[], tasks:[]}));
+  const index = { rows:[], projects:[], tags:[] };
+  const hints = contactHints(people,index,{title:"Zavolat Petrovi zítra dopoledne"});
+  expect(hints.map(h=>h.entry.name)).toEqual(["Petr Novák","Petr Černý"]);
+  expect(contactHints(people,index,{title:"Zavolat Petrovičovi"})).toEqual([]);
+});
+
 const contact = {id:"c",name:"Forma",aliases:["Formou"],tasks:["1","2"]};
 const tasks = ["1","2"].map((id,i)=>({id,title:"Upravit web",projectId:"p",tagIds:["t"],status:i?"done":"waiting",updatedAt:Date.parse("2026-03-01")}));
 const projects = [{id:"p",name:"Web",status:"active"}];

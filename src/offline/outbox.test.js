@@ -119,3 +119,25 @@ describe("čekající změny nad staženými daty", () => {
     expect(withPending(scope, data)).toBe(data);
   });
 });
+
+it("přehraje po 503 obě změny v pořadí a neukládá text do diagnostiky", async () => {
+  const { readSyncLog } = await import("./syncLog.js");
+  const change = (a,b) => ({ table: "tasks", type: "update", id: "t", before: { title: a }, payload: { title: b } });
+  const fail = async () => { throw { status: 503, message: "Tajný název" }; };
+  await saveOrQueue(scope, change("A","Tajný název"), fail);
+  await saveOrQueue(scope, change("Tajný název","C"), fail);
+  const seen = [];
+  const result = await flushOutbox(scope, async op => { seen.push(op.before.title); });
+  expect(seen).toEqual(["A","Tajný název"]);
+  expect(result.saved).toBe(2);
+  expect(readSyncLog(scope)[0].waiting).toBe(true);
+  expect(JSON.stringify(readSyncLog(scope))).not.toContain("Tajný");
+  expect(readSyncLog({ ...scope, workspaceId: "other" })).toEqual([]);
+});
+
+it("střet při přehrání neopakuje a pokračuje další položkou", async () => {
+  await saveOrQueue(scope, quick("update","a",{}), net);
+  await saveOrQueue(scope, quick("update","b",{}), net);
+  const result = await flushOutbox(scope, async op => { if (op.id === "a") throw { code: "PT409" }; });
+  expect(result).toMatchObject({ saved: 1, left: 0, dropped: [{ error: { code: "PT409" } }] });
+});

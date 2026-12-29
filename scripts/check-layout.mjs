@@ -62,6 +62,7 @@ const db = {
     },
   ],
   directory_entries: [
+    row("person1", { kind: "person", name: "Petr Novák", aliases: [], revision: "r1" }),
     row("c1", {
       kind: "company",
       name: "Studio Forma",
@@ -208,6 +209,10 @@ try {
       localStorage.setItem("sb-test-auth-token", JSON.stringify(s));
       localStorage.setItem("zentero:seen-version", "99.0.0");
       localStorage.setItem("mt3:onboarding_done", "1");
+      if (innerWidth === 390) localStorage.setItem("mt3:settings", JSON.stringify({
+        accent: "amber", themeMode: "light",
+        "zentero.ui.v1": { [s.user.id]: { accent: "yellow", font: "space" } },
+      }));
     }, session);
     const $ = (sel) => page.locator(sel).first();
     async function ready(sel) {
@@ -292,6 +297,18 @@ try {
         .click();
       await ready(".nt-root .zt-dialog");
       await snap("new");
+      const titleInput = $('.nt-root input[name="task-title"]');
+      await titleInput.fill("Urgentně zavolat Petrovi zítra dopoledne");
+      await ready(".nt-root .zt-suggestions");
+      await page.getByRole("button", { name: /Petr Novák/ }).first().waitFor();
+      await page.getByRole("button", { name: "Připomenout v 10:00" }).waitFor();
+      await snap("smart-entry");
+      if (width === 390) assert.equal(await $(".nt-root").getAttribute("data-accent"), "yellow");
+      if (mobile) assert.ok(await $(".nt-root .zt-suggestions").evaluate(panel =>
+        panel.scrollWidth <= panel.clientWidth + 1 &&
+        [...panel.querySelectorAll("button")].every(button => button.getBoundingClientRect().height >= 44)
+      ));
+      await titleInput.fill("");
       assert.ok(
         await $(".nt-root .zt-dialog").evaluate((el) => {
           const canvas = document.createElement("canvas").getContext("2d");

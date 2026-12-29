@@ -21,7 +21,12 @@ window.writes=[];
 export const supabase = {
  auth:{getSession:async()=>({data:{session:{user}}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},
  channel(){return {on(){return this},subscribe(){return this}}}, removeChannel(){},
- rpc:async()=>({data:false}),
+ async rpc(name,args) {
+   if(name!=="patch_task_checked")return {data:false};
+   const {data,error}=await supabase.from("tasks").update(args.p_patch)
+     .eq("id",args.p_task).eq("workspace_id",args.p_space).select("id");
+   return {data:!!data?.length,error:error||(!data?.length?{code:"P0002"}:null)};
+ },
  from(table) {
    const f={}; let patch;
    const rows=()=>{

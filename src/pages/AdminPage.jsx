@@ -1,3 +1,4 @@
+import SyncHistory from "../components/admin/SyncHistory.jsx";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useApp } from "../context/AppContext.jsx";
 import { useToast } from "../components/Toast.jsx";
@@ -398,6 +399,11 @@ export default function AdminPage() {
 
       {activeTab === "diagnostics" && (
         <div className="admin-diagnostics-grid">
+          <Card title="Synchronizace" subtitle="Tento prostor a zařízení · posledních 40 potíží fronty" icon="refresh-cw" action={<SmallButton onClick={() => app.flushChanges({ silent: false })} disabled={!app.canEditContent || !app.flushChanges}>Zkusit znovu</SmallButton>}>
+            <KeyValue label="Čekající změny" value={String(app.waitingChanges?.length ?? 0)} />
+            <KeyValue label="Neodeslané úkoly" value={String(app.unsavedTasks?.length ?? 0)} />
+            <SyncHistory scope={{ userId: app.userId, workspaceId: activeWorkspaceId }} />
+          </Card>
           <Card title="Latence databáze Supabase" subtitle="Rychlý test dostupnosti databáze." icon="database" action={<SmallButton onClick={() => measureLatency()} disabled={pinging}>{pinging ? "Měřím…" : "Testovat"}</SmallButton>}>
             <div style={{ fontSize: 34, fontWeight: 850, fontFamily: "var(--mono)", color: dbLatency && dbLatency > 300 ? "var(--red)" : dbLatency && dbLatency > 120 ? "var(--orange)" : "var(--green)" }}>{dbLatency ?? "—"} <span style={{ fontSize: 13, color: "var(--text-3)" }}>ms</span></div>
           </Card>

@@ -68,7 +68,12 @@ vi.mock("../supabase.js", () => {
         }),
         signOut: vi.fn(),
       },
-      rpc: vi.fn().mockResolvedValue({ data: false, error: null }),
+      rpc: vi.fn(async function (name, args) {
+        if (name !== "patch_task_checked") return { data: false, error: null };
+        const { data, error } = await this.from("tasks").update(args.p_patch)
+          .eq("id", args.p_task).eq("workspace_id", args.p_space).select("id");
+        return { data: !!data?.length, error: error || (!data?.length ? { code: "P0002" } : null) };
+      }),
       channel: vi.fn(() => {
         const ch = {
           on: vi.fn((_event, _filter, callback) => {

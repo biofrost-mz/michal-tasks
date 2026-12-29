@@ -62,6 +62,8 @@ async function projdi(width, mode) {
   await foto(page, `seznam-${width}-${mode}`);
   await radek.click();
   const detail = page.getByRole("dialog", { name: "Zkontrolovat faktury" });
+  const [zpet] = await boxy(detail.getByRole("button", { name: "Zavřít detail" }));
+  assert.ok(zpet.w >= 44 && zpet.h >= 44);
   const akce = await boxy(detail.locator(".zn-btn-tile"));
   assert.equal(akce.length, 3); stejne(akce, "y"); stejne(akce, "w"); stejne(akce, "h");
   assert.ok(akce.every(a => a.h >= 44 && !a.cut));
@@ -107,7 +109,11 @@ async function projdi(width, mode) {
     await more.getByRole("button", { name: "Odhlásit se" }).scrollIntoViewIfNeeded();
     await more.getByRole("switch", { name: "Tmavý režim" }).click();
     await more.locator(`[role="switch"][aria-checked="${mode === "light"}"]`).waitFor();
-    await more.getByRole("button", { name: "Zavřít" }).click();
+    const zavrit = more.getByRole("button", { name: "Zavřít" });
+    const [cil] = await boxy(zavrit);
+    assert.ok(cil.w >= 44 && cil.h >= 44);
+    await zavrit.click();
+    await more.waitFor({ state: "hidden" });
   }
   await page.getByRole("button", { name: "Nastavení upozornění" }).click();
   await page.locator('.ws-settings-tabs [aria-current="page"]', { hasText: "Upozornění" }).waitFor();

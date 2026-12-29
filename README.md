@@ -220,6 +220,24 @@ Stahování dat MiniLM ukazuje procenta podle velikostí souborů připnuté rev
 - Opravy projektu a štítků v detailu se počítají po úspěšném zápisu. Volby jsou místní pro účet a prostor, maximálně 120 úkolů. Dvě obdobné opravy mohou převážit starší historii. Odstraněné úkoly se při vyhodnocení ignorují.
 - Po ručním zapnutí MiniLM ukládá IndexedDB v databázi zentero-minilm-v1 až 3 000 vektorů posledního rozsahu na účet a prostor. Identifikátorem je otisk textu. Texty ani dotazy se do této cache neukládají. Vektory jsou odvozená uživatelská data a zůstávají na zařízení i po zavření okna. Smazání dat webu odstraní i tuto cache. Při nedostupném úložišti se počítají v paměti. Při každém hledání se znovu uplatní dostupnost záznamů a vyloučené projekty.
 
+## 3.32.0 – Spolehlivější synchronizace (vývoj)
+
+Úpravy běžných polí úkolu procházejí přes `patch_task_checked`. Databáze zamkne řádek, ověří původní hodnoty měněných polí a přijme i shodné opakování. Střet PT409 ukončí pokus a aplikace obnoví aktuální stav. Samostatné vazby štítků, řazení, předávání řešiteli a staré položky fronty bez původních hodnot mají vlastní původní režim. U úprav úkolů se potvrzení zobrazuje až po odpovědi. Přechodné chyby řeší fronta při obnovení spojení a po 30 sekundách za běhu aplikace. Administrace v diagnostice zobrazuje počty a místní historii posledních 40 neúspěšných pokusů podle účtu a prostoru bez obsahu změn.
+
+Po schválení nasazení nejdřív aplikovat `20261229234000_task_sync.sql`, potom aktualizovat společně `daily-reminders`, `task-reminders` a `push-notify` se sdíleným modulem `delivery.ts`, poté frontend. Ověřit volání POST se sdíleným tajemstvím plánovače. Všechny tři zachovávají verify_jwt=false a kontrolu isValidCronRequest. Při výměně funkcí zabránit souběhu nové a staré verze. Rezervace je unikátní pro termín a příjemce nebo den a příjemce, u push podle odběru. Při odmítnutí se uvolní. Při nejasném výsledku zůstává, takže zpráva může chybět. Denní funkce čistí rezervace po sedmi dnech. Návrat provést obnovením původního frontendu a funkcí mimo běh plánovače, migrace ponechat a před dalším během prověřit neuzavřené rezervace.
+
+## 3.33 – Datový základ (samostatná příprava)
+
+Migrace `20261229234500_relationships.sql` připravuje čtecí pohled `workspace_relationships` s právy volajícího. Aplikace se má dotazovat na konkrétní prostor a typ i ID výchozího nebo cílového záznamu. Vazby zahrnují projekt úkolu, hlavní projekt poznámky, štítky úkolu, předpoklady úkolu, zaměstnavatele a explicitní odkazy adresáře. Bez odhadovaných vazeb a bez zápisu zpět. Pro návrat stačí pohled nepoužívat a případně odebrat SELECT roli authenticated.
+
+Izolovaný test obou migrací spustí `node supabase/tests/task_sync_integration.mjs` s dostupným balíčkem @electric-sql/pglite nebo jeho cestou v PGLITE_MODULE. Používá zjednodušené tabulky a testovací politiky. Před vydáním ověřit také proti plnému schématu podle supabase/tests/RLS_CHECKLIST.md.
+
+## 3.31.0 – Chytřejší zadávání (vývoj)
+
+V novém úkolu se po slovesech komunikace nabízejí i některé skloňované tvary křestních jmen. Připomínka podle části dne vyžaduje termín a potvrzení. Priorita vychází z textu nebo opakované volby v podobných osobních úkolech. Návrhy respektují vypnutí našeptávání. Bez migrace.
+
+Nabídka Více, hledání a detail upozornění sdílejí zavírací tlačítko o velikosti alespoň 44 × 44 px. Dlouhé názvy prostorů se v nabídce zalomí.
+
 ## 3.30.1 – Sytější akcent a čistší Nastavení
 
 Žlutý akcent používá ve světlém režimu sytou žlutou s tmavým textem. Nastavení už nemá drobečkovou lištu pod hlavní navigací a všechny sekce jsou v jedné horizontální řadě záložek, která se na telefonu posouvá.

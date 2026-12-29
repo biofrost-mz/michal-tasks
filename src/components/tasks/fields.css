@@ -31,7 +31,7 @@
 .zt-dialog .nt-more { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 0 12px; border: 1px solid color-mix(in srgb, var(--zt-action) 26%, transparent); border-radius: var(--zr-2); background: color-mix(in srgb, var(--zt-action) 9%, var(--zw-fill)); color: var(--zt-text); font: 600 var(--zf-3) / 1.25 var(--zt-font); cursor: pointer; }
 .zt-dialog .nt-more > span { flex: none; }
 .zt-dialog .nt-more small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--zt-muted); font-size: var(--zf-2); font-weight: 500; }
-.zt-dialog .nt-more > svg { flex: none; width: 19px; height: 19px; color: var(--zt-action); }
+.zt-dialog .nt-more > svg { flex: none; width: var(--zt-icon-size); height: var(--zt-icon-size); color: var(--zt-action-ink); }
 .zt-dialog .nt-more > svg:last-child { margin-left: auto; transition: transform var(--zt-fast); }
 .zt-dialog .nt-more[aria-expanded="true"] > svg:last-child { transform: rotate(180deg); }
 @media (hover: hover) {
