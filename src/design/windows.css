@@ -66,6 +66,9 @@
     animation: zw-in var(--zt-enter) cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   /* Keep text legible when WebKit cannot blur the underlying task drawer. */
+  &.nt-root .zt-dialog.zt-dialog {
+    background: var(--zw-base);
+  }
   & .zt-dialog.zt-dialog:has(.td-person-picker, .dir-stack, .zt-choices) {
     background: color-mix(in srgb, var(--zw-base) max(94%, var(--zw-cover)), transparent);
   }

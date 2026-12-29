@@ -253,7 +253,7 @@ export default function NotificationsPage() {
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Hledat v upozorněních"
+                placeholder={isMobile ? "Hledat…" : "Hledat v upozorněních"}
                 aria-label="Hledat v upozorněních"
               />
             </label>

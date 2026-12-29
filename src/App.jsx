@@ -597,7 +597,7 @@ function AppShell() {
       <div className={isMobile ? "mobile-app-container" : `app app-shell zs-app ${collapsed ? "collapsed" : ""}`} style={isMobile ? { display: "flex", flexDirection: "column", width: "100%", height: "100%", overflow: "hidden", position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } : undefined}>
         {!isMobile && <div className="shell-ambient" aria-hidden="true" />}
         {!isMobile && <div className="shell-grain" aria-hidden="true" />}
-        {!isMobile && (<ShellSidebar collapsed={collapsed} setCollapsed={setCollapsed} navigate={shellNavigate} />)}
+        {!isMobile && (<ShellSidebar inactive={Boolean(taskDetail || cmdOpen)} collapsed={collapsed} setCollapsed={setCollapsed} navigate={shellNavigate} />)}
         <div className={isMobile ? "mobile-main-container" : "main-column"} style={isMobile ? { flex: 1, minWidth: 0, display: "flex", flexDirection: "column", overflow: "hidden", height: "100%" } : undefined}>
           <AssistantButton>
             {(assistant) => isMobile

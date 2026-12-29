@@ -857,7 +857,7 @@
   .pj-tabs button svg {
     display: none;
   }
-  .pj-top h1 + .pj-tabs svg {
+  .pj-collection-title .pj-tabs button svg {
     display: block;
   }
   .pj-tools .zt-trigger {
@@ -1515,4 +1515,26 @@
   .pj-summary .pj-phone-sort .zt-trigger { max-width:32cqw; padding-inline:7px; }
   .pj-page :is(.pj-row,.pj-tile) [data-empty=true] { display:none; }
   .pj-page .pj-row:not(.pj-head) { row-gap:0; padding-block:6px; }
+}
+
+@container (max-width: 540px) {
+  .pj-collection-title.pj-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px 44px;
+    gap: 10px 6px;
+  }
+  .pj-collection-title .pj-search {
+    grid-area: 2 / 1;
+    width: 100%;
+    margin: 0;
+  }
+  .pj-collection-title .pj-tabs {
+    grid-area: 2 / 2 / 3 / 4;
+    justify-self: stretch;
+    justify-content: space-between;
+    padding: 2px;
+  }
+  .pj-collection-title .pj-tabs button { width: 44px; min-height: 44px; justify-content: center; }
+  .pj-collection-title .pj-search { min-height: 48px; }
+  .pj-collection-title.pj-top :is(.btn,.zt-icon) { width: 44px; height: 44px; }
 }

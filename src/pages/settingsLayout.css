@@ -29,3 +29,27 @@
 .ws-settings-layout .ws-settings-panels [data-zt] :is(.pf-layout, .sp-layout, .ap-layout) {
   padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; row-gap: 14px;
 }
+
+@media (max-width: 767px) {
+  .workspace-settings-page .ws-settings-layout .ws-settings-tabs {
+    margin-inline: 0;
+    padding-inline: 0;
+    position: static;
+  }
+  .ws-settings-layout .ws-settings-tabs .ws-settings-tabs-inner {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .ws-settings-layout .ws-settings-tabs .ws-tab {
+    min-height: 44px;
+    padding: 6px 3px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    border-radius: 12px;
+    text-align: center;
+  }
+}
+@media (max-width: 385px) {
+  .ws-settings-layout .ws-settings-tabs .ws-tab { flex-direction: column; gap: 4px; min-height: 54px; }
+}

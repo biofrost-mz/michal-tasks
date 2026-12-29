@@ -3,6 +3,10 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "3.30.0", date: "2026-12-29", title: "Přehlednější Zentero na mobilu i počítači",
+    items: ["Detail úkolu a hledání se otevírají nad postranním panelem. Nový úkol má čitelnější pozadí.", "Na telefonu vidíš všechny části Nastavení i obě volby zobrazení projektů. V upozorněních zůstává čas viditelný i u dlouhého názvu projektu.", "Přehled se přizpůsobí šířce okna a v Plánu mají úkoly i jejich ovládání víc místa."]
+  },
+  {
     version: "3.29.1", date: "2026-12-29", title: "Snazší práce s lidmi a firmami",
     items: ["Chybějící firmu založíš přímo při úpravě osoby. Rozepsané údaje zůstanou vyplněné.", "V detailu úkolu jsou kontakty a spolupracovníci přehledněji oddělení. Výběry na telefonu mají víc místa po stranách."]
   },

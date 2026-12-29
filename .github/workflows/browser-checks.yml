@@ -20,6 +20,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - suite: layout
+            screenshots: scratch/layout
           - suite: tags
             screenshots: scratch/etapa2-tags
           - suite: notes

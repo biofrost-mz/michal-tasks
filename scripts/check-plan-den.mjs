@@ -84,6 +84,8 @@ for (const [width, mode] of [[390, "dark"], [320, "light"], [1440, "light"]]) {
   assert.deepEqual(await poradi(), [pred[1], pred[0], pred[2]]);
   await vratit();
   // Přetažení úchytem: poslední úkol na začátek.
+  // Vyšší karty mohou mít poslední úchyt pod spodní navigací.
+  await root.locator(".pv-slot .pv-grip").last().evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
   const uchyt = await root.locator(".pv-slot .pv-grip").last().boundingBox(), cil = await root.locator(".pv-slot .pv-flow-card").first().boundingBox();
   const x = uchyt.x + uchyt.width / 2, y = uchyt.y + uchyt.height / 2, kam = cil.y + 8;
   if (mobil) {

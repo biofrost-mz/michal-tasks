@@ -223,8 +223,8 @@
 .pv-ui button.pv-status {
   flex: none;
   padding: 0;
-  width: 19px;
-  min-height: 20px;
+  width: 32px;
+  min-height: 32px;
   border-radius: 5px;
 }
 .pv-ui button.pv-title {
@@ -991,4 +991,44 @@
     width: max-content;
     max-width: calc(100vw - 24px);
   }
+}
+
+.pv-ui .pv-week .pv-card-title { gap: 6px; }
+.pv-ui .pv-week .pv-card-title button.pv-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  hyphens: none;
+  min-height: 32px;
+}
+.pv-ui .pv-week .pv-card { padding: 10px; gap: 8px; }
+@media (pointer: coarse) {
+  .pv-ui .pv-card-title button.pv-status { width: 44px; min-height: 44px; }
+}
+
+.pv-ui .pv-project-label > span { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.pv-week-scroll {
+  position: sticky; left: 0; display: flex; align-items: center; justify-content: center;
+  gap: 12px; color: var(--muted); font-size: var(--zf-2); font-weight: 600;
+  border-bottom: 1px solid var(--line); padding-block: 4px;
+}
+.pv-ui .pv-week-scroll button.pv-icon { width: 44px; min-height: 40px; }
+.pv-ui .pv-week-scroll button:disabled { opacity: .4; }
+
+/* Show complete days even when the backlog shares the workspace. */
+.pv-board-scroll:has(.pv-week) { container: week-board / inline-size; }
+.pv-week { grid-template-columns: var(--week-columns); }
+@container week-board (max-width: 965px) {
+  .pv-week { grid-template-columns: repeat(7, 20%); }
+}
+@container week-board (max-width: 829px) {
+  .pv-week { grid-template-columns: repeat(7, 25%); }
+}
+@container week-board (max-width: 663px) {
+  .pv-week { grid-template-columns: repeat(7, calc(100% / 3)); }
+}
+@container week-board (max-width: 497px) {
+  .pv-week { grid-template-columns: repeat(7, 50%); }
 }

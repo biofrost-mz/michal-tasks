@@ -157,6 +157,40 @@ function IconButton({
     </button>
   );
 }
+// Keep the full week reachable without relying on a visible OS scrollbar.
+function WeekScroll({ board, columns }) {
+  const [edges, setEdges] = useState({ left: false, right: false });
+  useEffect(() => {
+    const panel = board.current;
+    const measure = () => {
+      const left = panel.scrollLeft > 1;
+      const right = panel.scrollLeft + panel.clientWidth < panel.scrollWidth - 1;
+      setEdges(old => old.left === left && old.right === right ? old : { left, right });
+    };
+    measure();
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    observer?.observe(panel);
+    panel.addEventListener("scroll", measure, { passive: true });
+    return () => {
+      observer?.disconnect();
+      panel.removeEventListener("scroll", measure);
+    };
+  }, [board, columns]);
+  if (!edges.left && !edges.right) return null;
+  const move = direction => {
+    const panel = board.current;
+    const dayWidth = panel.querySelector(".pv-day-column").getBoundingClientRect().width;
+    panel.scrollBy({ left: direction * Math.max(dayWidth, panel.clientWidth - dayWidth) });
+  };
+  return (
+    <div className="pv-week-scroll">
+      <IconButton icon={ChevronLeft} disabled={!edges.left} label="Posunout dny doleva" onClick={() => move(-1)} />
+      <span>Posunout dny</span>
+      <IconButton icon={ChevronRight} disabled={!edges.right} label="Posunout dny doprava" onClick={() => move(1)} />
+    </div>
+  );
+}
+
 function EstimateFields({ value, onChange }) {
   return (
     <div className="pv-field-group">
@@ -559,7 +593,7 @@ function Calendar({ app }) {
         {!wide && (
           <div className="pv-project-label">
             <i style={{ background: hues[t.p] }} />
-            {projects[t.p]}
+            <span>{projects[t.p]}</span>
           </div>
         )}
         <div className="pv-card-meta">
@@ -644,40 +678,37 @@ function Calendar({ app }) {
       const i = days.indexOf(d) % 7;
       return days.every((x, j) => j % 7 !== i || (!limitFor(x) && !visible.some((t) => t.date === x)));
     };
+    const columns = week.map(d => compact(d) ? "68px" : "minmax(166px,1fr)").join(" ");
     return (
-      <div
-        className="pv-week"
-        style={{
-          gridTemplateColumns: week
-            .map((d) => (compact(d) ? "62px" : "minmax(118px,1fr)"))
-            .join(" "),
-        }}
-      >
-        {days.map((d) => (
-          <section
-            key={d}
-            className={
-              "pv-day-column " +
-              (d === today ? "today-column " : "") +
-              (compact(d) ? "compact " : "") +
-              (!limitFor(d) ? "weekend" : "")
-            }
-            data-day={d}
-          >
-            {dayHeader(d)}
-            <div className="pv-day-list">
-              {[...flowOf(d).rows, ...doneOn(d)].map((t) => task(t))}
-              {deadlineButton(d)}
-              {!visible.some((t) => t.date === d) && !dueFor(d).length && (
-                <p className="pv-empty-day">
-                  {limitFor(d) ? "Bez úkolů" : "Volno"}
-                </p>
-              )}
-              {addDay(d)}
-            </div>
-          </section>
-        ))}
-      </div>
+      <>
+        <WeekScroll board={board} columns={columns} />
+        <div className="pv-week" style={{ "--week-columns": columns }}>
+          {days.map((d) => (
+            <section
+              key={d}
+              className={
+                "pv-day-column " +
+                (d === today ? "today-column " : "") +
+                (compact(d) ? "compact " : "") +
+                (!limitFor(d) ? "weekend" : "")
+              }
+              data-day={d}
+            >
+              {dayHeader(d)}
+              <div className="pv-day-list">
+                {[...flowOf(d).rows, ...doneOn(d)].map((t) => task(t))}
+                {deadlineButton(d)}
+                {!visible.some((t) => t.date === d) && !dueFor(d).length && (
+                  <p className="pv-empty-day">
+                    {limitFor(d) ? "Bez úkolů" : "Volno"}
+                  </p>
+                )}
+                {addDay(d)}
+              </div>
+            </section>
+          ))}
+        </div>
+      </>
     );
   }
   function projectBoard() {
@@ -906,7 +937,7 @@ function Calendar({ app }) {
           <div className="pv-row-meta">
             <span className="pv-project-label">
               <i style={{ background: hues[t.p] }} />
-              {projects[t.p]}
+              <span>{projects[t.p]}</span>
             </span>
             <button
               className={"pv-estimate " + (!t.min ? "missing" : "")}
