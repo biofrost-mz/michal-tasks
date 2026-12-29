@@ -299,6 +299,8 @@ export function suggest(index, space, form) {
   });
   return {
     duplicate,
+    priority: frequent(relevant.filter(r => r.mine)
+      .map(r => ["high", "medium", "low"].includes(r.task.priority) && r.task.priority)) || null,
     project: index.projects.find((p) => p.id === projectId),
     tags,
     steps: repeated,

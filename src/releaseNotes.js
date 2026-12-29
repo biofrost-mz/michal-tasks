@@ -3,6 +3,10 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "3.31.0", date: "2026-12-29", title: "Chytřejší zadávání úkolů",
+    items: ["Napiš třeba „Zavolat Petrovi zítra dopoledne“. Uvidíš termín, návrh připomínky a odpovídající lidi z adresáře.", "Prioritu můžeš převzít z podobných úkolů nebo ji naznačit slovem „urgentně“. Návrhy potvrdíš klepnutím."]
+  },
+  {
     version: "3.30.1", date: "2026-12-29", title: "Sytější žlutá a čistší Nastavení",
     items: ["Žlutý akcent je ve světlém režimu skutečně žlutý a tlačítka používají čitelný tmavý text.", "Nastavení už nemá druhou drobečkovou lištu. Záložky jsou v jedné zaoblené řadě, která se na telefonu posouvá vodorovně."]
   },

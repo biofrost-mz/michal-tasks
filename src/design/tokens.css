@@ -28,7 +28,12 @@
   --zt-line: light-dark(rgba(16, 39, 30, 0.08), rgba(255, 255, 255, 0.1));
   --zt-action: light-dark(#00783d, #49e68a);
   --zt-on-action: light-dark(#ffffff, #060A09);
-  --zt-focus: var(--zt-action);
+  --zt-action-ink: var(--zt-action);
+  --zt-focus: var(--zt-action-ink);
+  --zt-dialog-pad: 16px;
+  --zt-section-gap: 12px;
+  --zt-icon-size: 20px;
+  --zt-icon-small: 16px;
   --zt-neutral: light-dark(#576a72, #becdd6);
   --zt-info: light-dark(#225ac8, #8cb4ff);
   --zt-warning: light-dark(#925309, #ffbd54);
@@ -62,6 +67,7 @@
   color-scheme: dark;
 }
 [data-zt][data-accent="yellow"] {
+  --zt-action-ink: var(--accent-ink, light-dark(#594b00, var(--zt-action)));
   --zt-action: light-dark(#e6cc00, #ffdb37);
 }
 [data-zt][data-accent="blue"] {

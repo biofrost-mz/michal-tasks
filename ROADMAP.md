@@ -558,6 +558,11 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - WebKit na Macu, 242 syntetických položek. V jednom párovém měření první indexace 8 968 ms, další 37 ms. Inicializace modelu zvlášť 5 910 a 5 675 ms. Výsledky nelze přenést na fyzický iPhone bez testu.
 - Další ověření na iPhonu se zaměřením na spotřebu paměti a srozumitelnost nabídek. Produkční nasazení vyžaduje samostatný souhlas.
 
+## 3.31.0 – Chytré zadávání a společný vzhled (vývoj)
+
+- Návrhy podle části dne, naléhavosti a historie priorit. Jména po slovesech komunikace nabízejí kontakty k potvrzení.
+- Sdílená karta návrhů pro kontakty i pole úkolu. Dialogy používají společné rozměry ikon, mezer a dotykových cílů. Detail úkolu je zatím samostatný návrh.
+
 ## 3.30.1 – Sytější akcent a čistší Nastavení (vývoj)
 
 - Žlutý akcent má ve světlém režimu skutečně žlutý akční odstín a kontrastní tmavý text.

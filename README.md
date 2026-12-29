@@ -220,6 +220,10 @@ Stahování dat MiniLM ukazuje procenta podle velikostí souborů připnuté rev
 - Opravy projektu a štítků v detailu se počítají po úspěšném zápisu. Volby jsou místní pro účet a prostor, maximálně 120 úkolů. Dvě obdobné opravy mohou převážit starší historii. Odstraněné úkoly se při vyhodnocení ignorují.
 - Po ručním zapnutí MiniLM ukládá IndexedDB v databázi zentero-minilm-v1 až 3 000 vektorů posledního rozsahu na účet a prostor. Identifikátorem je otisk textu. Texty ani dotazy se do této cache neukládají. Vektory jsou odvozená uživatelská data a zůstávají na zařízení i po zavření okna. Smazání dat webu odstraní i tuto cache. Při nedostupném úložišti se počítají v paměti. Při každém hledání se znovu uplatní dostupnost záznamů a vyloučené projekty.
 
+## 3.31.0 – Chytřejší zadávání (vývoj)
+
+V novém úkolu se po slovesech komunikace nabízejí i některé skloňované tvary křestních jmen. Připomínka podle části dne vyžaduje termín a potvrzení. Priorita vychází z textu nebo opakované volby v podobných osobních úkolech. Návrhy respektují vypnutí našeptávání. Bez migrace.
+
 ## 3.30.1 – Sytější akcent a čistší Nastavení
 
 Žlutý akcent používá ve světlém režimu sytou žlutou s tmavým textem. Nastavení už nemá drobečkovou lištu pod hlavní navigací a všechny sekce jsou v jedné horizontální řadě záložek, která se na telefonu posouvá.

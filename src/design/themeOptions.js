@@ -129,6 +129,7 @@ export function accentVars(accent, hex, dark) {
   const p = accentPalette(accent, hex, dark);
   return {
     "--accent": p.accent,
+    "--accent-ink": accent === "yellow" && !dark ? "#594b00" : p.accent,
     "--accent-2": p.accent2,
     "--accent-rgb": p.rgb,
     "--accent-soft": p.soft,

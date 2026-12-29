@@ -35,7 +35,7 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
   const preferences = useApp()
   const { workspaces, activeWorkspaceId, workspaceMembers, workspaceRole, userId,
     removeMember, leaveWorkspace,
-    setPage, prevPage, isMobile,
+    setPage, isMobile,
     userEmail, logout, updateProfileDisplayName,
     uiSettings, updateUiSettings, isSystemAdmin } = preferences
   const toast = useToast()
@@ -131,7 +131,7 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
         .ws-settings-tabs-inner::-webkit-scrollbar{display:none;}
         .ws-tab{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:auto;flex:1 0 auto;padding:9px 14px;border-radius:11px;border:0;background:transparent;color:var(--text-2);font-size:13.5px;font-weight:600;text-align:center;white-space:nowrap;cursor:pointer;transition:color .14s ease,background .14s ease;}
         .ws-tab:hover{background:transparent;color:var(--text);}
-        .ws-tab.active{background:color-mix(in srgb,var(--accent) 14%,var(--surface));color:var(--accent);font-weight:700;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 24%,transparent);}
+        .ws-tab.active{background:color-mix(in srgb,var(--accent) 14%,var(--surface));color:var(--accent-ink,var(--accent));font-weight:700;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 24%,transparent);}
         .ws-settings-panels{display:grid;gap:10px;min-width:0;}
         @media(max-width:767px){
           .workspace-settings-page{
