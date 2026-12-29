@@ -220,6 +220,12 @@ Stahování dat MiniLM ukazuje procenta podle velikostí souborů připnuté rev
 - Opravy projektu a štítků v detailu se počítají po úspěšném zápisu. Volby jsou místní pro účet a prostor, maximálně 120 úkolů. Dvě obdobné opravy mohou převážit starší historii. Odstraněné úkoly se při vyhodnocení ignorují.
 - Po ručním zapnutí MiniLM ukládá IndexedDB v databázi zentero-minilm-v1 až 3 000 vektorů posledního rozsahu na účet a prostor. Identifikátorem je otisk textu. Texty ani dotazy se do této cache neukládají. Vektory jsou odvozená uživatelská data a zůstávají na zařízení i po zavření okna. Smazání dat webu odstraní i tuto cache. Při nedostupném úložišti se počítají v paměti. Při každém hledání se znovu uplatní dostupnost záznamů a vyloučené projekty.
 
+## 3.28.0 – Osobní učení Asistenta (vývoj)
+
+- Volitelná funkce v Paměti Asistenta. Ve výchozím stavu vypnutá. Mezi nenaplánovanými tipy stejné úrovně, termínu a priority rozhoduje historie projektu a opakování českých frází. Ruční pořadí, dnešní termíny, překážky a dostupná kapacita zůstávají nadřazené.
+- Výpočet na zařízení za 60 pražských dní vychází z povolených úkolů aktivních projektů a úkolů bez projektu, dat osobního Plánu a jeho posledních 50 změn. Dokončení v Plánu neidentifikuje autora změny. Tři různé úkoly stačí pro opakovanou frázi nebo projektový signál. Opakované odklady jednoho úkolu se v profilu počítají jen jednou.
+- Po úspěšném potvrzení denního návrhu se v existující soukromé předvolbě Asistenta ukládá nejvýše 100 dvojic ID úkolu a dne, bez názvů a textů. Po změně dne se přijetí nepoužije. Pozastavení zachová historii, zapomenutí vymaže záznamy o přijetí bez změny Plánu. Bez migrace a bez volání jazykového modelu.
+
 ## 3.27.0 – Denní doporučení podle Plánu (vývoj)
 
 - Denní výběr zachová dnešní závazky. Při doplňování priorit respektuje pracovní dny, výjimky, blokace a obsazenost osobního Plánu včetně dokončené práce. Bez odhadu počítá stejně jako návrhy Plánu s 30 minutami. Vyloučené úkoly mohou lokálně zabrat místo, jejich obsah se do doporučení nepřenáší.

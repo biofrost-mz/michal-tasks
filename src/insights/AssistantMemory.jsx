@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { readLearning } from "./dailyLearning.js";
 import { supabase } from "../supabase.js";
 import { uuid4 } from "../utils.js";
 import { saveUserPreference } from "../services/userPreferencesService.js";
@@ -59,6 +60,7 @@ export function useAssistantMemory(user, space) {
           (f) => typeof f?.text === "string" && typeof f.id === "string",
         )
       : [],
+    learning: readLearning(record?.value?.learning),
     votes: record?.value?.votes || {},
     notice,
     busy: busy || !record,
@@ -67,7 +69,7 @@ export function useAssistantMemory(user, space) {
   };
 }
 
-export function MemoryPanel({ memory, map, focus, patterns }) {
+export function MemoryPanel({ memory, map, focus, patterns, children }) {
   const [text, type] = useState(""),
     [id, edit] = useState(null),
     [anchor, bind] = useState(focus || "");
@@ -98,6 +100,7 @@ export function MemoryPanel({ memory, map, focus, patterns }) {
           </button>
         </small>
       )}
+      {children}
       <input
         className="za-filter"
         aria-label="Co si zapamatovat"
