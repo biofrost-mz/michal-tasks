@@ -1,19 +1,20 @@
 import { Brain } from "lucide-react";
 import { usePlan } from "../pages/plan/usePlan.js";
 import { useAssistantDay } from "./useAssistantDay.js";
-import { dailyProfile } from "./dailyLearning.js";
+import { dailyProfile, soleMember } from "./dailyLearning.js";
 import "./learningPanel.css";
 
 function LearningStats({ app, events, rows, learning }) {
   const today = useAssistantDay();
   const { plan, ready, error } = usePlan(app);
   if (error || !ready) return <small>{error || "Načítám Plán…"}</small>;
-  const { totals, leaders } = dailyProfile({
+  const { totals, leaders, outsidePlan, hasPattern } = dailyProfile({
     learning,
     events,
     rows,
     plan,
     space: app.activeWorkspaceId,
+    soloUser: soleMember(app),
     tasks: app.tasks,
     today,
   });
@@ -34,15 +35,24 @@ function LearningStats({ app, events, rows, learning }) {
       <small>
         {leaders.length
           ? "Často volené projekty · " + leaders.join(", ")
-          : "Pro zvýhodnění projektu potřebuji alespoň tři různé dokončené nebo přijaté úkoly."}
+          : hasPattern
+            ? "V historii už se opakují podobné úkoly nebo odklady."
+            : "Zatím řadím tipy běžně. Pro učení potřebuji alespoň tři příklady ze dvou různých dnů."}
       </small>
       <details>
         <summary>Jak počítám doporučení</summary>
+        {soleMember(app) && (
+          <small>
+            Hotovo mimo Plán · {outsidePlan}. V osobním prostoru využívám
+            vlastní úkoly mimo Plán jen pro rozpoznání opakovaných frází.
+          </small>
+        )}
         <small>
           Za posledních 60 dní porovnávám dokončené úkoly z tvého Plánu, přijaté
           denní návrhy a otevřené úkoly odložené v posledních 50 změnách Plánu.
           Jeden úkol může patřit do více skupin. Při shodě rozhodují i opakované
-          fráze v názvech hotových úkolů.
+          fráze v názvech hotových úkolů. Dokončení bez platného časového pořadí
+          vynechávám.
         </small>
       </details>
     </>
@@ -66,8 +76,8 @@ export default function LearningPanel({ app, events, rows, memory }) {
         />
       </label>
       <small>
-        Řadí podobně důležité tipy podle posledních 60 dní v Plánu. Termíny a
-        ruční pořadí mají přednost.
+        Řadí podobně důležité tipy podle historie za posledních 60 dní. Termíny
+        a ruční pořadí mají přednost.
       </small>
       {learning.enabled && (
         <LearningStats {...{ app, events, rows, learning }} />

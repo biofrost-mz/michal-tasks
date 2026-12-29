@@ -1,3 +1,4 @@
+import { soleMember } from "./dailyLearning.js";
 import { useState, useId } from "react";
 import {
   Sun,
@@ -40,6 +41,7 @@ export default function DailyFocus({
     graph,
     tasks: app.tasks,
     space: app.activeWorkspaceId,
+    soloUser: soleMember(app),
     plan,
     learning,
     today,

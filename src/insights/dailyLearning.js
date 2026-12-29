@@ -50,7 +50,25 @@ const terms = (title) =>
     (w) => w.length >= 4,
   ).phrases;
 
+export function soleMember(app) {
+  return app.workspaceMembers?.length === 1 &&
+    app.workspaceMembers[0].userId === app.userId
+    ? app.userId
+    : null;
+}
+
+// A batch on one day is not evidence of a recurring habit.
+function repeated(sample) {
+  return sample?.count >= 3 && sample.days.size >= 2;
+}
+function add(samples, key, day) {
+  const sample = samples.get(key) || { count: 0, days: new Set() };
+  sample.count++;
+  sample.days.add(day);
+  samples.set(key, sample);
+}
 export function dailyProfile({
+  soloUser,
   learning,
   rows,
   tasks,
@@ -75,7 +93,7 @@ export function dailyProfile({
       .filter((x) => recent(x.date) && plan.dates[x.id]?.date === x.date)
       .map((x) => x.id),
   );
-  const deferred = new Set();
+  const deferred = new Map();
   const scheduled = new Set();
   for (const event of events) {
     if (event.field !== "dates" || !recent(getPragueDateKey(event.occurred_at)))
@@ -83,10 +101,13 @@ export function dailyProfile({
     const before = event.old_value?.date,
       after = event.new_value?.date;
     if (before || after) scheduled.add(event.item);
-    if (before && after > before) deferred.add(event.item);
+    if (before && after > before && !deferred.has(event.item))
+      deferred.set(event.item, getPragueDateKey(event.occurred_at));
   }
-  const stats = new Map(),
+  const positive = new Map(),
+    negative = new Map(),
     phrases = new Map();
+  let outsidePlan = 0;
   const totals = { done: 0, accepted: 0, delayed: 0 };
   for (const t of tasks) {
     if (
@@ -96,48 +117,61 @@ export function dailyProfile({
       (t.projectId && !projects.has(t.projectId))
     )
       continue;
+    const day = getPragueDateKey(t.completedAt);
+    const personal =
+      soloUser &&
+      t.workspaceId === space &&
+      t.createdBy === soloUser &&
+      (!t.assigneeUserId || t.assigneeUserId === soloUser);
+    const planned = scheduled.has(t.id) || recent(plan.dates[t.id]?.date);
     const done =
       t.status === "done" &&
-      recent(getPragueDateKey(t.completedAt)) &&
-      (scheduled.has(t.id) || recent(plan.dates[t.id]?.date));
+      recent(day) &&
+      (planned || personal) &&
+      getPragueDateKey(t.createdAt) &&
+      +new Date(t.completedAt) > +new Date(t.createdAt);
+    if (done && !planned) outsidePlan++;
     const picked = accepted.has(t.id);
     const delayed = deferred.has(t.id) && t.status !== "done";
     if (!done && !picked && !delayed) continue;
     if (done) totals.done++;
     if (picked) totals.accepted++;
     if (delayed) totals.delayed++;
-    if (t.projectId) {
-      const stat = stats.get(t.projectId) || { success: 0, delayed: 0 };
-      if (done || picked) stat.success++;
-      if (delayed) stat.delayed++;
-      stats.set(t.projectId, stat);
-    }
-    if (done)
-      for (const phrase of terms(t.title))
-        phrases.set(phrase, (phrases.get(phrase) || 0) + 1);
+    // Outside the Plan only repeated phrases qualify, never project popularity.
+    if (t.projectId && (picked || (done && planned)))
+      add(positive, t.projectId, picked ? plan.dates[t.id].date : day);
+    if (t.projectId && delayed) add(negative, t.projectId, deferred.get(t.id));
+    if (done) for (const phrase of terms(t.title)) add(phrases, phrase, day);
   }
-  const strong = [...stats]
-    .filter(([, s]) => s.success >= 3 && s.success > s.delayed)
-    .sort((a, b) => b[1].success - a[1].success);
+  const stronger = (a, b) => repeated(a) && a.count > (b?.count || 0);
+  const strong = [...positive]
+    .filter(([id, s]) => stronger(s, negative.get(id)))
+    .sort((a, b) => b[1].count - a[1].count);
   return {
     totals,
+    outsidePlan,
+    hasPattern:
+      strong.length > 0 ||
+      [...phrases.values()].some(repeated) ||
+      [...negative].some(([id, s]) => stronger(s, positive.get(id))),
     leaders: strong.slice(0, 3).map(([id]) => projects.get(id)),
     score(t) {
-      const stat = stats.get(t.projectId);
-      const count = [...terms(t.title)].reduce(
-        (best, p) => Math.max(best, phrases.get(p) || 0),
-        0,
-      );
+      const stat = positive.get(t.projectId),
+        delay = negative.get(t.projectId);
+      const count = [...terms(t.title)]
+        .map((p) => phrases.get(p))
+        .filter(repeated)
+        .reduce((n, s) => Math.max(n, s.count), 0);
       const repeat = count >= 3;
-      const active = stat?.success >= 3 && stat.success > stat.delayed;
-      const oftenDelayed = stat?.delayed >= 3 && stat.delayed > stat.success;
+      const active = stronger(stat, delay);
+      const oftenDelayed = stronger(delay, stat);
       return {
         value: (repeat ? 2 : 0) + (active ? 1 : oftenDelayed ? -1 : 0),
         reason: repeat
           ? "Podobné úkoly za 60 dní · " + count + " hotovo"
           : active
             ? "Za 60 dní v projektu · " +
-              stat.success +
+              stat.count +
               " hotových nebo přijatých"
             : "",
       };
