@@ -816,7 +816,7 @@ function TaskDrawerContent() {
 
       <ContextPanel kind="task" id={task.id}/>
               <Dependencies key={"edges"+task.id} app={app} task={task}/>
-              {space.suggestions!==false&&<RelatedWork key={task.id} app={app} task={task} open={async row=>{
+              {space.suggestions!==false&&<RelatedWork key={task.id} onSave={saveDetailField} onHistory={()=>setDetailModal("history")} onContact={contactId=>setSheet({name:"directory",from:"",contactId})} app={app} task={task} open={async row=>{
                 const session=detailSessionRef.current;
                 if(!await commitDraft()||!mountedRef.current||session!==detailSessionRef.current||activeTaskIdRef.current!==task.id||Object.values(draftFields.current).some(v=>v!==null))return;
                 if(row.type==="task")setTaskDetail(row.id);
@@ -1087,7 +1087,7 @@ function TaskDrawerContent() {
 
         {/* ── In-drawer modal sheets (zentero-ukoly preview) ── */}
         <>
-            {detailModal==="directory" && <DirectoryBrowser app={app} task={task} close={()=>setDetailModal("")}/>}
+            {detailModal==="directory" && <DirectoryBrowser app={app} task={task} initialId={sheet.contactId} close={()=>setDetailModal("")}/>}
             <DetailSheet open={detailModal === "status"} title="Stav" onClose={() => setDetailModal("")}>
               <ChoiceList label="Stav" options={statusOptions} value={task.status} disabled={!canEditContent}
                 onChange={(status) => { s({ status }); setDetailModal(""); }} />

@@ -47,3 +47,29 @@
 .zr-work button:hover {
   color: var(--accent);
 }
+.zr-work summary::-webkit-details-marker {
+  display: none;
+}
+.zr-work summary span {
+  font-size: 20px;
+}
+.zr-work small {
+  line-height: 1.45;
+  margin: 3px 0;
+}
+.zr-work .zr-tips button {
+  padding: 10px 0;
+}
+.zr-work .zr-tips button + button {
+  border-top: 1px solid var(--border);
+}
+.zr-work .zr-tips svg {
+  padding: 7px;
+  box-sizing: content-box;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--accent) 11%, transparent);
+}
+.zr-work button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
