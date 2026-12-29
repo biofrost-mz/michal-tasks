@@ -3,6 +3,10 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "3.32.0", date: "2026-12-29", title: "Spolehlivější ukládání úkolů",
+    items: ["Při souběžné úpravě stejného pole tě Zentero upozorní na střet změn.", "U úprav úkolů rozlišíš potvrzený zápis a čekání na odeslání. Dočasné výpadky fronta zkusí znovu.", "Připomínky a denní souhrny mají ochranu proti dvojímu odeslání."],
+  },
+  {
     version: "3.31.0", date: "2026-12-29", title: "Chytřejší zadávání úkolů",
     items: ["Napiš třeba „Zavolat Petrovi zítra dopoledne“. Uvidíš termín, návrh připomínky a odpovídající lidi z adresáře.", "Prioritu můžeš převzít z podobných úkolů nebo ji naznačit slovem „urgentně“. Návrhy potvrdíš klepnutím."]
   },

@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { isValidCronRequest } from "../_shared/ai.ts";
+import { deliver } from "../_shared/delivery.ts";
+import { isValidCronRequest, buildCorsHeaders, jsonResponse } from "../_shared/ai.ts";
 import { digestDue } from "../_shared/schedule.ts";
 import { renderDailyDigest } from "./template.ts";
 
@@ -46,26 +47,27 @@ async function sendDailyEmail(
   });
 
   if (!res.ok) {
-    const err = await res.text();
-    console.error(`Failed to send to ${to}:`, err);
+    console.error("Email rejected", res.status);
     return false;
   }
   return true;
 }
 
 Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: buildCorsHeaders(req) });
+  if (req.method !== "POST") return jsonResponse(req, { error: "Method not allowed" }, 405);
   // Only the internal scheduler may trigger this — verify shared secret.
   if (!(await isValidCronRequest(req))) {
     console.warn("daily-reminders: unauthorized call", {
       ip: req.headers.get("x-forwarded-for") ?? "unknown",
     });
-    return new Response(JSON.stringify({ error: "Unauthorized" }), {
-      status: 401,
-      headers: { "Content-Type": "application/json" },
-    });
+    return jsonResponse(req, { error: "Unauthorized" }, 401);
   }
 
   const now = new Date();
+  const cleanup = await supabase.from("reminder_deliveries").delete()
+    .lt("created_at", new Date(now.getTime() - 7 * 86400000).toISOString());
+  if (cleanup.error) console.warn("delivery cleanup failed", cleanup.error.code);
   // Hodinový plánovač (?hourly=1) respektuje zvolenou hodinu, bez parametru se posílá všem hned.
   const hourly = new URL(req.url).searchParams.get("hourly") === "1";
   const todayStr = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Prague" }).format(now);
@@ -85,10 +87,7 @@ Deno.serve(async (req) => {
 
   if (error) {
     console.error("daily-reminders: tasks query failed:", error);
-    return new Response(JSON.stringify({ error: "Database query failed" }), {
-      status: 500,
-      headers: { "Content-Type": "application/json" },
-    });
+    return jsonResponse(req, { error: "Database query failed" }, 500);
   }
   if (!tasks || tasks.length === 0) {
     try {
@@ -96,7 +95,7 @@ Deno.serve(async (req) => {
     } catch (e) {
       console.warn("daily-reminders: maintenance cleanup skipped:", e);
     }
-    return new Response("No reminders — nothing to send", { status: 200 });
+    return jsonResponse(req, { message: "No reminders — nothing to send" });
   }
 
   // Fetch project names
@@ -131,9 +130,9 @@ Deno.serve(async (req) => {
     .select(hourly ? "user_id, email_daily_digest, digest_hour, digest_email_sent_on" : "user_id, email_daily_digest")
     .in("user_id", userIds);
   // Bez předvoleb by hodinový režim posílal souhrn opakovaně.
-  if (hourly && prefsError) {
+  if (prefsError) {
     console.error("daily-reminders: preferences query failed:", prefsError);
-    return new Response(JSON.stringify({ error: "Database query failed" }), { status: 500, headers: { "Content-Type": "application/json" } });
+    return jsonResponse(req, { error: "Database query failed" }, 500);
   }
   type Pref = { user_id: string; email_daily_digest: boolean; digest_hour?: number; digest_email_sent_on?: string | null };
   const prefsMap = new Map(((prefs ?? []) as unknown as Pref[]).map((p) => [p.user_id, p]));
@@ -153,8 +152,9 @@ Deno.serve(async (req) => {
 
   let sent = 0;
   for (const [userId, userTasks] of Object.entries(byUser)) {
-    const ok = await sendDailyEmail(emailMap[userId], userTasks, projectIcons, projectMap, workspaceMap, todayStr, tomorrowStr);
-    if (!ok) continue;
+    const delivered = await deliver(supabase, [userId], uid => `digest-email:${uid}:${todayStr}`,
+      () => sendDailyEmail(emailMap[userId], userTasks, projectIcons, projectMap, workspaceMap, todayStr, tomorrowStr));
+    if (!delivered.length) continue;
     sent++;
     if (hourly) {
       const { error: markError } = await supabase
@@ -170,8 +170,5 @@ Deno.serve(async (req) => {
     console.warn("daily-reminders: maintenance cleanup skipped:", e);
   }
 
-  return new Response(
-    JSON.stringify({ sent_emails: sent, users: Object.keys(byUser).length }),
-    { headers: { "Content-Type": "application/json" } },
-  );
+  return jsonResponse(req, { sent_emails: sent, users: Object.keys(byUser).length });
 });

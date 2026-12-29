@@ -709,3 +709,13 @@ describe("deleteTaskDB, insertTaskTags & syncTaskTags", () => {
     await expect(syncTaskTags("t1", ["x"], [], "u1")).rejects.toEqual({ message: "delete err" });
   });
 });
+
+it("kontrolovaný zápis neopakuje střet přes obyčejný update", async () => {
+  mockRpc.mockResolvedValueOnce({ error: { code: "PT409" }, status: 409 });
+  const calls = mockUpdate.mock.calls.length;
+  await expect(updateTaskDB("t", { title: "B" }, null, "w", { title: "A" })).rejects.toMatchObject({ code: "PT409" });
+  expect(mockRpc).toHaveBeenLastCalledWith("patch_task_checked", {
+    p_space: "w", p_task: "t", p_before: { title: "A" }, p_patch: { title: "B" },
+  });
+  expect(mockUpdate.mock.calls.length).toBe(calls);
+});
