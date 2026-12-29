@@ -126,12 +126,12 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
         .ws-back:hover{background:var(--bg-2);color:var(--text);}
         .ws-settings-title{margin:10px 0 9px;font-family:var(--font-ui);font-size:var(--page-title-size,clamp(26px,3vw,34px));line-height:1.05;color:var(--text);letter-spacing:var(--page-title-tracking,-.035em);font-weight:650;}
         .ws-settings-layout{display:flex;flex-direction:column;gap:20px;align-items:stretch;}
-        .ws-settings-tabs{position:static;background:transparent;border:0;border-bottom:1px solid var(--hairline,var(--border-soft));border-radius:0;padding:0;}
+        .ws-settings-tabs{position:static;background:var(--surface);border:1px solid var(--border-soft);border-radius:16px;padding:4px;}
         .ws-settings-tabs-inner{display:flex;flex-direction:row;align-items:center;gap:4px;overflow-x:auto;scrollbar-width:none;}
         .ws-settings-tabs-inner::-webkit-scrollbar{display:none;}
-        .ws-tab{display:inline-flex;align-items:center;gap:8px;width:auto;flex:0 0 auto;padding:10px 14px 12px;border-radius:0;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--text-2);font-size:13.5px;font-weight:600;text-align:left;white-space:nowrap;cursor:pointer;transition:color .14s ease,border-color .14s ease;}
+        .ws-tab{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:auto;flex:1 0 auto;padding:9px 14px;border-radius:11px;border:0;background:transparent;color:var(--text-2);font-size:13.5px;font-weight:600;text-align:center;white-space:nowrap;cursor:pointer;transition:color .14s ease,background .14s ease;}
         .ws-tab:hover{background:transparent;color:var(--text);}
-        .ws-tab.active{background:transparent;color:var(--accent);font-weight:700;border-color:transparent;border-bottom-color:var(--accent);}
+        .ws-tab.active{background:color-mix(in srgb,var(--accent) 14%,var(--surface));color:var(--accent);font-weight:700;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 24%,transparent);}
         .ws-settings-panels{display:grid;gap:10px;min-width:0;}
         @media(max-width:767px){
           .workspace-settings-page{
@@ -156,25 +156,12 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
             letter-spacing:-.035em;
           }
           .ws-settings-layout{grid-template-columns:minmax(0,1fr);gap:12px;}
-          .ws-settings-tabs{
-            position:sticky;
-            top:0;
-            z-index:20;
-            margin:0 calc(-1 * var(--page-pad-x,12px)) 4px;
-            padding:7px var(--page-pad-x,12px) 8px;
-            border:0;
-            border-top:1px solid var(--border-soft);
-            border-bottom:1px solid var(--border-soft);
-            border-radius:0;
-            background:color-mix(in srgb,var(--bg) 92%,transparent);
-            backdrop-filter:blur(18px);
-            -webkit-backdrop-filter:blur(18px);
-          }
+          .ws-settings-tabs{margin:0 0 4px;padding:4px;border-radius:14px;}
           .ws-settings-tabs-inner{
             display:flex;
             gap:7px;
             overflow-x:auto;
-            padding-bottom:1px;
+            padding-bottom:0;
             scroll-snap-type:x proximity;
             scrollbar-width:none;
             -webkit-overflow-scrolling:touch;
@@ -189,9 +176,9 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
             justify-content:center;
             gap:6px;
             padding:8px 12px;
-            border-radius:999px;
-            border:1px solid var(--border-soft);
-            background:var(--surface);
+            border-radius:10px;
+            border:0;
+            background:transparent;
             font-size:12px;
             font-weight:750;
             scroll-snap-align:start;
@@ -199,14 +186,13 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
           }
           .ws-tab.active{
             background:color-mix(in srgb,var(--accent) 14%,var(--surface));
-            border-color:color-mix(in srgb,var(--accent) 42%,var(--border-soft));
             box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 12%,transparent);
           }
           .ws-settings-panels{gap:9px;}
         }
         @media(max-width:380px){
           .workspace-settings-page{padding-left:12px!important;padding-right:12px!important;}
-          .ws-settings-tabs{margin-left:-12px;margin-right:-12px;padding-left:12px;padding-right:12px;}
+          .ws-settings-tabs{margin-left:0;margin-right:0;}
         }
         .ws-crumbs{display:flex;align-items:center;gap:6px;min-width:0;margin:0 0 14px!important;padding:0!important;}
         .ws-crumbs .ws-back{width:34px;height:34px;min-height:34px;padding:0;margin:0 0 0 -6px;justify-content:center;}
@@ -214,14 +200,6 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
         .ws-crumb-sep{color:var(--text-3);font-size:14px;}
         .ws-crumb-space{font-size:14px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
       `}</style>
-
-      {/* Etapa 9: kompaktní drobečková navigace místo velké hlavičky – obsah začíná hned pod ní. */}
-      <div className="ws-settings-hero ws-crumbs">
-        <button className="ws-back" aria-label="Zpět" title="Zpět" onClick={() => navigate(() => setPage(prevPage || 'dashboard'))}><Icon name="chevron-left" size={18} color="currentColor" strokeWidth={2} /></button>
-        <h1 className="ws-settings-title">Nastavení</h1>
-        <span className="ws-crumb-sep" aria-hidden="true">›</span>
-        <span className="ws-crumb-space">{active?.name || 'Pracovní prostor'}</span>
-      </div>
 
       <div className="ws-settings-layout">
         <aside className="ws-settings-tabs">

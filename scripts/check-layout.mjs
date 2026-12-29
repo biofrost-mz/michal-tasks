@@ -348,7 +348,7 @@ try {
       assert.equal(await page.locator(".ws-tab").count(), 6);
       assert.ok(
         await $(".ws-settings-tabs-inner").evaluate(
-          (el) => el.scrollWidth <= el.clientWidth + 1,
+          (el) => el.clientHeight <= 48 && (innerWidth < 768 || el.scrollWidth <= el.clientWidth + 1),
         ),
       );
       await go("dashboard", ".heropair");

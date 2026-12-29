@@ -62,7 +62,7 @@
   color-scheme: dark;
 }
 [data-zt][data-accent="yellow"] {
-  --zt-action: light-dark(#795800, #ffdb37);
+  --zt-action: light-dark(#e6cc00, #ffdb37);
 }
 [data-zt][data-accent="blue"] {
   --zt-action: light-dark(#03649c, #52caff);
