@@ -1,3 +1,5 @@
+import { fetchRelationships } from "../services/relationshipService.js";
+import { sharedSources } from "./sharedSources.js";
 import { normalize } from "../components/quickadd/suggestions.js";
 import { useState, useMemo, useRef, useEffect } from "react";
 import {
@@ -218,6 +220,15 @@ export default function Assistant({
   const [remember, showMemory] = useState(false),
     [events, setEvents] = useState([]);
   const [statuses, setStatuses] = useState([]);
+  const [confirmed, setConfirmed] = useState(null);
+  useEffect(() => {
+    if (!userId || !activeWorkspaceId || !settings.features.ai || app.demo) return;
+    let current = true;
+    fetchRelationships(activeWorkspaceId).then(edges => {
+      if (current) setConfirmed({ userId, space: activeWorkspaceId, edges });
+    }).catch(() => { if (current) setConfirmed(null); });
+    return () => { current = false; };
+  }, [userId, activeWorkspaceId, settings.features.ai, app.demo]);
   const [focus, setFocus] = useState(
     () =>
       initialFocus ||
@@ -396,7 +407,11 @@ export default function Assistant({
     : suggested;
   const [filter, search] = useState("");
 
-  const related = relatedRows(chosen, links, map);
+  const direct = relatedRows(chosen, links, map);
+  const shared = confirmed?.space === activeWorkspaceId && confirmed?.userId === userId
+    ? sharedSources(confirmed.edges, activeWorkspaceId, map, app.tags, chosen, direct)
+    : [];
+  const related = [...shared, ...direct];
   const reasons = new Map(related.map(({ row, reason }) => [row.key, reason]));
   const { hits: searchHits } = useVectorHits(
     rows,
