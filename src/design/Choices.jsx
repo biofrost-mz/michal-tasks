@@ -28,7 +28,7 @@ function moveFocus(e) {
 export function ChoiceList({ label, options, value, onChange, multi = false, tiles = false, search, disabled = false, empty = "Nic neodpovídá hledání." }) {
   const [query, setQuery] = useState("");
   const needle = fold(query.trim());
-  const shown = needle ? options.filter((o) => fold(o.label).includes(needle)) : options;
+  const shown = needle ? options.filter((o) => o.keepOnSearch || fold(o.label).includes(needle)) : options;
   const isOn = (o) => (multi ? value.includes(o.value) : value === o.value);
   return (
     <>

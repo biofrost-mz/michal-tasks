@@ -220,6 +220,12 @@ Stahování dat MiniLM ukazuje procenta podle velikostí souborů připnuté rev
 - Opravy projektu a štítků v detailu se počítají po úspěšném zápisu. Volby jsou místní pro účet a prostor, maximálně 120 úkolů. Dvě obdobné opravy mohou převážit starší historii. Odstraněné úkoly se při vyhodnocení ignorují.
 - Po ručním zapnutí MiniLM ukládá IndexedDB v databázi zentero-minilm-v1 až 3 000 vektorů posledního rozsahu na účet a prostor. Identifikátorem je otisk textu. Texty ani dotazy se do této cache neukládají. Vektory jsou odvozená uživatelská data a zůstávají na zařízení i po zavření okna. Smazání dat webu odstraní i tuto cache. Při nedostupném úložišti se počítají v paměti. Při každém hledání se znovu uplatní dostupnost záznamů a vyloučené projekty.
 
+## 3.29.1 – Adresář a mobilní okna (vývoj)
+
+- Osoba → Firma → Nová firma funguje i v prázdném adresáři. Vytvoření firmy je samostatný potvrzený zápis. Vazba vzniká až uložením osoby. Při shodě názvu nebo aliasu nabídneme existující firmu.
+- Okna na stránce Štítky zachovávají vnitřní odsazení. Detail úkolu odděluje kontakty od spolupracovníků, výběr osoby má vlastní vyhledávací pole a iniciály.
+- Bez migrace. Kontrolu založení a propojení na telefonu i počítači obsahuje `npm run test:tags`.
+
 ## 3.29.0 – Souvislosti a tipy v detailu úkolu (vývoj)
 
 - Po rozbalení u otevřeného úkolu se zobrazí možné duplicity, zmíněné kontakty a signály z posledních 50 změn (čekání alespoň týden, znovuotevření nebo opakovaný odklad).

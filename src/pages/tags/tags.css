@@ -14,7 +14,8 @@
     box-sizing: border-box;
     min-width: 0;
   }
-  & :is(button:not(.btn, .zt-trigger, .zt-switch), summary) {
+  /* Dialogs share the page theme, but own their controls and spacing. */
+  &:not(:where([data-zt-windows])) :is(button:not(.btn, .zt-trigger, .zt-switch), summary) {
     font: inherit;
     color: inherit;
     cursor: pointer;
@@ -37,7 +38,7 @@
     width: 17px;
     height: 17px;
   }
-  & button:not(.btn):not(:disabled):hover {
+  &:not(:where([data-zt-windows])) button:not(.btn):not(:disabled):hover {
     color: var(--zt-action);
   }
   & strong,
@@ -719,7 +720,7 @@ body:has(.tg-root :is(.zt-dialog, .zt-options))
   visibility: hidden;
 }
 .tg-root[data-zt] {
-  & .zt-field :is(input:not([type="range"]), textarea) {
+  & .zt-field :is(input:not([type="range"], .input-wrap__field), textarea) {
     width: 100%;
     min-height: 44px;
     padding: 10px 12px;

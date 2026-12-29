@@ -4,6 +4,7 @@ import { ContactMark, ContactStyle } from "./ContactMark.jsx";
 import { ProjectGlyph } from "../../components/pickers/pickers.jsx";
 import { useEffect, useRef, useState } from "react";
 import {
+  Building2,
   Circle,
   CircleCheck,
   CircleDashed,
@@ -217,7 +218,12 @@ export function DirectoryBrowser({ app, rows = [], archive, close, task, initial
             <p>Načítám adresář…</p>
           )
         ) : draft ? (
-          <Editor {...{ app, entries, draft, edit, source, busy }} />
+          <Editor {...{ app, entries, draft, edit, source, busy, writable }}
+            onCompany={(company) => {
+              setEntries(list => [...list, company]);
+              edit(person => ({ ...person, company_id: company.id }));
+              window.dispatchEvent(new Event("zentero:directory-updated"));
+            }} />
         ) : (
           <>
             {undo && writable && (
@@ -349,7 +355,48 @@ export function DirectoryBrowser({ app, rows = [], archive, close, task, initial
   );
 }
 
-function Editor({ app, entries, draft, edit, source, busy }) {
+function NewCompany({ space, companies, close, onCompany, writable }) {
+  const [name, rename] = useState("");
+  const [error, warn] = useState("");
+  const [busy, wait] = useState(false);
+  const lock = useRef(false);
+  const input = useRef(null);
+  const clean = name.trim();
+  const match = companies.find(c => [c.name, ...(c.aliases || [])].some(n => foldTag(n) === foldTag(clean)));
+  async function create() {
+    if (!clean || !writable || lock.current) return;
+    if (match) return close(match.id);
+    lock.current = true;
+    wait(true);
+    warn("");
+    try {
+      const company = await saveDirectory(space, null, {
+        ...fromTag(null, []), id: uuid4(), name: clean, kind: "company",
+      });
+      onCompany(company);
+      close();
+    } catch (e) {
+      warn(e.code === "23505" ? "Tento název už je v adresáři. Zkontroluj název firmy." : "Firmu se nepodařilo uložit. Zkus to znovu.");
+    } finally {
+      lock.current = false;
+      wait(false);
+    }
+  }
+  return <Dialog open title="Nová firma" icon={Building2} initialFocus={input}
+    onClose={() => { if (!lock.current) close(); }}
+    footer={<Button disabled={!clean || busy || !writable} onClick={create}>
+      {match ? "Vybrat existující firmu" : busy ? "Ukládám…" : "Vytvořit a vybrat"}
+    </Button>}>
+    <Field label="Název firmy" hint={match ? "V adresáři už je firma " + match.name + "." : "Firma se uloží do adresáře hned. Propojení potvrdíš uložením osoby."}>
+      <Input ref={input} value={name} disabled={busy} maxLength={120} onChange={e => { rename(e.target.value); warn(""); }}
+        onKeyDown={e => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); create(); } }}/>
+    </Field>
+    {error && <p role="alert">{error}</p>}
+  </Dialog>;
+}
+
+function Editor({ app, entries, draft, edit, source, busy, writable, onCompany }) {
+  const [creating, setCreating] = useState(false);
   const [query, search] = useState("");
   const patch = (changes) => edit({ ...draft, ...changes });
   const ctx = connections(draft, app);
@@ -419,18 +466,21 @@ function Editor({ app, entries, draft, edit, source, busy }) {
           onChange={(e) => patch({ role_label: e.target.value })}
         />
       </Field>
-      {draft.kind === "person" && companies.length > 0 && (
+      {draft.kind === "person" && (
         <Field label="Firma">
           <Select
             value={draft.company_id || "none"}
-            onChange={(id) => patch({ company_id: id === "none" ? null : id })}
+            onChange={(id) => id === "new" ? setCreating(true) : patch({ company_id: id === "none" ? null : id })}
             options={[
               { value: "none", label: "Bez firmy" },
-              ...companies.map((e) => ({ value: e.id, label: e.name })),
+              ...(writable ? [{ value: "new", label: "Nová firma", keepOnSearch: true, icon: <Plus size={18} /> }] : []),
+              ...companies.map((e) => ({ value: e.id, label: e.name, icon: <Building2 size={18} /> })),
             ]}
           />
         </Field>
       )}
+      {creating && <NewCompany space={app.activeWorkspaceId} companies={companies} writable={writable}
+        onCompany={onCompany} close={id => { if (id) patch({ company_id: id }); setCreating(false); }} />}
       <Field label="E-mail">
         <Input
           type="email"

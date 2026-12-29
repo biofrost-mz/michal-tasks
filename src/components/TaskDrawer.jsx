@@ -9,6 +9,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   AlignLeft,
   Bell,
+  BookUser,
   CalendarClock,
   Check,
   ChevronDown,
@@ -569,7 +570,7 @@ function TaskDrawerContent() {
   };
   const assigneeName = (workspaceMembers || []).find((m) => m.userId === task.assigneeUserId);
   const peopleNames = [assigneeName ? (assigneeName.displayName || assigneeName.email) : null, ...(task.collaborators || [])].filter(Boolean);
-  const peopleSummary = peopleNames.length ? (assigneeName ? `Řeší ${peopleNames[0]}${peopleNames.length > 1 ? ` + ${peopleNames.length - 1}` : ""}` : peopleNames.join(", ")) : "Nikdo nepřiřazen";
+  const peopleSummary = peopleNames.length ? (assigneeName ? `Řeší ${peopleNames[0]}${peopleNames.length > 1 ? ` + ${peopleNames.length - 1}` : ""}` : peopleNames.join(", ")) : "Zatím bez řešitele a spolupracovníků";
   const lastPhase = (task.phases || []).at(-1);
   const phaseSummary = lastPhase ? `${formatDate(new Date(lastPhase.date).toISOString(), { day: "numeric", month: "numeric" })} · ${lastPhase.text}` : "Zatím prázdné";
   const reminderSummary = task.remindAt ? formatDate(new Date(task.remindAt).toISOString(), { weekday: "short", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "Vypnuto";
@@ -870,8 +871,7 @@ function TaskDrawerContent() {
                     </button>
                     <LinkedContacts key={task.id} app={app} task={task} />
                     {peopleExpanded && (
-                      <div className="td-inline-panel">
-                        <button type="button" className="td-inline-edit-link" onClick={()=>setDetailModal("directory")}>Lidé a firmy · adresář</button>
+                      <div className="td-inline-panel td-people-panel">
                         {assigneeName && (
                           <div className="td-person-row">
                             <span className="td-person-avatar" aria-hidden="true">
@@ -923,21 +923,19 @@ function TaskDrawerContent() {
                           );
                         })}
                         {!assigneeName && !(task.collaborators || []).length && (
-                          <p className="td-inline-muted">Nikdo nepřiřazen</p>
+                          <p className="td-inline-muted">Zatím bez řešitele a spolupracovníků</p>
                         )}
-                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 4 }}>
+                        <div className="td-people-actions">
+                          <button type="button" onClick={()=>setDetailModal("directory")}><BookUser size={17} />Otevřít adresář</button>
                           <button
                             type="button"
-                            className="td-link-btn is-muted"
-                            style={{ fontSize: 12.5 }}
                             onClick={() => setDetailModal("people")}
                           >
-                            Čekání a follow-up
+                            <Clock size={17} />Čekání a follow-up
                           </button>
                           {canEditContent && (
                             <button
                               type="button"
-                              className="td-inline-edit-link"
                               onClick={() => { setPersonQuery(""); setDetailModal("add-person"); }}
                             >
                               <Plus size={15} aria-hidden="true" />
@@ -1183,7 +1181,7 @@ function TaskDrawerContent() {
             </DetailSheet>
 
             <DetailSheet open={detailModal === "add-person"} title="Přidat osobu" onClose={() => { setPersonQuery(""); setDetailModal(""); }}>
-              <div className="td-tags-sheet">
+              <div className="td-person-picker">
                 <input
                   type="search"
                   className="td-tag-search"
@@ -1241,7 +1239,7 @@ function TaskDrawerContent() {
                           setDetailModal("");
                         }}
                       >
-                        <span>{name}</span>
+                        <span className="td-person-avatar" aria-hidden="true">{getMemberInitials({displayName:name})}</span><span>{name}</span>
                       </button>
                     ))}
                 </div>
