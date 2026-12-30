@@ -14,6 +14,7 @@ export function briefing({
   canMove,
   historyReady,
   personalize,
+  cooled,
 }) {
   const counts = postponements(events);
   const tomorrow = shiftDateKey(today, 1);
@@ -100,8 +101,22 @@ export function briefing({
       .map((t) => t.id),
   );
   const candidates = focus.filter((t) => !deferred.has(t.id));
+  // Suppress only optional backlog tips. Never leave the user without a next step.
+  const available = cooled?.size
+    ? candidates.filter(
+        (t) =>
+          !cooled.has(t.id) ||
+          t.status !== "todo" ||
+          t.planDay ||
+          t.locked ||
+          t.starred ||
+          t.priority === "high" ||
+          t.due ||
+          impact.get(t.id)?.blocks,
+      )
+    : candidates;
   const ordered = morning(
-    candidates,
+    available.length ? available : candidates,
     today,
     impact,
     personalize ? Infinity : 3,
@@ -218,7 +233,14 @@ function personalPicks(ordered, score, impact, graph, today) {
     else {
       const batch = ordered
         .slice(i, end)
-        .map((task) => ({ task, ...score(task, graph.ready.has(task.id)) }));
+        .map((task) => ({
+          task,
+          ...score(
+            task,
+            graph.ready.has(task.id),
+            impact.get(task.id)?.unlocks,
+          ),
+        }));
       const sorted = [...batch].sort((a, b) => b.value - a.value);
       for (let j = 0; j < sorted.length && picks.length < 3; j++) {
         const next = sorted[j],

@@ -220,7 +220,13 @@ Stahování dat MiniLM ukazuje procenta podle velikostí souborů připnuté rev
 - Opravy projektu a štítků v detailu se počítají po úspěšném zápisu. Volby jsou místní pro účet a prostor, maximálně 120 úkolů. Dvě obdobné opravy mohou převážit starší historii. Odstraněné úkoly se při vyhodnocení ignorují.
 - Po ručním zapnutí MiniLM ukládá IndexedDB v databázi zentero-minilm-v1 až 3 000 vektorů posledního rozsahu na účet a prostor. Identifikátorem je otisk textu. Texty ani dotazy se do této cache neukládají. Vektory jsou odvozená uživatelská data a zůstávají na zařízení i po zavření okna. Smazání dat webu odstraní i tuto cache. Při nedostupném úložišti se počítají v paměti. Při každém hledání se znovu uplatní dostupnost záznamů a vyloučené projekty.
 
-## 3.38.1 – Priorita mimo Plán (vývoj)
+## 3.39.0 – Zpětná vazba Asistenta (vývoj)
+
+Při zapnutém osobním učení se viditelné tipy z Dnes, denního návrhu a proaktivních podnětů ukládají do soukromé preference `feedback:<workspace>` přes stávající RLS s kontrolou revize. Bez migrace. Jeden záznam na úkol za 24 hodin po sekundě viditelnosti alespoň 60 % s nezakrytým středem nebo po přímé akci. Posledních 60 dní, nejvýše 600 záznamů, bez názvů a textů. Při dalším zápisu se vyřadí starší data.
+
+Nastavení → Aplikace zobrazuje souhrn, naučené vzory a dvě uzavřená 14denní období. Reakcí je otevření nebo dokončení do 24 hodin. Dokončení se vyhodnocuje z aktuálních úkolů a odklad z historie Plánu nebo volby Zítra. Skrytí a odklad jsou zvláštní výsledky. Po dvou tipech bez reakce klesá váha tři dny, bez potlačení termínů na Přehledu. Lze vypnout učení i vymazat samotnou zpětnou vazbu. Ověření přes `node scripts/check-briefing.mjs`.
+
+## 3.38.1 – Priorita mimo Plán (nasazeno)
 
 Volitelná alternativa pod trojicí doporučení. Zobrazí se v osobním prostoru při zapnutém učení, pokud alespoň 75 % započítaných dokončení za posledních 60 dní proběhlo mimo Plán (nejméně 3 úkoly ve dvou různých dnech). Nabízí vlastní úkol s vysokou prioritou bez termínu, pokud je třetí doporučení méně prioritní Top nebo rozpracovaný úkol bez závazků. Nemění pořadí, stav ani plán.
 

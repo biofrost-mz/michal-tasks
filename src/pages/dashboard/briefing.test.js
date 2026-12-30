@@ -111,3 +111,23 @@ it("projekt bez pohybu musí mít otevřený úkol a alespoň 14 dní bez změny
     "b",
   ]);
 });
+
+it("po dvou tipech bez reakce dá prostor jinému úkolu, ale chrání závazky", () => {
+  const a = task("a"),
+    b = task("b"),
+    cooled = new Set(["a"]);
+  const tips = (items, edges = []) => run(items, edges, { cooled }).picks;
+  expect(tips([a, b])).toEqual([b]);
+  expect(tips([a])).toEqual([a]);
+  for (const extra of [
+    { starred: true },
+    { priority: "high" },
+    { due: today },
+    { planDay: today },
+    { status: "doing" },
+  ]) {
+    const protectedTask = { ...a, ...extra };
+    expect(tips([protectedTask, b])).toContainEqual(protectedTask);
+  }
+  expect(tips([a, b, task("c")], [edge("a", "c")])).toContainEqual(a);
+});

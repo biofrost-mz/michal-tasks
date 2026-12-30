@@ -119,6 +119,11 @@ try {
     await proactive.waitFor({state:"detached"});
     assert(await page.evaluate((off)=>window.__db.assistant_signals.every(s=>off?s.muted_until==="infinity":Date.parse(s.muted_until)>Date.now()),width===320));
     assert.equal(await page.evaluate(()=>window.__db.user_preferences[0].value.signalChoices),undefined);
+    if (width === 320) {
+      assert(!await page.evaluate(() => window.__db.user_preferences.some(p => p.key === "feedback:ws-a")));
+    } else {
+      await page.waitForFunction(() => window.__db.user_preferences.find(p => p.key === "feedback:ws-a")?.value.rows.filter(r => r.later).length === 2, null, {timeout: 8000});
+    }
     const panel = page.locator(".zc-review");
     await panel.locator("summary").click();
     await panel.getByText("Navržené pořadí").waitFor();

@@ -1,3 +1,5 @@
+import { useImpressions } from "../../insights/useRecommendations.js";
+import { kindFor } from "../../insights/recommendations.js";
 import { useEffect, useState } from "react";
 import {
   Brain,
@@ -77,6 +79,7 @@ function Section({ title, icon, kind, items, render }) {
 
 export default function Briefing({
   brief,
+  record,
   ctx,
   tasks,
   since,
@@ -85,6 +88,7 @@ export default function Briefing({
   today,
   graph,
 }) {
+  const tracking = useImpressions(record);
   const { data, open } = ctx;
   const names = new Map(data.projects.map((p) => [p.id, p.name]));
   const changes = changesSince(tasks, since);
@@ -92,10 +96,11 @@ export default function Briefing({
   const [standard, setStandard] = useState(false);
   const picks = standard && comparison ? comparison.original : brief.picks;
   return (
-    <div className="zb">
+    <div className="zb" ref={tracking}>
       {!picks.length && <p>Na dnešek není žádný další vhodný úkol.</p>}
       {picks.map((t, index) => {
         const n = impact.get(t.id)?.unlocks;
+        const kind = kindFor(t, graph.ready.has(t.id), n);
         const Icon = t.check ? MailCheck : n ? GitBranch : Target;
         const why = t.check
           ? "Ověřit odpověď · " + fmt(t.check)
@@ -122,9 +127,11 @@ export default function Briefing({
             <button
               type="button"
               className="zb-link ah-focus"
-              onClick={() =>
-                data.detail(t.id, t.check ? "communication" : undefined)
-              }
+              data-tip={JSON.stringify([t.id, kind])}
+              onClick={() => {
+                record?.(t.id, kind, "open");
+                data.detail(t.id, t.check ? "communication" : undefined);
+              }}
             >
               <span className="zb-icon">
                 {index ? index + 1 : <Icon size={18} />}
@@ -139,7 +146,10 @@ export default function Briefing({
               type="button"
               className="zb-hide"
               aria-label={"Skrýt do zítřka · " + t.title}
-              onClick={() => dismiss(t.id)}
+              onClick={() => {
+                record?.(t.id, kind, "hide");
+                dismiss(t.id);
+              }}
             >
               <X size={15} />
             </button>
@@ -185,7 +195,14 @@ export default function Briefing({
               Často dokončuješ úkoly i mimo Plán. Tenhle má vysokou prioritu a
               zatím nemá termín.
             </p>
-            <button type="button" onClick={() => data.detail(alternative.id)}>
+            <button
+              type="button"
+              data-tip={JSON.stringify([alternative.id, "todo"])}
+              onClick={() => {
+                record?.(alternative.id, "todo", "open");
+                data.detail(alternative.id);
+              }}
+            >
               {[alternative.title, names.get(alternative.p)]
                 .filter(Boolean)
                 .join(" · ")}

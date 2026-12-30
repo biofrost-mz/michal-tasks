@@ -3,6 +3,10 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "3.39.0", date: "2026-12-30", title: "Jak ti doporučení pomáhají",
+    items: ["Se zapnutým osobním učením Přehled a Asistent zohlední reakce na zobrazené tipy podle projektů a typů úkolů.", "Tipy bez odezvy dostanou na pár dní menší váhu. Termíny a ruční plán mají přednost.", "V Nastavení → Aplikace uvidíš výsledky, porovnání dvou období a možnost vymazat zpětnou vazbu."],
+  },
+  {
     version: "3.38.1", date: "2026-12-30", title: "Priorita mimo Plán",
     items: ["Pokud často dokončuješ úkoly mimo Plán a máš zapnuté osobní učení, pod trojicí doporučení si můžeš rozbalit další důležitý úkol bez termínu."],
   },

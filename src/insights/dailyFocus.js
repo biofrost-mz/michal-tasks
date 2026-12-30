@@ -1,3 +1,4 @@
+import { kindFor } from "./recommendations.js";
 import { checkOn } from "../communication/review.js";
 import {
   available,
@@ -13,6 +14,7 @@ import { postponements } from "../pages/plan/scheduleAdvice.js";
 
 // The assistant's allowed sources are the upper bound, including for linked tasks.
 export function dailyFocus({
+  feedback,
   soloUser,
   rows,
   tasks,
@@ -232,10 +234,14 @@ export function dailyFocus({
     String(a.row.id).localeCompare(String(b.row.id));
   // Personal preferences are only a tie-breaker for otherwise equivalent tips.
   const signals = new Map();
-  if (profile?.hasPattern)
+  if (profile && (profile.hasPattern || feedback))
     for (const item of focus) {
-      if (item.rank > 2)
-        signals.set(item, profile.score(visible.get(item.row.id)));
+      if (item.rank > 2) {
+        const task=visible.get(item.row.id);
+        const base=profile.score(task);
+        const signal=!task.starred && !task.dueDate && feedback?.score(task.id,task.projectId,kindFor(task,item.row.unlocked,item.impact));
+        signals.set(item,signal?.value ? {value:base.value+signal.value,reason:signal.reason} : base);
+      }
     }
   focus.sort((a, b) => {
     if (

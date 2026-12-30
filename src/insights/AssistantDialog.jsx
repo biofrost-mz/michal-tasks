@@ -105,7 +105,7 @@ const marks = {
   idle: FolderClock,
   similar: Files,
 };
-function Welcome({ communication, proactive: background, rows, choose, events, memory, root, daily, review }) {
+function Welcome({ historyReady, communication, proactive: background, rows, choose, events, memory, root, daily, review }) {
   const [all, more] = useState(false);
   const proactive = signals(rows, events).filter(
     (i) => !root || root.type === "project" || i.kind !== "idle",
@@ -160,8 +160,8 @@ function Welcome({ communication, proactive: background, rows, choose, events, m
           : "V tomto prostoru zatím nemám dostupné podklady."}
       </p>
       {communication && <Communication {...communication} />}
-      {background && <ProactivePanel memory={memory} key={JSON.stringify([background.app.userId,background.app.activeWorkspaceId])} {...background} rows={rows} choose={choose} />}
-      {daily && <DailyFocus {...daily} learning={memory.learning} rows={rows} events={events} choose={choose} />}
+      {background && <ProactivePanel events={historyReady?events:null} memory={memory} key={JSON.stringify([background.app.userId,background.app.activeWorkspaceId])} {...background} rows={rows} choose={choose} />}
+      {daily && <DailyFocus historyReady={historyReady} {...daily} learning={memory.learning} rows={rows} events={events} choose={choose} />}
       {review && <ConnectionReview key={JSON.stringify([review.app.userId,review.app.activeWorkspaceId])} {...review} rows={rows} choose={choose} />}
       <div className="za-ideas">
         {(all ? ideas : ideas.slice(0, 4)).map((i) => {
@@ -227,6 +227,7 @@ export default function Assistant({
   const [proposal, setProposal] = useState(null);
   const [remember, showMemory] = useState(false),
     [events, setEvents] = useState([]);
+  const [historyReady,markHistory]=useState(false);
   const [statuses, setStatuses] = useState([]);
   const [confirmed, setConfirmed] = useState(null);
   useEffect(() => {
@@ -255,9 +256,10 @@ export default function Assistant({
         if (current) setStatuses(data || []);
       })
       .catch(() => {});
+    markHistory(false);
     fetchPlanHistory({ userId, activeWorkspaceId })
       .then((data) => {
-        if (current) setEvents(data || []);
+        if (current) { setEvents(data || []); markHistory(true); }
       })
       .catch(() => {});
     return () => {
@@ -795,7 +797,7 @@ export default function Assistant({
                           !query.trim() &&
                           !archive &&
                           !remember && (
-                            <Welcome
+                            <Welcome historyReady={historyReady}
                               communication={!focus && ready && {app, entries}}
                               proactive={!focus && ready && settings.suggestions !== false && settings.ai.proactive === true && {app, entries, open, follow: settings.ai.follow}}
                               review={ready && settings.suggestions !== false && {app, entries, graph, open}}

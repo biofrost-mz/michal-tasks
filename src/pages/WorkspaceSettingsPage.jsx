@@ -256,7 +256,7 @@ export default function WorkspaceSettingsPage({ initialTab = 'workspace' }) {
               <AppearanceSettings key={userId} preferences={preferences} onDirty={setAppearanceDirty} />
             </React.Suspense>
           )}
-          {activeTab === 'app' && <AppSettings settings={uiSettings} onChange={updateUiSettings} />}
+          {activeTab === 'app' && <AppSettings app={preferences} settings={uiSettings} onChange={updateUiSettings} />}
         </div>
       </div>
 

@@ -1,3 +1,4 @@
+import RecommendationSettings from "../insights/RecommendationSettings.jsx";
 // Nastavení › Aplikace: verze a aktualizace, úvodní stránka, měření obrazovky.
 import { useId, useState } from "react";
 import { CalendarRange, FileText, Folder, Home, ListChecks, ListTodo, RefreshCw, Ruler, Sparkles, Zap } from "lucide-react";
@@ -27,7 +28,7 @@ const UPDATE = {
   failed: ["Novou verzi se nepodařilo ověřit. Zkontroluj připojení.", "error"],
 };
 
-export default function AppSettings({ settings, onChange }) {
+export default function AppSettings({ app, settings, onChange }) {
   const toast = useToast();
   const group = useId();
   const [checking, setChecking] = useState(false);
@@ -79,6 +80,7 @@ export default function AppSettings({ settings, onChange }) {
             </div>
           </fieldset>
         </Panel>
+        {app?.userId && app.activeWorkspaceId && !app.demo && <RecommendationSettings key={app.userId+":"+app.activeWorkspaceId} app={app} />}
       </div>
       <Button className="as-measure" variant="ghost" size="sm" onClick={() => setReport(measureViewport())}><Ruler />Rozměry obrazovky</Button>
       {report && (
