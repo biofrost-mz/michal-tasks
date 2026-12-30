@@ -1,3 +1,4 @@
+import { useImpressions, useRecommendations } from "./useRecommendations.js";
 import { useEffect, useState } from "react";
 import SignalIcon from "./SignalIcon.jsx";
 import {
@@ -26,6 +27,7 @@ export function ProactivePanel({
   choose,
   follow,
   memory,
+  events,
 }) {
   const { userId, activeWorkspaceId: space } = app;
   const [signals, set] = useState([]);
@@ -49,10 +51,31 @@ export function ProactivePanel({
     };
   }, [userId, space, revision]);
   const learning = memory.learning.enabled;
+  const { record, profile } = useRecommendations(
+    app,
+    learning && !memory.notice,
+    events,
+    "assistant",
+  );
+  const tracking = useImpressions(record);
+  const mark = (group, action) =>
+    group.tasks.forEach((t) => record?.(t.id, group.signals[0].kind, action));
   const groups = proactiveIdeas(signals, rows, entries, space, userId, follow);
-  const ideas = learning
+  const ranked = learning
     ? rankSignals(groups, signalProfile(memory.signalChoices, rows))
     : groups;
+  const ideas = profile
+    ? [...ranked].sort((a, b) => {
+        const muted = (group) =>
+          Number(
+            group.signals[0].kind !== "waiting" &&
+              group.tasks.every(
+                (t) => profile.cooled.has(t.id) && !t.starred && !t.due,
+              ),
+          );
+        return muted(a) - muted(b);
+      })
+    : ranked;
   async function defer(group, hide) {
     lock(true);
     warn("");
@@ -67,6 +90,7 @@ export function ProactivePanel({
           s,
           hide ? "infinity" : tomorrow.toISOString(),
         );
+        record?.(s.task_id, s.kind, hide ? "hide" : "later");
         set((old) => old.filter((x) => x !== s));
       }
       if (hide && learning) {
@@ -87,7 +111,7 @@ export function ProactivePanel({
   }
   if (!ideas.length && !error) return null;
   return (
-    <details className="zc-review za-proactive" open>
+    <details ref={tracking} className="zc-review za-proactive" open>
       <summary>
         <BellRing size={17} />
         Podněty pro tebe <span className="za-count">{ideas.length}</span>
@@ -105,7 +129,15 @@ export function ProactivePanel({
             </div>
           </header>
           {group.tasks.map((t) => (
-            <button type="button" key={t.key} onClick={() => open(t)}>
+            <button
+              type="button"
+              key={t.key}
+              data-tip={JSON.stringify([t.id, group.signals[0].kind])}
+              onClick={() => {
+                record?.(t.id, group.signals[0].kind, "open");
+                open(t);
+              }}
+            >
               <span>{t.title}</span>
               <ChevronRight size={16} aria-hidden="true" />
             </button>
@@ -114,15 +146,16 @@ export function ProactivePanel({
             <button
               type="button"
               disabled={busy}
-              onClick={() =>
+              onClick={() => {
+                mark(group, "open");
                 choose({
                   signal: receipt(group),
                   keys: [...group.tasks, group.related]
                     .filter(Boolean)
                     .map((r) => r.key),
                   query: group.query,
-                })
-              }
+                });
+              }}
             >
               {group.signals[0].kind === "waiting" ? (
                 <Mail size={16} />

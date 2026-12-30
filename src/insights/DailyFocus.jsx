@@ -1,3 +1,5 @@
+import { useImpressions, useRecommendations } from "./useRecommendations.js";
+import { kindFor } from "./recommendations.js";
 import { soleMember } from "./dailyLearning.js";
 import { useState, useId } from "react";
 import {
@@ -22,11 +24,19 @@ export default function DailyFocus({
   open,
   choose,
   learning,
+  historyReady,
 }) {
   const { plan, ready, error, reload } = usePlan(app);
   const [expanded, toggle] = useState(false);
   const today = useAssistantDay();
   const id = useId();
+  const { record, profile } = useRecommendations(
+    app,
+    learning?.enabled,
+    historyReady ? events : null,
+    "daily",
+  );
+  const tracking = useImpressions(record);
   if (error)
     return (
       <button type="button" onClick={reload}>
@@ -44,6 +54,7 @@ export default function DailyFocus({
     soloUser: soleMember(app),
     plan,
     learning,
+    feedback: profile,
     today,
   });
   const groups = [
@@ -61,7 +72,7 @@ export default function DailyFocus({
   const proposed = focus.slice(0, 3).filter((i) => !i.planned);
   const total = focus.length + reminders.length + watch.length;
   return (
-    <section className="za-day" aria-label="Denní doporučení">
+    <section ref={tracking} className="za-day" aria-label="Denní doporučení">
       <div id={id} className="za-day-groups">
         {groups.map(([_Icon, label, items], index) => (
           <div key={label} hidden={!expanded && index > 0}>
@@ -70,12 +81,28 @@ export default function DailyFocus({
               {label} {expanded && " · " + items.length}
             </div>
             {(expanded ? items : items.slice(0, 1)).map(
-              ({ row, project, reason }) => (
+              ({ row, project, reason, impact }) => (
                 <button
                   className="za-day-item"
                   key={row.key}
                   type="button"
-                  onClick={() => open(row)}
+                  data-tip={
+                    row.type === "task"
+                      ? JSON.stringify([
+                          row.id,
+                          kindFor(row, row.unlocked, impact),
+                        ])
+                      : undefined
+                  }
+                  onClick={() => {
+                    if (row.type === "task")
+                      record?.(
+                        row.id,
+                        kindFor(row, row.unlocked, impact),
+                        "open",
+                      );
+                    open(row);
+                  }}
                 >
                   <span>
                     {row.title}
@@ -108,14 +135,21 @@ export default function DailyFocus({
             proposed.length > 0 && (
               <button
                 type="button"
-                onClick={() =>
+                onClick={() => {
+                  proposed.forEach(({ row, impact }) =>
+                    record?.(
+                      row.id,
+                      kindFor(row, row.unlocked, impact),
+                      "open",
+                    ),
+                  );
                   choose({
                     kind: "plan",
                     suggestedDay: today,
                     query: "Naplánuj vybrané úkoly na dnes",
                     keys: proposed.map((i) => i.row.key),
-                  })
-                }
+                  });
+                }}
               >
                 <CalendarPlus size={16} />
                 Návrh do Plánu · {proposed.length}

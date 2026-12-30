@@ -1,3 +1,4 @@
+import { useRecommendations } from "../../insights/useRecommendations.js";
 import { useAssistantMemory } from "../../insights/AssistantMemory.jsx";
 import { overviewLearning } from "./overviewLearning.js";
 import Briefing, { useVisit } from "./Briefing.jsx";
@@ -351,12 +352,13 @@ export function AdviceHub({ app, schedule, tasks, ctx, busy }) {
   ).filter((r) => visible("project/" + r.project.id));
   const { learning, signalChoices, busy: reading, notice } = useAssistantMemory(app.demo ? null : app.userId, app.activeWorkspaceId, true);
   const historyReady = !history.pending && !history.partial;
+  const feedback = useRecommendations(app, learning.enabled && !reading && !notice, historyReady ? history.events : null, "dashboard");
   const personalize = useMemo(() =>
     historyReady && graph.loaded && !graph.error && data.planReady
-      ? overviewLearning({ app, memory: {learning,signalChoices,busy:reading,notice}, plan: schedule.plan, events: history.events, today })
-      : null, [app, learning, signalChoices, reading, notice, schedule.plan, history.events, historyReady, graph.loaded, graph.error, data.planReady, today]);
+      ? overviewLearning({ app, feedback: feedback.profile, memory: {learning,signalChoices,busy:reading,notice}, plan: schedule.plan, events: history.events, today })
+      : null, [app, feedback.profile, learning, signalChoices, reading, notice, schedule.plan, history.events, historyReady, graph.loaded, graph.error, data.planReady, today]);
   const brief = briefing({
-    tasks, graph, today, events: history.events, risks, visible, canMove: edit, historyReady, personalize,
+    tasks, graph, today, events: history.events, risks, visible, canMove: edit, historyReady, personalize, cooled: feedback.profile?.cooled,
   });
   const attention = new Set([
     ...review.map((i) => i.task.id),
@@ -455,7 +457,7 @@ export function AdviceHub({ app, schedule, tasks, ctx, busy }) {
           ))}
         {active === "today" && (
           <>
-            <Briefing {...{brief,ctx,tasks,since,dismiss,reason,today,graph}} />
+            <Briefing record={feedback.record} {...{brief,ctx,tasks,since,dismiss,reason,today,graph}} />
             {edit && settings.features.ai && (
               <>
                 <button

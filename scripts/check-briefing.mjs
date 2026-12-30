@@ -31,6 +31,10 @@ if(location.search.includes("learn")){
    db.tasks.forEach((t,i)=>Object.assign(t,{created_by:user.id,status:i<3?"doing":i===3?"todo":"done",priority:i===3?"high":"medium"}));
  }
  db.user_preferences=[{key:"assistant:"+W,user_id:user.id,workspace_id:W,revision:1,value:{learning:{enabled:true,accepted:[]},signalChoices:[4,6,7].map(i=>({kind:"ready",ids:["t"+i],day:iso(-i).slice(0,10),accepted:true}))}}];
+ if(location.search.includes("report")){
+ const rows=Array.from({length:28},(_,i)=>({id:"t"+(i%8),kind:i%2?"todo":"ready",source:"dashboard",project:"p1",at:Date.now()-(i+1.5)*86400000,open:i<12||i%4===0,later:i===15,hide:i===19}));
+ db.user_preferences.push({key:"feedback:"+W,user_id:user.id,workspace_id:W,revision:"test",value:{rows}});
+ }
 }
 `;
 const dir = "scratch/briefing";
@@ -61,7 +65,13 @@ async function open(hash, { width = 390, theme = "light" } = {}) {
   const context = await browser.newContext({
     viewport: {
       width,
-      height: phone ? (hash.includes("learn") ? 1040 : 844) : 900,
+      height: hash.includes("report")
+        ? 1280
+        : phone
+          ? hash.includes("learn")
+            ? 1040
+            : 844
+          : 900,
     },
     colorScheme: theme,
     isMobile: phone,
@@ -203,6 +213,86 @@ try {
     assert.deepEqual(errors, []);
     console.log("Outside", width, "OK");
     await outside.context().close();
+    const test = await open("?learn-report#workspace-settings", {
+      width,
+      theme: width === 320 ? "dark" : "light",
+    });
+    test.setDefaultTimeout(9000);
+    await test.locator(".ws-tab").filter({ hasText: "Aplikace" }).click();
+    const card = test.locator(".feedback-settings");
+    await card.locator(".rf-grid").waitFor();
+    await card.locator("summary").first().click();
+    assert.equal(
+      await card.locator(".rf-grid strong").first().innerText(),
+      "28",
+    );
+    assert(await card.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await card.evaluate((e) => e.scrollIntoView({ block: "center" }));
+    await card.screenshot({ path: dir + "/feedback-" + width + ".png" });
+    await card.getByRole("switch").click();
+    await test.waitForFunction(
+      () => window.__db.user_preferences[0].value.learning.enabled === false,
+    );
+    await card.getByText("Vymazat zpětnou vazbu").click();
+    await test
+      .getByRole("button", { name: "Smazat", exact: true })
+      .last()
+      .click();
+    await test.waitForFunction(
+      () =>
+        window.__db.user_preferences.find((p) => p.key === "feedback:ws-a")
+          .value.rows.length === 0,
+    );
+    assert.equal(
+      await test.evaluate(
+        () => window.__db.user_preferences[0].value.signalChoices.length,
+      ),
+      3,
+    );
+    await test.context().close();
+    const observed = await open("?learn#dashboard", { width });
+    observed.setDefaultTimeout(9000);
+    const panel339 = observed.locator(".advice-hub");
+    await panel339
+      .locator(".ah-nav")
+      .getByRole("button", { name: /Dnes/ })
+      .click();
+    await panel339.locator(".zb-personal").waitFor();
+    await panel339.evaluate((e) => {
+      e.scrollIntoView({ block: "center" });
+      const cover = document.createElement("div");
+      cover.id = "cover339";
+      cover.style =
+        "position:fixed;inset:0;z-index:2147483647;background:white";
+      document.body.append(cover);
+    });
+    await observed.waitForTimeout(1450);
+    assert(
+      !(await observed.evaluate(() =>
+        window.__db.user_preferences.some((p) => p.key === "feedback:ws-a"),
+      )),
+    );
+    await observed.locator("#cover339").evaluate((e) => e.remove());
+    await observed.waitForFunction(
+      () =>
+        window.__db.user_preferences.find((p) => p.key === "feedback:ws-a")
+          ?.value.rows.length === 3,
+    );
+    await panel339.locator(".zb-hide").first().click();
+    await observed.waitForFunction(() =>
+      window.__db.user_preferences
+        .find((p) => p.key === "feedback:ws-a")
+        .value.rows.some((r) => r.hide),
+    );
+    await panel339.locator(".zb-pick button").first().click();
+    await observed.waitForFunction(() =>
+      window.__db.user_preferences
+        .find((p) => p.key === "feedback:ws-a")
+        .value.rows.some((r) => r.open),
+    );
+    assert.deepEqual(errors, []);
+    console.log("Feedback", width, "OK");
+    await observed.context().close();
   }
 } finally {
   await browser.close();

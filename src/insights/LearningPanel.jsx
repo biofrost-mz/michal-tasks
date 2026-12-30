@@ -87,7 +87,7 @@ export default function LearningPanel({ app, events, rows, memory }) {
       )}
       <small>
         Pořadí počítá zařízení. Soukromá paměť uchovává ID úkolů, den, druh
-        podnětu a rozhodnutí. Vypnutím učení pozastavíš.
+        podnětu a rozhodnutí. U doporučení také čas zobrazení, projekt a reakce. Výsledky i smazání zpětné vazby najdeš v Nastavení → Aplikace. Vypnutím učení pozastavíš.
       </small>
       {(learning.enabled || memory.signalChoices?.length > 0) && (
         <details className="za-decisions">
