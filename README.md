@@ -220,7 +220,13 @@ Stahování dat MiniLM ukazuje procenta podle velikostí souborů připnuté rev
 - Opravy projektu a štítků v detailu se počítají po úspěšném zápisu. Volby jsou místní pro účet a prostor, maximálně 120 úkolů. Dvě obdobné opravy mohou převážit starší historii. Odstraněné úkoly se při vyhodnocení ignorují.
 - Po ručním zapnutí MiniLM ukládá IndexedDB v databázi zentero-minilm-v1 až 3 000 vektorů posledního rozsahu na účet a prostor. Identifikátorem je otisk textu. Texty ani dotazy se do této cache neukládají. Vektory jsou odvozená uživatelská data a zůstávají na zařízení i po zavření okna. Smazání dat webu odstraní i tuto cache. Při nedostupném úložišti se počítají v paměti. Při každém hledání se znovu uplatní dostupnost záznamů a vyloučené projekty.
 
-## 3.33.0 – Souvislosti a podklady Asistenta (vývoj)
+## 3.34.0 – Proaktivní Asistent (vývoj)
+
+Migrace `20261230091500_proactive_assistant.sql` využívá pg_cron (17. minuta každé hodiny). Po zapnutí v Prostoru → Personalizace AI a synchronizaci nastavení vybírá pro editora jeho úkoly. Sleduje čekání beze změny alespoň 7 dní, odblokování za poslední 3 dny a poslední dokončení v aktivním projektu bez otevřených úkolů za 7 dní. Vyloučené projekty vynechá. Po vypnutí odstraní podněty při dalším běhu.
+
+V `assistant_signals` zůstávají jen identifikátory, druh a časové údaje. Asistent při otevření znovu kontroluje dostupnost a verzi podkladů. Až tři čekající úkoly se stejnou jedinou vazbou na kontakt nabídne společně. Akce připraví dotaz k potvrzení. Nic se automaticky neposílá AI ani kontaktům. Odklad do místní půlnoci nebo skrytí do změny se synchronizuje přes databázi.
+
+## 3.33.0 – Souvislosti a podklady Asistenta (nasazeno)
 
 Úvod Asistenta nabízí rozbalovací sekci Souvislosti k revizi. Vychází z povoleného kontextu, bez volání AI. Dvojice otevřených úkolů porovnává v rámci projektu podle českých tvarů slov, čísel a typu činnosti. Vynechá opakované úkoly. Porovnání připraví dotaz, nic samo neodesílá ani neslučuje. Navrženou návaznost uloží až oprávněný uživatel. Kontakt lze přiřadit k poznámce na základě jednoznačné zmínky nebo společného úkolu. Projektová spolupráce je odvozená ze dvou a více dostupných položek. Návrhy lze přeskočit pro aktuální zobrazení. Regresní kontrola běží přes `node scripts/check-connections.mjs` s Playwright Chromium.
 

@@ -3,11 +3,18 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
 import { createServer } from "vite";
+import { defaults, keyFor } from "../src/context/workspacePreferences.js";
 import base from "./ukladani-fixture.mjs";
 const fixture =
   base +
   `
 db.tasks[0].recurrence=null;
+db.assistant_signals=[2,3].map(i=>{
+ const t=db.tasks[i];
+ t.status="waiting";
+ t.updated_at=iso(-9);
+ return {user_id:user.id,workspace_id:W,kind:"waiting",task_id:t.id,task_updated_at:t.updated_at};
+});
 const originalRpc=supabase.rpc;
 supabase.rpc=async(name,args)=>{
  if(name!=="save_directory_entry")return originalRpc(name,args);
@@ -24,7 +31,7 @@ db.tasks[4].due_date=null;
 db.tasks[1].title=db.tasks[5].title="Upravit úvodní stránku";
 db.tasks[5].due_date=null;
 db.directory_entries=[{workspace_id:W,id:"c",kind:"company",name:"Studio Delta",revision:"r",aliases:[]}];
-db.directory_links=["t0","t4"].map(task_id=>({workspace_id:W,task_id,entry_id:"c",directory_entries:{revision:"r"}}));
+db.directory_links=["t0","t4","t2","t3"].map(task_id=>({workspace_id:W,task_id,entry_id:"c",directory_entries:{revision:"r"}}));
 db.notes[0].title="Studio Delta a nový web";
 db.workspace_relationships=["t0","t4"].flatMap(source_id=>[
 {workspace_id:W,source_kind:"task",source_id,relation:"tagged",target_kind:"tag",target_id:"g1"},
@@ -69,6 +76,9 @@ async function open(hash, { width = 390, theme = "light" } = {}) {
     localStorage.setItem("mt3:onboarding_done", "1");
     localStorage.setItem("mt3:settings", JSON.stringify({ themeMode: mode }));
   }, theme);
+  await context.addInitScript(({key,value})=>localStorage.setItem(key,JSON.stringify(value)),{
+    key:keyFor("local-test","ws-a"),value:{...defaults,ai:{...defaults.ai,proactive:true}}
+  });
   await context.route("**/*", (r) =>
     new URL(r.request().url()).origin === origin ? r.continue() : r.abort(),
   );
@@ -90,6 +100,14 @@ try {
     await page
       .getByRole("button", { name: "Zentero Asistent", exact: true })
       .click();
+    const proactive = page.locator(".za-proactive");
+    await proactive.getByText("Studio Delta",{exact:true}).waitFor();
+    assert.equal(await proactive.locator("section > button").count(),2);
+    assert(await proactive.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+    await proactive.screenshot({path:dir+"/proactive-"+width+".png"});
+    await proactive.getByText("Zítra",{exact:true}).click();
+    await proactive.waitFor({state:"detached"});
+    assert(await page.evaluate(()=>window.__db.assistant_signals.every(s=>Date.parse(s.muted_until)>Date.now())));
     const panel = page.locator(".zc-review");
     await panel.locator("summary").click();
     await panel.getByText("Navržené pořadí").waitFor();
@@ -113,7 +131,7 @@ try {
       await page.evaluate(() =>
         window.__db.directory_links.map((x) => x.task_id || x.note_id),
       ),
-      ["t0", "t4", "n1"],
+      ["t0", "t4", "t2", "t3", "n1"],
     );
     if (width === 1440) {
       await panel.getByText("Zobrazit podklady").click();

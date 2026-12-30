@@ -1,3 +1,4 @@
+import { ProactivePanel } from "./ProactivePanel.jsx";
 import { ConnectionReview } from "./ConnectionReview.jsx";
 import { fetchRelationships } from "../services/relationshipService.js";
 import { sharedSources } from "./sharedSources.js";
@@ -102,7 +103,7 @@ const marks = {
   idle: FolderClock,
   similar: Files,
 };
-function Welcome({ rows, choose, events, memory, root, daily, review }) {
+function Welcome({ proactive: background, rows, choose, events, memory, root, daily, review }) {
   const [all, more] = useState(false);
   const proactive = signals(rows, events).filter(
     (i) => !root || root.type === "project" || i.kind !== "idle",
@@ -156,6 +157,7 @@ function Welcome({ rows, choose, events, memory, root, daily, review }) {
           ? "Vyber si, čemu se chceš věnovat."
           : "V tomto prostoru zatím nemám dostupné podklady."}
       </p>
+      {background && <ProactivePanel key={JSON.stringify([background.app.userId,background.app.activeWorkspaceId])} {...background} rows={rows} choose={choose} />}
       {daily && <DailyFocus {...daily} learning={memory.learning} rows={rows} events={events} choose={choose} />}
       {review && <ConnectionReview key={JSON.stringify([review.app.userId,review.app.activeWorkspaceId])} {...review} rows={rows} choose={choose} />}
       <div className="za-ideas">
@@ -786,6 +788,7 @@ export default function Assistant({
                           !archive &&
                           !remember && (
                             <Welcome
+                              proactive={!focus && ready && settings.suggestions !== false && settings.ai.proactive === true && {app, entries, open, follow: settings.ai.follow}}
                               review={ready && settings.suggestions !== false && {app, entries, graph, open}}
                               daily={!focus && rows.some(r=>r.type==="task") && {app, entries, graph, open}}
                               events={events}

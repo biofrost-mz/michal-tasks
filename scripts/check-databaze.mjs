@@ -151,6 +151,44 @@ ok("historie sdíleného úkolu respektuje přístup k úkolu a ignoruje přejme
 
 const token = (await as(db, U.owner, `select public.create_workspace_invite('${A}','member') t`)).rows[0].t;
 assert.ok(token);
+// Signály se počítají jen přihlášeným zájemcům. Test běží před přijetím pozvánky.
+{
+  const refresh = "select plan_internal.refresh_assistant_signals()";
+  const signals = "select kind from public.assistant_signals order by kind";
+  await db.exec(`
+    insert into public.tasks(id,workspace_id,owner,title,status,updated_at)
+      values ('${id(301)}','${A}','${U.owner}','Čekáme','waiting',now()-interval '8 days'),
+             ('${id(302)}','${A}','${U.owner}','Další','todo',now());
+    insert into public.tasks(id,workspace_id,owner,title,status,completed_at,project_id)
+      values ('${id(303)}','${A}','${U.owner}','Hotovo','done',now(),'${P}');
+    ${refresh};
+  `);
+  assert.equal(await count("owner",signals),0);
+  await db.exec(`
+    insert into public.user_preferences(user_id,key,workspace_id,value)
+    values ('${U.owner}','space:${A}','${A}','{"features":{"ai":true},"ai":{"follow":true,"excluded":[],"proactive":true}}');
+    ${refresh};
+  `);
+  assert.deepEqual((await as(db,U.owner,signals)).rows,[{kind:"waiting"}]);
+  for(const who of ["other","member","viewer"]) assert.equal(await count(who,signals),0);
+  await assert.rejects(as(db,U.owner,refresh));
+  await assert.rejects(as(db,U.owner,"update public.assistant_signals set kind='next'"));
+  await as(db,U.owner,"update public.assistant_signals set muted_until='infinity'");
+  await db.exec(`${refresh};`);
+  assert.equal(await count("owner","select 1 from public.assistant_signals where muted_until='infinity'"),1);
+  await db.exec(`
+    update public.tasks set status='done',completed_at=now()+interval '1 second' where id='${T}';
+  `);
+  await as(db,U.owner,`insert into public.task_dependencies(workspace_id,task_id,prerequisite_id) values ('${A}','${id(302)}','${id(303)}')`);
+  await db.exec(refresh);
+  assert.deepEqual((await as(db,U.owner,signals)).rows.map(r=>r.kind),["next","ready","waiting"]);
+  await db.exec(`update public.user_preferences set value=jsonb_set(value,'{ai,excluded}','["${P}"]') where key='space:${A}'; ${refresh};`);
+  assert.deepEqual((await as(db,U.owner,signals)).rows,[{kind:"waiting"}]);
+  await db.exec(`delete from public.user_preferences where key='space:${A}'; ${refresh};`);
+  assert.equal(await count("owner",signals),0);
+  ok("osobní podněty respektují volbu, role, projekty, odložení a vypnutí");
+}
+
 await assert.rejects(as(db, U.member, `select public.create_workspace_invite('${A}','member')`));
 await as(db, U.other, `select public.accept_workspace_invite('${token}')`);
 assert.equal(await count("other", `select 1 from public.tasks where id='${T}'`), 1);
@@ -159,13 +197,15 @@ ok("pozvánka: vytvoří ji správce, funguje jednou");
 
 // Plánovač: klíč se převezme ze staré úlohy, opakované spuštění nic nezdvojí.
 const plan = readFileSync("supabase/planovac.sql", "utf8");
-await db.exec(`create schema cron; create table cron.job(jobname text primary key, schedule text, command text);
-create function cron.schedule(n text, s text, c text) returns bigint language sql as $$ insert into cron.job values (n,s,c) on conflict (jobname) do update set schedule=excluded.schedule, command=excluded.command returning 1::bigint $$;`);
+const proactiveJob = (await db.query("select * from cron.job where jobname='zentero-proactive'")).rows;
+assert.equal(proactiveJob.length,1);
+assert.equal(proactiveJob[0].schedule,"17 * * * *");
+await db.exec(proactiveJob[0].command);
 await assert.rejects(db.exec(plan), /Chybí klíč/);
 const key = "k".repeat(64);
 await db.query("insert into cron.job values ('task-reminders-job','0 * * * *',$1)", [`headers := jsonb_build_object('x-cron-secret', '${key}')`]);
 await db.exec(plan); await db.exec(plan);
-const jobs = (await db.query("select * from cron.job order by jobname")).rows;
+const jobs = (await db.query("select * from cron.job where jobname<>'zentero-proactive' order by jobname")).rows;
 assert.deepEqual(jobs.map((j) => [j.jobname, j.schedule]), [["daily-reminders-job", "2 * * * *"], ["push-digest-job", "2 * * * *"], ["push-notify-hourly", "*/5 * * * *"], ["task-reminders-job", "*/5 * * * *"]]);
 assert(jobs.every((j) => j.command.includes(`'x-cron-secret', '${key}'`)));
 ok("plánovač: připomínky po 5 minutách, souhrn jednou za hodinu");
