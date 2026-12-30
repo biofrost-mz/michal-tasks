@@ -1,3 +1,4 @@
+import { checkOn } from "../../communication/review.js";
 import { getPragueDateKey } from "../../services/taskStatsService.js";
 import { FOLLOWUP_PHASE_PREFIX } from "../../services/followupService.js";
 import { dt, seq, shift, priorityRank } from "../plan/model.js";
@@ -28,6 +29,11 @@ export function reviewItems(tasks, today, history, statusEvents) {
     const start = since || getPragueDateKey(task.updatedAt || task.createdAt);
     const count = counts.get(task.id) || 0;
     if (task.status === "waiting") {
+      const check = checkOn(task);
+      if (check) {
+        if (check <= today) items.push({task,kind:"waiting",check});
+        continue;
+      }
       let followup = null;
       for (const phase of task.phases || []) {
         const date = getPragueDateKey(phase.date);

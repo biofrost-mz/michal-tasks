@@ -1,3 +1,4 @@
+import { checkOn } from "../communication/review.js";
 import { STATUSES } from "../constants.js";
 import {
   getNoteTaskIds,
@@ -99,6 +100,7 @@ export function contextSources(app, settings, kind, id, entries, graph) {
       tasks:type==="note"?getNoteTaskIds(item).filter(t=>tasks.has(t)):[],
       updated:+new Date(item.updatedAt||item.updated_at||item.createdAt||item.created_at||0)||0,
       unlocked:type==="task"&&item.status==="todo"&&!!graph.before.get(item.id)?.length&&graph.before.get(item.id).every(t=>tasks.has(t.id)&&t.status==="done"),
+      checkOn: checkOn(item),
       status: item.status,
       due: item.dueDate,
       priority: item.priority,

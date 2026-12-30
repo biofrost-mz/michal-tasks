@@ -217,7 +217,7 @@ export function assistantIdeas(rows, today = getPragueDateKey(Date.now())) {
     (r) => r.type === "task" && !["done", "deleted"].includes(r.status),
   );
   const late = tasks.filter((r) => r.due && r.due < today);
-  const waiting = tasks.filter((r) => r.status === "waiting");
+  const waiting = tasks.filter((r) => r.status === "waiting" && (!r.checkOn || r.checkOn <= today));
   const blocked = tasks.filter((r) => r.blocked);
   const todayTasks = tasks.filter((r) => r.due === today);
   const ideas = [];

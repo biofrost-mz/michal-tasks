@@ -3,6 +3,10 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "3.36.0", date: "2026-12-30", title: "Inteligentní komunikace",
+    items: ["Vlož odpověď do Asistenta, projektu, kontaktu nebo úkolu. Zentero navrhne, co už dorazilo a na co ještě čekáš.", "Uprav návrhy a ulož je najednou. Zápisy najdeš v průběhu úkolu i v historii komunikace.", "Slíbené datum a den kontroly jsou oddělené od termínu úkolu. Před kontrolou ti Asistent nebude navrhovat urgenci."],
+  },
+  {
     version: "3.35.0", date: "2026-12-30", title: "Podněty podle tvých rozhodnutí",
     items: ["Se zapnutým osobním učením dostanou přednost typy podnětů, které využíváš. Odklad na zítřek pořadí neovlivní.", "V Paměti uvidíš přijetí a odmítnutí za posledních 60 dní. Hodnocení podnětů můžeš vymazat odděleně od denních návrhů."],
   },

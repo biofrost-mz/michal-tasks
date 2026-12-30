@@ -1,3 +1,4 @@
+import { checkOn } from "../communication/review.js";
 import {
   available,
   byDayOrder,
@@ -165,7 +166,7 @@ export function dailyFocus({
                   ? 5
                   : 6,
     };
-    if (t.status === "waiting" && (follow.has(t.id) || planned || unlocks)) {
+    if (t.status === "waiting" && (checkOn(t) ? checkOn(t) <= today : follow.has(t.id) || planned || unlocks)) {
       reminders.push({
         ...item,
         reason: follow.get(t.id) || t.waitingFor || "Ověřit odpověď",

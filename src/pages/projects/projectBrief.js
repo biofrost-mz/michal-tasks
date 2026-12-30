@@ -1,3 +1,4 @@
+import { checkOn } from "../../communication/review.js";
 import {
   getTaskCompletionTimestamp,
   getPragueDateKey,
@@ -60,7 +61,7 @@ export function projectBrief(
   const delayed = open.filter((t) => moves.get(t.id) >= 2);
   const waiting = open.filter((t) => t.status === "waiting");
   const startWait = shiftDateKey(today, -7);
-  const longWait = waiting.filter((t) => date(t) && date(t) <= startWait);
+  const longWait = waiting.filter((t) => !checkOn(t) && date(t) && date(t) <= startWait);
   const previousStart = shiftDateKey(start, -7);
   const completed = all.filter((t) => t.status === "done");
   const previous = completed.filter((t) => {
@@ -107,11 +108,11 @@ export function projectBrief(
     }
     for (const t of waiting) {
       const urgent = t.dueDate && t.dueDate <= shiftDateKey(today, 2);
-      if (urgent || longWait.includes(t))
+      if (checkOn(t) ? checkOn(t) <= today : urgent || longWait.includes(t))
         followUps.push({
           task: t,
           details: [
-            urgent
+            checkOn(t) ? "Kontrola " + shortDate(checkOn(t)) : urgent
               ? "Termín " + shortDate(t.dueDate)
               : "Bez změny od " + shortDate(date(t)),
           ],

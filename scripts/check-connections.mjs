@@ -18,6 +18,15 @@ db.assistant_signals=[2,3].map(i=>{
 });
 const originalRpc=supabase.rpc;
 supabase.rpc=async(name,args)=>{
+ if(name==="record_task_replies"){
+   for(const c of args.p_changes){
+     const t=db.tasks.find(t=>t.id===c.id);
+     t.status=c.action==="received"?"todo":"waiting";
+     t.phases=[...c.phases,{date:Date.now(),id:args.p_batch,text:c.text,reply:{contact:args.p_contact,who:c.who,checkOn:c.checkOn}}];
+     t.updated_at=iso();
+   }
+   return {data:args.p_changes.length,error:null};
+ }
  if(name!=="save_directory_entry")return originalRpc(name,args);
  const entry=db.directory_entries[0];
  if(args.p_revision!==entry.revision)return {error:{message:"conflict"}};
@@ -151,6 +160,48 @@ try {
     assert.deepEqual(errors, []);
     await page.context().close();
     console.log(width, "OK");
+  }
+  for(const width of [390,1440,320]){
+    const page=await open("#dashboard",{width,theme:width===320?"dark":"light"});
+    await page.getByRole("button",{name:"Zentero Asistent",exact:true}).click();
+    const card=page.locator(".za-intro .zc-mail");
+    await card.locator(":scope > summary").click();
+    await card.locator("textarea").fill("Od: Studio Delta\nMateriál na plot posílám v příloze. Podklady pro účetní dodám do pátku.");
+    await card.getByText("Navrhnout změny").click();
+    await card.getByText("Uložit změny · 2").waitFor();
+    assert.equal(await card.locator("article").count(),2);
+    assert(await card.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+    await card.screenshot({path:dir+"/reply-"+width+".png"});
+    await card.getByText("Uložit změny · 2").click();
+    await card.getByText("Historie komunikace").waitFor();
+    assert.deepEqual(await page.evaluate(()=>window.__db.tasks.slice(2,4).map(t=>t.status)),["todo","waiting"]);
+    assert.equal(await page.locator(".za-proactive").count(),0);
+    assert.deepEqual(errors,[]);
+    await page.context().close();
+    console.log("Komunikace",width,"OK");
+  }
+  for(const [hash,width] of [["#tags",390],["#project-detail?id=p3",1440]]) {
+    const page=await open(hash,{width});
+    if(hash==="#tags"){
+      await page.getByRole("button",{name:"Lidé a firmy",exact:true}).first().click();
+      await page.locator(".dir-row").filter({hasText:"Studio Delta"}).first().click();
+    }
+    const card=page.locator(".zc-mail").first();
+    await card.locator(":scope > summary").click();
+    await card.locator("textarea").fill("Materiál na plot posílám v příloze. Podklady pro účetní dodám do pátku.");
+    await card.getByText("Navrhnout změny").click();
+    await card.locator("article").first().waitFor();
+    assert.equal(await card.locator("article").count(),hash==="#tags"?2:1);
+    await card.locator(".zm-edit > summary").first().click();
+    await card.locator(".zm-edit textarea").first().fill("Potvrzeno");
+    assert(await card.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+    await card.locator(".zm-edit > summary").first().click();
+    await card.getByText("Potvrzeno",{exact:true}).first().waitFor();
+    await card.getByText("Uložit změny",{exact:false}).click();
+    await card.getByText("Historie komunikace").waitFor();
+    assert.deepEqual(errors,[]);
+    await page.context().close();
+    console.log("Vazby",hash,"OK");
   }
   for (const accept of [true,false]) {
     const page=await open("#dashboard",{width:accept?390:1440});

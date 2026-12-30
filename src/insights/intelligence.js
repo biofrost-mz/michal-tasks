@@ -1,3 +1,4 @@
+import { getPragueDateKey } from "../services/taskStatsService.js";
 import { normalize } from "../components/quickadd/suggestions.js";
 import { czechStem } from "../components/quickadd/czechHistory.js";
 import { meetingItems } from "./meeting.js";
@@ -147,9 +148,9 @@ export function signals(rows, events, now = Date.now()) {
   add(
     "remind",
     "Připravit urgenci",
-    "Čeká bez úpravy alespoň 7 dní",
+    "Nastal den kontroly nebo čekáš alespoň týden",
     "Napiš zdvořilou urgenci k vybraným úkolům.",
-    tasks.filter((t) => t.status === "waiting" && old(t, 7)),
+    tasks.filter((t) => t.status === "waiting" && (t.checkOn ? t.checkOn <= getPragueDateKey(now) : old(t, 7))),
   );
   add(
     "ready",

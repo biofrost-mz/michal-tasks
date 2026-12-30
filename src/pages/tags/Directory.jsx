@@ -1,3 +1,4 @@
+import { Communication } from "../../communication/Communication.jsx";
 import ContextPanel from "../../insights/ContextPanel.jsx";
 import { fetchStatusHistory } from "../../services/taskHistoryService.js";
 import { ContactMark, ContactStyle } from "./ContactMark.jsx";
@@ -599,6 +600,7 @@ function Detail({ entry, entries, app, view, close, change, rows, archive }) {
           <div><strong>{ctx.projects.length}</strong><small>Projekty</small></div>
         </div>
       </div>
+      <Communication app={app} entry={entry} entries={entries} />
       <ContextPanel kind="contact" id={entry.id}/>
       <Button onClick={() => { setHistory(null); result(""); show(true); }}>
         <ClipboardList size={17} />

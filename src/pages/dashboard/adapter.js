@@ -72,6 +72,7 @@ export function taskRows(tasks, tags, dates, skipped, today, space) {
       phases: t.phases || [],
       steps: (t.subtasks || []).map((s) => ({ ...s, title: s.text })),
       waitingFor: t.waitingFor,
+      waitingContext: t.waitingContext,
       recurrence: t.recurrence,
       starred: !!t.starred,
       tags: (t.tagIds || []).map((id) => byId.get(id)).filter(Boolean),

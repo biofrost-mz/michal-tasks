@@ -1,4 +1,7 @@
 import { parseAiJsonResult } from "../utils/aiErrors.js";
+import { checkOn } from "../communication/review.js";
+import { getPragueDateKey } from "./taskStatsService.js";
+import { reviewDay } from "../communication/replies.js";
 import { uuid4 } from "../utils.js";
 
 export const FOLLOWUP_CONFIRM_MESSAGE = "Už byla zpráva skutečně odeslána?";
@@ -162,6 +165,9 @@ export async function recordConfirmedFollowupSent({
     const res = await updateTask(
       taskId,
       (latestTask) => ({
+        ...(checkOn(latestTask) && checkOn(latestTask) <= getPragueDateKey(entry.date)
+          ? {waitingContext:{...latestTask.waitingContext,checkOn:reviewDay("",getPragueDateKey(entry.date),2)}}
+          : {}),
         phases: [
           ...(Array.isArray(latestTask?.phases) ? latestTask.phases : []),
           entry,

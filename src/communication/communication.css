@@ -1,0 +1,205 @@
+details.zc-mail {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  width: 100%;
+  margin-block: 12px;
+}
+details.zc-mail > summary,
+.zc-mail .zm-history strong,
+.zc-mail .zm-line {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+}
+details.zc-mail > summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  list-style: none;
+  font-weight: 600;
+  color: var(--text);
+}
+.zc-mail summary::-webkit-details-marker {
+  display: none;
+}
+.zc-mail > summary > svg:last-child {
+  margin-left: auto;
+}
+.zc-mail[open] > summary > svg:last-child {
+  transform: rotate(180deg);
+}
+.zc-mail .zm-mark,
+.zc-mail summary b {
+  display: grid;
+  place-items: center;
+  min-width: 32px;
+  height: 32px;
+  border-radius: 11px;
+  color: var(--accent-ink, var(--accent));
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.zc-mail summary b {
+  min-width: 22px;
+  height: 22px;
+  font-size: 12px;
+}
+.zc-mail .zm-body,
+.zc-mail fieldset,
+.zc-mail article,
+.zc-mail .zm-body label:not(.zm-line) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  margin: 0;
+}
+.zc-mail .zm-body {
+  padding: 14px;
+  border-top: 1px solid var(--border);
+}
+.zc-mail .zm-body article {
+  padding: 12px;
+  background: var(--bg-2);
+  border-radius: 14px;
+  border: 1px solid var(--border);
+}
+.zc-mail .zm-body label:not(.zm-line) {
+  gap: 5px;
+  font-weight: 500;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.zc-mail .zm-body :is(input:not([type="checkbox"]), textarea, select) {
+  min-height: 44px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  box-sizing: border-box;
+}
+.zc-mail .zm-body input[type="checkbox"] {
+  appearance: auto;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  accent-color: var(--accent);
+}
+.zc-mail .zm-dates {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 10px;
+}
+.zc-mail .zm-body small {
+  display: block;
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.55;
+  font-weight: 400;
+}
+.zc-mail .zm-body button,
+.zc-mail .zm-body summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 600;
+  color: var(--accent-ink, var(--accent));
+  cursor: pointer;
+}
+.zc-mail .zm-body button.zm-primary {
+  justify-content: center;
+  border-radius: 12px;
+  color: var(--on-accent);
+  background: var(--accent);
+  padding: 10px;
+}
+.zc-mail .zm-body button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.zc-mail .zm-body .zm-line {
+  cursor: pointer;
+  padding: 6px 0;
+  color: var(--text);
+  font-weight: 600;
+  flex-wrap: nowrap;
+}
+.zc-mail .zm-history > div {
+  border-top: 1px solid var(--border);
+  padding-block: 10px;
+  display: grid;
+  gap: 4px;
+}
+.zc-mail .zm-history svg {
+  vertical-align: middle;
+  color: var(--accent-ink, var(--accent));
+}
+.za-body:has(.za-intro > .zc-mail[open]) .za-dock,
+.za-intro:has(> .zc-mail[open]) > :not(.zc-mail) {
+  display: none;
+}
+.zc-mail .zm-body .zm-result {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-2);
+  font-weight: 600;
+  font-size: 13px;
+}
+.zc-mail .zm-body .zm-result svg {
+  flex: none;
+}
+.zc-mail .zm-body .zm-promise {
+  color: color-mix(in srgb, #ed9611 52%, var(--text));
+}
+.zc-mail .zm-body .zm-received {
+  color: color-mix(in srgb, #00a882 60%, var(--text));
+}
+.zc-mail .zm-body .zm-edit > div {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.zc-mail .zm-body .zm-edit summary {
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+}
+.zc-mail .zm-edit summary svg:last-child {
+  margin-left: auto;
+}
+.zc-mail .zm-edit[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.zc-mail .zm-body article {
+  gap: 7px;
+  padding-bottom: 4px;
+}
+.zc-mail .zm-body .zt-trigger {
+  width: 100%;
+  justify-content: space-between;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding-inline: 10px;
+}
+.zc-mail .zm-dates > div {
+  display: grid;
+  gap: 5px;
+  color: var(--text-2);
+  font-size: 13px;
+}

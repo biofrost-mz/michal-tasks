@@ -1,3 +1,4 @@
+import { Communication } from "../communication/Communication.jsx";
 import { learnChoice, unchanged } from "./signalLearning.js";
 import { ProactivePanel } from "./ProactivePanel.jsx";
 import { ConnectionReview } from "./ConnectionReview.jsx";
@@ -104,7 +105,7 @@ const marks = {
   idle: FolderClock,
   similar: Files,
 };
-function Welcome({ proactive: background, rows, choose, events, memory, root, daily, review }) {
+function Welcome({ communication, proactive: background, rows, choose, events, memory, root, daily, review }) {
   const [all, more] = useState(false);
   const proactive = signals(rows, events).filter(
     (i) => !root || root.type === "project" || i.kind !== "idle",
@@ -158,6 +159,7 @@ function Welcome({ proactive: background, rows, choose, events, memory, root, da
           ? "Vyber si, čemu se chceš věnovat."
           : "V tomto prostoru zatím nemám dostupné podklady."}
       </p>
+      {communication && <Communication {...communication} />}
       {background && <ProactivePanel memory={memory} key={JSON.stringify([background.app.userId,background.app.activeWorkspaceId])} {...background} rows={rows} choose={choose} />}
       {daily && <DailyFocus {...daily} learning={memory.learning} rows={rows} events={events} choose={choose} />}
       {review && <ConnectionReview key={JSON.stringify([review.app.userId,review.app.activeWorkspaceId])} {...review} rows={rows} choose={choose} />}
@@ -794,6 +796,7 @@ export default function Assistant({
                           !archive &&
                           !remember && (
                             <Welcome
+                              communication={!focus && ready && {app, entries}}
                               proactive={!focus && ready && settings.suggestions !== false && settings.ai.proactive === true && {app, entries, open, follow: settings.ai.follow}}
                               review={ready && settings.suggestions !== false && {app, entries, graph, open}}
                               daily={!focus && rows.some(r=>r.type==="task") && {app, entries, graph, open}}

@@ -1,3 +1,4 @@
+import { Communication } from "../../communication/Communication.jsx";
 import {ProjectBrief} from "./ProjectBrief.jsx";
 import ContextPanel from "../../insights/ContextPanel.jsx";
 import { LinkedContacts } from "../tags/Directory.jsx";
@@ -673,6 +674,7 @@ export default function ProjectContent({ app, p, today, signals }) {
   });
   return (
     <>
+      {tab===0 && p.status==="active" && <Communication app={app} project={p.id} />}
       {tab===0 && p.status==="active" && p.brief && <ProjectBrief app={app} project={p} signals={signals}/>}
       {tab === 1 && (
         <div className="pj-jumps">
