@@ -8,14 +8,14 @@ const daysSince = (date, today) => date ? (dt(today) - dt(date)) / 86400000 : 0;
 const rank = (t, today, impact) => t.due && t.due < today ? 0 : t.due === today ? 1 :
   t.check ? 2 : impact?.get(t.id)?.urgent ? 3 : t.inToday ? 4 : t.status === "doing" ? 5 : 6;
 
-export function morning(tasks, today, impact) {
+export function morning(tasks, today, impact, limit = 3) {
   return tasks.filter((t) => (["todo", "doing"].includes(t.status) || t.check) &&
     t.skipDay !== today && (!t.planDay || t.planDay <= today))
     .sort((a,b) => rank(a,today,impact) - rank(b,today,impact) ||
       (impact?.get(b.id)?.unlocks || 0) - (impact?.get(a.id)?.unlocks || 0) ||
       Number(!!b.starred) - Number(!!a.starred) || priorityRank(a) - priorityRank(b) ||
       (a.due || "z").localeCompare(b.due || "z") || a.id.localeCompare(b.id))
-    .slice(0, 3);
+    .slice(0, limit);
 }
 
 export function reviewItems(tasks, today, history, statusEvents) {

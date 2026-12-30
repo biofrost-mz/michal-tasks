@@ -13,6 +13,7 @@ export function briefing({
   visible,
   canMove,
   historyReady,
+  personalize,
 }) {
   const counts = postponements(events);
   const tomorrow = shiftDateKey(today, 1);
@@ -98,13 +99,23 @@ export function briefing({
       )
       .map((t) => t.id),
   );
-  const picks = morning(
-    focus.filter((t) => !deferred.has(t.id)),
+  const candidates = focus.filter((t) => !deferred.has(t.id));
+  const ordered = morning(
+    candidates,
     today,
     impact,
+    personalize ? Infinity : 3,
+  );
+  const { picks, comparison } = personalPicks(
+    ordered,
+    personalize,
+    impact,
+    graph,
+    today,
   );
   return {
     picks,
+    comparison,
     impact,
     later: later.filter((t) => deferred.has(t.id)),
     stalled: risks.filter((r) => r.stale),
@@ -146,4 +157,51 @@ export function changesSince(tasks, since) {
       ];
     })
     .sort((a, b) => b.at - a.at || a.task.id.localeCompare(b.task.id));
+}
+
+// Reorder only contiguous ties in the normal list. Never move a planned
+// commitment, a follow-up, or a deadline to make room for a learned preference.
+function personalPicks(ordered, score, impact, graph, today) {
+  const original = ordered.slice(0, 3);
+  if (!score) return { picks: original, comparison: null };
+  const group = (t) =>
+    t &&
+    !t.planDay &&
+    !t.locked &&
+    !t.starred &&
+    !t.check &&
+    (!t.due || t.due > today) &&
+    !impact.get(t.id)?.urgent
+      ? JSON.stringify([
+          t.status,
+          t.priority,
+          t.due || "",
+          impact.get(t.id)?.unlocks,
+        ])
+      : null;
+  const picks = [];
+  const reasons = [];
+  for (let i = 0; i < original.length;) {
+    const key = group(ordered[i]);
+    let end = i + 1;
+    if (key) while (end < ordered.length && group(ordered[end]) === key) end++;
+    if (end === i + 1) picks.push(ordered[i]);
+    else {
+      const batch = ordered
+        .slice(i, end)
+        .map((task) => ({ task, ...score(task, graph.ready.has(task.id)) }));
+      const sorted = [...batch].sort((a, b) => b.value - a.value);
+      for (let j = 0; j < sorted.length && picks.length < 3; j++) {
+        const next = sorted[j],
+          prev = batch[j];
+        picks.push(next.task);
+        if (next.value > prev.value) {
+          const cause = next.value > 0 ? next : prev;
+          reasons.push({ title: cause.task.title, reason: cause.reason });
+        }
+      }
+    }
+    i = end;
+  }
+  return { picks, comparison: reasons.length ? { original, reasons } : null };
 }
