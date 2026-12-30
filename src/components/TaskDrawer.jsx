@@ -53,6 +53,7 @@ import { STATUSES, PRIORITIES } from '../constants.js'
 import { readWaitingContext } from '../utils/taskDetailFields.js'
 import './tasks/detail.css'
 import { allowed, useSpaceSettings } from '../context/workspacePreferences.js';
+import { Communication } from '../communication/Communication.jsx'
 import { useApp } from '../context/AppContext.jsx'
 import { useToast } from './Toast.jsx'
 import { useConfirm } from './Confirm.jsx'
@@ -1265,6 +1266,7 @@ function TaskDrawerContent() {
             </DetailSheet>
 
             <DetailSheet open={detailModal === "communication"} title="Komunikace" onBack={sheetBack} onClose={() => setDetailModal("")}>
+              <Communication app={app} taskId={task.id} />
               {emailSection}
             </DetailSheet>
 

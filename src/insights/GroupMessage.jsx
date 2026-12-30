@@ -1,3 +1,5 @@
+import { checkOn } from "../communication/review.js";
+import { useAssistantDay } from "./useAssistantDay.js";
 import { useState } from "react";
 import { Mail } from "lucide-react";
 import { allowed } from "../context/workspacePreferences.js";
@@ -14,6 +16,7 @@ export function GroupMessage({ group, app, settings }) {
     [draft, write] = useState(""),
     [busy, wait] = useState(false);
   const toast = useToast();
+  const today = useAssistantDay();
   if (
     !app.canEditContent ||
     !settings?.ai ||
@@ -22,8 +25,9 @@ export function GroupMessage({ group, app, settings }) {
   )
     return null;
   const eligible = group.tasks.filter((t) =>
-    allowed(settings, "follow", t.projectId),
+    allowed(settings, "follow", t.projectId) && (!checkOn(t) || checkOn(t) <= today),
   );
+  if (!eligible.length) return null;
   const selected = eligible.filter((t) => picked.includes(t.id));
   const project = (t) => app.projects.find((p) => p.id === t.projectId)?.name;
   const lines = selected
@@ -71,7 +75,7 @@ export function GroupMessage({ group, app, settings }) {
         před odesláním zkontroluj.
       </small>
       {eligible.length !== group.tasks.length && (
-        <small>Body s vypnutou AI jsou vynechané.</small>
+        <small>Body s vypnutou AI nebo budoucí kontrolou jsou vynechané.</small>
       )}
       {eligible.map((t) => (
         <label key={t.id} className="zi-line">

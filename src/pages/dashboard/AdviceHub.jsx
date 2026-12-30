@@ -71,7 +71,7 @@ function ReviewRow({ item, ctx, dismiss }) {
   const canWrite = waiting && allowed(ctx.settings, "follow", task.p || null);
   const Icon = waiting ? Mail : kind === "split" ? ListTree : Clock3;
   const days = age && plural(age, "den", "dny", "dní");
-  const why =
+  const why = item.check ? "Ověřit odpověď · " + item.check.split("-").reverse().map(Number).join(". ") :
     kind === "split"
       ? count + "× odloženo"
       : reminded

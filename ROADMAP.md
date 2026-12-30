@@ -558,7 +558,15 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - WebKit na Macu, 242 syntetických položek. V jednom párovém měření první indexace 8 968 ms, další 37 ms. Inicializace modelu zvlášť 5 910 a 5 675 ms. Výsledky nelze přenést na fyzický iPhone bez testu.
 - Další ověření na iPhonu se zaměřením na spotřebu paměti a srozumitelnost nabídek. Produkční nasazení vyžaduje samostatný souhlas.
 
-## 3.35.0 – Osobní pořadí podnětů
+## 3.36.0 – Inteligentní komunikace (vývoj)
+
+Zpracovat odpověď v Asistentovi, Komunikace u projektu, kontaktu nebo úkolu. Lokální česká pravidla porovnávají věty s otevřenými úkoly a adresářem. Vstupem je ručně vložený text, bez přístupu ke schránce nebo externímu modelu. Nastavení analýzy e-mailů a vyloučené projekty platí i zde. Uživatel kontroluje každý zápis před společným uložením. Přijatá odpověď vrátí čekající úkol k řešení, příslib uloží čekání a den kontroly, pouhý zápis stav nemění.
+
+Historie vychází z průběhu sdílených úkolů a eviduje také potvrzená odeslání. Úprava nebo odstranění fáze mění historii. Slíbené datum a kontrola jsou v waiting_context, termíny a e-mailové připomínky se nemění. Kontrola je v aplikaci, bez samostatného push nebo e-mailu. Standardně první pondělí až pátek po příslibu, bez data 4 kalendářní dny nebo 2 po opakované komunikaci, s posunem přes víkend. Časové pásmo Europe/Prague.
+
+Před frontendem aplikovat `20261230121500_communication.sql`. RPC `record_task_replies` běží s právy volajícího pod RLS, zamyká úkoly ve stejném pořadí a odmítne konfliktní dávku (1–20 položek). Změna pravidla v existující hodinové funkci, bez změn Edge. Návrat přes frontend 3.35, obnovit pouze tělo funkce refresh_assistant_signals z 3.34 přes CREATE OR REPLACE a odebrat authenticated právo EXECUTE k nové RPC. Zachovat historii i čekání. Ověření přes npm run test:databaze a node scripts/check-connections.mjs.
+
+## 3.35.0 – Osobní pořadí podnětů (nasazeno)
 
 Podněty a Paměť sdílejí piktogramy pro čekání, odblokování a další krok. Hlavní akce má na telefonu vlastní řádek, na počítači je vedle odložení a odmítnutí. Výklad pořadí se rozbalí na vyžádání.
 

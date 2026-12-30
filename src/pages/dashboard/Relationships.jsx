@@ -1,3 +1,5 @@
+import { checkOn } from "../../communication/review.js";
+import { shortDate } from "../projects/projectBrief.js";
 import { GroupMessage } from "../../insights/GroupMessage.jsx";
 import { useState } from "react";
 import { ChevronRight, Hourglass, Activity } from "lucide-react";
@@ -104,6 +106,7 @@ export function Relationships({
                       <small>
                         {[
                           app.projects.find((p) => p.id === t.projectId)?.name,
+                          checkOn(t) && "Ověřit " + shortDate(checkOn(t)),
                           t.waitingFor !== group.label && t.waitingFor,
                         ]
                           .filter(Boolean)

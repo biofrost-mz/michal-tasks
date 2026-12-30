@@ -220,7 +220,15 @@ Stahování dat MiniLM ukazuje procenta podle velikostí souborů připnuté rev
 - Opravy projektu a štítků v detailu se počítají po úspěšném zápisu. Volby jsou místní pro účet a prostor, maximálně 120 úkolů. Dvě obdobné opravy mohou převážit starší historii. Odstraněné úkoly se při vyhodnocení ignorují.
 - Po ručním zapnutí MiniLM ukládá IndexedDB v databázi zentero-minilm-v1 až 3 000 vektorů posledního rozsahu na účet a prostor. Identifikátorem je otisk textu. Texty ani dotazy se do této cache neukládají. Vektory jsou odvozená uživatelská data a zůstávají na zařízení i po zavření okna. Smazání dat webu odstraní i tuto cache. Při nedostupném úložišti se počítají v paměti. Při každém hledání se znovu uplatní dostupnost záznamů a vyloučené projekty.
 
-## 3.35.0 – Osobní pořadí podnětů
+## 3.36.0 – Inteligentní komunikace (vývoj)
+
+Zpracovat odpověď v Asistentovi, Komunikace u projektu, kontaktu nebo úkolu. Lokální česká pravidla porovnávají věty s otevřenými úkoly a adresářem. Vstupem je ručně vložený text, bez přístupu ke schránce nebo externímu modelu. Nastavení analýzy e-mailů a vyloučené projekty platí i zde. Uživatel kontroluje každý zápis před společným uložením. Přijatá odpověď vrátí čekající úkol k řešení, příslib uloží čekání a den kontroly, pouhý zápis stav nemění.
+
+Historie vychází z průběhu sdílených úkolů a eviduje také potvrzená odeslání. Úprava nebo odstranění fáze mění historii. Slíbené datum a kontrola jsou v waiting_context, termíny a e-mailové připomínky se nemění. Kontrola je v aplikaci, bez samostatného push nebo e-mailu. Standardně první pondělí až pátek po příslibu, bez data 4 kalendářní dny nebo 2 po opakované komunikaci, s posunem přes víkend. Časové pásmo Europe/Prague.
+
+Před frontendem aplikovat `20261230121500_communication.sql`. RPC `record_task_replies` běží s právy volajícího pod RLS, zamyká úkoly ve stejném pořadí a odmítne konfliktní dávku (1–20 položek). Změna pravidla v existující hodinové funkci, bez změn Edge. Návrat přes frontend 3.35, obnovit pouze tělo funkce refresh_assistant_signals z 3.34 přes CREATE OR REPLACE a odebrat authenticated právo EXECUTE k nové RPC. Zachovat historii i čekání. Ověření přes npm run test:databaze a node scripts/check-connections.mjs.
+
+## 3.35.0 – Osobní pořadí podnětů (nasazeno)
 
 Paměť Asistenta → Osobní učení. Přijetí vyžaduje úspěšnou odpověď na původní dotaz se všemi původními úkoly ve stejné verzi. Odmítnutí se započítá až po skrytí celé skupiny. Otevření a odklad jsou neutrální. Při vypnutém učení se zachová běžné řazení a skrytí bez hodnocení.
 

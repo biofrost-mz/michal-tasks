@@ -1,3 +1,4 @@
+import { checkOn } from "../communication/review.js";
 import { normalize } from "../components/quickadd/suggestions.js";
 import { historyTerms } from "../components/quickadd/czechHistory.js";
 import {
@@ -60,7 +61,7 @@ export function changeSignals(task, events, today) {
   const signals = [];
   if (latest?.new_value === task.status) {
     const day = getPragueDateKey(latest.occurred_at);
-    if (task.status === "waiting" && day <= shiftDateKey(today, -7))
+    if (task.status === "waiting" && (!checkOn(task) || checkOn(task) <= today) && day <= shiftDateKey(today, -7))
       signals.push({ kind: "waiting", day });
     if (latest.old_value === "done" && task.status !== "done")
       signals.push({ kind: "reopened", day });

@@ -1,3 +1,4 @@
+import { getPragueDateKey } from "../services/taskStatsService.js";
 export function proactiveIdeas(
   signals,
   rows,
@@ -27,13 +28,14 @@ export function proactiveIdeas(
     const project = context.get("project/" + task.projects[0]);
     let title, reason, query, related;
     if (s.kind === "waiting" && follow && task.status === "waiting") {
+      if (task.checkOn && task.checkOn > getPragueDateKey(now)) continue;
       const contacts = entries.filter(
         (e) => e.workspace_id === workspace && e.tasks.includes(task.id),
       );
       if (contacts.length === 1)
         related = context.get("contact/" + contacts[0].id);
       title = related?.title || task.title;
-      reason = "Čekáš alespoň týden beze změny";
+      reason = task.checkOn ? "Je čas ověřit slíbenou odpověď" : "Čekáš alespoň týden beze změny";
       query =
         "Připrav jeden stručný e-mail s dotazem na stav vybraných úkolů. Nevymýšlej termíny.";
     } else if (
