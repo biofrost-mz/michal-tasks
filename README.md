@@ -220,7 +220,13 @@ Stahování dat MiniLM ukazuje procenta podle velikostí souborů připnuté rev
 - Opravy projektu a štítků v detailu se počítají po úspěšném zápisu. Volby jsou místní pro účet a prostor, maximálně 120 úkolů. Dvě obdobné opravy mohou převážit starší historii. Odstraněné úkoly se při vyhodnocení ignorují.
 - Po ručním zapnutí MiniLM ukládá IndexedDB v databázi zentero-minilm-v1 až 3 000 vektorů posledního rozsahu na účet a prostor. Identifikátorem je otisk textu. Texty ani dotazy se do této cache neukládají. Vektory jsou odvozená uživatelská data a zůstávají na zařízení i po zavření okna. Smazání dat webu odstraní i tuto cache. Při nedostupném úložišti se počítají v paměti. Při každém hledání se znovu uplatní dostupnost záznamů a vyloučené projekty.
 
-## 3.36.0 – Inteligentní komunikace (vývoj)
+## 3.37.0 – Inteligentní Přehled (vývoj)
+
+Doporučení na kartě Dnes řadí až tři další kroky podle termínů, kontrol odpovědí a návazností. Při větším počtu závazků lze otevřít nabídku přesunu v Plánu. Přehled sám úkoly nepřesouvá. Zobrazuje i aktivní projekty s otevřenou prací bez změny úkolů alespoň 14 dní.
+
+Od druhé návštěvy karty Dnes zobrazuje změny úkolů podle posledních časových údajů. Čas návštěvy se ukládá do localStorage pro daného uživatele a prostor v tomto prohlížeči. Bez nové migrace. Kontrola nad ukázkovými daty přes `node scripts/check-briefing.mjs`.
+
+## 3.36.0 – Inteligentní komunikace (nasazeno)
 
 Zpracovat odpověď v Asistentovi, Komunikace u projektu, kontaktu nebo úkolu. Lokální česká pravidla porovnávají věty s otevřenými úkoly a adresářem. Vstupem je ručně vložený text, bez přístupu ke schránce nebo externímu modelu. Nastavení analýzy e-mailů a vyloučené projekty platí i zde. Uživatel kontroluje každý zápis před společným uložením. Přijatá odpověď vrátí čekající úkol k řešení, příslib uloží čekání a den kontroly, pouhý zápis stav nemění.
 

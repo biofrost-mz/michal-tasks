@@ -1,3 +1,5 @@
+import Briefing, { useVisit } from "./Briefing.jsx";
+import { briefing } from "./briefing.js";
 import { projectRisks } from "../tags/relationships.js";
 import { useGraph } from "../../insights/Dependencies.jsx";
 import { Relationships } from "./Relationships.jsx";
@@ -6,7 +8,6 @@ import {
   ArrowRight,
   CalendarClock,
   ChevronDown,
-  ChevronRight,
   Clock3,
   Flag,
   History,
@@ -22,7 +23,7 @@ import { fetchStatusHistory } from "../../services/taskHistoryService.js";
 import AIDailyPlan from "../../components/AIDailyPlan.jsx";
 import { assign, dt, plural } from "../plan/model.js";
 import { day, duration, fmt } from "./model.js";
-import { morning, nextWeek, reviewItems } from "./advice.js";
+import { nextWeek, reviewItems } from "./advice.js";
 import { dayLoads } from "./overload.js";
 import { useLoadAdvice } from "./LoadAdvice.jsx";
 import "./advice-hub.css";
@@ -58,6 +59,7 @@ function reason(t, today) {
   if (t.due && t.due < today)
     return "Po termínu od " + fmt(t.due, { dateStyle: "medium" });
   if (t.due === today) return "Termín dnes";
+  if (t.planDay && t.planDay < today) return "V plánu od " + fmt(t.planDay);
   if (t.inToday) return "V dnešním plánu";
   if (t.status === "doing") return "Rozpracováno";
   if (t.starred) return "Označeno jako Top";
@@ -312,7 +314,7 @@ export function AdviceHub({ app, schedule, tasks, ctx, busy }) {
   const available = tasks.filter(
     (t) => !graph.blocked.has(t.id) && visible(t.id),
   );
-  const suggestions = morning(available, today);
+
   const statuses = JSON.stringify(
     tasks
       .filter((t) => ["doing", "waiting"].includes(t.status))
@@ -332,6 +334,7 @@ export function AdviceHub({ app, schedule, tasks, ctx, busy }) {
     history.states,
   ).filter((i) => hidden.date !== today || !hidden.ids?.includes(i.task.id));
   const load = useLoadAdvice({ app, schedule, tasks, doneToday, busy });
+
   const friday = dt(today).getUTCDay() === 5;
   const edit = data.can && data.planReady;
   const inSpace = (t) =>
@@ -344,6 +347,7 @@ export function AdviceHub({ app, schedule, tasks, ctx, busy }) {
     today,
     graph,
   ).filter((r) => visible("project/" + r.project.id));
+  const brief = briefing({tasks,graph,today,events:history.events,risks,visible,canMove:edit,historyReady:!history.pending&&!history.partial});
   const attention = new Set([
     ...review.map((i) => i.task.id),
     ...scoped
@@ -357,7 +361,7 @@ export function AdviceHub({ app, schedule, tasks, ctx, busy }) {
       .map((t) => t.id),
   ]);
   const tabs = [
-    ["today", "Dnes", Sun, suggestions.length],
+    ["today", "Dnes", Sun, brief.picks.length],
     ["review", "Pozornost", History, attention.size + risks.length],
     ...(edit ? [["plan", "Plán", CalendarClock, load ? "!" : null]] : []),
   ];
@@ -366,11 +370,8 @@ export function AdviceHub({ app, schedule, tasks, ctx, busy }) {
       ? "week"
       : tabs.some(([id]) => id === tab)
         ? tab
-        : edit && load
-          ? "plan"
-          : edit && friday
-            ? "week"
-            : "today";
+        : edit && load ? "plan" : edit && friday ? "week" : "today";
+  const since = useVisit(app,expanded && active === "today");
   const planning = active === "plan" || active === "week";
   const dismiss = (id) => {
     const next = {
@@ -444,31 +445,7 @@ export function AdviceHub({ app, schedule, tasks, ctx, busy }) {
           ))}
         {active === "today" && (
           <>
-            {!suggestions.length && (
-              <p>Na dnešek není žádný další vhodný úkol.</p>
-            )}
-            {suggestions.map((t, i) => (
-              <div className="ah-today-row" key={t.id}>
-                <button className="ah-focus" onClick={() => data.detail(t.id)}>
-                  <span className="ah-icon">{i + 1}</span>
-                  <span>
-                    <b>{t.title}</b>
-                    <small>
-                      {graph.ready.has(t.id) ? "Odblokováno · " : ""}
-                      {reason(t, today)}
-                      {t.min ? " · " + duration(t.min) : ""}
-                    </small>
-                  </span>
-                  <ChevronRight />
-                </button>
-                <button
-                  aria-label={"Skrýt do zítřka · " + t.title}
-                  onClick={() => dismiss(t.id)}
-                >
-                  <X />
-                </button>
-              </div>
-            ))}
+            <Briefing {...{brief,ctx,tasks,since,dismiss,reason,today,graph}} />
             {edit && settings.features.ai && (
               <>
                 <button

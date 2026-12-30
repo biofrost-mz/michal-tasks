@@ -3,6 +3,10 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "3.37.0", date: "2026-12-30", title: "Inteligentní Přehled",
+    items: ["Na kartě Dnes uvidíš až tři doporučené kroky a důvod, proč se jim věnovat právě teď.", "Z Přehledu můžeš rovnou zkontrolovat odpověď, otevřít projekt bez pohybu nebo přesunout méně naléhavý úkol v Plánu.", "Od druhé návštěvy uvidíš, co se změnilo od posledního otevření karty Dnes v tomto prohlížeči."],
+  },
+  {
     version: "3.36.0", date: "2026-12-30", title: "Inteligentní komunikace",
     items: ["Vlož odpověď do Asistenta, projektu, kontaktu nebo úkolu. Zentero navrhne, co už dorazilo a na co ještě čekáš.", "Uprav návrhy a ulož je najednou. Zápisy najdeš v průběhu úkolu i v historii komunikace.", "Slíbené datum a den kontroly jsou oddělené od termínu úkolu. Před kontrolou ti Asistent nebude navrhovat urgenci."],
   },
