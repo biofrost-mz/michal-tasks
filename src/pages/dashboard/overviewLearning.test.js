@@ -128,3 +128,40 @@ it("učení nepřebije závazky ani priority a nemění nabídku odkladu", () =>
   );
   expect(picks(tasks, prefer)).toEqual(picks(tasks, null));
 });
+
+it("nabídne prioritu mimo Plán bez vytlačení oblíbených a rozpracovaných úkolů", () => {
+  const group = ["a", "b", "c"].map((id) =>
+    task(id, { status: "doing", priority: "medium" }),
+  );
+  const urgent = task("x", { priority: "high", createdBy: "me" });
+  const done = history.map((t) => ({ ...t, createdBy: "me", title: t.id }));
+  const run = (past, extra = {}, members = [{ userId: "me" }]) => {
+    const tasks = [...group, { ...urgent, ...extra }, ...past];
+    return picks(
+      tasks,
+      learn({
+        app: { ...app, tasks, workspaceMembers: members },
+        memory: { learning: memory.learning },
+      }),
+    );
+  };
+  expect(run(done).picks).toEqual(group);
+  expect(run(done).alternative).toEqual(urgent);
+  expect(run(done.slice(1)).alternative).toBeUndefined();
+  expect(
+    run(done.map((t) => ({ ...t, completedAt: "2026-12-22" }))).alternative,
+  ).toBeUndefined();
+  expect(
+    run(done, {}, [{ userId: "me" }, { userId: "other" }]).alternative,
+  ).toBeUndefined();
+  for (const props of [
+    { assigneeUserId: "other" },
+    { starred: true },
+    { planDay: "2027-01-02" },
+    { due: "2027-01-03" },
+    { locked: true },
+    { skipDay: today },
+    { priority: "medium" },
+  ])
+    expect(run(done, props).alternative).toBeUndefined();
+});

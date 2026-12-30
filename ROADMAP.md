@@ -558,7 +558,11 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - WebKit na Macu, 242 syntetických položek. V jednom párovém měření první indexace 8 968 ms, další 37 ms. Inicializace modelu zvlášť 5 910 a 5 675 ms. Výsledky nelze přenést na fyzický iPhone bez testu.
 - Další ověření na iPhonu se zaměřením na spotřebu paměti a srozumitelnost nabídek. Produkční nasazení vyžaduje samostatný souhlas.
 
-## 3.38.0 – Osobní pořadí na Přehledu (vývoj)
+## 3.38.1 – Priorita mimo Plán (vývoj)
+
+Volitelná alternativa pod trojicí doporučení. Zobrazí se v osobním prostoru při zapnutém učení, pokud alespoň 75 % započítaných dokončení za posledních 60 dní proběhlo mimo Plán (nejméně 3 úkoly ve dvou různých dnech). Nabízí vlastní úkol s vysokou prioritou bez termínu, pokud je třetí doporučení méně prioritní Top nebo rozpracovaný úkol bez závazků. Nemění pořadí, stav ani plán.
+
+## 3.38.0 – Osobní pořadí na Přehledu (nasazeno)
 
 Dnes používá přepínač osobního učení Asistenta, jeho historii Plánu, opakované fráze i přijaté a odmítnuté návrhy odblokovaných úkolů za 60 dní. Porovnává jen rovnocenné úkoly. Naplánované úkoly, dnešní a prošlé termíny, kontroly odpovědí a odklady zůstávají beze změny. Vysvětlení a dočasné porovnání se ukáže pouze při změně výběru nebo pořadí první trojice.
 

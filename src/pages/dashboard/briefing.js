@@ -113,9 +113,38 @@ export function briefing({
     graph,
     today,
   );
+  // An extra option never displaces a manual favourite or work in progress.
+  const third = picks[2];
+  const alternative =
+    personalize &&
+    complete &&
+    historyReady &&
+    third &&
+    (third.status === "doing" || third.starred) &&
+    !third.check &&
+    !third.due &&
+    !third.planDay &&
+    !third.locked &&
+    third.priority !== "high" &&
+    !impact.get(third.id)?.blocks
+      ? ordered
+          .slice(3)
+          .find(
+            (t) =>
+              !picks.includes(t) &&
+              t.status === "todo" &&
+              t.priority === "high" &&
+              !t.planDay &&
+              !t.locked &&
+              !t.starred &&
+              !t.due &&
+              personalize(t, graph.ready.has(t.id)).outside,
+          )
+      : undefined;
   return {
     picks,
     comparison,
+    alternative,
     impact,
     later: later.filter((t) => deferred.has(t.id)),
     stalled: risks.filter((r) => r.stale),

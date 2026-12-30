@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   Brain,
+  Flag,
   ChevronRight,
   ChevronDown,
   CalendarArrowDown,
@@ -87,7 +88,7 @@ export default function Briefing({
   const { data, open } = ctx;
   const names = new Map(data.projects.map((p) => [p.id, p.name]));
   const changes = changesSince(tasks, since);
-  const { comparison, later, stalled, impact } = brief;
+  const { comparison, alternative, later, stalled, impact } = brief;
   const [standard, setStandard] = useState(false);
   const picks = standard && comparison ? comparison.original : brief.picks;
   return (
@@ -166,6 +167,28 @@ export default function Briefing({
             ))}
             <button type="button" onClick={() => setStandard((v) => !v)}>
               {standard ? "Vrátit osobní pořadí" : "Porovnat s běžným pořadím"}
+            </button>
+          </div>
+        </details>
+      )}
+      {alternative && !(standard && comparison) && (
+        <details className="zb-section zb-personal">
+          <summary>
+            <span className="zb-icon">
+              <Flag size={16} />
+            </span>
+            Priorita mimo Plán
+            <ChevronDown size={16} />
+          </summary>
+          <div>
+            <p>
+              Často dokončuješ úkoly i mimo Plán. Tenhle má vysokou prioritu a
+              zatím nemá termín.
+            </p>
+            <button type="button" onClick={() => data.detail(alternative.id)}>
+              {[alternative.title, names.get(alternative.p)]
+                .filter(Boolean)
+                .join(" · ")}
             </button>
           </div>
         </details>

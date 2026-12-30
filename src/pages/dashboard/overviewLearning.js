@@ -45,7 +45,8 @@ export function overviewLearning({ app, memory, plan, events, today }) {
   const ready = signalProfile(memory.signalChoices, rows, today).find(
     (s) => s.kind === "ready",
   );
-  if (!profile.hasPattern && !ready.score) return null;
+  if (!profile.hasPattern && !ready.score && !profile.regularlyOutside)
+    return null;
   const byId = new Map(tasks.map((t) => [t.id, t]));
   return (task, unlocked) => {
     const original = byId.get(task.id);
@@ -61,6 +62,13 @@ export function overviewLearning({ app, memory, plan, events, today }) {
           ? "Často přijímáš návrhy na odblokované úkoly."
           : "Návrhy na odblokované úkoly většinou odmítáš.",
       );
-    return { value: base.value + preference, reason: reasons.join(" · ") };
+    return {
+      value: base.value + preference,
+      reason: reasons.join(" · "),
+      outside:
+        profile.regularlyOutside &&
+        original.createdBy === app.userId &&
+        (!original.assigneeUserId || original.assigneeUserId === app.userId),
+    };
   };
 }
