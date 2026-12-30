@@ -3,6 +3,10 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "3.38.1", date: "2026-12-30", title: "Priorita mimo Plán",
+    items: ["Pokud často dokončuješ úkoly mimo Plán a máš zapnuté osobní učení, pod trojicí doporučení si můžeš rozbalit další důležitý úkol bez termínu."],
+  },
+  {
     version: "3.38.0", date: "2026-12-30", title: "Osobní pořadí na Přehledu",
     items: ["Pokud máš v Asistentovi zapnuté osobní učení, Přehled při stejné důležitosti úkolů zohlední tvoji historii.", "V části Osobní pořadí uvidíš důvod změny a můžeš si obě pořadí porovnat. Plán zůstane beze změn."],
   },

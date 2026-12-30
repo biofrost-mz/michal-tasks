@@ -108,6 +108,7 @@ export function dailyProfile({
     negative = new Map(),
     phrases = new Map();
   let outsidePlan = 0;
+  const outsideDays = new Set();
   const totals = { done: 0, accepted: 0, delayed: 0 };
   for (const t of tasks) {
     if (
@@ -130,7 +131,10 @@ export function dailyProfile({
       (planned || personal) &&
       getPragueDateKey(t.createdAt) &&
       +new Date(t.completedAt) > +new Date(t.createdAt);
-    if (done && !planned) outsidePlan++;
+    if (done && !planned) {
+      outsidePlan++;
+      outsideDays.add(day);
+    }
     const picked = accepted.has(t.id);
     const delayed = deferred.has(t.id) && t.status !== "done";
     if (!done && !picked && !delayed) continue;
@@ -150,6 +154,10 @@ export function dailyProfile({
   return {
     totals,
     outsidePlan,
+    regularlyOutside:
+      outsidePlan >= 3 &&
+      outsideDays.size >= 2 &&
+      outsidePlan >= totals.done * 0.75,
     hasPattern:
       strong.length > 0 ||
       [...phrases.values()].some(repeated) ||

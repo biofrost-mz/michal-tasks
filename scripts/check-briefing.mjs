@@ -26,6 +26,10 @@ if(location.search.includes("learn")){
  db.personal_work_plans=[{plan:{dates:{}}}];
  db.tasks.forEach((t,i)=>Object.assign(t,{status:i<4?"todo":"done",due_date:null,priority:"medium",estimate_minutes:null,completed_at:i<4?null:iso(-i)}));
  db.task_dependencies=[{workspace_id:W,task_id:"t3",prerequisite_id:"t4"}];
+ if(location.search.includes("outside")){
+   db.task_dependencies=[];
+   db.tasks.forEach((t,i)=>Object.assign(t,{created_by:user.id,status:i<3?"doing":i===3?"todo":"done",priority:i===3?"high":"medium"}));
+ }
  db.user_preferences=[{key:"assistant:"+W,user_id:user.id,workspace_id:W,revision:1,value:{learning:{enabled:true,accepted:[]},signalChoices:[4,6,7].map(i=>({kind:"ready",ids:["t"+i],day:iso(-i).slice(0,10),accepted:true}))}}];
 }
 `;
@@ -172,6 +176,33 @@ try {
     assert.deepEqual(errors, []);
     console.log("Learning", width, "OK");
     await learned.context().close();
+    const outside = await open("?learn-outside#dashboard", {
+      width,
+      theme: width === 320 ? "dark" : "light",
+    });
+    const dashboard = outside.locator(".advice-hub");
+    await dashboard
+      .locator(".ah-nav")
+      .getByRole("button", { name: /Dnes/ })
+      .click();
+    await dashboard
+      .getByText("Priorita mimo Plán", { exact: true })
+      .click({ timeout: 10000 });
+    assert.equal(await dashboard.locator(".zb-pick").count(), 3);
+    const option = dashboard.locator(".zb-personal button");
+    assert.match(await option.innerText(), /Podklady od studia/);
+    await dashboard.evaluate((e) => e.scrollIntoView({ block: "center" }));
+    await outside.mouse.move(0, 0);
+    await dashboard.screenshot({ path: dir + "/outside-" + width + ".png" });
+    assert(await dashboard.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await option.click();
+    await outside
+      .getByRole("button", { name: "Komunikace", exact: true })
+      .first()
+      .waitFor({ timeout: 8000 });
+    assert.deepEqual(errors, []);
+    console.log("Outside", width, "OK");
+    await outside.context().close();
   }
 } finally {
   await browser.close();
