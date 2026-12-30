@@ -358,6 +358,10 @@ function AI({ a, projects, patch }) {
           </Switch>
         ))}
       </div>
+      <Switch checked={a.proactive === true} onChange={proactive => patch({ proactive })}>
+        Proaktivní Asistent
+      </Switch>
+      <small>Každou hodinu i při zavřené aplikaci vyhledá dlouhé čekání, odblokované úkoly a projekty bez dalšího kroku. Podněty najdeš v Asistentovi. Respektuje vyloučené projekty a vypnutá doporučení. Nic sám neodesílá.</small>
       <Switch checked={a.entryHistory === true} onChange={entryHistory => patch({ entryHistory })}>
         Použít historii projektu při zadávání úkolů s AI
       </Switch>

@@ -558,7 +558,13 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - WebKit na Macu, 242 syntetických položek. V jednom párovém měření první indexace 8 968 ms, další 37 ms. Inicializace modelu zvlášť 5 910 a 5 675 ms. Výsledky nelze přenést na fyzický iPhone bez testu.
 - Další ověření na iPhonu se zaměřením na spotřebu paměti a srozumitelnost nabídek. Produkční nasazení vyžaduje samostatný souhlas.
 
-## 3.33.0 – Souvislosti a podklady Asistenta (vývoj)
+## 3.34.0 – Proaktivní Asistent (vývoj)
+
+Migrace `20261230091500_proactive_assistant.sql` využívá pg_cron (17. minuta každé hodiny). Po zapnutí v Prostoru → Personalizace AI a synchronizaci nastavení vybírá pro editora jeho úkoly. Sleduje čekání beze změny alespoň 7 dní, odblokování za poslední 3 dny a poslední dokončení v aktivním projektu bez otevřených úkolů za 7 dní. Vyloučené projekty vynechá. Po vypnutí odstraní podněty při dalším běhu.
+
+V `assistant_signals` zůstávají jen identifikátory, druh a časové údaje. Asistent při otevření znovu kontroluje dostupnost a verzi podkladů. Až tři čekající úkoly se stejnou jedinou vazbou na kontakt nabídne společně. Akce připraví dotaz k potvrzení. Nic se automaticky neposílá AI ani kontaktům. Odklad do místní půlnoci nebo skrytí do změny se synchronizuje přes databázi.
+
+## 3.33.0 – Souvislosti a podklady Asistenta (nasazeno)
 
 Úvod Asistenta nabízí rozbalovací sekci Souvislosti k revizi. Vychází z povoleného kontextu, bez volání AI. Dvojice otevřených úkolů porovnává v rámci projektu podle českých tvarů slov, čísel a typu činnosti. Vynechá opakované úkoly. Porovnání připraví dotaz, nic samo neodesílá ani neslučuje. Navrženou návaznost uloží až oprávněný uživatel. Kontakt lze přiřadit k poznámce na základě jednoznačné zmínky nebo společného úkolu. Projektová spolupráce je odvozená ze dvou a více dostupných položek. Návrhy lze přeskočit pro aktuální zobrazení. Regresní kontrola běží přes `node scripts/check-connections.mjs` s Playwright Chromium.
 

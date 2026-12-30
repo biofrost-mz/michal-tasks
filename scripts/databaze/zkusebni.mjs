@@ -10,6 +10,8 @@ export const BASELINE = "20261221130000";
 const SUPABASE = `
 create role anon; create role authenticated; create role service_role bypassrls;
 create schema extensions; create extension pgcrypto schema extensions;
+create schema cron; create table cron.job(jobname text primary key, schedule text, command text);
+create function cron.schedule(n text, s text, c text) returns bigint language sql as $$ insert into cron.job values (n,s,c) on conflict (jobname) do update set schedule=excluded.schedule, command=excluded.command returning 1::bigint $$;
 create schema auth;
 create table auth.users(id uuid primary key default gen_random_uuid(), email text, raw_user_meta_data jsonb default '{}', created_at timestamptz default now(), last_sign_in_at timestamptz);
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;

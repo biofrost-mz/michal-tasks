@@ -76,6 +76,7 @@ export function validSettings(s) {
   const { ai, identity: i } = s;
   const ids = list => Array.isArray(list) && list.every(id => text(id));
   if (s.suggestions !== undefined && typeof s.suggestions !== "boolean") return false;
+  if (ai.proactive !== undefined && typeof ai.proactive !== "boolean") return false;
   if (ai.entryHistory !== undefined && typeof ai.entryHistory !== "boolean") return false;
   if (s.entryRules !== undefined && (!Array.isArray(s.entryRules) ||
     !s.entryRules.every(r => r && text(r.id) && text(r.projectId) && ids(r.tagIds) &&

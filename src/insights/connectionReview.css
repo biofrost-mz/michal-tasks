@@ -73,3 +73,32 @@
   min-height: 44px;
   color: var(--accent-ink, var(--accent));
 }
+
+.za-body .za-proactive strong {
+  overflow-wrap: anywhere;
+}
+.za-body .za-proactive section > small {
+  display: block;
+  margin: 4px 0 8px;
+  color: var(--text-2);
+}
+.za-body .za-proactive section > button {
+  border-bottom: 1px solid var(--border);
+  padding-block: 8px;
+}
+.za-body .za-proactive footer {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 6px;
+  justify-content: stretch;
+}
+.za-body .za-proactive footer button:first-child {
+  grid-column: 1 / -1;
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+}
+@media (min-width: 760px) {
+  .za-body .za-proactive footer {
+    display: flex;
+    justify-content: flex-start;
+  }
+}
