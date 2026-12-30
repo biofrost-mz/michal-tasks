@@ -125,7 +125,7 @@ function TaskDrawerContent() {
   const [followupDraft, setFollowupDraft] = useState(null);
   const [recordingFollowup, setRecordingFollowup] = useState(false);
   const [sheet,setSheet]=useState(() => {
-    const name = ["tags", "due", "estimate", "project", "followup", "waiting"].includes(taskDetailSection)
+    const name = ["tags", "due", "estimate", "project", "followup", "waiting", "communication"].includes(taskDetailSection)
       && (taskDetailSection === "tags" || canEditContent) ? taskDetailSection : "";
     return { name, from: "" };
   });

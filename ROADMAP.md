@@ -558,7 +558,13 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - WebKit na Macu, 242 syntetických položek. V jednom párovém měření první indexace 8 968 ms, další 37 ms. Inicializace modelu zvlášť 5 910 a 5 675 ms. Výsledky nelze přenést na fyzický iPhone bez testu.
 - Další ověření na iPhonu se zaměřením na spotřebu paměti a srozumitelnost nabídek. Produkční nasazení vyžaduje samostatný souhlas.
 
-## 3.36.0 – Inteligentní komunikace (vývoj)
+## 3.37.0 – Inteligentní Přehled (vývoj)
+
+Doporučení na kartě Dnes řadí až tři další kroky podle termínů, kontrol odpovědí a návazností. Při větším počtu závazků lze otevřít nabídku přesunu v Plánu. Přehled sám úkoly nepřesouvá. Zobrazuje i aktivní projekty s otevřenou prací bez změny úkolů alespoň 14 dní.
+
+Od druhé návštěvy karty Dnes zobrazuje změny úkolů podle posledních časových údajů. Čas návštěvy se ukládá do localStorage pro daného uživatele a prostor v tomto prohlížeči. Bez nové migrace. Kontrola nad ukázkovými daty přes `node scripts/check-briefing.mjs`.
+
+## 3.36.0 – Inteligentní komunikace (nasazeno)
 
 Zpracovat odpověď v Asistentovi, Komunikace u projektu, kontaktu nebo úkolu. Lokální česká pravidla porovnávají věty s otevřenými úkoly a adresářem. Vstupem je ručně vložený text, bez přístupu ke schránce nebo externímu modelu. Nastavení analýzy e-mailů a vyloučené projekty platí i zde. Uživatel kontroluje každý zápis před společným uložením. Přijatá odpověď vrátí čekající úkol k řešení, příslib uloží čekání a den kontroly, pouhý zápis stav nemění.
 

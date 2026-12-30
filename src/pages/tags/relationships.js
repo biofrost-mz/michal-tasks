@@ -65,8 +65,8 @@ export function waitingGroups(tasks, entries) {
 export function projectRisks(projects, tasks, events, today, graph) {
   const moves = postponements(events);
   return projects.filter(p=>p.status==="active").flatMap(project=>{
-    const {reasons,late}=projectBrief(project,tasks,today,moves,graph)
-    return reasons.length ? [{project,reasons,late}] : [];
+    const {reasons,late,stale,last}=projectBrief(project,tasks,today,moves,graph)
+    return reasons.length ? [{project,reasons,late,stale,last}] : [];
   }).sort((a,b)=>b.late-a.late || b.reasons.length-a.reasons.length);
 }
 

@@ -260,6 +260,8 @@ export function projectBrief(
     .join("\n");
   return {
     week,
+    stale: !!(active && open.length && stale),
+    last,
     reasons,
     issues: [...issues.values()],
     recent,
