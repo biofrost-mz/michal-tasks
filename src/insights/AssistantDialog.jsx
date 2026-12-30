@@ -1,3 +1,4 @@
+import { learnChoice, unchanged } from "./signalLearning.js";
 import { ProactivePanel } from "./ProactivePanel.jsx";
 import { ConnectionReview } from "./ConnectionReview.jsx";
 import { fetchRelationships } from "../services/relationshipService.js";
@@ -157,7 +158,7 @@ function Welcome({ proactive: background, rows, choose, events, memory, root, da
           ? "Vyber si, čemu se chceš věnovat."
           : "V tomto prostoru zatím nemám dostupné podklady."}
       </p>
-      {background && <ProactivePanel key={JSON.stringify([background.app.userId,background.app.activeWorkspaceId])} {...background} rows={rows} choose={choose} />}
+      {background && <ProactivePanel memory={memory} key={JSON.stringify([background.app.userId,background.app.activeWorkspaceId])} {...background} rows={rows} choose={choose} />}
       {daily && <DailyFocus {...daily} learning={memory.learning} rows={rows} events={events} choose={choose} />}
       {review && <ConnectionReview key={JSON.stringify([review.app.userId,review.app.activeWorkspaceId])} {...review} rows={rows} choose={choose} />}
       <div className="za-ideas">
@@ -220,6 +221,7 @@ export default function Assistant({
 }) {
   const { userId, activeWorkspaceId } = app;
   const memory = useAssistantMemory(userId, activeWorkspaceId);
+  const [signalChoice, setSignalChoice] = useState(null);
   const [proposal, setProposal] = useState(null);
   const [remember, showMemory] = useState(false),
     [events, setEvents] = useState([]);
@@ -465,6 +467,7 @@ export default function Assistant({
     finding,
   ]);
   function change(q) {
+    setSignalChoice(null);
     setProposal(null);
     expand(false);
     type(q);
@@ -510,6 +513,9 @@ export default function Assistant({
         ].slice(-8),
       );
       if (!targets?.length && !workflow) change("");
+      if (memory.learning.enabled && unchanged(signalChoice, chosen)) {
+        await memory.update({ signalChoices: learnChoice(memory.signalChoices, signalChoice, true) });
+      }
     } catch (e) {
       tell(
         e?.context?.status === 429
@@ -797,6 +803,7 @@ export default function Assistant({
                               rows={rows}
                               choose={(idea) => {
                                 change(idea.query);
+                                if (idea.signal && memory.learning.enabled) setSignalChoice(idea.signal);
                                 if(idea.suggestedDay && memory.learning.enabled) setProposal({date:idea.suggestedDay, keys:idea.keys});
                                 if (
                                   idea.kind === "plan" ||
@@ -1037,6 +1044,7 @@ export default function Assistant({
                       }}
                       onChange={(e) => {
                         setProposal(null);
+                        setSignalChoice(null);
                         type(e.target.value);
                         tell("");
                         if (!e.target.value.trim()) change("");

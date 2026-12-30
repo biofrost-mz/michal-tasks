@@ -1,3 +1,4 @@
+import { signalProfile } from "./signalLearning.js";
 import { Brain } from "lucide-react";
 import { usePlan } from "../pages/plan/usePlan.js";
 import { useAssistantDay } from "./useAssistantDay.js";
@@ -60,6 +61,7 @@ function LearningStats({ app, events, rows, learning }) {
 }
 export default function LearningPanel({ app, events, rows, memory }) {
   const { learning, busy, update } = memory;
+  const profile = signalProfile(memory.signalChoices, rows);
   return (
     <section className="za-learning" aria-label="Osobní učení">
       <label>
@@ -83,9 +85,44 @@ export default function LearningPanel({ app, events, rows, memory }) {
         <LearningStats {...{ app, events, rows, learning }} />
       )}
       <small>
-        Výpočet probíhá v zařízení. Při zapnutí se do soukromé paměti ukládají
-        jen ID a dny přijatých návrhů. Vypnutím učení pozastavíš.
+        Pořadí počítá zařízení. Soukromá paměť uchovává ID úkolů, den, druh
+        podnětu a rozhodnutí. Vypnutím učení pozastavíš.
       </small>
+      {(learning.enabled || memory.signalChoices?.length > 0) && (
+        <details className="za-decisions">
+          <summary>Podněty za posledních 60 dní</summary>
+          {profile.map(({ kind, label, yes, no, score }) => (
+            <div key={kind}>
+              <strong>{label}</strong>
+              <small>
+                {yes} přijato · {no} odmítnuto ·{" "}
+                {!learning.enabled
+                  ? "Pozastaveno"
+                  : score > 0
+                    ? "Výš"
+                    : score < 0
+                      ? "Níže"
+                      : "Běžné pořadí"}
+              </small>
+            </div>
+          ))}
+          <small>
+            Počítám odpověď na původní dotaz z podnětu nebo výslovné odmítnutí.
+            Skupina úkolů má jeden hlas. Odklad se nepočítá. Pořadí měním po
+            třech rozhodnutích alespoň ze dvou dnů, když jedna volba převažuje
+            nejméně o dva hlasy.
+          </small>
+          {memory.signalChoices?.length > 0 && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => update({ signalChoices: [] })}
+            >
+              Zapomenout hodnocení podnětů
+            </button>
+          )}
+        </details>
+      )}
       {learning.accepted.length > 0 && (
         <button
           type="button"

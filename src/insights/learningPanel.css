@@ -66,3 +66,15 @@
 .za-learning summary {
   font-size: 13px;
 }
+
+.za-decisions > div {
+  padding-block: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.za-decisions > small {
+  margin-block: 10px;
+}
+.za-decisions :is(summary, button) {
+  min-height: 44px;
+  align-content: center;
+}

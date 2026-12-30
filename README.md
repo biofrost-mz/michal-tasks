@@ -220,7 +220,13 @@ Stahování dat MiniLM ukazuje procenta podle velikostí souborů připnuté rev
 - Opravy projektu a štítků v detailu se počítají po úspěšném zápisu. Volby jsou místní pro účet a prostor, maximálně 120 úkolů. Dvě obdobné opravy mohou převážit starší historii. Odstraněné úkoly se při vyhodnocení ignorují.
 - Po ručním zapnutí MiniLM ukládá IndexedDB v databázi zentero-minilm-v1 až 3 000 vektorů posledního rozsahu na účet a prostor. Identifikátorem je otisk textu. Texty ani dotazy se do této cache neukládají. Vektory jsou odvozená uživatelská data a zůstávají na zařízení i po zavření okna. Smazání dat webu odstraní i tuto cache. Při nedostupném úložišti se počítají v paměti. Při každém hledání se znovu uplatní dostupnost záznamů a vyloučené projekty.
 
-## 3.34.0 – Proaktivní Asistent (vývoj)
+## 3.35.0 – Osobní pořadí podnětů (vývoj)
+
+Paměť Asistenta → Osobní učení. Přijetí vyžaduje úspěšnou odpověď na původní dotaz se všemi původními úkoly ve stejné verzi. Odmítnutí se započítá až po skrytí celé skupiny. Otevření a odklad jsou neutrální. Při vypnutém učení se zachová běžné řazení a skrytí bez hodnocení.
+
+V soukromé předvolbě `assistant:<workspace>` uchovává `signalChoices` nejvýše 100 rozhodnutí (ID úkolů, druh, den v Praze, volba). Při zápisu se vyřadí historie starší než 60 dní a překryvy téhož druhu. Pro pořadí se použijí jen dostupné úkoly z posledních 60 dní. Po alespoň třech rozhodnutích ze dvou dnů a převaze alespoň dvou hlasů rozhoduje rozdíl přijetí a odmítnutí dělený počtem rozhodnutí plus čtyři. Shody zachovají pořadí ze serveru. Lze smazat nezávisle na denním učení. Bez další migrace.
+
+## 3.34.0 – Proaktivní Asistent (nasazeno)
 
 Migrace `20261230091500_proactive_assistant.sql` využívá pg_cron (17. minuta každé hodiny). Po zapnutí v Prostoru → Personalizace AI a synchronizaci nastavení vybírá pro editora jeho úkoly. Sleduje čekání beze změny alespoň 7 dní, odblokování za poslední 3 dny a poslední dokončení v aktivním projektu bez otevřených úkolů za 7 dní. Vyloučené projekty vynechá. Po vypnutí odstraní podněty při dalším běhu.
 

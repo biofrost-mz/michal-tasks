@@ -558,7 +558,13 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - WebKit na Macu, 242 syntetických položek. V jednom párovém měření první indexace 8 968 ms, další 37 ms. Inicializace modelu zvlášť 5 910 a 5 675 ms. Výsledky nelze přenést na fyzický iPhone bez testu.
 - Další ověření na iPhonu se zaměřením na spotřebu paměti a srozumitelnost nabídek. Produkční nasazení vyžaduje samostatný souhlas.
 
-## 3.34.0 – Proaktivní Asistent (vývoj)
+## 3.35.0 – Osobní pořadí podnětů (vývoj)
+
+Paměť Asistenta → Osobní učení. Přijetí vyžaduje úspěšnou odpověď na původní dotaz se všemi původními úkoly ve stejné verzi. Odmítnutí se započítá až po skrytí celé skupiny. Otevření a odklad jsou neutrální. Při vypnutém učení se zachová běžné řazení a skrytí bez hodnocení.
+
+V soukromé předvolbě `assistant:<workspace>` uchovává `signalChoices` nejvýše 100 rozhodnutí (ID úkolů, druh, den v Praze, volba). Při zápisu se vyřadí historie starší než 60 dní a překryvy téhož druhu. Pro pořadí se použijí jen dostupné úkoly z posledních 60 dní. Po alespoň třech rozhodnutích ze dvou dnů a převaze alespoň dvou hlasů rozhoduje rozdíl přijetí a odmítnutí dělený počtem rozhodnutí plus čtyři. Shody zachovají pořadí ze serveru. Lze smazat nezávisle na denním učení. Bez další migrace.
+
+## 3.34.0 – Proaktivní Asistent (nasazeno)
 
 Migrace `20261230091500_proactive_assistant.sql` využívá pg_cron (17. minuta každé hodiny). Po zapnutí v Prostoru → Personalizace AI a synchronizaci nastavení vybírá pro editora jeho úkoly. Sleduje čekání beze změny alespoň 7 dní, odblokování za poslední 3 dny a poslední dokončení v aktivním projektu bez otevřených úkolů za 7 dní. Vyloučené projekty vynechá. Po vypnutí odstraní podněty při dalším běhu.
 

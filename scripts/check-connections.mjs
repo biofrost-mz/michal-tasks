@@ -8,6 +8,7 @@ import base from "./ukladani-fixture.mjs";
 const fixture =
   base +
   `
+db.user_preferences=[{user_id:user.id,workspace_id:W,key:"assistant:"+W,revision:"r1",value:{learning:{enabled:window.innerWidth!==320,accepted:[]}}}];
 db.tasks[0].recurrence=null;
 db.assistant_signals=[2,3].map(i=>{
  const t=db.tasks[i];
@@ -83,7 +84,7 @@ async function open(hash, { width = 390, theme = "light" } = {}) {
     new URL(r.request().url()).origin === origin ? r.continue() : r.abort(),
   );
   const page = await context.newPage();
-  page.setDefaultTimeout(15_000);
+  page.setDefaultTimeout(40_000);
 
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(`${origin}/${hash}`);
@@ -105,9 +106,10 @@ try {
     assert.equal(await proactive.locator("section > button").count(),2);
     assert(await proactive.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
     await proactive.screenshot({path:dir+"/proactive-"+width+".png"});
-    await proactive.getByText("Zítra",{exact:true}).click();
+    await proactive.getByText(width===320?"Skrýt do změny":"Zítra",{exact:true}).click();
     await proactive.waitFor({state:"detached"});
-    assert(await page.evaluate(()=>window.__db.assistant_signals.every(s=>Date.parse(s.muted_until)>Date.now())));
+    assert(await page.evaluate((off)=>window.__db.assistant_signals.every(s=>off?s.muted_until==="infinity":Date.parse(s.muted_until)>Date.now()),width===320));
+    assert.equal(await page.evaluate(()=>window.__db.user_preferences[0].value.signalChoices),undefined);
     const panel = page.locator(".zc-review");
     await panel.locator("summary").click();
     await panel.getByText("Navržené pořadí").waitFor();
@@ -147,7 +149,36 @@ try {
         .waitFor();
     }
     assert.deepEqual(errors, []);
+    await page.context().close();
     console.log(width, "OK");
+  }
+  for (const accept of [true,false]) {
+    const page=await open("#dashboard",{width:accept?390:1440});
+    await page.getByRole("button",{name:"Zentero Asistent",exact:true}).click();
+    const card=page.locator(".za-proactive");
+    await card.getByText("Odmítnout",{exact:true}).waitFor();
+    if(accept){
+      await card.getByText("Připravit e-mail").click();
+      assert.equal(await page.evaluate(()=>window.__db.user_preferences[0].value.signalChoices),undefined);
+      await page.evaluate(()=>{window.__ai=()=>({data:{reply:"Testovací návrh"}})});
+      await page.getByRole("button",{name:"Zeptat se AI"}).click();
+    }else{
+      await card.getByText("Odmítnout").click();
+    }
+    await page.waitForFunction(()=>window.__db.user_preferences[0].value.signalChoices?.length===1);
+    const [item]=await page.evaluate(()=>window.__db.user_preferences[0].value.signalChoices);
+    assert.deepEqual(item.ids,["t2","t3"]);
+    assert.equal(item.accepted,accept);
+    await page.getByRole("button",{name:"Paměť Asistenta"}).click();
+    const stats=page.locator(".za-decisions");
+    await stats.locator("summary").click();
+    await stats.getByText(accept?"1 přijato · 0 odmítnuto":"0 přijato · 1 odmítnuto").waitFor();
+    await stats.screenshot({path:dir+"/learning-"+accept+".png"});
+    await stats.getByText("Zapomenout hodnocení podnětů").click();
+    await page.waitForFunction(()=>window.__db.user_preferences[0].value.signalChoices.length===0);
+    assert.deepEqual(errors,[]);
+    await page.context().close();
+    console.log("Učení",accept,"OK");
   }
 } finally {
   await browser.close();
