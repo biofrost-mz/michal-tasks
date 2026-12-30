@@ -1,9 +1,32 @@
 import { useEffect, useState } from "react";
-import { BellRing, ChevronDown } from "lucide-react";
+import SignalIcon from "./SignalIcon.jsx";
+import {
+  BellRing,
+  ChevronDown,
+  ChevronRight,
+  Mail,
+  Sparkles,
+  CalendarClock,
+  X,
+} from "lucide-react";
 import { readSignals, deferSignal } from "../services/assistantSignals.js";
+import {
+  rankSignals,
+  signalProfile,
+  receipt,
+  learnChoice,
+} from "./signalLearning.js";
 import { proactiveIdeas } from "./proactive.js";
 
-export function ProactivePanel({ app, entries, rows, open, choose, follow }) {
+export function ProactivePanel({
+  app,
+  entries,
+  rows,
+  open,
+  choose,
+  follow,
+  memory,
+}) {
   const { userId, activeWorkspaceId: space } = app;
   const [signals, set] = useState([]);
   const [error, warn] = useState("");
@@ -25,7 +48,11 @@ export function ProactivePanel({ app, entries, rows, open, choose, follow }) {
       current = false;
     };
   }, [userId, space, revision]);
-  const ideas = proactiveIdeas(signals, rows, entries, space, userId, follow);
+  const learning = memory.learning.enabled;
+  const groups = proactiveIdeas(signals, rows, entries, space, userId, follow);
+  const ideas = learning
+    ? rankSignals(groups, signalProfile(memory.signalChoices, rows))
+    : groups;
   async function defer(group, hide) {
     lock(true);
     warn("");
@@ -42,6 +69,16 @@ export function ProactivePanel({ app, entries, rows, open, choose, follow }) {
         );
         set((old) => old.filter((x) => x !== s));
       }
+      if (hide && learning) {
+        const saved = await memory.update({
+          signalChoices: learnChoice(
+            memory.signalChoices,
+            receipt(group),
+            false,
+          ),
+        });
+        if (!saved) warn("Podnět je skrytý. Odmítnutí se do paměti neuložilo.");
+      }
     } catch {
       warn("Změnu se nepodařilo celou uložit.");
     } finally {
@@ -53,16 +90,24 @@ export function ProactivePanel({ app, entries, rows, open, choose, follow }) {
     <details className="zc-review za-proactive" open>
       <summary>
         <BellRing size={17} />
-        Podněty pro tebe · {ideas.length}
+        Podněty pro tebe <span className="za-count">{ideas.length}</span>
         <ChevronDown size={16} />
       </summary>
       {ideas.slice(0, all ? undefined : 1).map((group) => (
         <section key={group.id}>
-          <strong>{group.related?.title || group.reason}</strong>
-          {group.related && <small>{group.reason}</small>}
+          <header className="za-signal-head">
+            <SignalIcon kind={group.signals[0].kind} />
+            <div>
+              <strong>{group.related?.title || group.reason}</strong>
+              {group.related && <small>{group.reason}</small>}
+              {group.score > 0 && <small>Výš podle tvých přijetí</small>}
+              {group.score < 0 && <small>Níže podle tvých odmítnutí</small>}
+            </div>
+          </header>
           {group.tasks.map((t) => (
             <button type="button" key={t.key} onClick={() => open(t)}>
-              {t.title}
+              <span>{t.title}</span>
+              <ChevronRight size={16} aria-hidden="true" />
             </button>
           ))}
           <footer>
@@ -71,6 +116,7 @@ export function ProactivePanel({ app, entries, rows, open, choose, follow }) {
               disabled={busy}
               onClick={() =>
                 choose({
+                  signal: receipt(group),
                   keys: [...group.tasks, group.related]
                     .filter(Boolean)
                     .map((r) => r.key),
@@ -78,6 +124,11 @@ export function ProactivePanel({ app, entries, rows, open, choose, follow }) {
                 })
               }
             >
+              {group.signals[0].kind === "waiting" ? (
+                <Mail size={16} />
+              ) : (
+                <Sparkles size={16} />
+              )}
               {group.signals[0].kind === "waiting"
                 ? "Připravit e-mail"
                 : "Navrhnout krok"}
@@ -87,14 +138,14 @@ export function ProactivePanel({ app, entries, rows, open, choose, follow }) {
               disabled={busy}
               onClick={() => defer(group, false)}
             >
-              Zítra
+              <CalendarClock size={16} /> Zítra
             </button>
             <button
               type="button"
-              disabled={busy}
+              disabled={busy || (learning && memory.busy)}
               onClick={() => defer(group, true)}
             >
-              Skrýt do změny
+              <X size={16} /> {learning ? "Odmítnout" : "Skrýt do změny"}
             </button>
           </footer>
         </section>
@@ -103,6 +154,11 @@ export function ProactivePanel({ app, entries, rows, open, choose, follow }) {
         <button className="zc-more" type="button" onClick={() => expand(!all)}>
           {all ? "Méně" : "Další podněty · " + (ideas.length - 1)}
         </button>
+      )}
+      {learning && ideas.length > 0 && (
+        <small className="za-feedback-hint">
+          Odmítnutí skryje podnět do změny úkolu. Odklad pořadí neovlivní.
+        </small>
       )}
       {error && (
         <div role="status">

@@ -3,6 +3,10 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "3.35.0", date: "2026-12-30", title: "Podněty podle tvých rozhodnutí",
+    items: ["Se zapnutým osobním učením dostanou přednost typy podnětů, které využíváš. Odklad na zítřek pořadí neovlivní.", "V Paměti uvidíš přijetí a odmítnutí za posledních 60 dní. Hodnocení podnětů můžeš vymazat odděleně od denních návrhů."],
+  },
+  {
     version: "3.34.0", date: "2026-12-30", title: "Proaktivní Asistent",
     items: ["V Personalizaci AI můžeš zapnout hodinovou kontrolu čekajících úkolů, dokončených návazností a projektů bez dalšího kroku.", "V Asistentovi můžeš připravit společný e-mail pro více úkolů jednoho kontaktu, odložit podnět na zítřek nebo ho skrýt do změny úkolu."],
   },

@@ -61,6 +61,7 @@ export function useAssistantMemory(user, space) {
         )
       : [],
     learning: readLearning(record?.value?.learning),
+    signalChoices: record?.value?.signalChoices,
     votes: record?.value?.votes || {},
     notice,
     busy: busy || !record,

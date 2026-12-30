@@ -66,3 +66,100 @@
 .za-learning summary {
   font-size: 13px;
 }
+
+.za-decisions > div {
+  padding-block: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.za-decisions :is(summary, button) {
+  min-height: 44px;
+  align-content: center;
+}
+
+.za-body .za-signal-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.za-signal-head > div {
+  flex: 1 1 140px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.za-body .za-signal-head small,
+.za-body .za-feedback-hint {
+  display: block;
+  font-size: 12px;
+  color: var(--text-2);
+  line-height: 1.5;
+}
+.za-signal-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.za-signal-waiting {
+  color: color-mix(in srgb, #f39817 65%, var(--text));
+}
+.za-signal-ready {
+  color: color-mix(in srgb, #00a882 70%, var(--text));
+}
+.za-signal-next {
+  color: color-mix(in srgb, #9173ff 70%, var(--text));
+}
+.za-body .za-signal-icon svg {
+  color: inherit;
+}
+.za-count {
+  padding: 3px 8px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-ink, var(--accent));
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.za-decisions {
+  padding-inline: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.za-decisions > summary,
+.za-body .za-decisions > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  font-size: 13px;
+}
+.za-decisions > summary {
+  list-style: none;
+  font-weight: 600;
+}
+.za-decisions > summary::-webkit-details-marker {
+  display: none;
+}
+.za-decisions > summary svg {
+  color: var(--accent-ink, var(--accent));
+  flex: none;
+}
+.za-decisions > summary svg:last-child {
+  margin-left: auto;
+}
+.za-decisions[open] > summary svg:last-child {
+  transform: rotate(180deg);
+}
+.za-decisions[open] > summary {
+  border-bottom: 1px solid var(--border);
+}
+.za-decisions details small {
+  padding-bottom: 12px;
+}
+.za-body .za-decisions > button {
+  color: var(--text-2);
+  padding: 4px 0;
+}
