@@ -1,3 +1,4 @@
+import { ConnectionReview } from "./ConnectionReview.jsx";
 import { fetchRelationships } from "../services/relationshipService.js";
 import { sharedSources } from "./sharedSources.js";
 import { normalize } from "../components/quickadd/suggestions.js";
@@ -101,7 +102,7 @@ const marks = {
   idle: FolderClock,
   similar: Files,
 };
-function Welcome({ rows, choose, events, memory, root, daily }) {
+function Welcome({ rows, choose, events, memory, root, daily, review }) {
   const [all, more] = useState(false);
   const proactive = signals(rows, events).filter(
     (i) => !root || root.type === "project" || i.kind !== "idle",
@@ -156,6 +157,7 @@ function Welcome({ rows, choose, events, memory, root, daily }) {
           : "V tomto prostoru zatím nemám dostupné podklady."}
       </p>
       {daily && <DailyFocus {...daily} learning={memory.learning} rows={rows} events={events} choose={choose} />}
+      {review && <ConnectionReview key={JSON.stringify([review.app.userId,review.app.activeWorkspaceId])} {...review} rows={rows} choose={choose} />}
       <div className="za-ideas">
         {(all ? ideas : ideas.slice(0, 4)).map((i) => {
           const Mark = marks[i.kind] || ListChecks;
@@ -784,6 +786,7 @@ export default function Assistant({
                           !archive &&
                           !remember && (
                             <Welcome
+                              review={ready && settings.suggestions !== false && {app, entries, graph, open}}
                               daily={!focus && rows.some(r=>r.type==="task") && {app, entries, graph, open}}
                               events={events}
                               memory={memory}
