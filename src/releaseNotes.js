@@ -3,6 +3,10 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "3.33.0", date: "2026-12-30", title: "Souvislosti v podkladech Asistenta",
+    items: ["V Souvislostech k revizi porovnáš možné duplicity, potvrdíš návaznost úkolů a propojíš kontakt s poznámkou. U projektu uvidíš podklady ke spolupráci.", "U vybraných podkladů můžeš najít další úkoly a poznámky podle společné firmy, kontaktu, projektu a štítků.", "Asistent vysvětlí, co mají společného. Podklad přidáš zaškrtnutím."],
+  },
+  {
     version: "3.32.0", date: "2026-12-29", title: "Spolehlivější ukládání úkolů",
     items: ["Při souběžné úpravě stejného pole tě Zentero upozorní na střet změn.", "U úprav úkolů rozlišíš potvrzený zápis a čekání na odeslání. Dočasné výpadky fronta zkusí znovu.", "Připomínky a denní souhrny mají ochranu proti dvojímu odeslání."],
   },

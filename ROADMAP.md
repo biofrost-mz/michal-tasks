@@ -558,7 +558,15 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - WebKit na Macu, 242 syntetických položek. V jednom párovém měření první indexace 8 968 ms, další 37 ms. Inicializace modelu zvlášť 5 910 a 5 675 ms. Výsledky nelze přenést na fyzický iPhone bez testu.
 - Další ověření na iPhonu se zaměřením na spotřebu paměti a srozumitelnost nabídek. Produkční nasazení vyžaduje samostatný souhlas.
 
-## 3.32.0 – Spolehlivost a synchronizace (vývoj)
+## 3.33.0 – Souvislosti a podklady Asistenta (vývoj)
+
+Úvod Asistenta nabízí rozbalovací sekci Souvislosti k revizi. Vychází z povoleného kontextu, bez volání AI. Dvojice otevřených úkolů porovnává v rámci projektu podle českých tvarů slov, čísel a typu činnosti. Vynechá opakované úkoly. Porovnání připraví dotaz, nic samo neodesílá ani neslučuje. Navrženou návaznost uloží až oprávněný uživatel. Kontakt lze přiřadit k poznámce na základě jednoznačné zmínky nebo společného úkolu. Projektová spolupráce je odvozená ze dvou a více dostupných položek. Návrhy lze přeskočit pro aktuální zobrazení. Regresní kontrola běží přes `node scripts/check-connections.mjs` s Playwright Chromium.
+
+Asistent nabízí v Podkladech nejvýše tři další úkoly nebo poznámky. Každý návrh musí mít s jedním vybraným podkladem alespoň dvě různé potvrzené vazby. Kontakt nebo firma mají váhu 4, štítek 2 a projekt 1. Při shodě rozhoduje otevřený stav a potom poslední změna. Výběr respektuje povolený kontext a vyloučené projekty. Doporučení se sama do zprávy pro AI nepřidávají. Pokud pohled není dostupný, původní přímé vazby zůstávají funkční.
+
+Dne 29. 12. 2026 byla vydána 3.32 přes PR #68. Produkční historie Supabase eviduje task_sync jako 20261229224416 a relationships jako 20261229224417. Nespouštět znovu podle lokální časové značky. Edge funkce daily-reminders v36, task-reminders v37 a push-notify v15. Kontrola dvojího zpracování proběhla izolovaně a rezervace také v produkční transakci s návratem změn.
+
+## 3.32.0 – Spolehlivost a synchronizace
 
 - Kontrola souběžných úprav polí, potvrzení zápisu, opakování přechodných chyb, rezervace e-mailů a push zpráv a místní přehled potíží v administraci.
 - Před vydáním ověřit na oddělené instanci se skutečným schématem a dvěma účty včetně oprávnění. Zkontrolovat změnu termínu při odesílání a opakovaný běh plánovače. Nasazení a návrat popisuje README.

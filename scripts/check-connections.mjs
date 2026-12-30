@@ -1,0 +1,137 @@
+// Izolovaná kontrola návrhů Asistenta nad smyšlenými daty.
+import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+import { chromium } from "playwright";
+import { createServer } from "vite";
+import base from "./ukladani-fixture.mjs";
+const fixture =
+  base +
+  `
+db.tasks[0].recurrence=null;
+const originalRpc=supabase.rpc;
+supabase.rpc=async(name,args)=>{
+ if(name!=="save_directory_entry")return originalRpc(name,args);
+ const entry=db.directory_entries[0];
+ if(args.p_revision!==entry.revision)return {error:{message:"conflict"}};
+ entry.revision="r2";
+ db.directory_links.forEach(link=>link.directory_entries.revision=entry.revision);
+ db.directory_links.push({workspace_id:W,entry_id:"c",note_id:args.p_entry.notes[0],directory_entries:{revision:"r2"}});
+ return {data:entry.revision,error:null};
+};
+db.tasks[0].title="Připravit cenovou nabídku";
+db.tasks[4].title="Odeslat cenovou nabídku";
+db.tasks[4].due_date=null;
+db.tasks[1].title=db.tasks[5].title="Upravit úvodní stránku";
+db.tasks[5].due_date=null;
+db.directory_entries=[{workspace_id:W,id:"c",kind:"company",name:"Studio Delta",revision:"r",aliases:[]}];
+db.directory_links=["t0","t4"].map(task_id=>({workspace_id:W,task_id,entry_id:"c",directory_entries:{revision:"r"}}));
+db.notes[0].title="Studio Delta a nový web";
+db.workspace_relationships=["t0","t4"].flatMap(source_id=>[
+{workspace_id:W,source_kind:"task",source_id,relation:"tagged",target_kind:"tag",target_id:"g1"},
+{workspace_id:W,source_kind:"task",source_id,relation:"belongs_to",target_kind:"project",target_id:"p1"}
+]);
+db.task_tags.push({task_id:"t4",tag_id:"g1",owner:user.id});`;
+
+const dir = "scratch/connections";
+await mkdir(dir, { recursive: true });
+const server = await createServer({
+  server: { host: "127.0.0.1", port: 0, open: false },
+  logLevel: "error",
+  plugins: [
+    {
+      name: "fixture",
+      enforce: "pre",
+      load(id) {
+        if (id.split("?")[0].endsWith("/src/supabase.js")) return fixture;
+      },
+    },
+  ],
+});
+await server.listen();
+const origin = `http://127.0.0.1:${server.httpServer.address().port}`;
+const browser = await chromium.launch({
+  executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+});
+
+const errors = [];
+
+async function open(hash, { width = 390, theme = "light" } = {}) {
+  const phone = width < 768;
+  const context = await browser.newContext({
+    viewport: { width, height: phone ? 844 : 900 },
+    colorScheme: theme,
+    isMobile: phone,
+    hasTouch: phone,
+    serviceWorkers: "block",
+  });
+  await context.addInitScript((mode) => {
+    localStorage.setItem("lastWorkspaceId", "ws-a");
+    localStorage.setItem("mt3:onboarding_done", "1");
+    localStorage.setItem("mt3:settings", JSON.stringify({ themeMode: mode }));
+  }, theme);
+  await context.route("**/*", (r) =>
+    new URL(r.request().url()).origin === origin ? r.continue() : r.abort(),
+  );
+  const page = await context.newPage();
+  page.setDefaultTimeout(15_000);
+
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(`${origin}/${hash}`);
+  await page.locator(".boot").waitFor({ state: "detached", timeout: 40_000 });
+  return page;
+}
+
+try {
+  for (const width of [390, 1440, 320]) {
+    const page = await open("#dashboard", {
+      width,
+      theme: width === 320 ? "dark" : "light",
+    });
+    await page
+      .getByRole("button", { name: "Zentero Asistent", exact: true })
+      .click();
+    const panel = page.locator(".zc-review");
+    await panel.locator("summary").click();
+    await panel.getByText("Navržené pořadí").waitFor();
+    assert.equal(await panel.locator("section").count(), 4);
+    assert(await panel.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await page.screenshot({ path: dir + "/review-" + width + ".png" });
+    await panel.getByText("Uložit návaznost").click();
+    await panel.getByText("Návaznost je uložená.").waitFor();
+    assert.deepEqual(
+      await page.evaluate(() =>
+        window.__db.task_dependencies.map((x) => [
+          x.task_id,
+          x.prerequisite_id,
+        ]),
+      ),
+      [["t4", "t0"]],
+    );
+    await panel.getByText("Propojit s poznámkou").click();
+    await panel.getByText("Poznámka je u kontaktu.").waitFor();
+    assert.deepEqual(
+      await page.evaluate(() =>
+        window.__db.directory_links.map((x) => x.task_id || x.note_id),
+      ),
+      ["t0", "t4", "n1"],
+    );
+    if (width === 1440) {
+      await panel.getByText("Zobrazit podklady").click();
+      await page
+        .locator(".za-selection summary")
+        .filter({ hasText: "Podklady · 4" })
+        .waitFor();
+    } else {
+      await panel.getByText("Porovnat").click();
+      await page
+        .locator(".za-selection summary")
+        .filter({ hasText: "Podklady · 2" })
+        .waitFor();
+    }
+    assert.deepEqual(errors, []);
+    console.log(width, "OK");
+  }
+} finally {
+  await browser.close();
+  await server.close();
+}

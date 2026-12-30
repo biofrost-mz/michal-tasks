@@ -220,7 +220,15 @@ Stahování dat MiniLM ukazuje procenta podle velikostí souborů připnuté rev
 - Opravy projektu a štítků v detailu se počítají po úspěšném zápisu. Volby jsou místní pro účet a prostor, maximálně 120 úkolů. Dvě obdobné opravy mohou převážit starší historii. Odstraněné úkoly se při vyhodnocení ignorují.
 - Po ručním zapnutí MiniLM ukládá IndexedDB v databázi zentero-minilm-v1 až 3 000 vektorů posledního rozsahu na účet a prostor. Identifikátorem je otisk textu. Texty ani dotazy se do této cache neukládají. Vektory jsou odvozená uživatelská data a zůstávají na zařízení i po zavření okna. Smazání dat webu odstraní i tuto cache. Při nedostupném úložišti se počítají v paměti. Při každém hledání se znovu uplatní dostupnost záznamů a vyloučené projekty.
 
-## 3.32.0 – Spolehlivější synchronizace (vývoj)
+## 3.33.0 – Souvislosti a podklady Asistenta (vývoj)
+
+Úvod Asistenta nabízí rozbalovací sekci Souvislosti k revizi. Vychází z povoleného kontextu, bez volání AI. Dvojice otevřených úkolů porovnává v rámci projektu podle českých tvarů slov, čísel a typu činnosti. Vynechá opakované úkoly. Porovnání připraví dotaz, nic samo neodesílá ani neslučuje. Navrženou návaznost uloží až oprávněný uživatel. Kontakt lze přiřadit k poznámce na základě jednoznačné zmínky nebo společného úkolu. Projektová spolupráce je odvozená ze dvou a více dostupných položek. Návrhy lze přeskočit pro aktuální zobrazení. Regresní kontrola běží přes `node scripts/check-connections.mjs` s Playwright Chromium.
+
+Asistent nabízí v Podkladech nejvýše tři další úkoly nebo poznámky. Každý návrh musí mít s jedním vybraným podkladem alespoň dvě různé potvrzené vazby. Kontakt nebo firma mají váhu 4, štítek 2 a projekt 1. Při shodě rozhoduje otevřený stav a potom poslední změna. Výběr respektuje povolený kontext a vyloučené projekty. Doporučení se sama do zprávy pro AI nepřidávají. Pokud pohled není dostupný, původní přímé vazby zůstávají funkční.
+
+Dne 29. 12. 2026 byla vydána 3.32 přes PR #68. Produkční historie Supabase eviduje task_sync jako 20261229224416 a relationships jako 20261229224417. Nespouštět znovu podle lokální časové značky. Edge funkce daily-reminders v36, task-reminders v37 a push-notify v15. Kontrola dvojího zpracování proběhla izolovaně a rezervace také v produkční transakci s návratem změn.
+
+## 3.32.0 – Spolehlivější synchronizace
 
 Úpravy běžných polí úkolu procházejí přes `patch_task_checked`. Databáze zamkne řádek, ověří původní hodnoty měněných polí a přijme i shodné opakování. Střet PT409 ukončí pokus a aplikace obnoví aktuální stav. Samostatné vazby štítků, řazení, předávání řešiteli a staré položky fronty bez původních hodnot mají vlastní původní režim. U úprav úkolů se potvrzení zobrazuje až po odpovědi. Přechodné chyby řeší fronta při obnovení spojení a po 30 sekundách za běhu aplikace. Administrace v diagnostice zobrazuje počty a místní historii posledních 40 neúspěšných pokusů podle účtu a prostoru bez obsahu změn.
 

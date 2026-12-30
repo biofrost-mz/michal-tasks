@@ -32,8 +32,12 @@ const used = new Set();
 for (const dir of ["src", "supabase/functions"]) for (const f of readdirSync(dir, { recursive: true }))
   if (/\.(jsx?|ts)$/.test(f) && !/\.test\./.test(f)) for (const m of readFileSync(`${dir}/${f}`, "utf8").matchAll(/(?<!storage)\s*\.from\(["'`](\w+)["'`]\)/g)) used.add(m[1]);
 const tables = new Set((await db.query("select tablename t from pg_tables where schemaname='public'")).rows.map((r) => r.t));
-assert.deepEqual([...used].filter((t) => !tables.has(t)), []);
-ok(`všech ${used.size} tabulek z kódu v databázi existuje`);
+const views = new Set((await db.query("select relname from pg_class where relnamespace='public'::regnamespace and relkind='v' and 'security_invoker=true'=any(reloptions)")).rows.map(r => r.relname));
+assert.deepEqual([...used].filter((t) => !tables.has(t) && !views.has(t)), []);
+const relation = `select 1 from public.workspace_relationships where source_id='${T}' and target_id='${P}' and relation='belongs_to'`;
+assert.equal((await as(db,U.member,relation)).rows.length,1);
+assert.equal((await as(db,U.other,relation)).rows.length,0);
+ok(`všech ${used.size} tabulek a pohledů z kódu v databázi existuje`);
 
 const open = await db.query("select relname from pg_class where relnamespace='public'::regnamespace and relkind='r' and not relrowsecurity");
 assert.deepEqual(open.rows, []);

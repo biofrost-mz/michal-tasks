@@ -1,0 +1,75 @@
+.za-body .zc-review {
+  text-align: left;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 16px;
+  margin-block: 14px;
+  padding-inline: 16px;
+}
+.za-body .zc-review :is(summary, strong, footer) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--text);
+}
+.za-body .zc-review summary {
+  min-height: 50px;
+  list-style: none;
+}
+.zc-review summary::-webkit-details-marker {
+  display: none;
+}
+.zc-review summary svg:last-child {
+  margin-left: auto;
+}
+.zc-review[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.za-body .zc-review svg {
+  color: var(--accent-ink, var(--accent));
+}
+.zc-review section {
+  border-top: 1px solid var(--border);
+  padding-block: 14px;
+}
+.za-body .zc-review section > button {
+  display: block;
+  min-height: 44px;
+  width: 100%;
+  text-align: left;
+  color: var(--text);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.za-body .zc-review section > button:hover {
+  text-decoration: underline;
+}
+.za-body .zc-review footer {
+  margin-top: 10px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.za-body .zc-review footer button {
+  min-height: 44px;
+  padding: 6px 12px;
+  color: var(--accent-ink, var(--accent));
+  background: var(--bg-2);
+  border-radius: 12px;
+}
+.za-body .zc-review footer button:last-child {
+  background: none;
+  color: var(--text-2);
+}
+.zc-review [role="status"] {
+  display: block;
+  padding-bottom: 12px;
+}
+
+.za-body .zc-review section > button small {
+  display: block;
+  font-size: 12px;
+}
+.za-body .zc-review .zc-more {
+  min-height: 44px;
+  color: var(--accent-ink, var(--accent));
+}
