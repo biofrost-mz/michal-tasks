@@ -22,6 +22,12 @@ db.task_dependencies=[{workspace_id:W,task_id:"t2",prerequisite_id:"t1"}];
 db.tasks[6].due_date=today337;
 db.task_dependencies.push({workspace_id:W,task_id:"t6",prerequisite_id:"t1"});
 db.tasks[7].updated_at=iso(-0.1);
+if(location.search.includes("learn")){
+ db.personal_work_plans=[{plan:{dates:{}}}];
+ db.tasks.forEach((t,i)=>Object.assign(t,{status:i<4?"todo":"done",due_date:null,priority:"medium",estimate_minutes:null,completed_at:i<4?null:iso(-i)}));
+ db.task_dependencies=[{workspace_id:W,task_id:"t3",prerequisite_id:"t4"}];
+ db.user_preferences=[{key:"assistant:"+W,user_id:user.id,workspace_id:W,revision:1,value:{learning:{enabled:true,accepted:[]},signalChoices:[4,6,7].map(i=>({kind:"ready",ids:["t"+i],day:iso(-i).slice(0,10),accepted:true}))}}];
+}
 `;
 const dir = "scratch/briefing";
 await mkdir(dir, { recursive: true });
@@ -49,7 +55,10 @@ const errors = [];
 async function open(hash, { width = 390, theme = "light" } = {}) {
   const phone = width < 768;
   const context = await browser.newContext({
-    viewport: { width, height: phone ? 844 : 900 },
+    viewport: {
+      width,
+      height: phone ? (hash.includes("learn") ? 1040 : 844) : 900,
+    },
     colorScheme: theme,
     isMobile: phone,
     hasTouch: phone,
@@ -130,6 +139,39 @@ try {
     await page.locator(".zc-mail").first().waitFor({ timeout: 8000 });
     assert.deepEqual(errors, []);
     await page.context().close();
+    const learned = await open("?learn#dashboard", {
+      width,
+      theme: width === 320 ? "dark" : "light",
+    });
+    const hub = learned.locator(".advice-hub");
+    await hub.locator(".ah-nav").getByRole("button", { name: /Dnes/ }).click();
+    const first = hub.locator(".zb-pick strong").first();
+    await hub.locator(".zb-personal summary").click({ timeout: 8000 });
+    assert.equal(await first.innerText(), "Podklady od studia");
+    await hub.evaluate((e) => e.scrollIntoView({ block: "center" }));
+    await learned.evaluate(() => document.fonts.ready);
+    await learned.mouse.move(0, 0);
+    await hub.screenshot({ path: dir + "/learning-" + width + ".png" });
+    assert(await hub.evaluate((e) => e.scrollWidth <= e.clientWidth + 1));
+    await hub.locator(".zb-personal button").click();
+    assert.equal(await first.innerText(), "Odeslat cenovou nabídku");
+    await hub.locator(".zb-personal button").click();
+    assert.equal(await first.innerText(), "Podklady od studia");
+    await learned.evaluate(() => {
+      window.__db.user_preferences[0].value.learning.enabled = false;
+      window.dispatchEvent(
+        new CustomEvent("zentero:learning", {
+          detail: { user: "local-test", space: "ws-a" },
+        }),
+      );
+    });
+    await hub
+      .locator(".zb-personal")
+      .waitFor({ state: "detached", timeout: 5000 });
+    assert.equal(await first.innerText(), "Odeslat cenovou nabídku");
+    assert.deepEqual(errors, []);
+    console.log("Learning", width, "OK");
+    await learned.context().close();
   }
 } finally {
   await browser.close();

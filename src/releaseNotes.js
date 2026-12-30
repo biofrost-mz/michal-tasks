@@ -3,6 +3,10 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "3.38.0", date: "2026-12-30", title: "Osobní pořadí na Přehledu",
+    items: ["Pokud máš v Asistentovi zapnuté osobní učení, Přehled při stejné důležitosti úkolů zohlední tvoji historii.", "V části Osobní pořadí uvidíš důvod změny a můžeš si obě pořadí porovnat. Plán zůstane beze změn."],
+  },
+  {
     version: "3.37.0", date: "2026-12-30", title: "Inteligentní Přehled",
     items: ["Na kartě Dnes uvidíš až tři doporučené kroky a důvod, proč se jim věnovat právě teď.", "Z Přehledu můžeš rovnou zkontrolovat odpověď, otevřít projekt bez pohybu nebo přesunout méně naléhavý úkol v Plánu.", "Od druhé návštěvy uvidíš, co se změnilo od posledního otevření karty Dnes v tomto prohlížeči."],
   },

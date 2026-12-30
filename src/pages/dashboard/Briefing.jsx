@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import {
+  Brain,
   ChevronRight,
   ChevronDown,
   CalendarArrowDown,
@@ -86,7 +87,9 @@ export default function Briefing({
   const { data, open } = ctx;
   const names = new Map(data.projects.map((p) => [p.id, p.name]));
   const changes = changesSince(tasks, since);
-  const { picks, later, stalled, impact } = brief;
+  const { comparison, later, stalled, impact } = brief;
+  const [standard, setStandard] = useState(false);
+  const picks = standard && comparison ? comparison.original : brief.picks;
   return (
     <div className="zb">
       {!picks.length && <p>Na dnešek není žádný další vhodný úkol.</p>}
@@ -142,6 +145,31 @@ export default function Briefing({
           </div>
         );
       })}
+      {comparison && (
+        <details className="zb-section zb-personal">
+          <summary>
+            <span className="zb-icon">
+              <Brain size={16} />
+            </span>
+            {standard ? "Běžné pořadí" : "Osobní pořadí"}
+            <ChevronDown size={16} />
+          </summary>
+          <div>
+            <p>
+              U stejně důležitých úkolů přihlíží Asistent k posledním 60 dnům.
+            </p>
+            {comparison.reasons.map(({ title, reason }, i) => (
+              <p key={i}>
+                <strong>{title}</strong>
+                {reason}
+              </p>
+            ))}
+            <button type="button" onClick={() => setStandard((v) => !v)}>
+              {standard ? "Vrátit osobní pořadí" : "Porovnat s běžným pořadím"}
+            </button>
+          </div>
+        </details>
+      )}
       <Section
         title="Od minulé návštěvy"
         icon={<Activity size={16} />}

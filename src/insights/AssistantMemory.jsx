@@ -1,16 +1,17 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { readLearning } from "./dailyLearning.js";
 import { supabase } from "../supabase.js";
 import { uuid4 } from "../utils.js";
 import { saveUserPreference } from "../services/userPreferencesService.js";
 
-export function useAssistantMemory(user, space) {
+export function useAssistantMemory(user, space, observe = false) {
   const key = "assistant:" + space;
   const [record, set] = useState(null),
     [notice, say] = useState(""),
     [busy, wait] = useState(false),
     [version, retry] = useState(0);
   useEffect(() => {
+    if (!user || !space) return;
     let current = true;
     supabase
       .from("user_preferences")
@@ -30,6 +31,20 @@ export function useAssistantMemory(user, space) {
       current = false;
     };
   }, [user, space, key, version]);
+  useEffect(() => {
+    if (!observe || !user || !space) return;
+    const refresh = (event) => {
+      if (event.type === "visibilitychange" ? document.hidden :
+          event.detail.user !== user || event.detail.space !== space) return;
+      retry(v => v + 1);
+    };
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("zentero:learning", refresh);
+    return () => {
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("zentero:learning", refresh);
+    };
+  }, [observe, user, space]);
   async function update(patch) {
     if (!record || busy) return false;
     wait(true);
@@ -45,6 +60,8 @@ export function useAssistantMemory(user, space) {
         return false;
       }
       set({ value, revision });
+      if ("learning" in patch || "signalChoices" in patch)
+        window.dispatchEvent(new CustomEvent("zentero:learning", { detail: { user, space } }));
       say("");
       return true;
     } catch {
@@ -54,13 +71,14 @@ export function useAssistantMemory(user, space) {
       wait(false);
     }
   }
+  const learning = useMemo(() => readLearning(record?.value?.learning), [record]);
   return {
     facts: Array.isArray(record?.value?.facts)
       ? record.value.facts.filter(
           (f) => typeof f?.text === "string" && typeof f.id === "string",
         )
       : [],
-    learning: readLearning(record?.value?.learning),
+    learning,
     signalChoices: record?.value?.signalChoices,
     votes: record?.value?.votes || {},
     notice,

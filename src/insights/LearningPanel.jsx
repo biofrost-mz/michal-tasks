@@ -79,7 +79,7 @@ export default function LearningPanel({ app, events, rows, memory }) {
         />
       </label>
       <small>
-        Řadí podobně důležité tipy podle historie za posledních 60 dní. Termíny
+        V Asistentovi i na Přehledu řadí podobně důležité tipy podle historie za posledních 60 dní. Termíny
         a ruční pořadí mají přednost.
       </small>
       {learning.enabled && (

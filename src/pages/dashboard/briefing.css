@@ -155,3 +155,35 @@
 .zd .zb .zb-link .zb-move {
   flex: none;
 }
+
+.zd .zb-personal summary > svg {
+  margin-left: auto;
+}
+.zd .zb-personal > div {
+  margin: 0 10px 12px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--soft);
+  overflow-wrap: anywhere;
+}
+.zd .zb .zb-personal p {
+  margin: 0 0 10px;
+  font-size: var(--zf-2);
+  line-height: 1.55;
+  color: var(--muted);
+}
+.zd .zb .zb-personal strong {
+  color: var(--fg);
+}
+.zd .zb .zb-personal button {
+  white-space: normal;
+  height: auto;
+  min-height: 44px;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  color: var(--accent-ink, var(--accent));
+  padding: 8px;
+  font-size: var(--zf-2);
+  font-weight: 650;
+}

@@ -220,7 +220,13 @@ Stahování dat MiniLM ukazuje procenta podle velikostí souborů připnuté rev
 - Opravy projektu a štítků v detailu se počítají po úspěšném zápisu. Volby jsou místní pro účet a prostor, maximálně 120 úkolů. Dvě obdobné opravy mohou převážit starší historii. Odstraněné úkoly se při vyhodnocení ignorují.
 - Po ručním zapnutí MiniLM ukládá IndexedDB v databázi zentero-minilm-v1 až 3 000 vektorů posledního rozsahu na účet a prostor. Identifikátorem je otisk textu. Texty ani dotazy se do této cache neukládají. Vektory jsou odvozená uživatelská data a zůstávají na zařízení i po zavření okna. Smazání dat webu odstraní i tuto cache. Při nedostupném úložišti se počítají v paměti. Při každém hledání se znovu uplatní dostupnost záznamů a vyloučené projekty.
 
-## 3.37.0 – Inteligentní Přehled (vývoj)
+## 3.38.0 – Osobní pořadí na Přehledu (vývoj)
+
+Dnes používá přepínač osobního učení Asistenta, jeho historii Plánu, opakované fráze i přijaté a odmítnuté návrhy odblokovaných úkolů za 60 dní. Porovnává jen rovnocenné úkoly. Naplánované úkoly, dnešní a prošlé termíny, kontroly odpovědí a odklady zůstávají beze změny. Vysvětlení a dočasné porovnání se ukáže pouze při změně výběru nebo pořadí první trojice.
+
+Výpočet probíhá v prohlížeči bez nové migrace. Přehled do paměti nezapisuje. Ověření přepínače, porovnání a rozložení se smyšlenými daty přes `node scripts/check-briefing.mjs`.
+
+## 3.37.0 – Inteligentní Přehled (nasazeno)
 
 Doporučení na kartě Dnes řadí až tři další kroky podle termínů, kontrol odpovědí a návazností. Při větším počtu závazků lze otevřít nabídku přesunu v Plánu. Přehled sám úkoly nepřesouvá. Zobrazuje i aktivní projekty s otevřenou prací bez změny úkolů alespoň 14 dní.
 

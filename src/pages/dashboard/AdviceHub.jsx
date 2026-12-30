@@ -1,9 +1,11 @@
+import { useAssistantMemory } from "../../insights/AssistantMemory.jsx";
+import { overviewLearning } from "./overviewLearning.js";
 import Briefing, { useVisit } from "./Briefing.jsx";
 import { briefing } from "./briefing.js";
 import { projectRisks } from "../tags/relationships.js";
 import { useGraph } from "../../insights/Dependencies.jsx";
 import { Relationships } from "./Relationships.jsx";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
   CalendarClock,
@@ -347,7 +349,15 @@ export function AdviceHub({ app, schedule, tasks, ctx, busy }) {
     today,
     graph,
   ).filter((r) => visible("project/" + r.project.id));
-  const brief = briefing({tasks,graph,today,events:history.events,risks,visible,canMove:edit,historyReady:!history.pending&&!history.partial});
+  const { learning, signalChoices, busy: reading, notice } = useAssistantMemory(app.demo ? null : app.userId, app.activeWorkspaceId, true);
+  const historyReady = !history.pending && !history.partial;
+  const personalize = useMemo(() =>
+    historyReady && graph.loaded && !graph.error && data.planReady
+      ? overviewLearning({ app, memory: {learning,signalChoices,busy:reading,notice}, plan: schedule.plan, events: history.events, today })
+      : null, [app, learning, signalChoices, reading, notice, schedule.plan, history.events, historyReady, graph.loaded, graph.error, data.planReady, today]);
+  const brief = briefing({
+    tasks, graph, today, events: history.events, risks, visible, canMove: edit, historyReady, personalize,
+  });
   const attention = new Set([
     ...review.map((i) => i.task.id),
     ...scoped
