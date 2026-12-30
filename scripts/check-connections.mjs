@@ -171,8 +171,10 @@ try {
     assert.equal(item.accepted,accept);
     await page.getByRole("button",{name:"Paměť Asistenta"}).click();
     const stats=page.locator(".za-decisions");
-    await stats.locator("summary").click();
+    await stats.locator(":scope > summary").click();
     await stats.getByText(accept?"1 přijato · 0 odmítnuto":"0 přijato · 1 odmítnuto").waitFor();
+    assert(await stats.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+    assert.equal(await stats.locator(".za-signal-icon").count(),3);
     await stats.screenshot({path:dir+"/learning-"+accept+".png"});
     await stats.getByText("Zapomenout hodnocení podnětů").click();
     await page.waitForFunction(()=>window.__db.user_preferences[0].value.signalChoices.length===0);

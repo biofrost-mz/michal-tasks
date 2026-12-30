@@ -558,7 +558,9 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - WebKit na Macu, 242 syntetických položek. V jednom párovém měření první indexace 8 968 ms, další 37 ms. Inicializace modelu zvlášť 5 910 a 5 675 ms. Výsledky nelze přenést na fyzický iPhone bez testu.
 - Další ověření na iPhonu se zaměřením na spotřebu paměti a srozumitelnost nabídek. Produkční nasazení vyžaduje samostatný souhlas.
 
-## 3.35.0 – Osobní pořadí podnětů (vývoj)
+## 3.35.0 – Osobní pořadí podnětů
+
+Podněty a Paměť sdílejí piktogramy pro čekání, odblokování a další krok. Hlavní akce má na telefonu vlastní řádek, na počítači je vedle odložení a odmítnutí. Výklad pořadí se rozbalí na vyžádání.
 
 Paměť Asistenta → Osobní učení. Přijetí vyžaduje úspěšnou odpověď na původní dotaz se všemi původními úkoly ve stejné verzi. Odmítnutí se započítá až po skrytí celé skupiny. Otevření a odklad jsou neutrální. Při vypnutém učení se zachová běžné řazení a skrytí bez hodnocení.
 

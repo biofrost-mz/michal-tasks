@@ -1,5 +1,6 @@
 import { signalProfile } from "./signalLearning.js";
-import { Brain } from "lucide-react";
+import SignalIcon from "./SignalIcon.jsx";
+import { Brain, ChevronDown, ChartNoAxesColumn, RotateCcw } from "lucide-react";
 import { usePlan } from "../pages/plan/usePlan.js";
 import { useAssistantDay } from "./useAssistantDay.js";
 import { dailyProfile, soleMember } from "./dailyLearning.js";
@@ -90,35 +91,49 @@ export default function LearningPanel({ app, events, rows, memory }) {
       </small>
       {(learning.enabled || memory.signalChoices?.length > 0) && (
         <details className="za-decisions">
-          <summary>Podněty za posledních 60 dní</summary>
+          <summary>
+            <ChartNoAxesColumn size={17} />
+            Podněty za posledních 60 dní
+            <ChevronDown size={16} />
+          </summary>
           {profile.map(({ kind, label, yes, no, score }) => (
-            <div key={kind}>
-              <strong>{label}</strong>
-              <small>
-                {yes} přijato · {no} odmítnuto ·{" "}
-                {!learning.enabled
-                  ? "Pozastaveno"
-                  : score > 0
-                    ? "Výš"
-                    : score < 0
-                      ? "Níže"
-                      : "Běžné pořadí"}
-              </small>
+            <div key={kind} className="za-signal-head">
+              <SignalIcon kind={kind} />
+              <div>
+                <strong>{label}</strong>
+                <small>
+                  {yes + no
+                    ? `${yes} přijato · ${no} odmítnuto`
+                    : "Zatím bez hodnocení"}
+                </small>
+              </div>
+              {(!learning.enabled || score !== 0) && (
+                <span className="za-count">
+                  {!learning.enabled
+                    ? "Pozastaveno"
+                    : score > 0
+                      ? "↑ Výš"
+                      : "↓ Níže"}
+                </span>
+              )}
             </div>
           ))}
-          <small>
-            Počítám odpověď na původní dotaz z podnětu nebo výslovné odmítnutí.
-            Skupina úkolů má jeden hlas. Odklad se nepočítá. Pořadí měním po
-            třech rozhodnutích alespoň ze dvou dnů, když jedna volba převažuje
-            nejméně o dva hlasy.
-          </small>
+          <details>
+            <summary>Co mění pořadí podnětů?</summary>
+            <small>
+              Počítám odpověď na původní dotaz z podnětu nebo výslovné
+              odmítnutí. Skupina úkolů má jeden hlas. Odklad se nepočítá. Pořadí
+              měním po třech rozhodnutích alespoň ze dvou dnů, když jedna volba
+              převažuje nejméně o dva hlasy.
+            </small>
+          </details>
           {memory.signalChoices?.length > 0 && (
             <button
               type="button"
               disabled={busy}
               onClick={() => update({ signalChoices: [] })}
             >
-              Zapomenout hodnocení podnětů
+              <RotateCcw size={15} /> Zapomenout hodnocení podnětů
             </button>
           )}
         </details>

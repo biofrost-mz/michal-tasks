@@ -94,11 +94,42 @@
 }
 .za-body .za-proactive footer button:first-child {
   grid-column: 1 / -1;
-  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  background: var(--accent);
+  color: var(--on-accent);
 }
 @media (min-width: 760px) {
   .za-body .za-proactive footer {
     display: flex;
     justify-content: flex-start;
   }
+}
+
+.za-body .za-proactive section > button,
+.za-body .za-proactive footer button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.za-proactive .za-signal-head {
+  margin-bottom: 8px;
+}
+.za-body .za-proactive section > button {
+  justify-content: space-between;
+}
+.za-body .za-proactive section > button svg {
+  color: var(--text-2);
+}
+.za-body .za-proactive footer button {
+  justify-content: center;
+  padding-inline: 8px;
+}
+.za-body .za-proactive footer button:nth-child(2) {
+  border: 1px solid var(--border);
+}
+.za-body .za-proactive footer button svg {
+  color: inherit;
+  flex: none;
+}
+.za-feedback-hint {
+  padding-bottom: 14px;
 }
