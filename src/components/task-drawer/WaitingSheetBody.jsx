@@ -1,3 +1,7 @@
+import { DateField } from "../../design/Calendar.jsx";
+import { useContacts } from "../../pages/tags/useContacts.js";
+import { getPragueDateKey } from "../../services/taskStatsService.js";
+import { waitingHints, waitFields } from "../../work/work.js";
 import React, { useMemo, useState } from "react";
 import { Plus, Search, X } from "lucide-react";
 import { readWaitingContext, waitingPatch } from "../../utils/taskDetailFields.js";
@@ -29,7 +33,12 @@ function getInitials(name) {
  * In-drawer Čekání sheet matching zentero-ukoly preview:
  * rounded contact picker with pastel initial avatars + reason textarea + split footer.
  */
-export default function WaitingSheetBody({ task, people = [], onSave, onClose }) {
+export default function WaitingSheetBody({ task, people = [], onSave, onClose, suggest=true }) {
+  const [original] = useState(task);
+  const entries = useContacts(task.workspaceId, suggest)
+  const today=getPragueDateKey(Date.now())
+  const hints=waitingHints(task, entries?.entries||[], today)
+  const [check,setCheck]=useState(()=>suggest?hints.check:task.waitingContext?.summary===task.waitingFor?task.waitingContext?.checkOn||"":"")
   const initial = useMemo(() => readWaitingContext(task), [task]);
   const [names, setNames] = useState(initial.people);
   const [reason, setReason] = useState(initial.reason);
@@ -69,6 +78,8 @@ export default function WaitingSheetBody({ task, people = [], onSave, onClose })
 
   const save = async (end = false) => {
     if (busy) return;
+    if(!end && check && hints.promised && check<=hints.promised){setError("Vyber den po slíbeném termínu.");return}
+    if(!end && check && !names.length&&!trimmed&&!reason.trim()){setError("Doplň, na koho nebo na co čekáš.");return}
     setBusy(true);
     setError("");
     try {
@@ -77,8 +88,8 @@ export default function WaitingSheetBody({ task, people = [], onSave, onClose })
         : [...names, ...(trimmed && !names.some((n) => n.toLowerCase() === normalized) ? [trimmed] : [])];
       const patch = end
         ? { ...waitingPatch([], ""), ...(task.status === "waiting" ? { status: "doing" } : {}) }
-        : { ...waitingPatch(nextPeople, reason), status: "waiting" };
-      const ok = await onSave(patch);
+        : waitFields(task,nextPeople,reason,check);
+      const ok = await onSave(patch,original);
       if (ok) onClose?.();
       else setError("Změnu čekání se nepodařilo uložit.");
     } finally {
@@ -90,6 +101,7 @@ export default function WaitingSheetBody({ task, people = [], onSave, onClose })
     <div className="td-wait-sheet">
       <div className="td-wait-field">
         <label className="td-sheet-label" htmlFor="td-wait-search">Na koho čekám</label>
+        {suggest&&<div className="wf-hints">{hints.names.filter(n=>!names.includes(n)).slice(0,5).map(n=><button type="button" onClick={()=>addPerson(n)} key={n}>+ {n}</button>)}</div>}
         <div className="td-wait-picker">
           <div className="td-wait-search-row">
             <Search size={16} aria-hidden="true" />
@@ -104,7 +116,7 @@ export default function WaitingSheetBody({ task, people = [], onSave, onClose })
                   addPerson(trimmed);
                 }
               }}
-              placeholder="Vyhledat nebo přidat osobu..."
+              placeholder="Osoba nebo firma…"
               data-no-autofocus
             />
           </div>
@@ -177,6 +189,10 @@ export default function WaitingSheetBody({ task, people = [], onSave, onClose })
         />
       </label>
 
+      {suggest && !reason && hints.reason && <div className="wf-hints"><button type="button" onClick={()=>setReason(hints.reason)}>Použít důvod · {hints.reason}</button></div>}
+      <div className="td-wait-field"><span className="td-sheet-label">Ověřit odpověď</span>
+      <DateField className="wf-date" label="Ověřit odpověď" value={check} onChange={setCheck} clearLabel="Bez kontroly"/>
+      <small>Termín úkolu se nezmění.{hints.promised?" Slíbeno do "+hints.promised.split("-").reverse().join(". "):""}</small></div>
       {error && <p role="alert" className="td-error">{error}</p>}
 
       <div className="td-sheet-split-foot">
@@ -184,9 +200,9 @@ export default function WaitingSheetBody({ task, people = [], onSave, onClose })
           type="button"
           className="td-link-btn is-muted"
           disabled={busy}
-          onClick={() => save(true)}
+          onClick={() => task.status==="waiting"||task.waitingFor ? save(true) : onClose()}
         >
-          Ukončit čekání
+          {task.status==="waiting"||task.waitingFor?"Ukončit čekání":"Zrušit"}
         </button>
         <button
           type="button"

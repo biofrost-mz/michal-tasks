@@ -1,3 +1,4 @@
+import Resume from "../../work/Resume.jsx";
 import { AdviceHub } from "./AdviceHub.jsx";
 import { Batch } from "./assistant";
 import { ProjectList, Notes, NoteEditor, NewProject } from "./library";
@@ -106,7 +107,7 @@ export default function Dashboard({ app }) {
     remove,
     update,
     commit,
-    moveTask,
+    moveTask, archive, backlog,
     nextDayFor,
     plannedTasks,
     batch,
@@ -391,6 +392,7 @@ export default function Dashboard({ app }) {
           >
             <div className="feed">
               {data.can && <Quick ctx={ctx} quick={quick} />}
+              <Resume {...{app,data,plannedTasks,archive,backlog,busy}}/>
               {!data.hideAI && data.planReady && (
                 <AdviceHub key={JSON.stringify([app.userId,app.activeWorkspaceId])} app={app} schedule={personal}
                   tasks={plannedTasks} ctx={ctx} busy={busy} />

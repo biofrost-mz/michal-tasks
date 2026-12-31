@@ -317,7 +317,7 @@ export function Focus({ data, active, open, patch, now, update }) {
         Hlavní úkol
         <ChevronDown />
       </button>
-      <button className="focusname" onClick={() => open("Upravit úkol", t.id)}>
+      <button className="focusname" onClick={() => data.detail(t.id, "focus")}>
         {t.title}
         <ArrowUpRight />
       </button>

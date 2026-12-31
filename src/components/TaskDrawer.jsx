@@ -1,3 +1,6 @@
+import { WorkFocus, FocusLink } from "../work/Focus.jsx";
+import { change } from "../work/change.js";
+import { sameWait } from "../work/work.js";
 import {RelatedWork} from "../insights/RelatedWork.jsx";
 import {rememberCorrection} from "../insights/learning.js";
 import ContextPanel from "../insights/ContextPanel.jsx";
@@ -135,7 +138,7 @@ function TaskDrawerContent() {
   const openFromSheet=(name) => setSheet((s) => ({ name, from: s.name }));
   const sheetBack=sheet.from ? () => setDetailModal(sheet.from) : undefined;
   const [scrolled,setScrolled]=useState(false);
-  const [tab,setTab]=useState(taskDetailSection === "notes" ? "notes" : "task");
+  const [tab,setTab]=useState(["focus","split"].includes(taskDetailSection) ? "focus" : taskDetailSection === "notes" ? "notes" : "task");
   const [commExpanded,setCommExpanded]=useState(false);
   const [peopleExpanded,setPeopleExpanded]=useState(false);
   const [selectedPerson,setSelectedPerson]=useState(null);
@@ -802,20 +805,25 @@ function TaskDrawerContent() {
                 </div>
               )}
 
-              <div className="td-tabs">
+              {tab === "focus" ? (
+                <WorkFocus split={taskDetailSection==="split"} task={task} app={app} canSuggest={space.suggestions!==false} back={()=>setTab("task")} open={setDetailModal}>
+                  {{steps:subtasksSection,files:<>{notesSection}{attachmentsSection}</>,people:<><LinkedContacts app={app} task={task}/>{peopleSection}</>,history:phasesSection}}
+                </WorkFocus>
+              ) : <div className="td-tabs">
                 <SegmentedControl label="Části úkolu" value={tab} onChange={setTab} options={[
                   { value: "task", label: "Úkol" },
                   { value: "notes", label: "Poznámky" + (attached ? " · " + attached : "") },
                   { value: "more", label: "Více" },
                 ]} />
-              </div>
+              </div>}
 
               {tab === "task" && <>
               <StatusSwitch status={task.status} disabled={!canEditContent}
-                onChange={(status, e) => (status === "done" ? toggleDone(e) : s({ status }))} />
+                onChange={(status, e) => (status === "done" ? toggleDone(e) : status === "waiting" ? setDetailModal("waiting") : s({ status }))} />
               <TaskTiles task={task} entry={planner.plan.dates[task.id]} today={formatDateKey(new Date())} disabled={!canEditContent}
                 onPick={(key) => setDetailModal(key === "date" ? "due" : key)} />
 
+              <FocusLink onClick={() => setTab("focus")}/>
       <ContextPanel kind="task" id={task.id}/>
               <Dependencies key={"edges"+task.id} app={app} task={task}/>
               {space.suggestions!==false&&<RelatedWork key={"related:"+task.id} onSave={saveDetailField} onHistory={()=>setDetailModal("history")} onContact={contactId=>setSheet({name:"directory",from:"",contactId})} app={app} task={task} open={async row=>{
@@ -1089,7 +1097,7 @@ function TaskDrawerContent() {
             {detailModal==="directory" && <DirectoryBrowser app={app} task={task} initialId={sheet.contactId} close={()=>setDetailModal("")}/>}
             <DetailSheet open={detailModal === "status"} title="Stav" onClose={() => setDetailModal("")}>
               <ChoiceList label="Stav" options={statusOptions} value={task.status} disabled={!canEditContent}
-                onChange={(status) => { s({ status }); setDetailModal(""); }} />
+                onChange={(status) => { if(status==="waiting")return setDetailModal("waiting"); s({ status }); setDetailModal(""); }} />
             </DetailSheet>
 
             <DetailSheet open={detailModal === "priority"} title="Priorita" onClose={() => setDetailModal("")}>
@@ -1334,8 +1342,10 @@ function TaskDrawerContent() {
             <DetailSheet open={detailModal === "waiting" && canEditContent} title="Čekání" onBack={sheetBack} onClose={() => setDetailModal("")}>
               <WaitingSheetBody
                 task={task}
+                key={task.id}
                 people={waitPeople}
-                onSave={saveDetailField}
+                suggest={space.suggestions!==false}
+                onSave={(patch,original)=>change(app,task,current=>sameWait(current,original)?patch:{},toast,patch.status==="waiting"?"Čekání uloženo":"Čekání ukončeno")}
                 onClose={() => setDetailModal("")}
               />
             </DetailSheet>
