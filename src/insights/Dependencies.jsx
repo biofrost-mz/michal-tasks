@@ -4,10 +4,10 @@ import { readEdges, writeEdge } from "../services/dependencies.js";
 import { taskGraph } from "./graph.js";
 import "./insights.css";
 
-export function useGraph(app) {
+export function useGraph(app,shared) {
   const space = app.activeWorkspaceId;
   const [state, set] = useState(null);
-  const enabled = space && app.userId && !app.demo;
+  const enabled = !shared && space && app.userId && !app.demo;
   useEffect(() => {
     if (!enabled) return;
     let generation = 0;
@@ -39,7 +39,7 @@ export function useGraph(app) {
     };
   }, [enabled, space]);
   return useMemo(
-    () => ({
+    () => shared || ({
       ...taskGraph(
         app.tasks || [],
         state?.space === space ? state?.edges || [] : [],
@@ -47,12 +47,12 @@ export function useGraph(app) {
       error: state?.space === space && state?.error,
       loaded: !!enabled && state?.space === space,
     }),
-    [app.tasks, state, space, enabled],
+    [app.tasks, state, space, enabled,shared],
   );
 }
 
-export function Dependencies({ app, task }) {
-  const graph = useGraph(app);
+export function Dependencies({ app, task, graph:shared }) {
+  const graph = useGraph(app,shared);
   const [busy, setBusy] = useState(false),
     [error, warn] = useState("");
   const prior = graph.before.get(task.id) || [],

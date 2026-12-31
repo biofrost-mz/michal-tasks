@@ -220,7 +220,13 @@ Stahování dat MiniLM ukazuje procenta podle velikostí souborů připnuté rev
 - Opravy projektu a štítků v detailu se počítají po úspěšném zápisu. Volby jsou místní pro účet a prostor, maximálně 120 úkolů. Dvě obdobné opravy mohou převážit starší historii. Odstraněné úkoly se při vyhodnocení ignorují.
 - Po ručním zapnutí MiniLM ukládá IndexedDB v databázi zentero-minilm-v1 až 3 000 vektorů posledního rozsahu na účet a prostor. Identifikátorem je otisk textu. Texty ani dotazy se do této cache neukládají. Vektory jsou odvozená uživatelská data a zůstávají na zařízení i po zavření okna. Smazání dat webu odstraní i tuto cache. Při nedostupném úložišti se počítají v paměti. Při každém hledání se znovu uplatní dostupnost záznamů a vyloučené projekty.
 
-## 3.40.0 – Navázat na práci (vývoj)
+## 3.41.0 – Návaznosti a závazky (vývoj)
+
+Přehled nabízí otevřené úkoly po odpovědi nebo splnění posledního předpokladu v posledním týdnu. Odpověď sama nedokončí úkol. V Komunikaci se ukládají vlastní sliby jako záznamy v průběhu úkolu (`phases[].pledge` s autorem, termínem a případným časem splnění). Text je viditelný členům s přístupem k úkolu. Osobní přehled odlišuje vlastní sliby od čekání na druhé.
+
+Při jednotlivém dokončení z detailu, seznamu a Přehledu proběhne kontrola otevřených kroků, slibů, čekání a návazností. Detail nabídne odblokované úkoly, Soustředění zpřístupní podklady předchozí práce a navrhne návaznost i napříč projekty. Při zapnutém učení v prostoru s jediným členem nabídne také přidání kroků dokončených ve dvou nebo více podobných úkolech projektu. Zápisy využívají stávající služby bez migrace. Ověření přes `node scripts/check-work.mjs` se smyšlenými daty.
+
+## 3.40.0 – Navázat na práci (nasazeno)
 
 Přehled ukazuje rozpracované úkoly s posledním zápisem, poznámkou a dalším krokem. Úklid nabízí revizi po 7 dnech bez změny u rozpracovaných a po 30 dnech u ostatních. Osobní archiv Přehledu nemění projekt ani úkol. Plán, termín, Top a čekání mají před archivem přednost.
 

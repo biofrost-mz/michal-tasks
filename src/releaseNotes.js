@@ -3,6 +3,10 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "3.41.0", date: "2026-12-31", title: "Co můžeš řešit dál",
+    items: ["Přehled ukazuje uvolněnou práci, doručené odpovědi a závazky. V Komunikaci si zapiš vlastní slib a termín.", "Před dokončením zkontroluj otevřené kroky a čekání. Potom můžeš rovnou přejít na další úkol i s podklady.", "V Soustředění potvrď návaznost mezi projekty nebo při osobním učení přidej opakovaný postup jedním klepnutím."],
+  },
+  {
     version: "3.40.0", date: "2026-12-31", title: "Navázat na rozdělanou práci",
     items: ["Na Přehledu můžeš pokračovat od posledního zápisu a projít dlouho odložené úkoly.", "V soustředění máš po ruce poznámky, soubory i komunikaci. Vyber si navržené kroky a podívej se, proč je úkol důležitý.", "Při čekání ti Zentero navrhne osobu nebo firmu, důvod a den pro ověření odpovědi."],
   },

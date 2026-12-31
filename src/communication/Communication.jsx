@@ -28,7 +28,7 @@ import {
 } from "./replies.js";
 import "./communication.css";
 
-export function Communication({ app, entry, entries, project, taskId }) {
+export function Communication({ app, entry, entries, project, taskId, onResume }) {
   const { value, unreadable } = useSpaceSettings(
     app.userId,
     app.activeWorkspaceId,
@@ -77,7 +77,7 @@ export function Communication({ app, entry, entries, project, taskId }) {
             taskId,
             value.ai.excluded,
           ])}
-          {...{ app, entry, tasks, contacts, history, writable }}
+          {...{ app, entry, tasks, contacts, history, writable, onResume }}
         />
       )}
     </details>
@@ -85,8 +85,9 @@ export function Communication({ app, entry, entries, project, taskId }) {
 }
 
 const format = (day) => day.split("-").reverse().map(Number).join(". ");
-function Review({ app, entry, tasks, contacts, history, writable }) {
+function Review({ app, entry, tasks, contacts, history, writable, onResume }) {
   const today = useAssistantDay();
+  const [received, resume] = useState([]);
   const [frozen, freeze] = useState(null);
   const [input, write] = useState(""),
     [sender, select] = useState(null),
@@ -144,6 +145,7 @@ function Review({ app, entry, tasks, contacts, history, writable }) {
       return;
     }
     const fresh = await app.refreshSilently().catch(() => false);
+    resume(fresh===false?[]:selected.filter(i=>i.action==="received").map(i=>i.task.id));
     write("");
     set(null);
     select(null);
@@ -418,6 +420,12 @@ function Review({ app, entry, tasks, contacts, history, writable }) {
           </>
         ))}
       {message && <small role="status">{message}</small>}
+      {!items&&!input&&received.length>0&&<div className="wf">
+        {tasks.filter(t=>received.includes(t.id)&&["todo","doing"].includes(t.status)).map(t=>
+          <button type="button" className="wf-route" key={t.id} onClick={()=>onResume?onResume():app.setTaskDetail(t.id,"focus")}>
+            <span><small>Odpověď uložena · Otevřít v soustředění</small>{t.title}</span><ArrowRight size={17}/>
+          </button>)}
+      </div>}
       {!items && !!history.length && (
         <div className="zm-history">
           <strong>

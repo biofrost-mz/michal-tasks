@@ -558,7 +558,13 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - WebKit na Macu, 242 syntetických položek. V jednom párovém měření první indexace 8 968 ms, další 37 ms. Inicializace modelu zvlášť 5 910 a 5 675 ms. Výsledky nelze přenést na fyzický iPhone bez testu.
 - Další ověření na iPhonu se zaměřením na spotřebu paměti a srozumitelnost nabídek. Produkční nasazení vyžaduje samostatný souhlas.
 
-## 3.40.0 – Navázat na práci (vývoj)
+## 3.41.0 – Návaznosti a závazky (vývoj)
+
+Přehled nabízí otevřené úkoly po odpovědi nebo splnění posledního předpokladu v posledním týdnu. Odpověď sama nedokončí úkol. V Komunikaci se ukládají vlastní sliby jako záznamy v průběhu úkolu (`phases[].pledge` s autorem, termínem a případným časem splnění). Text je viditelný členům s přístupem k úkolu. Osobní přehled odlišuje vlastní sliby od čekání na druhé.
+
+Při jednotlivém dokončení z detailu, seznamu a Přehledu proběhne kontrola otevřených kroků, slibů, čekání a návazností. Detail nabídne odblokované úkoly, Soustředění zpřístupní podklady předchozí práce a navrhne návaznost i napříč projekty. Při zapnutém učení v prostoru s jediným členem nabídne také přidání kroků dokončených ve dvou nebo více podobných úkolech projektu. Zápisy využívají stávající služby bez migrace. Ověření přes `node scripts/check-work.mjs` se smyšlenými daty.
+
+## 3.40.0 – Navázat na práci (nasazeno)
 
 Přehled ukazuje rozpracované úkoly s posledním zápisem, poznámkou a dalším krokem. Úklid nabízí revizi po 7 dnech bez změny u rozpracovaných a po 30 dnech u ostatních. Osobní archiv Přehledu nemění projekt ani úkol. Plán, termín, Top a čekání mají před archivem přednost.
 

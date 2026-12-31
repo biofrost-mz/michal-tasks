@@ -1,3 +1,5 @@
+import {useGraph} from "../../insights/Dependencies.jsx";
+import {useFinishCheck} from "../../work/Flow.jsx";
 import { useAppearance } from "../../sync/useAppearance.js";
 import { usePrefsReload } from "../../sync/usePreferenceSync.js";
 import { useState, useRef, useEffect, useLayoutEffect, useMemo } from "react";
@@ -32,6 +34,8 @@ export function useDashboard(app, close) {
     workspaceMembers: members,
     canEditContent: can,
   } = app;
+  const graph=useGraph(app);
+  const checkFinish=useFinishCheck(app,graph);
   const toast = useToast();
   const key = preferenceKey(userId, space),
     tagKey = keyForTags(userId, space);
@@ -122,7 +126,7 @@ export function useDashboard(app, close) {
   const nextDayFor = (task) => schedule.ready ? nextFreeDay(schedule.plan, plannedTasks, task, today) : null;
   const data = {
     ...prefs,
-    archivedRows,
+    graph,archivedRows,
     tasks,
     projects,
     notes,
@@ -300,7 +304,8 @@ export function useDashboard(app, close) {
     toast(date ? `Přesunuto na ${fmt(date)}` : "Přesunuto do zásobníku", "success");
     return true;
   });
-  const update = (t, part) => {
+  const update = async (t, part) => {
+    if(part.status==="done"&&t.status!=="done"&&!await checkFinish(t))return false;
     return run(async () => {
       if (!(await write(part, t))) return false;
       close();
