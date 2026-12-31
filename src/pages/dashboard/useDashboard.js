@@ -94,7 +94,7 @@ export function useDashboard(app, close) {
       cover: noteCover(n, coverPrefs),
     }));
   }, [app.notes, space, coverPrefs]);
-  const tasks = useMemo(
+  const allRows = useMemo(
     () =>
       taskRows(
         app.tasks,
@@ -106,11 +106,23 @@ export function useDashboard(app, close) {
       ),
     [app.tasks, app.tags, schedule.plan.dates, prefs.skipped, today, space],
   );
+  const archivedRows = allRows.filter(t=>prefs.archivedOverview[t.id] && ["doing","todo"].includes(t.status) && !t.planDay && !t.starred && !t.due);
+  const hidden = new Set(archivedRows.map(t=>t.id));
+  const tasks = allRows.filter(t=>!hidden.has(t.id));
+  function archive(id,hide){
+    setPrefs(old=>{
+      const archivedOverview={...old.archivedOverview};
+      if(hide)archivedOverview[id]=true;
+      else delete archivedOverview[id];
+      return {...old,archivedOverview};
+    })
+  }
   const activeProjectIds = new Set(app.projects.filter((project) => project.status === "active").map((project) => project.id));
   const plannedTasks = tasks.filter((task) => !task.p || activeProjectIds.has(task.p));
   const nextDayFor = (task) => schedule.ready ? nextFreeDay(schedule.plan, plannedTasks, task, today) : null;
   const data = {
     ...prefs,
+    archivedRows,
     tasks,
     projects,
     notes,
@@ -237,6 +249,32 @@ export function useDashboard(app, close) {
       else finish();
       return saved;
     });
+  const backlog = task=>run(async()=>{
+    const id=task.id
+    const slot=schedule.plan.dates[id]
+    if(!schedule.ready||slot?.locked)return false
+    const transition=(from,to)=>app.updateTask(id,current=>current.status===from?{status:to}:{},{silent:true})
+    const updatePlan=(from,to)=>schedule.apply(plan=>{
+      if(JSON.stringify(plan.dates[id])!==JSON.stringify(from))throw Error("Plán se mezitím změnil.")
+      return assign(plan,[{id,...to}])
+    })
+    if(slot&&!await updatePlan(slot,undefined))return false
+    const move=task.status==="doing"
+    if(move&&!(await transition("doing","todo"))?.ok){
+      if(slot&&!await updatePlan(undefined,slot))throw Error("Stav se nezměnil. Den obnov ručně v Plánu.")
+      return false
+    }
+    toast({title:"Vráceno do zásobníku",action:{label:"Vrátit",run:async()=>{
+      if(!live.current)return {ok:false}
+      if(slot&&!await updatePlan(undefined,slot))return {ok:false}
+      if(move&&!(await transition("todo","doing"))?.ok){
+        if(slot)await updatePlan(slot,undefined)
+        return {ok:false}
+      }
+      return {ok:true}
+    }}},"success")
+    return true
+  })
   const moveTask = (id, destination) => run(async () => {
     const task = tasks.find((item) => item.id === id);
     if (!task || task.status === "done" || !schedule.ready) return false;
@@ -331,7 +369,7 @@ export function useDashboard(app, close) {
     remove,
     update,
     commit,
-    moveTask,
+    moveTask, archive, backlog,
     nextDayFor,
     plannedTasks,
     batch,

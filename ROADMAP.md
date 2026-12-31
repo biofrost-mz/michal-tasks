@@ -558,7 +558,13 @@ Od verze 2.2.0 má každá větší změna novou verzi a záznam v okně „Co j
 - WebKit na Macu, 242 syntetických položek. V jednom párovém měření první indexace 8 968 ms, další 37 ms. Inicializace modelu zvlášť 5 910 a 5 675 ms. Výsledky nelze přenést na fyzický iPhone bez testu.
 - Další ověření na iPhonu se zaměřením na spotřebu paměti a srozumitelnost nabídek. Produkční nasazení vyžaduje samostatný souhlas.
 
-## 3.39.0 – Zpětná vazba Asistenta (vývoj)
+## 3.40.0 – Navázat na práci (vývoj)
+
+Přehled ukazuje rozpracované úkoly s posledním zápisem, poznámkou a dalším krokem. Úklid nabízí revizi po 7 dnech bez změny u rozpracovaných a po 30 dnech u ostatních. Osobní archiv Přehledu nemění projekt ani úkol. Plán, termín, Top a čekání mají před archivem přednost.
+
+V detailu je režim soustředění s poznámkami, přílohami, kontakty, komunikací a Asistentem. Návrhy kroků využívají zadání, připojenou poznámku a podobný hotový úkol ve stejném projektu. Prioritu vysvětlují termíny, návaznosti, komunikace, stav projektu a historie přesunů. Čekání využívá adresář a samostatný den kontroly odpovědi. Návrhy vznikají lokálně bez nové migrace. Kontrola se smyšlenými daty přes `node scripts/check-work.mjs`.
+
+## 3.39.0 – Zpětná vazba Asistenta (nasazeno)
 
 Při zapnutém osobním učení se viditelné tipy z Dnes, denního návrhu a proaktivních podnětů ukládají do soukromé preference `feedback:<workspace>` přes stávající RLS s kontrolou revize. Bez migrace. Jeden záznam na úkol za 24 hodin po sekundě viditelnosti alespoň 60 % s nezakrytým středem nebo po přímé akci. Posledních 60 dní, nejvýše 600 záznamů, bez názvů a textů. Při dalším zápisu se vyřadí starší data.
 

@@ -1,0 +1,299 @@
+.wf,
+.wf-enter,
+.wf-hints,
+.wf-date {
+  --w-ink: var(--zt-fg, var(--text));
+  --w-accent: var(--zt-action-ink, var(--accent-ink, var(--accent)));
+  --w-muted: var(--zt-muted, var(--text-2));
+  --w-border: var(--zt-line, var(--border));
+  --w-soft: color-mix(
+    in srgb,
+    var(--zt-action, var(--accent)) 7%,
+    var(--zt-panel, var(--bg-2))
+  );
+  font-size: var(--zf-3);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.zd .wf-resume.panel,
+.td-detail .wf-focus {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.zd .wf-resume.panel {
+  padding: 14px 16px;
+}
+.wf svg,
+.wf-enter svg {
+  flex: none;
+  color: var(--w-accent);
+}
+.wf .wf-heading,
+.wf .wf-heading > div,
+.wf summary,
+.wf .wf-summary > small,
+.wf .wf-priority,
+.wf .wf-next,
+.wf .wf-note,
+.wf .wf-back,
+.wf .wf-restore,
+.td-detail .wf-enter {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.wf .wf-heading,
+.wf summary {
+  font-weight: 650;
+  font-size: var(--zf-3);
+}
+.wf .wf-heading > div {
+  margin-left: auto;
+  font-size: var(--zf-2);
+  gap: 3px;
+  color: var(--w-muted);
+  font-variant-numeric: tabular-nums;
+}
+.wf .wf-heading button {
+  display: grid;
+  place-items: center;
+  min-height: 36px;
+  width: 34px;
+  border-radius: 10px;
+  background: var(--w-soft);
+}
+.wf small,
+.wf p,
+.td-wait-field small {
+  color: var(--w-muted);
+  font-weight: 450;
+  font-size: var(--zf-2);
+  line-height: 1.55;
+  display: block;
+}
+.wf p {
+  margin: 0;
+}
+.wf .wf-summary {
+  padding: 14px;
+  border: 1px solid color-mix(in srgb, var(--w-accent) 22%, var(--w-border));
+  background: var(--w-soft);
+  border-radius: 16px;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.wf .wf-summary strong {
+  font-size: var(--zf-4);
+  font-weight: 650;
+  line-height: 1.38;
+  white-space: pre-line;
+}
+.wf .wf-summary p,
+.wf .wf-note span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.wf button,
+.td-detail .wf-enter,
+.wf-hints button {
+  cursor: pointer;
+  min-width: 0;
+  white-space: normal;
+  height: auto;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.wf .wf-note,
+.wf .wf-back,
+.wf .wf-restore,
+.wf .wf-next,
+.td-detail .wf-enter {
+  font-size: var(--zf-3);
+  font-weight: 600;
+  min-height: 44px;
+  text-align: left;
+  color: var(--w-accent);
+  padding: 6px 0;
+}
+.wf .wf-note {
+  color: var(--w-muted);
+  font-size: var(--zf-2);
+  min-height: 36px;
+}
+.wf .wf-next {
+  border-top: 1px solid var(--w-border);
+  padding: 10px 0 0;
+}
+.wf .wf-next svg:last-child,
+.td-detail .wf-enter svg:last-child,
+.wf summary > svg:last-child {
+  margin-left: auto;
+}
+.td-detail .wf-enter {
+  width: 100%;
+  margin: 12px 0;
+  padding: 10px 14px;
+  border: 1px solid var(--w-border);
+  border-radius: 13px;
+  background: var(--w-soft);
+}
+.wf .wf-actions,
+.wf-hints {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.wf .wf-actions button,
+.wf-hints button,
+.wf .wf-priority button {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--w-border);
+  border-radius: 12px;
+  padding: 8px 11px;
+  font-size: var(--zf-2);
+  min-height: 44px;
+  background: var(--w-soft);
+  font-weight: 600;
+}
+.wf .wf-actions button:disabled,
+.wf button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.wf summary {
+  list-style: none;
+  cursor: pointer;
+  min-height: 46px;
+  padding: 6px 0;
+}
+.wf summary::-webkit-details-marker {
+  display: none;
+}
+.wf details[open] > summary > svg:last-child {
+  transform: rotate(180deg);
+}
+.wf summary b {
+  font-size: var(--zf-2);
+  padding: 2px 6px;
+  background: var(--w-soft);
+  border-radius: 8px;
+}
+.wf .wf-item {
+  border-top: 1px solid var(--w-border);
+  margin-top: 8px;
+  padding: 6px 0;
+}
+.wf .wf-item small {
+  margin-top: 4px;
+}
+.wf .wf-item .wf-actions {
+  margin-top: 6px;
+}
+.wf .wf-box {
+  padding: 2px 13px;
+  border: 1px solid var(--w-border);
+  border-radius: 15px;
+  min-width: 0;
+}
+.wf .wf-box[open] {
+  padding-bottom: 12px;
+}
+.wf .wf-box label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 10px 0;
+  border-top: 1px solid var(--w-border);
+  cursor: pointer;
+}
+.wf .wf-box input[type="checkbox"] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--zt-action, var(--accent));
+}
+.wf .wf-primary {
+  background: var(--zt-action, var(--accent));
+  color: var(--zt-on-action, var(--on-accent));
+  border-radius: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px;
+  font-size: var(--zf-3);
+  font-weight: 650;
+}
+.wf .wf-priority {
+  border-top: 1px solid var(--w-border);
+  padding-top: 10px;
+  font-weight: 600;
+}
+.wf .wf-priority button {
+  margin-left: auto;
+  flex: none;
+}
+.wf-hints:empty {
+  display: none;
+}
+.td-wait-sheet .wf-date {
+  box-sizing: border-box;
+  min-height: 46px;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--w-border);
+  background: var(--w-soft);
+  color: inherit;
+  border-radius: 12px;
+  font-size: 16px;
+}
+.wf button:hover:not(:disabled),
+.wf-hints button:hover {
+  filter: brightness(0.93);
+}
+.wf .wf-note {
+  justify-content: flex-start;
+}
+.td-detail .wf .wf-box input[type="checkbox"] {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  opacity: 1;
+  position: static;
+  border: 1.5px solid var(--w-muted);
+  border-radius: 5px;
+  width: 19px;
+  height: 19px;
+  padding: 0;
+  margin: 0;
+}
+.td-detail .wf .wf-box input:checked {
+  background: var(--zt-action);
+  border-color: var(--zt-action);
+}
+.td-detail .wf .wf-box input:checked:after {
+  content: "";
+  width: 6px;
+  height: 10px;
+  border: solid var(--zt-on-action);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) translate(-1px, -1px);
+}
+@media (max-width: 359px) {
+  .td-detail .td-footbar-state {
+    white-space: nowrap;
+    gap: 3px;
+    font-size: 11px;
+  }
+  .td-detail .td-footbar-state svg {
+    display: none;
+  }
+}

@@ -220,7 +220,13 @@ Stahování dat MiniLM ukazuje procenta podle velikostí souborů připnuté rev
 - Opravy projektu a štítků v detailu se počítají po úspěšném zápisu. Volby jsou místní pro účet a prostor, maximálně 120 úkolů. Dvě obdobné opravy mohou převážit starší historii. Odstraněné úkoly se při vyhodnocení ignorují.
 - Po ručním zapnutí MiniLM ukládá IndexedDB v databázi zentero-minilm-v1 až 3 000 vektorů posledního rozsahu na účet a prostor. Identifikátorem je otisk textu. Texty ani dotazy se do této cache neukládají. Vektory jsou odvozená uživatelská data a zůstávají na zařízení i po zavření okna. Smazání dat webu odstraní i tuto cache. Při nedostupném úložišti se počítají v paměti. Při každém hledání se znovu uplatní dostupnost záznamů a vyloučené projekty.
 
-## 3.39.0 – Zpětná vazba Asistenta (vývoj)
+## 3.40.0 – Navázat na práci (vývoj)
+
+Přehled ukazuje rozpracované úkoly s posledním zápisem, poznámkou a dalším krokem. Úklid nabízí revizi po 7 dnech bez změny u rozpracovaných a po 30 dnech u ostatních. Osobní archiv Přehledu nemění projekt ani úkol. Plán, termín, Top a čekání mají před archivem přednost.
+
+V detailu je režim soustředění s poznámkami, přílohami, kontakty, komunikací a Asistentem. Návrhy kroků využívají zadání, připojenou poznámku a podobný hotový úkol ve stejném projektu. Prioritu vysvětlují termíny, návaznosti, komunikace, stav projektu a historie přesunů. Čekání využívá adresář a samostatný den kontroly odpovědi. Návrhy vznikají lokálně bez nové migrace. Kontrola se smyšlenými daty přes `node scripts/check-work.mjs`.
+
+## 3.39.0 – Zpětná vazba Asistenta (nasazeno)
 
 Při zapnutém osobním učení se viditelné tipy z Dnes, denního návrhu a proaktivních podnětů ukládají do soukromé preference `feedback:<workspace>` přes stávající RLS s kontrolou revize. Bez migrace. Jeden záznam na úkol za 24 hodin po sekundě viditelnosti alespoň 60 % s nezakrytým středem nebo po přímé akci. Posledních 60 dní, nejvýše 600 záznamů, bez názvů a textů. Při dalším zápisu se vyřadí starší data.
 

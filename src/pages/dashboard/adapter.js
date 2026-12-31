@@ -39,6 +39,7 @@ export function preferences(key, name) {
     hideAI: !!saved?.hideAI,
     showMobileStats: !!saved?.showMobileStats,
     skipped: saved?.skipped || {},
+    archivedOverview: saved?.archivedOverview || {},
     customized: !!saved?.customized,
     tried: !!saved?.tried,
   };

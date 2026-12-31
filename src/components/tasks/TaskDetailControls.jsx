@@ -4,6 +4,7 @@ import { Flag, Mail, Pencil, Hourglass, Plus, Sparkles, Clock, Minus } from "luc
 import { Dialog, Field, IconButton } from "../../design/Controls.jsx";
 import {Button} from "../ui/index.js";
 import { readWaitingContext, formatEstimate } from "../../utils/taskDetailFields.js";
+import {checkOn} from "../../communication/review.js";
 import "./detail.css";
 
 export { StatusGlyph };
@@ -23,6 +24,7 @@ export function WaitingBox({task,onEdit,canEdit,onFollowup,onAnalyzeEmail}) {
         )}
       </header>
       <div>
+        {checkOn(task)&&<p>Ověřit odpověď · {checkOn(task).split("-").reverse().join(". ")}</p>}
         {waiting.people.length>0 && <strong>{waiting.people.join(", ")}</strong>}
         {hasReason ? (
           <p>{waiting.reason}</p>
