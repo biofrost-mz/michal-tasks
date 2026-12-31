@@ -100,6 +100,8 @@ for (const [width, mode] of [[390, "dark"], [1440, "light"]]) {
   await page.keyboard.press("Escape");
   // Dokončení a vrácení.
   await ukol("Kalendář").getByRole("button", { name: /Označit jako hotové/ }).click();
+  await page.getByText(/Zbývá podúkolů: 9\b/).waitFor();
+  await page.getByRole("button", { name: "Přesto dokončit" }).click();
   await page.locator(".mu-tabs").getByRole("button", { name: /Hotovo/ }).filter({ hasText: "2" }).waitFor();
   await zpet("Hotovo");
   await page.locator(".mu-tabs").getByRole("button", { name: /Hotovo/ }).filter({ hasText: "1" }).waitFor();

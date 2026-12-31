@@ -298,7 +298,7 @@ function WeekPreview({ tasks, schedule, today, history, busy, app }) {
 export function AdviceHub({ app, schedule, tasks, ctx, busy }) {
   const { data, settings, doneToday, open } = ctx;
   const today = day();
-  const graph = useGraph(app);
+  const graph = useGraph(app,ctx.data.graph);
   const [tab, select] = useState(null);
   const [expanded, expand] = useState(true);
   const [more, showMore] = useState(false);

@@ -4,7 +4,8 @@ import { sameWait } from "../work/work.js";
 import {RelatedWork} from "../insights/RelatedWork.jsx";
 import {rememberCorrection} from "../insights/learning.js";
 import ContextPanel from "../insights/ContextPanel.jsx";
-import { Dependencies } from "../insights/Dependencies.jsx";
+import {Commitments,Handoff,useFinishCheck} from "../work/Flow.jsx";
+import { Dependencies,useGraph } from "../insights/Dependencies.jsx";
 import { useTagMarks } from "../pages/tags/useTagMarks.js";
 import { Glyph } from "../pages/tags/Elements.jsx";
 import { useTagAssignment } from "../hooks/useTagAssignment.js";
@@ -108,6 +109,8 @@ function TaskDrawerContent() {
   const { tasks, projects, tags, addTag, updateTask, deleteTask, addTask, addProject, taskDetail, taskDetailSection, setTaskDetail, isMobile, canEditContent, userId, activeWorkspaceId, workspaceMembers } = app;
   const {value:space} = useSpaceSettings(userId,activeWorkspaceId);
   const toast = useToast();
+  const graph=useGraph(app);
+  const checkFinish=useFinishCheck(app,graph);
   const confirm = useConfirm();
   const prepareTagAssignment = useTagAssignment(userId,activeWorkspaceId,tags,workspaceMembers);
 
@@ -214,6 +217,10 @@ function TaskDrawerContent() {
     draftPromise.current=work;
     try{return await work;}finally{draftPromise.current=null;if(mountedRef.current)setDraftSaving(false);}
   };
+  const flowApp={...app,setTaskDetail:async (id,section)=>{
+    if(!await commitDraft()||!mountedRef.current||activeTaskIdRef.current!==task?.id||Object.values(draftFields.current).some(v=>v!==null))return;
+    setTaskDetail(id,section);
+  }};
   const closeDrawer = async () => {
 
     if(closingRef.current)return;
@@ -568,8 +575,10 @@ function TaskDrawerContent() {
   const isDone = task.status === "done";
   const attached = getRelatedNotes(app.notes, { taskId: task.id, workspaceId: activeWorkspaceId }).length
     + (app.attachments || []).filter((a) => a.taskId === task.id).length;
-  const toggleDone = (e) => {
+  const toggleDone = async (e) => {
+    if(!isDone && !await checkFinish(task)) return;
     if (!isDone) triggerConfettiBurst(e);
+    if(!isDone&&!task.recurrence) return change(app,task,t=>t.status===task.status?{status:"done"}:{},toast,"Úkol dokončen");
     s({ status: isDone ? "todo" : "done" });
   };
   const assigneeName = (workspaceMembers || []).find((m) => m.userId === task.assigneeUserId);
@@ -806,7 +815,7 @@ function TaskDrawerContent() {
               )}
 
               {tab === "focus" ? (
-                <WorkFocus split={taskDetailSection==="split"} task={task} app={app} canSuggest={space.suggestions!==false} back={()=>setTab("task")} open={setDetailModal}>
+                <WorkFocus shared={graph} split={taskDetailSection==="split"} task={task} app={flowApp} canSuggest={space.suggestions!==false} back={()=>setTab("task")} open={setDetailModal}>
                   {{steps:subtasksSection,files:<>{notesSection}{attachmentsSection}</>,people:<><LinkedContacts app={app} task={task}/>{peopleSection}</>,history:phasesSection}}
                 </WorkFocus>
               ) : <div className="td-tabs">
@@ -823,9 +832,10 @@ function TaskDrawerContent() {
               <TaskTiles task={task} entry={planner.plan.dates[task.id]} today={formatDateKey(new Date())} disabled={!canEditContent}
                 onPick={(key) => setDetailModal(key === "date" ? "due" : key)} />
 
+              <Handoff app={flowApp} task={task} graph={graph}/>
               <FocusLink onClick={() => setTab("focus")}/>
       <ContextPanel kind="task" id={task.id}/>
-              <Dependencies key={"edges"+task.id} app={app} task={task}/>
+              <Dependencies graph={graph} key={"edges"+task.id} app={app} task={task}/>
               {space.suggestions!==false&&<RelatedWork key={"related:"+task.id} onSave={saveDetailField} onHistory={()=>setDetailModal("history")} onContact={contactId=>setSheet({name:"directory",from:"",contactId})} app={app} task={task} open={async row=>{
                 const session=detailSessionRef.current;
                 if(!await commitDraft()||!mountedRef.current||session!==detailSessionRef.current||activeTaskIdRef.current!==task.id||Object.values(draftFields.current).some(v=>v!==null))return;
@@ -1097,7 +1107,7 @@ function TaskDrawerContent() {
             {detailModal==="directory" && <DirectoryBrowser app={app} task={task} initialId={sheet.contactId} close={()=>setDetailModal("")}/>}
             <DetailSheet open={detailModal === "status"} title="Stav" onClose={() => setDetailModal("")}>
               <ChoiceList label="Stav" options={statusOptions} value={task.status} disabled={!canEditContent}
-                onChange={(status) => { if(status==="waiting")return setDetailModal("waiting"); s({ status }); setDetailModal(""); }} />
+                onChange={(status) => { if(status==="done"){setDetailModal("");if(!isDone)return toggleDone();return} if(status==="waiting")return setDetailModal("waiting"); s({ status }); setDetailModal(""); }} />
             </DetailSheet>
 
             <DetailSheet open={detailModal === "priority"} title="Priorita" onClose={() => setDetailModal("")}>
@@ -1274,7 +1284,8 @@ function TaskDrawerContent() {
             </DetailSheet>
 
             <DetailSheet open={detailModal === "communication"} title="Komunikace" onBack={sheetBack} onClose={() => setDetailModal("")}>
-              <Communication app={app} taskId={task.id} />
+              <Commitments app={app} task={task}/>
+              <Communication app={app} taskId={task.id} onResume={()=>{setDetailModal("");setTab("focus")}} />
               {emailSection}
             </DetailSheet>
 

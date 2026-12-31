@@ -1,3 +1,4 @@
+import { FlowTools, Handoff } from "./Flow.jsx";
 import { useState } from "react";
 import {
   ChevronDown,
@@ -119,9 +120,10 @@ export function WorkFocus({
   back,
   open,
   children,
+  shared,
   canSuggest,
 }) {
-  const { graph, today, moves } = useProjectSignals(app);
+  const { graph, today, moves } = useProjectSignals(app, shared);
   const { step, phase } = context(task, app.notes);
   const rec = importance(task, graph, today, {
     tasks: app.tasks,
@@ -211,6 +213,8 @@ export function WorkFocus({
           </button>
         )}
       </div>
+      <Handoff {...{ app, task, graph }} />
+      {canSuggest && <FlowTools {...{ app, task, graph }} />}
       {children.steps}
       {canSuggest && app.canEditContent && task.status !== "done" && (
         <Steps task={task} app={app} split={split} />

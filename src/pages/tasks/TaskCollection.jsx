@@ -51,8 +51,11 @@ const normalizeStatus = (value) => (value === "wait" ? "waiting" : value);
 const focusQuick = () => document.querySelector(".tc-quick input[name=quick-add-task]")?.focus();
 const flip = (list, item) => (list.includes(item) ? list.filter((x) => x !== item) : [...list, item]);
 
+import {useGraph} from "../../insights/Dependencies.jsx";
+import {useFinishCheck} from "../../work/Flow.jsx";
 export default function TaskCollection() {
   const app = useApp();
+  const checkFinish=useFinishCheck(app,useGraph(app));
   const { tasks, projects, tags, workspaceMembers, userId, activeWorkspaceId, canEditContent: can, search, setSearch, dashFilter, setDashFilter, tasksPageFilter, setTasksPageFilter } = app;
   const phone = app.isMobile;
   const toast = useToast();
@@ -180,9 +183,10 @@ export default function TaskCollection() {
     if (!failed.length && title) undoToast(title, () => targets.forEach((t, i) => app.updateTask(t.id, before[i], { silent: true })));
     return failed.length;
   }
-  function finish(t, e) {
+  async function finish(t, e) {
     if (!can) return;
     if (t.status === "done") { apply([t], { status: "todo" }, "Zpátky mezi aktivními"); return; }
+    if(!await checkFinish(t))return;
     if (e) triggerConfettiBurst(e);
     if (focus.run?.id === t.id) focus.toggle(t.id);
     apply([t], { status: "done" }, "Hotovo");

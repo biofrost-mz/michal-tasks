@@ -22,9 +22,9 @@ import { useContacts } from "../tags/useContacts.js";
 import { weekContacts } from "./weekContacts.js";
 import "./brief.css";
 
-export function useProjectSignals(app) {
+export function useProjectSignals(app,shared) {
   const { userId, activeWorkspaceId, demo } = app;
-  const graph = useGraph(app);
+  const graph = useGraph(app,shared);
   const [today, setToday] = useState(() => getPragueDateKey(Date.now()));
   const [data, setData] = useState(null);
   const key = JSON.stringify([userId, activeWorkspaceId]);

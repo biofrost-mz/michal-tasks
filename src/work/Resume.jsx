@@ -1,3 +1,5 @@
+import { overview } from "./flow.js";
+import { OverviewFlow } from "./Flow.jsx";
 import { useMemo, useState } from "react";
 import {
   Scan,
@@ -71,7 +73,22 @@ export default function Resume({
   );
   const current = working.find((i) => i.task.id === selected) || working[0];
   const archived = data.archivedRows;
-  if (!current && !review.length && !archived.length) return null;
+  const flow = overview(
+    app.tasks.filter(
+      (t) => rows.has(t.id) && t.workspaceId === app.activeWorkspaceId,
+    ),
+    data.graph,
+    today,
+    app.userId,
+  );
+  if (
+    !current &&
+    !review.length &&
+    !archived.length &&
+    !flow.list.length &&
+    !flow.ready.length
+  )
+    return null;
   const show = (id, section = "focus") => data.detail(id, section);
   function shelve(t) {
     archive(t.id, true);
@@ -166,6 +183,7 @@ export default function Resume({
           </div>
         </>
       )}
+      <OverviewFlow app={app} graph={data.graph} today={today} flow={flow} />
       {!!review.length && (
         <details className="wf-clean">
           <summary>
