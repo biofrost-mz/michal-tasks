@@ -167,6 +167,8 @@ const scenarios = {
     const page = await open("#tasks", { width: 1440 });
     await page.evaluate(() => { window.__net.fail = (op, table) => op === "insert" && table === "tasks"; });
     await page.getByRole("button", { name: "Označit jako hotové · Odeslat nabídku" }).last().click();
+    await page.getByText(/Zbývá podúkolů: 1\b/).waitFor();
+    await page.getByRole("button", { name: "Přesto dokončit" }).click();
     await page.getByText("1 úkol čeká na odeslání").waitFor();
     assert.doesNotMatch(await toasts(page), /Failed to fetch|nepodařilo/);
     await offline(page, false);
