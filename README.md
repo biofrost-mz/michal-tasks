@@ -376,12 +376,12 @@ Nová Edge funkce `supabase/functions/muse-api` umožňuje externím asistentům
   - Projekty (`status`): `idea`, `active`, `done`, `archived`
   - Datumy (`due_date`, `due_from`, `due_to`): `YYYY-MM-DD`, připomínky (`remind_at`): ISO timestamp
 - **Akce (JSON pole `action`):**
-  - `list_workspaces`, `overview` (denní hranice v `Europe/Prague`, pole: `summary`, `projects`, `overdue_tasks`, `today_tasks`, `waiting_tasks`, `starred_tasks`, `next_steps`)
+  - `list_workspaces`, `overview` (denní hranice v `Europe/Prague`, pole: `summary`, `projects`, `overdue_tasks`, `today_tasks`, `waiting_tasks`, `starred_tasks`, `next_steps`, plus příznaky `truncated`, `truncated_projects`, `truncated_tasks` při dosažení stropu 100 projektů / 500 otevřených úkolů)
   - `list_projects`, `create_project`, `update_project`
-  - `list_tasks`, `get_task`, `search`, `create_task` (podporuje `idempotency_key`, `subtasks`, `tag_ids` z téhož workspace), `update_task` (přesun jen v rámci téhož workspace), `complete_task` (nastaví `completed_at`), `reopen_task` (`completed_at = null`)
+  - `list_tasks`, `get_task`, `search`, `create_task` (podporuje atomickou rezervaci `idempotency_key` s `409` při souběžném rozpracovaném požadavku, `subtasks`, `tag_ids` z téhož workspace včetně `owner`, a `waiting_context` jako objekt `{ people: string[], reason: string, summary: string }`), `update_task` (přesun jen v rámci téhož workspace; nové tagy se vkládají před odebráním starých), `complete_task` (nastaví `completed_at`), `reopen_task` (`completed_at = null`)
   - `list_quick`, `create_quick`, `update_quick`
   - `search_notes`, `get_note` (vyžaduje `notes:read`)
-- **Chybové kódy:** `400` (nevalidní vstup / neznámá akce / tag z jiného workspace), `401` (chybějící, neplatný, zrušený nebo expirovaný token), `403` (chybějící scope, nevhodný typ tokenu nebo role `viewer`), `404` (nenalezeno v povoleném workspace), `413` (moc velké tělo), `429` (rate limit 300 požadavků / hodinu / uživatel), `500` (chyba serveru).
+- **Chybové kódy:** `400` (nevalidní vstup / neznámá akce / tag z jiného workspace), `401` (chybějící, neplatný, zrušený nebo expirovaný token), `403` (chybějící scope, nevhodný typ tokenu nebo role `viewer`), `404` (nenalezeno v povoleném workspace), `409` (souběžný požadavek se stejným `idempotency_key`), `413` (moc velké tělo), `429` (rate limit 300 požadavků / hodinu / uživatel), `500` (chyba serveru).
 - **Stránkování a výchozí řazení:** výchozí `limit = 50`, strop `limit = 100`, `offset >= 0`. Úkoly se řadí `due_date ASC NULLS LAST, position ASC, created_at DESC`, projekty `position ASC, created_at DESC`, rychlý seznam `done ASC, due_date ASC NULLS LAST, created_at DESC`, poznámky `updated_at DESC`.
 - **Mimo rozsah:** žádné mazání čehokoli, žádný přesun úkolů mezi workspace, žádné přílohy, správa tagů ani zápis poznámek.
 
@@ -396,10 +396,12 @@ curl -X POST https://kdzztkclpfgnjjqovkns.supabase.co/functions/v1/muse-api \
 
 #### Postup nasazení (po schválení)
 
-1. Aplikovat migraci `supabase/migrations/20270101190000_muse_api_tokens.sql` (rollback je v `supabase/rollbacks/20270101190000_muse_api_tokens.rollback.sql`).
-2. Nasadit Edge funkce včetně `inbox-webhook` (sdílí `_shared/apiToken.ts`):
+**Pořadí je kritické:**
+1. **Nejdřív migrace** `supabase/migrations/20270101190000_muse_api_tokens.sql` (rollback je v `supabase/rollbacks/20270101190000_muse_api_tokens.rollback.sql`). Nový `inbox-webhook` čte sloupce `token_type`, `scopes` a `expires_at`, takže funkce se nesmí nasadit před migrací.
+2. **Potom Edge funkce** včetně `inbox-webhook` (sdílí `_shared/apiToken.ts`):
    ```bash
    supabase functions deploy muse-api inbox-webhook --project-ref kdzztkclpfgnjjqovkns
    ```
-3. Po nasazení v Zenteru otevřít **Nastavení → Pracovní prostor → Integrace → API tokeny pro asistenty (Muse)**, vybrat workspace a oprávnění, vytvořit token a jednorázově ho zkopírovat.
-4. Ověřit první `overview` a testovací `create_task` v cílovém workspace.
+3. **Teprve potom merge frontendu** do `main` (Vercel nasadí nové UI nastavení tokenů).
+4. Po nasazení v Zenteru otevřít **Nastavení → Pracovní prostor → Integrace → API tokeny pro asistenty (Muse)**, vybrat workspace a oprávnění, vytvořit token a jednorázově ho zkopírovat.
+5. Ověřit první `overview`, `create_task` s tagy a `waiting_context`, i stávající `inbox-webhook`.

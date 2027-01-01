@@ -16,6 +16,8 @@ export const PROJECT_STATUSES = new Set(["idea", "active", "done", "archived"]);
 
 export const DEFAULT_LIMIT = 50;
 export const MAX_LIMIT = 100;
+export const OVERVIEW_TASK_LIMIT = 500;
+export const OVERVIEW_PROJECT_LIMIT = 100;
 export const MAX_SUBTASKS = 50;
 export const MAX_TAGS = 30;
 export const MAX_NOTE_SNIPPET = 240;
@@ -23,7 +25,50 @@ export const MAX_IDEMPOTENCY_KEY = 128;
 export const MAX_PROJECT_NAME = 120;
 export const MAX_PROJECT_ICON = 64;
 export const MAX_WAITING_TEXT = 200;
+export const MAX_WAITING_PEOPLE = 20;
+export const MAX_WAITING_PERSON_LEN = 120;
+export const MAX_WAITING_REASON = 300;
+export const MAX_WAITING_SUMMARY = 500;
 export const MAX_SEARCH_QUERY = 200;
+
+interface WaitingContext {
+  people: string[];
+  reason: string;
+  summary: string;
+}
+
+interface TaskRow {
+  id: string;
+  workspace_id: string;
+  project_id?: string | null;
+  title?: string | null;
+  description?: string | null;
+  status?: string | null;
+  priority?: string | null;
+  due_date?: string | null;
+  remind_at?: string | null;
+  estimate_minutes?: number | null;
+  starred?: boolean | null;
+  waiting_for?: string | null;
+  waiting_context?: WaitingContext | null;
+  subtasks?: unknown[] | null;
+  completed_at?: string | null;
+  position?: number | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+interface ProjectRow {
+  id: string;
+  workspace_id: string;
+  name: string;
+  description?: string | null;
+  status: string;
+  icon?: string | null;
+  position?: number | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+}
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -182,8 +227,34 @@ function parseSubtasks(v: unknown, generateId: () => string): Array<{ id: string
   });
 }
 
+function parseWaitingContext(v: unknown): WaitingContext | null | undefined {
+  if (v === undefined) return undefined;
+  if (v === null) return null;
+  if (!isPlainObject(v)) {
+    throw new ApiError(400, "Invalid waiting_context: expected object with people (string[]), reason (string), summary (string)");
+  }
+  if (!Array.isArray(v.people) || typeof v.reason !== "string" || typeof v.summary !== "string") {
+    throw new ApiError(400, "Invalid waiting_context: expected object with people (string[]), reason (string), summary (string)");
+  }
+  const people = v.people
+    .slice(0, MAX_WAITING_PEOPLE)
+    .map((item) => {
+      if (typeof item !== "string") {
+        throw new ApiError(400, "Invalid waiting_context.people: expected array of strings");
+      }
+      return clampText(item, MAX_WAITING_PERSON_LEN).trim();
+    })
+    .filter(Boolean);
+  return {
+    people,
+    reason: clampText(v.reason, MAX_WAITING_REASON).trim(),
+    summary: clampText(v.summary, MAX_WAITING_SUMMARY).trim(),
+  };
+}
+
 function escapePostgrestIlike(value: string): string {
-  return value.replace(/[%_\\]/g, "\\$&");
+  // Strip PostgREST .or() delimiters (, ( )) so user input cannot break or extend the filter expression.
+  return value.replace(/[,()]/g, " ").replace(/[%_\\]/g, "\\$&").trim();
 }
 
 function snippetFromText(text: string | null | undefined, max = MAX_NOTE_SNIPPET): string {
@@ -371,8 +442,7 @@ async function fetchTaskTagsMap(
   return result;
 }
 
-// deno-lint-ignore no-explicit-any
-function formatTask(row: any, tags: Array<{ id: string; name: string }> = []) {
+function formatTask(row: TaskRow, tags: Array<{ id: string; name: string }> = []) {
   return {
     id: row.id,
     workspace_id: row.workspace_id,
@@ -429,13 +499,38 @@ async function replaceTaskTags(
   admin: any,
   taskId: string,
   tagIds: string[],
+  ownerUserId: string,
 ): Promise<void> {
-  const { error: delErr } = await admin.from("task_tags").delete().eq("task_id", taskId);
-  if (delErr) throw new ApiError(500, "Failed to update task tags");
-  if (tagIds.length === 0) return;
-  const rows = tagIds.map((tagId) => ({ task_id: taskId, tag_id: tagId }));
-  const { error: insErr } = await admin.from("task_tags").insert(rows);
-  if (insErr) throw new ApiError(500, "Failed to attach task tags");
+  const { data: existingLinks, error: selErr } = await admin
+    .from("task_tags")
+    .select("tag_id")
+    .eq("task_id", taskId);
+  if (selErr) throw new ApiError(500, "Failed to load existing task tags");
+
+  const existingSet = new Set<string>(
+    (existingLinks ?? []).map((l: { tag_id: string }) => l.tag_id),
+  );
+  const desiredSet = new Set<string>(tagIds);
+
+  const toInsert = tagIds
+    .filter((tagId) => !existingSet.has(tagId))
+    .map((tagId) => ({ task_id: taskId, tag_id: tagId, owner: ownerUserId }));
+  const toDelete = Array.from(existingSet).filter((tagId) => !desiredSet.has(tagId));
+
+  // Insert new links BEFORE removing old ones so an insert failure preserves previous tags.
+  if (toInsert.length > 0) {
+    const { error: insErr } = await admin.from("task_tags").insert(toInsert);
+    if (insErr) throw new ApiError(500, "Failed to attach task tags");
+  }
+
+  for (const tagId of toDelete) {
+    const { error: delErr } = await admin
+      .from("task_tags")
+      .delete()
+      .eq("task_id", taskId)
+      .eq("tag_id", tagId);
+    if (delErr) throw new ApiError(500, "Failed to remove old task tags");
+  }
 }
 
 async function verifyProjectInWorkspace(
@@ -458,29 +553,48 @@ async function verifyProjectInWorkspace(
   }
 }
 
-async function checkIdempotency(
+async function reserveIdempotency(
   // deno-lint-ignore no-explicit-any
   admin: any,
   tokenId: string,
   action: string,
   key: string,
-): Promise<MuseApiResult | null> {
-  const { data, error } = await admin
-    .from("api_idempotency_keys")
-    .select("status_code, response_body")
-    .eq("token_id", tokenId)
-    .eq("action", action)
-    .eq("idempotency_key", key)
-    .maybeSingle();
+): Promise<{ hit: MuseApiResult | null; reserved: boolean }> {
+  const { error: insErr } = await admin.from("api_idempotency_keys").insert({
+    token_id: tokenId,
+    action,
+    idempotency_key: key,
+    status_code: 0,
+    response_body: {},
+  });
 
-  if (error) {
-    throw new ApiError(500, "Failed to verify idempotency key");
+  if (!insErr) {
+    return { hit: null, reserved: true };
   }
-  if (!data) return null;
-  return { status: data.status_code, body: data.response_body };
+
+  // Unique violation (23505): another request already holds or completed this key.
+  if (insErr.code === "23505") {
+    const { data, error } = await admin
+      .from("api_idempotency_keys")
+      .select("status_code, response_body")
+      .eq("token_id", tokenId)
+      .eq("action", action)
+      .eq("idempotency_key", key)
+      .maybeSingle();
+
+    if (error) {
+      throw new ApiError(500, "Failed to verify idempotency key");
+    }
+    if (data && data.status_code > 0) {
+      return { hit: { status: data.status_code, body: data.response_body }, reserved: false };
+    }
+    throw new ApiError(409, "Request with this idempotency_key is already in progress");
+  }
+
+  throw new ApiError(500, "Failed to reserve idempotency key");
 }
 
-async function saveIdempotency(
+async function finalizeIdempotency(
   // deno-lint-ignore no-explicit-any
   admin: any,
   tokenId: string,
@@ -488,13 +602,34 @@ async function saveIdempotency(
   key: string,
   result: MuseApiResult,
 ): Promise<void> {
-  await admin.from("api_idempotency_keys").insert({
-    token_id: tokenId,
-    action,
-    idempotency_key: key,
-    status_code: result.status,
-    response_body: result.body,
-  });
+  const { error } = await admin
+    .from("api_idempotency_keys")
+    .update({
+      status_code: result.status,
+      response_body: result.body,
+    })
+    .eq("token_id", tokenId)
+    .eq("action", action)
+    .eq("idempotency_key", key);
+  if (error) {
+    throw new ApiError(500, "Failed to save idempotency result");
+  }
+}
+
+async function releaseIdempotency(
+  // deno-lint-ignore no-explicit-any
+  admin: any,
+  tokenId: string,
+  action: string,
+  key: string,
+): Promise<void> {
+  await admin
+    .from("api_idempotency_keys")
+    .delete()
+    .eq("token_id", tokenId)
+    .eq("action", action)
+    .eq("idempotency_key", key)
+    .eq("status_code", 0);
 }
 
 async function handleAction(
@@ -554,13 +689,14 @@ async function handleAction(
         };
       }
 
-      const [{ data: projects, error: pErr }, { data: tasks, error: tErr }] = await Promise.all([
+      const [{ data: rawProjects, error: pErr }, { data: rawTasks, error: tErr }] = await Promise.all([
         admin
           .from("projects")
           .select("id, workspace_id, name, description, status, icon, position")
           .in("workspace_id", wsIds)
           .neq("status", "deleted")
-          .order("position", { ascending: true }),
+          .order("position", { ascending: true })
+          .limit(OVERVIEW_PROJECT_LIMIT + 1),
         admin
           .from("tasks")
           .select(
@@ -570,18 +706,24 @@ async function handleAction(
           .neq("status", "done")
           .order("due_date", { ascending: true, nullsFirst: false })
           .order("position", { ascending: true })
-          .limit(500),
+          .limit(OVERVIEW_TASK_LIMIT + 1),
       ]);
 
       if (pErr || tErr) {
         throw new ApiError(500, "Failed to load overview");
       }
 
-      const openTasks = tasks ?? [];
-      const overdue = openTasks.filter((t: { due_date: string | null }) => t.due_date && t.due_date < today);
-      const dueToday = openTasks.filter((t: { due_date: string | null }) => t.due_date === today);
-      const waiting = openTasks.filter((t: { status: string }) => t.status === "waiting");
-      const starred = openTasks.filter((t: { starred: boolean }) => Boolean(t.starred));
+      const allProjects: ProjectRow[] = rawProjects ?? [];
+      const allOpenTasks: TaskRow[] = rawTasks ?? [];
+      const truncatedProjects = allProjects.length > OVERVIEW_PROJECT_LIMIT;
+      const truncatedTasks = allOpenTasks.length > OVERVIEW_TASK_LIMIT;
+      const projects = truncatedProjects ? allProjects.slice(0, OVERVIEW_PROJECT_LIMIT) : allProjects;
+      const openTasks = truncatedTasks ? allOpenTasks.slice(0, OVERVIEW_TASK_LIMIT) : allOpenTasks;
+
+      const overdue = openTasks.filter((t: TaskRow) => Boolean(t.due_date && t.due_date < today));
+      const dueToday = openTasks.filter((t: TaskRow) => t.due_date === today);
+      const waiting = openTasks.filter((t: TaskRow) => t.status === "waiting");
+      const starred = openTasks.filter((t: TaskRow) => Boolean(t.starred));
 
       const projectCounts = new Map<string, number>();
       for (const t of openTasks) {
@@ -591,8 +733,8 @@ async function handleAction(
       }
 
       const nextSteps = [...openTasks]
-        .sort((a, b) => {
-          const prioScore = (p: string | null) => (p === "high" ? 0 : p === "medium" ? 1 : p === "low" ? 2 : 3);
+        .sort((a: TaskRow, b: TaskRow) => {
+          const prioScore = (p: string | null | undefined) => (p === "high" ? 0 : p === "medium" ? 1 : p === "low" ? 2 : 3);
           const aOver = a.due_date && a.due_date < today ? 0 : a.due_date === today ? 1 : a.starred ? 2 : 3;
           const bOver = b.due_date && b.due_date < today ? 0 : b.due_date === today ? 1 : b.starred ? 2 : 3;
           if (aOver !== bOver) return aOver - bOver;
@@ -601,7 +743,15 @@ async function handleAction(
         .slice(0, 10);
 
       const slimTaskIds = Array.from(
-        new Set([...overdue.slice(0, 20), ...dueToday.slice(0, 20), ...waiting.slice(0, 20), ...starred.slice(0, 20), ...nextSteps].map((t) => t.id)),
+        new Set(
+          [
+            ...overdue.slice(0, 20),
+            ...dueToday.slice(0, 20),
+            ...waiting.slice(0, 20),
+            ...starred.slice(0, 20),
+            ...nextSteps,
+          ].map((t: TaskRow) => t.id),
+        ),
       );
       const tagsMap = await fetchTaskTagsMap(admin, slimTaskIds, wsIds);
 
@@ -611,6 +761,9 @@ async function handleAction(
           ok: true,
           timezone: "Europe/Prague",
           today,
+          truncated: truncatedProjects || truncatedTasks,
+          truncated_projects: truncatedProjects,
+          truncated_tasks: truncatedTasks,
           workspaces: ctx.workspaces
             .filter((w) => wsIds.includes(w.workspaceId))
             .map((w) => ({ id: w.workspaceId, name: w.name, role: w.role })),
@@ -620,9 +773,9 @@ async function handleAction(
             due_today: dueToday.length,
             waiting: waiting.length,
             starred: starred.length,
-            active_projects: (projects ?? []).filter((p: { status: string }) => p.status === "active").length,
+            active_projects: projects.filter((p: ProjectRow) => p.status === "active").length,
           },
-          projects: (projects ?? []).slice(0, 100).map((p: { id: string; workspace_id: string; name: string; status: string; icon: string | null }) => ({
+          projects: projects.map((p: ProjectRow) => ({
             id: p.id,
             workspace_id: p.workspace_id,
             name: p.name,
@@ -630,11 +783,11 @@ async function handleAction(
             icon: p.icon ?? null,
             open_tasks: projectCounts.get(p.id) ?? 0,
           })),
-          overdue_tasks: overdue.slice(0, 20).map((t) => formatTask(t, tagsMap.get(t.id))),
-          today_tasks: dueToday.slice(0, 20).map((t) => formatTask(t, tagsMap.get(t.id))),
-          waiting_tasks: waiting.slice(0, 20).map((t) => formatTask(t, tagsMap.get(t.id))),
-          starred_tasks: starred.slice(0, 20).map((t) => formatTask(t, tagsMap.get(t.id))),
-          next_steps: nextSteps.map((t) => formatTask(t, tagsMap.get(t.id))),
+          overdue_tasks: overdue.slice(0, 20).map((t: TaskRow) => formatTask(t, tagsMap.get(t.id))),
+          today_tasks: dueToday.slice(0, 20).map((t: TaskRow) => formatTask(t, tagsMap.get(t.id))),
+          waiting_tasks: waiting.slice(0, 20).map((t: TaskRow) => formatTask(t, tagsMap.get(t.id))),
+          starred_tasks: starred.slice(0, 20).map((t: TaskRow) => formatTask(t, tagsMap.get(t.id))),
+          next_steps: nextSteps.map((t: TaskRow) => formatTask(t, tagsMap.get(t.id))),
         },
       };
     }
@@ -870,80 +1023,87 @@ async function handleAction(
       const idempotencyKey = typeof body.idempotency_key === "string"
         ? body.idempotency_key.trim().slice(0, MAX_IDEMPOTENCY_KEY)
         : "";
+      let reservedIdem = false;
       if (idempotencyKey) {
-        const cached = await checkIdempotency(admin, ctx.tokenId, action, idempotencyKey);
-        if (cached) return cached;
+        const res = await reserveIdempotency(admin, ctx.tokenId, action, idempotencyKey);
+        if (res.hit) return res.hit;
+        reservedIdem = res.reserved;
       }
 
-      const projectId = requireUuid(body.project_id, "project_id");
-      await verifyProjectInWorkspace(admin, projectId, workspaceId);
+      try {
+        const projectId = requireUuid(body.project_id, "project_id");
+        await verifyProjectInWorkspace(admin, projectId, workspaceId);
 
-      const title = clampText(body.title, MAX_TITLE).trim();
-      if (!title) throw new ApiError(400, "Task title is required");
+        const title = clampText(body.title, MAX_TITLE).trim();
+        if (!title) throw new ApiError(400, "Task title is required");
 
-      const description = clampText(body.description ?? "", MAX_TEXT).trim();
-      const status = optionalEnum(body.status, TASK_STATUSES, "status") ?? "todo";
-      const priority = optionalEnum(body.priority, PRIORITIES, "priority", true) ?? null;
-      const dueDate = optionalDate(body.due_date, "due_date") ?? null;
-      const remindAt = optionalIsoTimestamp(body.remind_at, "remind_at") ?? null;
-      const estimateMinutes = parseOptionalInt(body.estimate_minutes, "estimate_minutes", 1, 10080) ?? null;
-      const starred = parseOptionalBool(body.starred, "starred") ?? false;
-      const waitingFor = body.waiting_for === undefined || body.waiting_for === null
-        ? null
-        : clampText(body.waiting_for, MAX_WAITING_TEXT).trim() || null;
-      const waitingContext = body.waiting_context === undefined || body.waiting_context === null
-        ? null
-        : clampText(body.waiting_context, MAX_TEXT).trim() || null;
-      const subtasks = parseSubtasks(body.subtasks, generateId);
-      const tagIds = await resolveWorkspaceTagIds(admin, workspaceId, body.tag_ids);
+        const description = clampText(body.description ?? "", MAX_TEXT).trim();
+        const status = optionalEnum(body.status, TASK_STATUSES, "status") ?? "todo";
+        const priority = optionalEnum(body.priority, PRIORITIES, "priority", true) ?? null;
+        const dueDate = optionalDate(body.due_date, "due_date") ?? null;
+        const remindAt = optionalIsoTimestamp(body.remind_at, "remind_at") ?? null;
+        const estimateMinutes = parseOptionalInt(body.estimate_minutes, "estimate_minutes", 1, 10080) ?? null;
+        const starred = parseOptionalBool(body.starred, "starred") ?? false;
+        const waitingFor = body.waiting_for === undefined || body.waiting_for === null
+          ? null
+          : clampText(body.waiting_for, MAX_WAITING_TEXT).trim() || null;
+        const waitingContext = parseWaitingContext(body.waiting_context) ?? null;
+        const subtasks = parseSubtasks(body.subtasks, generateId);
+        const tagIds = await resolveWorkspaceTagIds(admin, workspaceId, body.tag_ids);
 
-      const taskId = generateId();
-      const completedAt = status === "done" ? now.toISOString() : null;
+        const taskId = generateId();
+        const completedAt = status === "done" ? now.toISOString() : null;
 
-      const { data: created, error } = await admin
-        .from("tasks")
-        .insert({
-          id: taskId,
-          owner: ctx.userId,
-          created_by: ctx.userId,
-          workspace_id: workspaceId,
-          project_id: projectId,
-          title,
-          description,
-          status,
-          priority,
-          due_date: dueDate,
-          remind_at: remindAt,
-          estimate_minutes: estimateMinutes,
-          starred,
-          waiting_for: waitingFor,
-          waiting_context: waitingContext,
-          subtasks,
-          phases: [],
-          completed_at: completedAt,
-          position: now.getTime(),
-        })
-        .select(
-          "id, workspace_id, project_id, title, description, status, priority, due_date, remind_at, estimate_minutes, starred, waiting_for, waiting_context, subtasks, completed_at, position, created_at, updated_at",
-        )
-        .single();
+        const { data: created, error } = await admin
+          .from("tasks")
+          .insert({
+            id: taskId,
+            owner: ctx.userId,
+            created_by: ctx.userId,
+            workspace_id: workspaceId,
+            project_id: projectId,
+            title,
+            description,
+            status,
+            priority,
+            due_date: dueDate,
+            remind_at: remindAt,
+            estimate_minutes: estimateMinutes,
+            starred,
+            waiting_for: waitingFor,
+            waiting_context: waitingContext,
+            subtasks,
+            phases: [],
+            completed_at: completedAt,
+            position: now.getTime(),
+          })
+          .select(
+            "id, workspace_id, project_id, title, description, status, priority, due_date, remind_at, estimate_minutes, starred, waiting_for, waiting_context, subtasks, completed_at, position, created_at, updated_at",
+          )
+          .single();
 
-      if (error || !created) throw new ApiError(500, "Failed to create task");
+        if (error || !created) throw new ApiError(500, "Failed to create task");
 
-      if (tagIds.length > 0) {
-        await replaceTaskTags(admin, taskId, tagIds);
+        if (tagIds.length > 0) {
+          await replaceTaskTags(admin, taskId, tagIds, ctx.userId);
+        }
+
+        const tagsMap = await fetchTaskTagsMap(admin, [taskId], [workspaceId]);
+        const result: MuseApiResult = {
+          status: 201,
+          body: { ok: true, task: formatTask(created, tagsMap.get(taskId)) },
+        };
+
+        if (reservedIdem) {
+          await finalizeIdempotency(admin, ctx.tokenId, action, idempotencyKey, result);
+        }
+        return result;
+      } catch (err) {
+        if (reservedIdem) {
+          await releaseIdempotency(admin, ctx.tokenId, action, idempotencyKey);
+        }
+        throw err;
       }
-
-      const tagsMap = await fetchTaskTagsMap(admin, [taskId], [workspaceId]);
-      const result: MuseApiResult = {
-        status: 201,
-        body: { ok: true, task: formatTask(created, tagsMap.get(taskId)) },
-      };
-
-      if (idempotencyKey) {
-        await saveIdempotency(admin, ctx.tokenId, action, idempotencyKey, result);
-      }
-      return result;
     }
 
     case "update_task": {
@@ -1003,9 +1163,7 @@ async function handleAction(
           : clampText(body.waiting_for, MAX_WAITING_TEXT).trim() || null;
       }
       if (body.waiting_context !== undefined) {
-        patch.waiting_context = body.waiting_context === null
-          ? null
-          : clampText(body.waiting_context, MAX_TEXT).trim() || null;
+        patch.waiting_context = parseWaitingContext(body.waiting_context);
       }
       if (body.project_id !== undefined) {
         const targetProjectId = optionalUuid(body.project_id, "project_id");
@@ -1037,7 +1195,7 @@ async function handleAction(
       if (updErr || !updated) throw new ApiError(500, "Failed to update task");
 
       if (nextTagIds !== null) {
-        await replaceTaskTags(admin, taskId, nextTagIds);
+        await replaceTaskTags(admin, taskId, nextTagIds, ctx.userId);
       }
 
       const tagsMap = await fetchTaskTagsMap(admin, [taskId], [existing.workspace_id]);

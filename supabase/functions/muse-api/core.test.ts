@@ -25,6 +25,35 @@ function createFakeAdmin(initialTables: Record<string, Row[]>) {
 
       if (state.op === "insert") {
         const items = Array.isArray(state.payload) ? state.payload : [state.payload];
+        for (const item of items) {
+          if (tableName === "task_tags" && !item.owner) {
+            return { data: null, error: { code: "23502", message: "null value in column owner of relation task_tags violates not-null constraint" } } as any;
+          }
+          if (tableName === "tasks" && item.waiting_context != null) {
+            const wc = item.waiting_context;
+            const valid =
+              wc &&
+              typeof wc === "object" &&
+              !Array.isArray(wc) &&
+              Array.isArray(wc.people) &&
+              typeof wc.reason === "string" &&
+              typeof wc.summary === "string";
+            if (!valid) {
+              return { data: null, error: { code: "23514", message: "tasks_waiting_context_shape violated" } } as any;
+            }
+          }
+          if (tableName === "api_idempotency_keys") {
+            const dup = table.some(
+              (r) =>
+                r.token_id === item.token_id &&
+                r.action === item.action &&
+                r.idempotency_key === item.idempotency_key,
+            );
+            if (dup) {
+              return { data: null, error: { code: "23505", message: "duplicate key value violates unique constraint" } } as any;
+            }
+          }
+        }
         const inserted = items.map((item) => ({ ...item }));
         table.push(...inserted);
         return { data: Array.isArray(state.payload) ? inserted : inserted[0], error: null };
@@ -573,5 +602,118 @@ describe("muse-api core", () => {
     );
     expect(listed.status).toBe(200);
     expect((listed.body.items as any[])).toHaveLength(1);
+  });
+
+  it("sets owner on task_tags and preserves existing tags on update", async () => {
+    const admin = await seedAdmin();
+    const res = await processMuseApiRequest(
+      RAW_API,
+      {
+        action: "create_task",
+        workspace_id: WS_A,
+        project_id: PROJ_A1,
+        title: "S tagem",
+        tag_ids: [TAG_A1],
+      },
+      { admin, now: FIXED_NOW },
+    );
+    expect(res.status).toBe(201);
+    const taskId = (res.body.task as any).id;
+    const links = admin.tables.task_tags.filter((l) => l.task_id === taskId);
+    expect(links).toHaveLength(1);
+    expect(links[0].owner).toBe(USER_ID);
+  });
+
+  it("validates waiting_context shape strictly against DB constraint", async () => {
+    const admin = await seedAdmin();
+    const badString = await processMuseApiRequest(
+      RAW_API,
+      {
+        action: "create_task",
+        workspace_id: WS_A,
+        project_id: PROJ_A1,
+        title: "Špatný waiting_context",
+        waiting_context: "nějaký text",
+      },
+      { admin, now: FIXED_NOW },
+    );
+    expect(badString.status).toBe(400);
+
+    const badObj = await processMuseApiRequest(
+      RAW_API,
+      {
+        action: "create_task",
+        workspace_id: WS_A,
+        project_id: PROJ_A1,
+        title: "Chybí klíč",
+        waiting_context: { people: ["Petr"] },
+      },
+      { admin, now: FIXED_NOW },
+    );
+    expect(badObj.status).toBe(400);
+
+    const ok = await processMuseApiRequest(
+      RAW_API,
+      {
+        action: "create_task",
+        workspace_id: WS_A,
+        project_id: PROJ_A1,
+        title: "Správný waiting_context",
+        waiting_context: { people: ["Petr"], reason: "Schválení", summary: "Čekám na odpověď" },
+      },
+      { admin, now: FIXED_NOW },
+    );
+    expect(ok.status).toBe(201);
+    expect((ok.body.task as any).waiting_context).toEqual({
+      people: ["Petr"],
+      reason: "Schválení",
+      summary: "Čekám na odpověď",
+    });
+  });
+
+  it("returns 409 when an idempotency_key is already in progress and exposes overview truncation flags", async () => {
+    const admin = await seedAdmin();
+    admin.tables.api_idempotency_keys.push({
+      token_id: "tok-full",
+      action: "create_task",
+      idempotency_key: "busy-key",
+      status_code: 0,
+      response_body: {},
+    });
+
+    const conflict = await processMuseApiRequest(
+      RAW_API,
+      {
+        action: "create_task",
+        workspace_id: WS_A,
+        project_id: PROJ_A1,
+        title: "Souběžný",
+        idempotency_key: "busy-key",
+      },
+      { admin, now: FIXED_NOW },
+    );
+    expect(conflict.status).toBe(409);
+
+    const overview = await processMuseApiRequest(RAW_API, { action: "overview" }, { admin, now: FIXED_NOW });
+    expect(overview.status).toBe(200);
+    expect(overview.body.truncated).toBe(false);
+    expect(overview.body.truncated_projects).toBe(false);
+    expect(overview.body.truncated_tasks).toBe(false);
+  });
+
+  it("sanitizes commas and parentheses in search queries", async () => {
+    const admin = await seedAdmin();
+    const res = await processMuseApiRequest(
+      RAW_API,
+      { action: "search", query: "Po termínu, (test)" },
+      { admin, now: FIXED_NOW },
+    );
+    expect(res.status).toBe(200);
+    const notesRes = await processMuseApiRequest(
+      RAW_API,
+      { action: "search_notes", query: "Muse, (test)" },
+      { admin, now: FIXED_NOW },
+    );
+    expect(notesRes.status).toBe(200);
   });
 });

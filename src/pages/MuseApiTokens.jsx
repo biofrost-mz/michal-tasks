@@ -345,7 +345,7 @@ export function MuseApiTokens({ app, webhookEndpoint }) {
                     ))}
                   </div>
                 </Field>
-                <Field label="Expirace (volitelná)" hint="Nech prázdné pro token bez automatického vypršení.">
+                <Field label="Expirace (volitelná, konec dne v UTC)" hint="Nech prázdné pro token bez automatického vypršení.">
                   <DateField
                     value={expiresAt}
                     label="Expirace"
