@@ -3,6 +3,10 @@
 // a přidej sem nový záznam navrch. Texty piš česky, z pohledu uživatele, krátce.
 export const RELEASES = [
   {
+    version: "3.42.2", date: "2027-01-01", title: "Muse API vynechává smazané úkoly a poznámky",
+    items: ["Muse API už nevrací ani nezapočítává smazané úkoly a poznámky v přehledu, seznamech, hledání ani při práci podle ID.", "Zápis na smazaný úkol vrátí 404 a filtr status: deleted vrací 400."],
+  },
+  {
     version: "3.42.1", date: "2027-01-01", title: "Viditelné zaškrtávací volby u Muse API tokenu",
     items: ["Ve formuláři „Nový API token (Muse)“ jsou nově viditelné checkboxy s celou klepnutelnou plochou řádku i na iPhonu.", "Při otevření formuláře se předvyberou všechny workspace, kde máš roli owner/admin/member, a oprávnění pro čtení i zápis."],
   },
