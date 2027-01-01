@@ -358,3 +358,48 @@ Na stránce Projekty lze aktivní projekty s upozorněním vybrat filtrem **K ř
 V detailu aktivního projektu s úkoly se na kartě Úkoly automaticky zobrazuje souhrn. Tři rozbalovací skupiny ukazují úkoly k řešení, dokončenou práci za posledních sedm kalendářních dní a termíny v následujících sedmi dnech. Obě období zahrnují dnešek v pásmu Europe/Prague. U starších dokončených úkolů bez data dokončení je použita poslední úprava, stejně jako na Přehledu. Ikona kopírování připraví stručný text v systémové schránce. Nic se samo neodesílá.
 
 Společná pravidla v `src/pages/projects/projectBrief.js` vyhodnocují termíny, nedokončené předpoklady, čekání bez změny alespoň sedm dní, dvě a více odložení mezi posledními 50 událostmi osobního Plánu, 14 dní bez změny úkolů, čekání na všech otevřených úkolech nebo chybějící další krok. U projektových problémů se zobrazí jeden reprezentativní úkol. Více problémů jednoho úkolu nezvýší jeho počet. Souhrn používá lokální výpočty a existující čtení historie a návazností, bez volání jazykového modelu, migrace a nových zápisů.
+
+### 3.42 · Muse API (více workspace, uživatelský token)
+
+Nová Edge funkce `supabase/functions/muse-api` umožňuje externím asistentům (např. Muse) pracovat s více vybranými workspace přes osobní token `znt_*` uložený jako SHA-256 hash. Stávající `inbox-webhook` zůstává zpětně kompatibilní se scope `inbox:write` a nesmí číst data.
+
+- **Endpoint:** `POST https://kdzztkclpfgnjjqovkns.supabase.co/functions/v1/muse-api`
+- **Autentizace:** hlavička `x-api-key: znt_...` (režim `verify_jwt = false` v `supabase/config.toml`, stejně jako `inbox-webhook`, autorizace probíhá proti `public.user_api_tokens`, `public.user_api_token_workspaces` a aktuálnímu `workspace_members` při každém požadavku).
+- **Oprávnění (scopes):**
+  - `workspace:read` — čtení workspace, přehledu, projektů, úkolů a rychlého seznamu
+  - `workspace:write` — zakládání a úprava projektů, úkolů a rychlého seznamu (vyžaduje roli `owner|admin|member` v cílovém workspace; `viewer` smí jen číst)
+  - `notes:read` — pouze čtení a hledání poznámek (`search_notes` vrací zkrácený `snippet`, plný `content` vrací jen `get_note`)
+  - `inbox:write` — rezervováno výhradně pro starší `inbox-webhook`
+- **Povolené hodnoty stavů a priorit (podle `src/constants.js`):**
+  - Úkoly (`status`): `todo`, `doing`, `waiting`, `done`
+  - Priority (`priority`): `low`, `medium`, `high` (nebo `null`)
+  - Projekty (`status`): `idea`, `active`, `done`, `archived`
+  - Datumy (`due_date`, `due_from`, `due_to`): `YYYY-MM-DD`, připomínky (`remind_at`): ISO timestamp
+- **Akce (JSON pole `action`):**
+  - `list_workspaces`, `overview` (denní hranice v `Europe/Prague`, pole: `summary`, `projects`, `overdue_tasks`, `today_tasks`, `waiting_tasks`, `starred_tasks`, `next_steps`)
+  - `list_projects`, `create_project`, `update_project`
+  - `list_tasks`, `get_task`, `search`, `create_task` (podporuje `idempotency_key`, `subtasks`, `tag_ids` z téhož workspace), `update_task` (přesun jen v rámci téhož workspace), `complete_task` (nastaví `completed_at`), `reopen_task` (`completed_at = null`)
+  - `list_quick`, `create_quick`, `update_quick`
+  - `search_notes`, `get_note` (vyžaduje `notes:read`)
+- **Chybové kódy:** `400` (nevalidní vstup / neznámá akce / tag z jiného workspace), `401` (chybějící, neplatný, zrušený nebo expirovaný token), `403` (chybějící scope, nevhodný typ tokenu nebo role `viewer`), `404` (nenalezeno v povoleném workspace), `413` (moc velké tělo), `429` (rate limit 300 požadavků / hodinu / uživatel), `500` (chyba serveru).
+- **Stránkování a výchozí řazení:** výchozí `limit = 50`, strop `limit = 100`, `offset >= 0`. Úkoly se řadí `due_date ASC NULLS LAST, position ASC, created_at DESC`, projekty `position ASC, created_at DESC`, rychlý seznam `done ASC, due_date ASC NULLS LAST, created_at DESC`, poznámky `updated_at DESC`.
+- **Mimo rozsah:** žádné mazání čehokoli, žádný přesun úkolů mezi workspace, žádné přílohy, správa tagů ani zápis poznámek.
+
+#### Příklad požadavku a odpovědi
+
+```bash
+curl -X POST https://kdzztkclpfgnjjqovkns.supabase.co/functions/v1/muse-api \
+  -H "Content-Type: application/json" \
+  -H "x-api-key: znt_..." \
+  -d '{"action":"overview"}'
+```
+
+#### Postup nasazení (po schválení)
+
+1. Aplikovat migraci `supabase/migrations/20270101190000_muse_api_tokens.sql` (rollback je v `supabase/rollbacks/20270101190000_muse_api_tokens.rollback.sql`).
+2. Nasadit Edge funkce včetně `inbox-webhook` (sdílí `_shared/apiToken.ts`):
+   ```bash
+   supabase functions deploy muse-api inbox-webhook --project-ref kdzztkclpfgnjjqovkns
+   ```
+3. Po nasazení v Zenteru otevřít **Nastavení → Pracovní prostor → Integrace → API tokeny pro asistenty (Muse)**, vybrat workspace a oprávnění, vytvořit token a jednorázově ho zkopírovat.
+4. Ověřit první `overview` a testovací `create_task` v cílovém workspace.

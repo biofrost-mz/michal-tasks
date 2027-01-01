@@ -20,6 +20,7 @@ import { supabase } from "../supabase.js";
 import { Pick } from "./SpaceEditor.jsx";
 import { keyFor } from "../context/workspacePreferences.js";
 import { uuid4 } from "../utils.js";
+import { MuseApiTokens } from "./MuseApiTokens.jsx";
 
 export function Row({
   label,
@@ -386,6 +387,7 @@ export function Integrations({ app, endpoint }) {
           <small>Zatím nemáš žádný aktivní token.</small>
         )}
       </Panel>
+      <MuseApiTokens app={app} webhookEndpoint={endpoint} />
       {modal && (
         <Dialog
           open
