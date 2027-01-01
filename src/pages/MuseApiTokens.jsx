@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Bot, Copy, Ellipsis, KeyRound, Plus } from "lucide-react";
+import { Bot, Check, Copy, Ellipsis, KeyRound, Plus } from "lucide-react";
 import { DateField } from "../design/Calendar.jsx";
 import { Dialog, Field } from "../design/Controls.jsx";
 import { Notice } from "../design/Feedback.jsx";
@@ -25,6 +25,17 @@ const formatDateTime = (v) =>
     minute: "2-digit",
   });
 
+const WRITER_ROLES = new Set(["owner", "admin", "member"]);
+
+export function getDefaultSelectedWorkspaceIds(workspaces, activeWorkspaceId) {
+  const writerIds = (Array.isArray(workspaces) ? workspaces : [])
+    .filter((ws) => WRITER_ROLES.has(ws?.role))
+    .map((ws) => ws.id)
+    .filter(Boolean);
+  if (writerIds.length > 0) return writerIds;
+  return activeWorkspaceId ? [activeWorkspaceId] : workspaces?.[0]?.id ? [workspaces[0].id] : [];
+}
+
 function deriveMuseEndpoint(webhookEndpoint) {
   if (!webhookEndpoint) return "";
   return webhookEndpoint.replace(/\/inbox-webhook\/?$/, "/muse-api");
@@ -41,8 +52,10 @@ export function MuseApiTokens({ app, webhookEndpoint }) {
   const [retry, setRetry] = useState(0);
   const [modal, setModal] = useState(null);
   const [name, setName] = useState("");
-  const [selectedWs, setSelectedWs] = useState(() => (activeWorkspaceId ? [activeWorkspaceId] : []));
-  const [selectedScopes, setSelectedScopes] = useState(["workspace:read"]);
+  const [selectedWs, setSelectedWs] = useState(() =>
+    getDefaultSelectedWorkspaceIds(workspaces, activeWorkspaceId),
+  );
+  const [selectedScopes, setSelectedScopes] = useState(["workspace:read", "workspace:write"]);
   const [expiresAt, setExpiresAt] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -105,7 +118,7 @@ export function MuseApiTokens({ app, webhookEndpoint }) {
 
   function openCreate() {
     setName("");
-    setSelectedWs(activeWorkspaceId ? [activeWorkspaceId] : workspaces[0]?.id ? [workspaces[0].id] : []);
+    setSelectedWs(getDefaultSelectedWorkspaceIds(workspaces, activeWorkspaceId));
     setSelectedScopes(["workspace:read", "workspace:write"]);
     setExpiresAt("");
     setError("");
@@ -315,36 +328,64 @@ export function MuseApiTokens({ app, webhookEndpoint }) {
                     onChange={(e) => setName(e.target.value)}
                   />
                 </Field>
-                <Field label="Povolené workspace">
-                  <div className="sp-stack">
-                    {workspaces.map((ws) => (
-                      <label key={ws.id} style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                        <input
-                          type="checkbox"
-                          checked={selectedWs.includes(ws.id)}
-                          onChange={() => toggleWorkspace(ws.id)}
-                        />
-                        <span>{ws.name}</span>
-                      </label>
-                    ))}
+                <fieldset className="sp-check-group">
+                  <legend>Povolené workspace</legend>
+                  <div className="sp-check-list">
+                    {workspaces.map((ws) => {
+                      const checked = selectedWs.includes(ws.id);
+                      return (
+                        <label
+                          key={ws.id}
+                          className="sp-check-row"
+                          data-checked={checked ? "true" : "false"}
+                        >
+                          <input
+                            type="checkbox"
+                            className="sp-check-input"
+                            checked={checked}
+                            onChange={() => toggleWorkspace(ws.id)}
+                          />
+                          <span className="sp-check-box" aria-hidden="true">
+                            {checked && <Check />}
+                          </span>
+                          <span className="sp-check-text">
+                            <span>{ws.name}</span>
+                            {ws.role === "viewer" && <small>Pouze čtení (viewer)</small>}
+                          </span>
+                        </label>
+                      );
+                    })}
                   </div>
-                </Field>
-                <Field label="Oprávnění">
-                  <div className="sp-stack">
-                    {SCOPE_OPTIONS.map((opt) => (
-                      <label key={opt.value} style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                        <input
-                          type="checkbox"
-                          checked={selectedScopes.includes(opt.value)}
-                          onChange={() => toggleScope(opt.value)}
-                        />
-                        <span>
-                          {opt.label} <small>({opt.value})</small>
-                        </span>
-                      </label>
-                    ))}
+                </fieldset>
+                <fieldset className="sp-check-group">
+                  <legend>Oprávnění</legend>
+                  <div className="sp-check-list">
+                    {SCOPE_OPTIONS.map((opt) => {
+                      const checked = selectedScopes.includes(opt.value);
+                      return (
+                        <label
+                          key={opt.value}
+                          className="sp-check-row"
+                          data-checked={checked ? "true" : "false"}
+                        >
+                          <input
+                            type="checkbox"
+                            className="sp-check-input"
+                            checked={checked}
+                            onChange={() => toggleScope(opt.value)}
+                          />
+                          <span className="sp-check-box" aria-hidden="true">
+                            {checked && <Check />}
+                          </span>
+                          <span className="sp-check-text">
+                            <span>{opt.label}</span>
+                            <small>{opt.value}</small>
+                          </span>
+                        </label>
+                      );
+                    })}
                   </div>
-                </Field>
+                </fieldset>
                 <Field label="Expirace (volitelná, konec dne v UTC)" hint="Nech prázdné pro token bez automatického vypršení.">
                   <DateField
                     value={expiresAt}
