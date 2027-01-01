@@ -199,10 +199,12 @@ const PROJ_A1 = "22222222-2222-4222-8222-222222222201";
 const PROJ_A2 = "22222222-2222-4222-8222-222222222202";
 const PROJ_C1 = "22222222-2222-4222-8222-222222222299";
 const TASK_A1 = "33333333-3333-4333-8333-333333333301";
+const TASK_DELETED = "33333333-3333-4333-8333-333333333303";
 const TASK_C1 = "33333333-3333-4333-8333-333333333399";
 const TAG_A1 = "44444444-4444-4444-8444-444444444401";
 const TAG_C1 = "44444444-4444-4444-8444-444444444499";
 const NOTE_A1 = "55555555-5555-4555-8555-555555555501";
+const NOTE_DELETED = "55555555-5555-4555-8555-555555555502";
 const NOTE_C1 = "55555555-5555-4555-8555-555555555599";
 
 const RAW_API = "znt_api_full_secret";
@@ -330,6 +332,20 @@ async function seedAdmin() {
         position: 2,
       },
       {
+        id: TASK_DELETED,
+        workspace_id: WS_A,
+        project_id: PROJ_A1,
+        title: "Smazaný úkol fcfhc",
+        description: "Nemá být nikde vidět",
+        status: "deleted",
+        priority: "high",
+        due_date: "2026-06-09",
+        starred: true,
+        subtasks: [],
+        completed_at: null,
+        position: 3,
+      },
+      {
         id: TASK_C1,
         workspace_id: WS_C,
         project_id: PROJ_C1,
@@ -358,6 +374,16 @@ async function seedAdmin() {
         content: "A".repeat(400),
         status: "active",
         pinned: true,
+        archived: false,
+        updated_at: "2027-01-01T10:00:00Z",
+      },
+      {
+        id: NOTE_DELETED,
+        workspace_id: WS_A,
+        title: "Smazaná poznámka Muse",
+        content: "Nemá být vidět",
+        status: "deleted",
+        pinned: false,
         archived: false,
         updated_at: "2027-01-01T10:00:00Z",
       },
@@ -715,5 +741,47 @@ describe("muse-api core", () => {
       { admin, now: FIXED_NOW },
     );
     expect(notesRes.status).toBe(200);
+  });
+
+  it("excludes soft-deleted tasks and notes from all reads, counts, and mutations, and rejects status=deleted", async () => {
+    const admin = await seedAdmin();
+
+    // overview counts & lists exclude TASK_DELETED
+    const overview = await processMuseApiRequest(RAW_API, { action: "overview" }, { admin, now: FIXED_NOW });
+    expect(overview.status).toBe(200);
+    expect((overview.body.summary as any).open_tasks).toBe(2);
+    expect((overview.body.summary as any).overdue).toBe(1);
+    expect((overview.body.summary as any).starred).toBe(1);
+    const overviewProjA1 = (overview.body.projects as any[]).find((p) => p.id === PROJ_A1);
+    expect(overviewProjA1.open_tasks).toBe(2);
+    for (const key of ["overdue_tasks", "today_tasks", "waiting_tasks", "starred_tasks", "next_steps"]) {
+      expect((overview.body[key] as any[]).some((t) => t.id === TASK_DELETED)).toBe(false);
+    }
+
+    // list_projects task_counts exclude TASK_DELETED
+    const projects = await processMuseApiRequest(RAW_API, { action: "list_projects", workspace_id: WS_A }, { admin, now: FIXED_NOW });
+    const projA1 = (projects.body.projects as any[]).find((p) => p.id === PROJ_A1);
+    expect(projA1.task_counts).toEqual({ total: 2, open: 2, done: 0 });
+
+    // list_tasks & search exclude TASK_DELETED
+    const listTasks = await processMuseApiRequest(RAW_API, { action: "list_tasks", workspace_id: WS_A }, { admin, now: FIXED_NOW });
+    expect((listTasks.body.tasks as any[]).some((t) => t.id === TASK_DELETED)).toBe(false);
+    const searchTasks = await processMuseApiRequest(RAW_API, { action: "search", query: "fcfhc" }, { admin, now: FIXED_NOW });
+    expect(searchTasks.body.tasks).toEqual([]);
+
+    // status: "deleted" filter is rejected with 400
+    const deletedFilter = await processMuseApiRequest(RAW_API, { action: "list_tasks", status: "deleted" }, { admin, now: FIXED_NOW });
+    expect(deletedFilter.status).toBe(400);
+
+    // get_task and write actions on deleted task return 404
+    expect((await processMuseApiRequest(RAW_API, { action: "get_task", task_id: TASK_DELETED }, { admin, now: FIXED_NOW })).status).toBe(404);
+    expect((await processMuseApiRequest(RAW_API, { action: "update_task", task_id: TASK_DELETED, title: "Oživit" }, { admin, now: FIXED_NOW })).status).toBe(404);
+    expect((await processMuseApiRequest(RAW_API, { action: "complete_task", task_id: TASK_DELETED }, { admin, now: FIXED_NOW })).status).toBe(404);
+    expect((await processMuseApiRequest(RAW_API, { action: "reopen_task", task_id: TASK_DELETED }, { admin, now: FIXED_NOW })).status).toBe(404);
+
+    // search_notes & get_note exclude deleted note
+    const searchNotes = await processMuseApiRequest(RAW_API, { action: "search_notes", query: "Muse" }, { admin, now: FIXED_NOW });
+    expect((searchNotes.body.notes as any[]).some((n) => n.id === NOTE_DELETED)).toBe(false);
+    expect((await processMuseApiRequest(RAW_API, { action: "get_note", note_id: NOTE_DELETED }, { admin, now: FIXED_NOW })).status).toBe(404);
   });
 });

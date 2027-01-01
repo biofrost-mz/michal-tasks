@@ -704,6 +704,7 @@ async function handleAction(
           )
           .in("workspace_id", wsIds)
           .neq("status", "done")
+          .neq("status", "deleted")
           .order("due_date", { ascending: true, nullsFirst: false })
           .order("position", { ascending: true })
           .limit(OVERVIEW_TASK_LIMIT + 1),
@@ -824,7 +825,8 @@ async function handleAction(
           .from("tasks")
           .select("project_id, status")
           .in("workspace_id", wsIds)
-          .in("project_id", projIds);
+          .in("project_id", projIds)
+          .neq("status", "deleted");
 
         for (const t of taskRows ?? []) {
           const entry = counts.get(t.project_id) ?? { total: 0, open: 0, done: 0 };
@@ -964,7 +966,8 @@ async function handleAction(
         .select(
           "id, workspace_id, project_id, title, description, status, priority, due_date, remind_at, estimate_minutes, starred, waiting_for, waiting_context, subtasks, completed_at, position, created_at, updated_at",
         )
-        .in("workspace_id", wsIds);
+        .in("workspace_id", wsIds)
+        .neq("status", "deleted");
 
       if (projectId) query = query.eq("project_id", projectId);
       if (status) query = query.eq("status", status);
@@ -1008,6 +1011,7 @@ async function handleAction(
         )
         .eq("id", taskId)
         .in("workspace_id", wsIds)
+        .neq("status", "deleted")
         .maybeSingle();
 
       if (error) throw new ApiError(500, "Failed to load task");
@@ -1121,6 +1125,7 @@ async function handleAction(
         .select("id, workspace_id, status, completed_at, subtasks")
         .eq("id", taskId)
         .in("workspace_id", wsIds)
+        .neq("status", "deleted")
         .maybeSingle();
 
       if (fetchErr) throw new ApiError(500, "Failed to load task");
@@ -1191,6 +1196,7 @@ async function handleAction(
         .update(patch)
         .eq("id", taskId)
         .eq("workspace_id", existing.workspace_id)
+        .neq("status", "deleted")
         .select(
           "id, workspace_id, project_id, title, description, status, priority, due_date, remind_at, estimate_minutes, starred, waiting_for, waiting_context, subtasks, completed_at, position, created_at, updated_at",
         )
@@ -1217,6 +1223,7 @@ async function handleAction(
         .select("id, workspace_id")
         .eq("id", taskId)
         .in("workspace_id", wsIds)
+        .neq("status", "deleted")
         .maybeSingle();
 
       if (fetchErr) throw new ApiError(500, "Failed to load task");
@@ -1232,6 +1239,7 @@ async function handleAction(
         })
         .eq("id", taskId)
         .eq("workspace_id", existing.workspace_id)
+        .neq("status", "deleted")
         .select(
           "id, workspace_id, project_id, title, description, status, priority, due_date, remind_at, estimate_minutes, starred, waiting_for, waiting_context, subtasks, completed_at, position, created_at, updated_at",
         )
@@ -1254,6 +1262,7 @@ async function handleAction(
         .select("id, workspace_id")
         .eq("id", taskId)
         .in("workspace_id", wsIds)
+        .neq("status", "deleted")
         .maybeSingle();
 
       if (fetchErr) throw new ApiError(500, "Failed to load task");
@@ -1271,6 +1280,7 @@ async function handleAction(
         })
         .eq("id", taskId)
         .eq("workspace_id", existing.workspace_id)
+        .neq("status", "deleted")
         .select(
           "id, workspace_id, project_id, title, description, status, priority, due_date, remind_at, estimate_minutes, starred, waiting_for, waiting_context, subtasks, completed_at, position, created_at, updated_at",
         )
@@ -1417,7 +1427,8 @@ async function handleAction(
       let query = admin
         .from("notes")
         .select("id, workspace_id, title, content, status, pinned, archived, primary_project_id, primary_task_id, updated_at, created_at")
-        .in("workspace_id", wsIds);
+        .in("workspace_id", wsIds)
+        .neq("status", "deleted");
 
       if (q) {
         const escaped = escapePostgrestIlike(q);
@@ -1461,6 +1472,7 @@ async function handleAction(
         .select("id, workspace_id, title, content, status, pinned, archived, primary_project_id, primary_task_id, tags, updated_at, created_at")
         .eq("id", noteId)
         .in("workspace_id", wsIds)
+        .neq("status", "deleted")
         .maybeSingle();
 
       if (error) throw new ApiError(500, "Failed to load note");
