@@ -984,9 +984,10 @@ async function handleAction(
 
       if (error) throw new ApiError(500, "Failed to list tasks");
 
-      const taskIds = (rows ?? []).map((t: { id: string }) => t.id);
+      const taskRows: TaskRow[] = rows ?? [];
+      const taskIds = taskRows.map((t: TaskRow) => t.id);
       const tagsMap = await fetchTaskTagsMap(admin, taskIds, wsIds);
-      const tasks = (rows ?? []).map((t: Record<string, unknown>) => formatTask(t, tagsMap.get(t.id as string)));
+      const tasks = taskRows.map((t: TaskRow) => formatTask(t, tagsMap.get(t.id)));
 
       return {
         status: 200,
@@ -1024,6 +1025,7 @@ async function handleAction(
         ? body.idempotency_key.trim().slice(0, MAX_IDEMPOTENCY_KEY)
         : "";
       let reservedIdem = false;
+      let taskCreated = false;
       if (idempotencyKey) {
         const res = await reserveIdempotency(admin, ctx.tokenId, action, idempotencyKey);
         if (res.hit) return res.hit;
@@ -1083,6 +1085,7 @@ async function handleAction(
           .single();
 
         if (error || !created) throw new ApiError(500, "Failed to create task");
+        taskCreated = true;
 
         if (tagIds.length > 0) {
           await replaceTaskTags(admin, taskId, tagIds, ctx.userId);
@@ -1099,7 +1102,8 @@ async function handleAction(
         }
         return result;
       } catch (err) {
-        if (reservedIdem) {
+        // Never release the reservation after the task row is inserted; otherwise a retry could duplicate it.
+        if (reservedIdem && !taskCreated) {
           await releaseIdempotency(admin, ctx.tokenId, action, idempotencyKey);
         }
         throw err;
