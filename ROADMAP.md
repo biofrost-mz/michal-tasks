@@ -65,6 +65,7 @@ Legenda stavů: `✅ Hotovo` | `⏳ Čeká` | `🎨 Odloženo – vizuální`
 | P3-6 | **E-mail → Úkol, Lidé & „Čeká na“ + AI Follow-up** | ✅ Hotovo | Vysoký | M | Sloupce `waiting_for` a `collaborators[]`, štítky `⏳`/`👥`/`🔔 N d bez reakce`, vyhledávání podle lidí i v `Cmd+K`, zpracování celých e-mailů v `QuickAdd`/`TaskDrawer` (`parse_email`) a AI generátor follow-up zpráv (`followup_message`) s odděleným kopírováním a potvrzenou evidencí odeslání (`Z01`). |
 | P3-7 | **Klikací akční `AIDailyPlan`** | ✅ Hotovo | Vysoký | S | Klikací tlačítka zmíněných úkolů pod plánem a 1-klik označení Top úkolů hvězdičkou (`Z02`, beze změny `dueDate` a s izolací podle workspace `R04`). |
 | P3-8 | **Soukromý `.ics` kalendářový feed** | ⏳ Čeká | Střední | S | Osobní URL chráněná API tokenem pro zobrazení úkolů s termínem/připomínkou přímo v Apple/Google Kalendáři. |
+| P3-9 | **Muse API (více workspace, uživatelský token)** | ⏳ Čeká na nasazení (PR `feature/muse-api`, 3.42.0) | Vysoký | M | Nová Edge funkce `muse-api`, migrace `20270101190000_muse_api_tokens.sql` (+ rollback), multi-workspace tokeny s `scopes` a volitelnou expirací, `idempotency_key` pro `create_task`, čtení poznámek jen s `notes:read`, bez mazání. UI správa v `SpaceTools` / `MuseApiTokens.jsx`. `inbox-webhook` zachovává zpětnou kompatibilitu (`inbox:write`). |
 
 ## Sjednocení design systému · 17. 12. 2026
 

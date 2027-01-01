@@ -5,6 +5,13 @@ import {
   jsonResponse,
 } from "../_shared/ai.ts";
 import {
+  canWriteRole,
+  extractToken,
+  isInboxWebhookToken,
+  isTokenExpired,
+  sha256Hex,
+} from "../_shared/apiToken.ts";
+import {
   clampText,
   isPayloadTooLargeError,
   MAX_TEXT,
@@ -14,26 +21,6 @@ import {
 
 const VALID_PRIORITIES = new Set(["low", "medium", "high"]);
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-// Stejné role jako v create_inbox_webhook_token a v pravidlech pro zápis obsahu.
-const WRITER_ROLES = new Set(["owner", "admin", "member"]);
-
-async function sha256Hex(value: string): Promise<string> {
-  const bytes = new TextEncoder().encode(value);
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return Array.from(new Uint8Array(digest))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-}
-
-function extractToken(req: Request): string {
-  const apiKey = req.headers.get("x-api-key")?.trim();
-  if (apiKey) return apiKey;
-  const auth = req.headers.get("authorization") || "";
-  if (auth.toLowerCase().startsWith("bearer ")) {
-    return auth.slice(7).trim();
-  }
-  return "";
-}
 
 function parseDueDate(value: unknown): string | null {
   if (typeof value !== "string") return null;
@@ -58,7 +45,7 @@ Deno.serve(async (req: Request) => {
     return jsonResponse(req, { error: "Method not allowed" }, 405);
   }
 
-  const rawToken = extractToken(req);
+  const rawToken = extractToken(req, { allowBearer: true });
   if (!rawToken || !rawToken.startsWith("znt_")) {
     return jsonResponse(req, { error: "Missing or invalid API token" }, 401);
   }
@@ -71,7 +58,7 @@ Deno.serve(async (req: Request) => {
   const tokenHash = await sha256Hex(rawToken);
   const { data: tokenRow, error: tokenErr } = await admin
     .from("user_api_tokens")
-    .select("id, user_id, workspace_id")
+    .select("id, user_id, workspace_id, token_type, scopes, expires_at")
     .eq("token_hash", tokenHash)
     .is("revoked_at", null)
     .maybeSingle();
@@ -79,8 +66,12 @@ Deno.serve(async (req: Request) => {
   if (tokenErr) {
     return jsonResponse(req, { error: "Token verification failed" }, 500);
   }
-  if (!tokenRow) {
+  if (!tokenRow || isTokenExpired(tokenRow)) {
     return jsonResponse(req, { error: "Unauthorized" }, 401);
+  }
+  // Nové multi-workspace API tokeny bez oprávnění inbox:write nesmí zapisovat přes webhook.
+  if (!isInboxWebhookToken(tokenRow) || !tokenRow.workspace_id) {
+    return jsonResponse(req, { error: "Token scope denied" }, 403);
   }
 
   // Role se ověřuje jen při vytvoření tokenu (create_inbox_webhook_token).
@@ -96,7 +87,7 @@ Deno.serve(async (req: Request) => {
   if (membershipErr) {
     return jsonResponse(req, { error: "Token verification failed" }, 500);
   }
-  if (!membership || !WRITER_ROLES.has(membership.role)) {
+  if (!membership || !canWriteRole(membership.role)) {
     return jsonResponse(req, { error: "Workspace access denied" }, 403);
   }
 

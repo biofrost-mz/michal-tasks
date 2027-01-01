@@ -9,3 +9,7 @@ verify_jwt = false
 
 [functions.inbox-webhook]
 verify_jwt = false
+
+# Vlastní autentizace osobním SHA-256 tokenem v hlavičce x-api-key (stejný vzor jako inbox-webhook).
+[functions.muse-api]
+verify_jwt = false
